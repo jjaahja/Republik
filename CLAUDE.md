@@ -21,7 +21,8 @@ Dauerhaft laufendes Multiplayer-Browsergame für 5 bis 50 befreundete VWL-Studie
 ## Harte technische Regeln
 
 - **Geld:** Ganzzahlen in Groschen. Geld bewegt sich nur über die zentrale Buchungsfunktion mit Quelle und Ziel. Summe aller Konten ist immer genau 0. Geld entsteht nur bei Zentralbank und Förderbank.
-- **Simulation:** `src/sim` importiert nichts von Cloudflare, kein `Date.now()`, kein `Math.random()`. Zeit und Seed kommen von außen. Alle Parameter in `src/sim/config.ts`.
+- **Simulation:** `src/sim` importiert nichts von Cloudflare, kein `Date.now()`, kein `Math.random()`. Zeit, Seed und Konfiguration kommen von außen.
+- **Konfiguration:** Jede Spielzahl steht in `spiel.config.ts`, nie im übrigen Code. Neue Parameter mit deutschem Namen, Einheit, Kommentar, erlaubtem Bereich und Wirkung (`[sofort]`, `[neue Spieler]`, `[neue Welt]`). Raten pro Spielmonat, nie pro Tick. Regeln in KONZEPT.md, B10.
 - **Sichtrechte:** Daten gehen nur über `viewFor(state, playerId)` an den Browser.
 - **Speichern vor Senden.** Aktionen prüfen (Schema, Grenzen, Berechtigung, Guthaben) und über eindeutige ID nur einmal ausführen.
 - **Durable Object:** ein Objekt pro Welt, SQLite, Hibernation API, kein `setInterval`. Alarme können doppelt kommen, also idempotent arbeiten. Nur ein Alarm, deshalb Terminwarteschlange.
@@ -32,6 +33,7 @@ Dauerhaft laufendes Multiplayer-Browsergame für 5 bis 50 befreundete VWL-Studie
 ## Architektur (geplant, Phase 1)
 
 ```
+spiel.config.ts   alle Stellschrauben des Spiels
 src/sim/      reine Simulation: tick(state, dt), applyAction(state, playerId, action), viewFor
 src/worker/   Worker, Durable Object „Welt“, Zugang, Speicher, Migrationen
 src/shared/   Aktionsschema und Nachrichtentypen für Server und Browser

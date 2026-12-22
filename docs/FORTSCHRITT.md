@@ -16,7 +16,7 @@ Es wird immer nur die nächste offene Phase gebaut: kurz planen, bauen, testen, 
 
 ## Phase 1: Schritte
 
-- [ ] 1. Grundgerüst: TypeScript, Vite, Worker, Tests, Lint
+- [ ] 1. Grundgerüst: TypeScript, Vite, Worker, Tests, Lint, `spiel.config.ts` mit Prüfung
 - [ ] 2. Simulation `src/sim`: Konten, Nachfrage, Produktion, Arbeitsmarkt, KI-Firmen, Geldregel, Kalibrierung
 - [ ] 3. Bots und Langzeittests mit Verlaufsgrafiken
 - [ ] 4. Durable Object: Journal, Zustand, Terminwarteschlange, Nachholen, Sicherung, Migrationen
@@ -27,6 +27,7 @@ Es wird immer nur die nächste offene Phase gebaut: kurz planen, bauen, testen, 
 ## Abnahme jeder Phase
 
 - [ ] Typprüfung, Lint und alle Tests laufen fehlerfrei
+- [ ] **Konfiguration:** Alle Spielzahlen der Phase stehen in `spiel.config.ts`. Geänderte Werte wirken ohne weitere Codeänderung, ungültige werden mit klarer Meldung abgelehnt
 - [ ] **Geldtest:** Die Bilanz geht nach jedem Tick exakt auf
 - [ ] **Langzeittest:** 100 Spieltage (E5: 28.800 Ticks) mit 5, 20 und 50 Bots ohne Absturz, ungültige Zahlen, dauerhafte Hyperinflation oder Alleinherrscher. Verläufe von Preisen, Beschäftigung, Vermögensverteilung und Insolvenzen zeigen
 - [ ] **Balancetest:** Ein Bot mit zehnfacher Aktivität schneidet im Schnitt höchstens doppelt so gut ab. Politischer und wirtschaftlicher Einstieg sind ähnlich erfolgreich (ab Phase 3)
@@ -38,3 +39,4 @@ Es wird immer nur die nächste offene Phase gebaut: kurz planen, bauen, testen, 
 ## Verlauf
 
 - **22.12.2026:** Konzept, Kostenrechnung und Plan für Phase 1 angelegt. Formeln in einem Wegwerf-Prototyp geprüft, Ergebnisse und offene Punkte in KONZEPT.md, B9.
+- **22.12.2026:** Plan geändert: zentrale Konfigurationsdatei `spiel.config.ts` (KONZEPT.md, B10).

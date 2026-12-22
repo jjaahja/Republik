@@ -129,7 +129,7 @@ Einsteiger mitten im Spiel erhalten Startkapital passend zum Preisniveau, Jobang
 
 # Teil B: Regeln und Formeln Phase 1
 
-Stand: Entwurf, noch nicht gebaut. Die Formeln liefen in einem Wegwerf-Prototyp (siehe B9). Zahlenwerte sind Startwerte und werden beim Bau kalibriert. Maßgeblich ist danach `src/sim/config.ts`.
+Stand: Entwurf, noch nicht gebaut. Die Formeln liefen in einem Wegwerf-Prototyp (siehe B9). Zahlenwerte sind Startwerte und werden beim Bau kalibriert. Maßgeblich ist danach `spiel.config.ts` (siehe B10).
 
 ## B1. Zeit und Einheiten
 
@@ -283,6 +283,44 @@ Alles läuft durch eine einzige Funktion `viewFor(state, playerId)`. Es gibt kei
 - Dass ein Mindestlohn bei hoher Marktmacht Beschäftigung erhöhen kann, ist noch nicht nachgewiesen und wird ein eigener Test.
 - Insolvenzen kamen im Prototyp nicht vor. Das ist unrealistisch.
 
+## B10. Konfigurationsdatei
+
+Alle wichtigen Parameter stehen in **einer** Datei im Hauptordner: `spiel.config.ts`. Wer einen Wert ändert, muss keinen anderen Code anfassen.
+
+```ts
+export const spiel = {
+  zeit: {
+    spielmonateProTag: 6,        // 6 = ein echter Tag ist ein halbes Spieljahr   [sofort]
+    tickMinuten: 5,              // Abstand der Wirtschafts-Ticks                 [sofort]
+  },
+  start: {
+    startkapitalTaler: 25_000,   // Geld für neue Spieler                         [neue Spieler]
+    waehrung: "Taler",           // Anzeigename                                   [sofort]
+  },
+  arbeitsmarkt: {
+    startlohnTaler: 2_000,       // Monatslohn beim Anlegen der Welt              [neue Welt]
+    kuendigungProMonat: 0.03,    // 0.03 = 3 % bei Durchschnittslohn              [sofort]
+  },
+  branchen: {
+    nahrung: { grundpreisTaler: 5, preiselastizitaet: 5, verderbProMonat: 0.25 },
+    // energie, technik, luxus genauso
+  },
+};
+```
+
+Der Ausschnitt zeigt die Form, die Werte sind Beispiele. Weitere Gruppen: Nachfrage, Produktion, Geldregel und Staat, KI-Firmen, Forschung und Werbung, Handel und Kredit, Skalierung mit der Spielerzahl, Limits.
+
+**Regeln**
+
+- Deutsche Namen, Einheit im Namen (`Taler`, `ProMonat`, `Minuten`), Kommentar an jedem Wert.
+- Raten gelten pro Spielmonat, nie pro Tick. Tempo oder Tick-Abstand lassen sich so ändern, ohne die Wirtschaft zu verstellen.
+- Hinter jedem Wert steht, wann er wirkt: `[sofort]` auch in der laufenden Welt nach dem nächsten Deploy, `[neue Spieler]` oder `[neue Welt]`.
+- Beim Start und in den Tests wird die Datei geprüft (Typ, erlaubter Bereich, Zusammenspiel). Bei einem Fehler startet nichts, und die Meldung nennt den Wert und den erlaubten Bereich.
+- `npm run config:test` rechnet mit den geänderten Werten eine kurze Simulation und zeigt Preise, Beschäftigung und Warnungen, bevor man deployt.
+- Im übrigen Code stehen keine Spielzahlen. Ein Test ändert Werte in der Konfiguration und prüft, dass sich die Simulation entsprechend verhält.
+- Das Tempo auf der Admin-Seite überschreibt den Wert aus der Datei für die laufende Welt. Die Admin-Seite zeigt das an und kann es zurücksetzen.
+- Geheimnisse gehören nie in diese Datei. Spätere Phasen ergänzen hier ihre eigenen Gruppen.
+
 ---
 
 # Teil C: Entscheidungen
@@ -298,3 +336,4 @@ Alles läuft durch eine einzige Funktion `viewFor(state, playerId)`. Es gibt kei
 | E7 | Eine Welt anlegen geht nur mit einem Einrichtungsgeheimnis (`wrangler secret`) | Sonst könnten Fremde das Gratis-Kontingent verbrauchen |
 | E8 | Staat und Zentralbank folgen in Phase 1 festen Regeln und sind nur über ihre Wirkung und in Erklärtexten sichtbar | Ein geschlossener Geldkreislauf braucht sie, spielbar werden sie in Phase 2 und 3 |
 | E9 | Währung Taler/Groschen | Fiktiv, kurz, passt zur Bildwelt Banknote |
+| E10 | Eine Konfigurationsdatei `spiel.config.ts` im Hauptordner für alle wichtigen Parameter, Regeln in B10 | Wunsch des Auftraggebers: Parameter einfach einstellen, ohne anderen Code zu ändern. TypeScript statt JSON, weil Kommentare und Tippfehlerprüfung im Editor ohne Zusatzpaket funktionieren |
