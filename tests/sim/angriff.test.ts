@@ -1,3 +1,4 @@
+import { ohneLuft } from "./hilfe.ts";
 import { describe, expect, it } from "vitest";
 import { spiel } from "../../spiel.config.ts";
 import { abschnitt } from "../../src/shared/abschnitt.ts";
@@ -116,7 +117,7 @@ describe("Angriffsplan", () => {
       tu(x, r, { typ: "plan.setzen", armeen: [id[0]], ziele: [haupt("UKR")], art, haltung: 2 });
       tu(x, r, { typ: "angriff.start", armeen: [id[0]], in: 0 });
       const zellen = new Set<number>();
-      for (let t = 0; t < 72; t++) {
+      for (let t = 0; t < 144; t++) {
         sim.tick(x);
         for (const g of x.gefechte) if (g.a.includes(R)) zellen.add(g.zelle);
       }
@@ -179,6 +180,7 @@ it("hebt Spielstände von Phase 1 an und spielt sie weiter", () => {
   const o = JSON.parse(sim.packe(z));
   for (const f of ["gruppen", "gefechte", "bewegt"]) delete o[f];
   o.version = 2;
+  ohneLuft(o);
   o.brigaden = o.brigaden.map((b: unknown[]) => b.slice(0, 18));
   const alt = ["id", "staat", "name", "auftrag", "anker", "gegner", "abstand", "ziel", "los", "plan", "haltung"];
   o.armeen = o.armeen.map((a: Record<string, unknown>) => Object.fromEntries(alt.map((f) => [f, a[f]])));

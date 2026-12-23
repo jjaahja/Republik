@@ -1,4 +1,5 @@
 /** Kriege, Bündnisse und Waffenruhen. */
+import { verliere } from "./fernwaffen.ts";
 import { Spielfehler } from "./basis.ts";
 import { heimat } from "./front.ts";
 import { type Lage, OFFEN } from "./lage.ts";
@@ -165,6 +166,10 @@ function kapituliere(l: Lage, s: number, sieger: number) {
   l.staat(s).kapituliert = true;
   for (let nr = 0; nr < z.brigaden.length; nr++) if (z.brigaden[nr]?.staat === s) l.vernichte(nr);
   z.armeen = z.armeen.filter((a) => a.staat !== s);
+  for (const g of z.geschwader) if (g.staat === s) verliere(l, s, g.art, g.zahl + g.kaputt);
+  for (const x of z.stellungen) if (x.staat === s) verliere(l, s, x.art, x.zahl);
+  z.geschwader = z.geschwader.filter((g) => g.staat !== s);
+  z.stellungen = z.stellungen.filter((x) => x.staat !== s);
   for (let i = 0; i < z.besitz.length; i++) if (z.besitz[i] === s) z.besitz[i] = sieger;
   z.pakte = z.pakte.filter((p) => p[0] !== s && p[1] !== s);
   z.durchmarsch = z.durchmarsch.filter((p) => p[0] !== s && p[1] !== s);

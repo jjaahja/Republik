@@ -1,4 +1,4 @@
-/** Vergleicht den Landkrieg mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 3] */
+/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 6] */
 import { spiel as grund } from "../spiel.config.ts";
 import heere from "../src/shared/streitkraefte.json" with { type: "json" };
 import type { Streitkraft } from "../src/shared/streitkraefte.ts";
@@ -7,7 +7,7 @@ import { erstelleSim } from "../src/sim/index.ts";
 import { bewegeUndKaempfe } from "../src/sim/kampf.ts";
 import { Lage, soll } from "../src/sim/lage.ts";
 import { neueArmee } from "../src/sim/start.ts";
-import type { Material, Zustand } from "../src/sim/zustand.ts";
+import type { Material, StaatLage, Zustand } from "../src/sim/zustand.ts";
 import { leseKarte } from "./karte/lesen.ts";
 
 /** Probewerte ohne Änderung der Konfiguration, etwa WERTE='{"kampf.eingrabenBonus":1.5}' */
@@ -58,6 +58,16 @@ for (const seed of dran(1) ? saaten : []) {
   zeige("Ukrainische Verluste am Tag", (z.staaten[U]?.gefallen ?? 0) / 180, 200, 900);
   zeige("Russische Granaten am Tag", (z.staaten[R]?.bilanz.verbraucht[4] ?? 0) / 180, 5000, 30000);
   zeige("Ukrainische Granaten am Tag", (z.staaten[U]?.bilanz.verbraucht[4] ?? 0) / 180, 1500, 12000);
+  // Fernschläge, Abwehr und Frontdrohnen im selben Krieg
+  const [ru, uk] = [z.staaten[R], z.staaten[U]] as [StaatLage, StaatLage];
+  const quote = (i: number) => (100 * (uk.abwehr[i + 3] as number)) / Math.max(1, uk.abwehr[i] as number);
+  zeige("Abgefangene Angriffsdrohnen", quote(0), 70, 92, " %");
+  zeige("Abgefangene Marschflugkörper", quote(1), 55, 90, " %");
+  zeige("Abgefangene ballistische Raketen", quote(2), 15, 50, " %");
+  zeige("Russische Drohnen am Tag", (ru.fern[0] as number) / 180, 60, 350);
+  zeige("Russische Raketen am Tag", ((ru.fern[1] as number) + (ru.fern[2] as number)) / 180, 2, 12);
+  zeige("Anteil der Frontdrohnen an den Verlusten", (100 * (ru.ursache[2] + uk.ursache[2])) / (ru.gefallen + uk.gefallen), 25, 80, " %");
+  console.log(`         Anteil der Luftwaffe ${Math.round((100 * (ru.ursache[0] + uk.ursache[0])) / (ru.gefallen + uk.gefallen))} %`);
   console.log(`         Russland greift in ${Math.round((angriff / 180 / 24) * 100)} % der Zeit an`);
 }
 
@@ -160,6 +170,99 @@ for (const uebermacht of dran(3) ? [1, 3] : []) {
     zeige("Hält bei 1 gegen 1 (1 = ja)", tage === Infinity ? 1 : 0, 1, 1);
     zeige("Verlustverhältnis", g[0] / Math.max(1, g[1]), 1.5, 5);
   } else zeige("3 gegen 1, Tage bis zum Fall", tage, 1, 10);
+}
+/** Hält das Heer eines Staats fest, wo es steht: Hier zählt nur die Wirkung aus der Luft */
+const halteAlle = (z: Zustand, s: number) => {
+  for (const b of z.brigaden) if (b.staat === s) Object.assign(b, { hand: 1, weg: [], posten: -1 });
+};
+const krieg = (z: Zustand, a: number, b: number) =>
+  z.kriege.push({ id: ++z.zaehler, seit: z.stunde, angreifer: a, verteidiger: b, a: [a], b: [b], bewegung: 0 });
+
+for (const seed of dran(4) ? saaten : []) {
+  console.log(`\n4. Luftmacht gegen ein Heer in der Wüste, 38 Tage, Startwert ${seed}`);
+  const A = nr("USA");
+  const I = nr("IRQ");
+  const heer = basis.IRQ as Streitkraft;
+  const sim = erstelleSim({ ...spiel, ki: { ...spiel.ki, friedenswille: 0 } }, k, {
+    USA: { ...(basis.USA as Streitkraft), brigaden: [0, 0, 0], luft: [1300, 250, 100, 20, 60, 0, 0, 0, 0] },
+    IRQ: { ...heer, brigaden: [50, 25, 20], guete: 45, luft: [350, 100, 300, 60, 10, 0, 0, 0, 0] },
+  });
+  const z = sim.neueWelt({ seed });
+  z.kriege = [];
+  // Die USA fliegen von Plätzen in Saudi-Arabien und Kuwait
+  for (let i = 0; i < k.n; i++) if (z.besitz[i] === nr("SAU") || z.besitz[i] === nr("KWT")) z.besitz[i] = A;
+  krieg(z, A, I);
+  const id = sim.applySystem(z, { typ: "beitreten", name: "Irak" }) as string;
+  sim.applyAction(z, id, { typ: "staat", staat: "IRQ" });
+  halteAlle(z, I);
+  // Das Heer steht in der Wüste an der Grenze, nicht in den Städten
+  const l = new Lage(sim.rahmen, z);
+  const front = l.front(I, A);
+  const heerI = z.brigaden.filter((b) => b.staat === I);
+  heerI.forEach((b, i) => {
+    Object.assign(b, { ort: front[Math.floor((i * front.length) / heerI.length)], grab: 0.5 });
+  });
+  const plaetze = sim.rahmen.flugplaetze.filter((i) => z.besitz[i] === A && l.r.netz.km(i, front[0] as number) < 900);
+  z.geschwader
+    .filter((g) => g.staat === A)
+    .forEach((g, i) => {
+      Object.assign(g, { ort: plaetze[i % plaetze.length] });
+    });
+  const zaehle = (i: number) => z.brigaden.reduce((n, b) => n + (b.staat === I ? (b.mat[i] as number) : 0), 0);
+  const [panzer, geschuetze] = [zaehle(2), zaehle(3)];
+  let himmel = 0;
+  for (let t = 1; t <= 38 * 24; t++) {
+    sim.tick(z);
+    const st = z.staaten[I] as StaatLage;
+    if (t % 240 === 0) console.log(`         Tag ${t / 24}: Panzer ${zaehle(2)}, Geschütze ${zaehle(3)}, Ursache Luft ${st.ursache[1]}`);
+    if (t === 7 * 24) {
+      const lage = new Lage(sim.rahmen, z);
+      himmel = front.reduce((n, i) => n + lage.vorteil(A, i), 0) / front.length;
+    }
+    // Nachschub an Gerät bleibt aus, sonst misst man die Produktion mit
+    st.lager[2] = 0;
+    st.lager[3] = 0;
+  }
+  const verlust = z.staaten[A]?.bilanz.verloren ?? [];
+  zeige("Panzer, aus der Luft zerstört", 100 * (1 - zaehle(2) / panzer), 20, 55, " %");
+  zeige("Geschütze, aus der Luft zerstört", 100 * (1 - zaehle(3) / geschuetze), 20, 60, " %");
+  zeige("Verlorene Flugzeuge der Luftmacht", (verlust[5] ?? 0) + (verlust[6] ?? 0), 15, 150);
+  zeige("Luftüberlegenheit an Tag 7", himmel * 100, 90, 100, " %");
+}
+
+for (const seed of dran(5) ? saaten : []) {
+  console.log(`\n5. Drohnen gegen gepanzerte Verbände, 44 Tage, Startwert ${seed}`);
+  const [T, V] = [nr("AZE"), nr("ARM")];
+  const sim = erstelleSim({ ...spiel, ki: { ...spiel.ki, friedenswille: 0 } }, k, {
+    AZE: basis.AZE as Streitkraft,
+    // Mit den Verbänden aus Bergkarabach, die 2020 noch dazugehörten
+    ARM: { ...(basis.ARM as Streitkraft), brigaden: [10, 4, 3] },
+  });
+  const z = sim.neueWelt({ seed });
+  z.kriege = [];
+  krieg(z, T, V);
+  const von = z.besitz.slice();
+  for (let t = 1; t <= 44 * 24; t++) sim.tick(z);
+  const st = z.staaten[V] as StaatLage;
+  const weg = st.bilanz.verloren[1] + st.bilanz.verloren[2] + st.bilanz.verloren[3];
+  zeige("Schweres Gerät, das Armenien verlor", weg, 200, 900);
+  zeige("Davon durch Drohnen und Luftangriffe", (100 * (st.ursache[1] + st.ursache[3])) / Math.max(1, weg), 40, 100, " %");
+  zeige("Geländegewinn Aserbaidschans in Zellen", gewinn(z, von, T), 1, 40);
+}
+
+for (const seed of dran(6) ? saaten : []) {
+  console.log(`\n6. Leere Abwehr, Startwert ${seed}`);
+  // Ohne Flugzeuge, denn auch Jäger fangen Marschflugkörper ab
+  const uk = basis.UKR as Streitkraft;
+  const sim = erstelleSim(spiel, k, { ...basis, UKR: { ...uk, luft: [0, ...uk.luft.slice(1)] as Streitkraft["luft"] } });
+  const z = sim.neueWelt({ seed });
+  const st = z.staaten[U] as StaatLage;
+  for (let t = 1; t <= 20 * 24; t++) {
+    for (const i of [10, 11, 12]) st.lager[i] = 0;
+    sim.tick(z);
+  }
+  const weg = (st.abwehr[4] as number) + (st.abwehr[5] as number);
+  zeige("Abgefangene Raketen ohne Abfangraketen", weg, 0, 0);
 }
 console.log(daneben ? `\n${daneben} Werte liegen außerhalb der Bänder.` : "\nAlle Werte liegen in den Bändern.");
 process.exitCode = daneben ? 1 : 0;

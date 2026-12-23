@@ -366,7 +366,7 @@ function Vorlagen({ s }: { s: Steuerung }) {
         ))}
       </ul>
       {h.vorlagen.length < spiel.grenzen.vorlagenJeStaat && (
-        <Knopf tu={() => setze({ id: 0, name: "", bat: [3, 0, 0, 1, 1] })}>Neue Vorlage</Knopf>
+        <Knopf tu={() => setze({ id: 0, name: "", bat: [3, 0, 0, 1, 1, 0, 0] })}>Neue Vorlage</Knopf>
       )}
     </section>
   );

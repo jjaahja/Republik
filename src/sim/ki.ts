@@ -8,10 +8,29 @@ import { ANGEBOT, aufstellbar, stelleAuf, vonHand } from "./befehle.ts";
 import { kriegGegen, paktVon, partner, pruefeKriegsgrund, ruheBis, schliesse, verkuende } from "./diplomatie.ts";
 import { heimat } from "./front.ts";
 import { FEIND, type Lage, OFFEN, soll } from "./lage.ts";
-import { sollVon } from "./nachschub.ts";
+import { bestand, sollVon } from "./nachschub.ts";
 import { streiche } from "./operation.ts";
 import { setzeLinien } from "./ruestung.ts";
-import { type Armee, AUF_SEE, type Brigade, GES, GRA, type Krieg, leer, type Material } from "./zustand.ts";
+import {
+  AB_NAH,
+  type Armee,
+  AUF_SEE,
+  type Brigade,
+  DROHNE,
+  DROHNENBAT,
+  FRONTDROHNE,
+  GES,
+  GRA,
+  HUB,
+  JET,
+  type Krieg,
+  leer,
+  MITTEL,
+  NAH,
+  nichts,
+  type Vorrat,
+  WEIT,
+} from "./zustand.ts";
 
 /** Einmal am Spieltag je Staat */
 export function denke(l: Lage, s: number) {
@@ -28,7 +47,7 @@ export function denke(l: Lage, s: number) {
 }
 
 /** Rüstung, Aushebung und neue Verbände. Bei Menschen nur, wenn sie das dem Stab überlassen. */
-function stab(l: Lage, s: number, mensch: boolean) {
+export function stab(l: Lage, s: number, mensch: boolean, bestelle = false) {
   const { c } = l.r;
   const st = l.staat(s);
   const krieg = l.imKrieg[s] === 1;
@@ -51,21 +70,30 @@ function stab(l: Lage, s: number, mensch: boolean) {
     }
     if (krieg) st.aushebung = fehltMenschen > st.reserve + menschen * 0.25 ? 3 : fehltMenschen > st.reserve ? 2 : 1;
     else st.aushebung = 0;
-    if ((tag + s) % 7 === 0) {
+    if (bestelle || (tag + s) % 7 === 0) {
       // Bestellt wird, was in den nächsten Monaten fehlt: Lücken der Truppe, eine Reserve im Lager und der Verbrauch an Granaten
-      const linien = leer();
+      const heer = leer();
       const schuss = krieg ? (will[GES] as number) * c.kampf.granatenStellung * 24 * 1.5 : 0;
       for (let i = 0; i < 5; i++) {
         const reserve = (will[i] as number) * c.ruestung.startLager;
         const lang = i === GRA ? schuss * 45 : 0;
         const luecke = (fehlt[i] as number) + Math.max(0, reserve + lang - (st.lager[i] as number));
-        linien[i] = (luecke + (i === GRA ? schuss * 60 : reserve * 0.05)) * (c.ruestung.kosten[i] as number);
+        heer[i] = (luecke + (i === GRA ? schuss * 60 : reserve * 0.05)) * (c.ruestung.kosten[i] as number);
       }
-      const summe = linien.reduce((a, x) => a + x, 0);
+      const luft = luftbedarf(l, s, br);
+      const summe = heer.reduce((x, y) => x + y, 0);
+      const summeLuft = luft.reduce((x, y) => x + y, 0);
       if (summe > 0) {
-        const neu = linien.map((x) => Math.round((x / summe) * 100)) as Material;
-        const alt = st.linien.reduce((a, x) => a + x, 0) || 1;
-        if (neu.some((x, i) => Math.abs(x - ((st.linien[i] as number) / alt) * 100) > 8)) setzeLinien(l, s, neu);
+        const teil = Math.min(c.ki.luftanteil, summeLuft / (summe + summeLuft));
+        const neu = luft.map((x, i) =>
+          i < 5
+            ? Math.round(((heer[i] as number) / summe) * (1 - teil) * 1000) / 10
+            : teil
+              ? Math.round((x / summeLuft) * teil * 1000) / 10
+              : 0,
+        ) as Vorrat;
+        const alt = st.linien.reduce((x, y) => x + y, 0) || 1;
+        if (neu.reduce((d, x, i) => d + Math.abs(x - ((st.linien[i] as number) / alt) * 100), 0) > 16) setzeLinien(l, s, neu);
       }
     }
   }
@@ -84,6 +112,36 @@ function stab(l: Lage, s: number, mensch: boolean) {
     reserve -= w.menschen;
     frei--;
   }
+}
+/** Kosten dessen, was Luftwaffe, Flugabwehr und Fernwaffen in den nächsten Monaten brauchen */
+function luftbedarf(l: Lage, s: number, br: readonly Brigade[]): Vorrat {
+  const { c } = l.r;
+  const st = l.staat(s);
+  const krieg = l.imKrieg[s] === 1;
+  const da = bestand(l, s);
+  const x = nichts();
+  const kosten = (i: number, stueck: number) => {
+    x[i] = Math.max(0, stueck) * (c.ruestung.kosten[i] as number);
+  };
+  // Verlorenes ersetzen, dazu ein wenig Erneuerung
+  for (const i of [JET, HUB, NAH, MITTEL, WEIT]) {
+    const soll = st.bilanz.anfang[i] as number;
+    kosten(i, (soll - (da[i] as number)) * 0.5 + soll * 0.01);
+  }
+  [NAH, MITTEL, WEIT].forEach((einheit, i) => {
+    const soll = (da[einheit] as number) * (c.luft.startAbfang[i] as number) * (krieg ? 1.5 : 1);
+    kosten(AB_NAH + i, soll - (st.lager[AB_NAH + i] as number) + soll * 0.03);
+  });
+  // Fernwaffen: Vorrat halten, im Krieg laufend nachbauen
+  for (let i = DROHNE; i < DROHNE + 3; i++) {
+    const soll = st.bilanz.anfang[i] as number;
+    kosten(i, soll - (st.lager[i] as number) + soll * (krieg ? (c.ki.fernNachbau[i - DROHNE] as number) : 0.02));
+  }
+  let bat = 0;
+  for (const b of br) bat += l.bat(b)[DROHNENBAT];
+  const tag = bat * c.kampf.drohnenRuhig * 24;
+  kosten(FRONTDROHNE, tag * (krieg ? 90 : 20) - (st.lager[FRONTDROHNE] as number));
+  return x;
 }
 function kleinsteArmee(l: Lage, s: number): Armee | undefined {
   let best: Armee | undefined;
@@ -345,6 +403,7 @@ function entscheide(l: Lage, a: Armee) {
   a.ziel = best;
   a.plan = 0;
   a.haltung = 1;
+  a.luft = true;
 }
 
 /** Steht der Staat in diesem Krieg schlechter da als am Anfang? Anteil der verbliebenen Einwohner. */

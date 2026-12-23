@@ -19,10 +19,10 @@ describe("Befehle", () => {
       [{ typ: "krieg.erklaeren", an: nr("DEU") }, "besteht ein Bündnis"],
       [{ typ: "krieg.erklaeren", an: 250 }, "gibt es nicht"],
       [{ typ: "angebot.machen", art: "waffenruhe", an: nr("CHE") }, "kein Krieg"],
-      [{ typ: "vorlage.speichern", id: 0, name: "Leer", bat: [0, 0, 0, 2, 0] }, "Kampfbataillon"],
-      [{ typ: "vorlage.speichern", id: 0, name: "Riesig", bat: [9, 9, 0, 0, 0] }, "Bataillone"],
+      [{ typ: "vorlage.speichern", id: 0, name: "Leer", bat: [0, 0, 0, 2, 0, 0, 0] }, "Kampfbataillon"],
+      [{ typ: "vorlage.speichern", id: 0, name: "Riesig", bat: [9, 9, 0, 0, 0, 0, 0] }, "Bataillone"],
       [{ typ: "vorlage.loeschen", id: 1 }, "noch benutzt"],
-      [{ typ: "ruestung.linien", linien: [0, 0, 0, 0, 0] }, "Mindestens eine"],
+      [{ typ: "ruestung.linien", linien: new Array(17).fill(0) }, "Mindestens eine"],
       [{ typ: "brigade.aufstellen", vorlage: 1, zahl: 50, armee: 0 }, "aufgestellt werden"],
     ];
     for (const [a, grund] of nein) expect(() => tu(z, f, a), JSON.stringify(a)).toThrow(grund);

@@ -2,7 +2,9 @@
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { BLOECKE, GRENZWACHT, KRIEGE, VERTRAEGE } from "../shared/politik.ts";
 import { ordne } from "./front.ts";
+import { stab } from "./ki.ts";
 import { Lage, type Rahmen, soll } from "./lage.ts";
+import { luftVorgaben, mitDrohnen, stelleLuftAuf } from "./luftstart.ts";
 import { bestand } from "./nachschub.ts";
 import {
   type Alt1,
@@ -15,18 +17,20 @@ import {
   GRA,
   leer,
   type Material,
+  nichts,
   SCHEMA,
   type Spielart,
   type StaatLage,
+  type Vorrat,
   type Zustand,
 } from "./zustand.ts";
 
 const kopie = (m: readonly number[]) => [...m] as Material;
-export const neueBilanz = (anfang: Material): Bilanz => ({
-  anfang: kopie(anfang),
-  produziert: leer(),
-  verbraucht: leer(),
-  verloren: leer(),
+export const neueBilanz = (anfang: Vorrat): Bilanz => ({
+  anfang: [...anfang],
+  produziert: nichts(),
+  verbraucht: nichts(),
+  verloren: nichts(),
 });
 
 /** Wählt `zahl` Punkte, die möglichst weit auseinander liegen, der erste ist gesetzt */
@@ -90,6 +94,12 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
     durchmarsch: [],
     ruhe: [],
     angebote: [],
+    geschwader: [],
+    stellungen: [],
+    schlaege: [],
+    schaeden: {},
+    einschlaege: [],
+    himmel: {},
   };
   const erster = Date.parse(z.start);
   for (const [a, b, seit] of KRIEGE) {
@@ -119,19 +129,20 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
     const st: StaatLage = {
       reserve: 0,
       ausbildung: [],
-      lager: leer(),
-      bilanz: neueBilanz(leer()),
-      linien: kopie(c.ruestung.startLinien),
-      anlauf: [1, 1, 1, 1, 1],
-      rest: leer(),
+      lager: nichts(),
+      bilanz: neueBilanz(nichts()),
+      linien: [...c.ruestung.startLinien] as Vorrat,
+      anlauf: nichts().fill(1) as Vorrat,
+      rest: nichts(),
       wirtschaft: imKrieg.has(s) ? 1 : 0,
       aushebung: imKrieg.has(s) ? 1 : 0,
       stab: true,
+      ...luftVorgaben(),
       vertretung: false,
       vorlagen: [
-        { id: 1, name: "Leichte Brigade", bat: [...t.leicht] as Bataillone },
-        { id: 2, name: "Mechanisierte Brigade", bat: [...t.mechanisiert] as Bataillone },
-        { id: 3, name: "Panzerbrigade", bat: [...t.gepanzert] as Bataillone },
+        { id: 1, name: "Leichte Brigade", bat: mitDrohnen(r, s, t.leicht) },
+        { id: 2, name: "Mechanisierte Brigade", bat: mitDrohnen(r, s, t.mechanisiert) },
+        { id: 3, name: "Panzerbrigade", bat: mitDrohnen(r, s, t.gepanzert) },
       ],
       gefallen: 0,
       anfangstruppe: 0,
@@ -157,6 +168,11 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
       b.fort = 0;
       b.grab = a.auftrag === "reserve" ? 0 : a.gegner < 0 ? 1 : 0.5;
     }
+  }
+  // Wer schon Krieg führt, hat seine Rüstung längst darauf eingestellt
+  for (const s of imKrieg) {
+    stab(l, s, true, true);
+    (z.staaten[s] as StaatLage).anlauf.fill(1);
   }
   // Wo sich Heere seit Jahren gegenüberstehen, sind mehrere Linien tief Stellungen ausgebaut
   for (const a of z.armeen) {
@@ -249,9 +265,10 @@ function stelleHeerAuf(l: Lage, s: number) {
       }
     }
   }
-  lage.lager = gebraucht.map((x, m) =>
-    m === GRA ? Math.max(0, heer.granaten - x) : Math.round(x * c.ruestung.startLager),
-  ) as unknown as Material;
+  gebraucht.forEach((x, m) => {
+    lage.lager[m] = m === GRA ? Math.max(0, heer.granaten - x) : Math.round(x * c.ruestung.startLager);
+  });
+  stelleLuftAuf(l, s);
   lage.anfangstruppe = truppe;
   lage.reserve = Math.round(truppe * c.menschen.startReserve);
   lage.bilanz = neueBilanz(bestand(l, s));

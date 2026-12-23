@@ -128,7 +128,7 @@ describe("Sicht", () => {
     // Die Ukraine sieht vor sich Russen, aber längst nicht alle
     const russen = Object.values(u.fremde).filter((x) => x[1] === nr("RUS"));
     expect(russen.length).toBeGreaterThan(5);
-    expect(russen.reduce((a, x) => a + x[2], 0)).toBeLessThan(heer(z, "RUS").length);
+    expect(russen.length).toBeLessThan(new Set(heer(z, "RUS").map((b) => b.ort)).size);
     expect(Object.values(c.fremde).some((x) => x[1] === nr("RUS") || x[1] === nr("UKR"))).toBe(false);
   });
   it("verrät weder Startwert noch fremde Lager, Pläne, Verluste oder Aktions-IDs", () => {

@@ -39,6 +39,11 @@ export interface Rahmen {
   wert: Float64Array;
   startWert: Float64Array;
   startBev: Float64Array;
+  /** Zellen mit Flughafen */
+  flugplaetze: number[];
+  istFlugplatz: Uint8Array;
+  /** 1 für jede Zelle mit Depot */
+  istDepot: Uint8Array;
   /** Was die letzte Spielstunde über das Gebiet ausgerechnet hat, samt dem Stand, zu dem es gilt */
   land: { land: Land; besitz: Uint8Array; zugang: Uint8Array } | null;
 }
@@ -75,7 +80,25 @@ export function baueRahmen(c: SpielConfig, k: Karte, heere: Record<string, Strei
     startWert[s] = (startWert[s] as number) + (wert[i] as number);
     startBev[s] = (startBev[s] as number) + (k.bev[i] as number);
   }
-  return { c, k, netz: new Netz(k, c), heere, nr: new Map(k.staaten.map((s, i) => [s.id, i])), wert, startWert, startBev, land: null };
+  const istFlugplatz = Uint8Array.from(k.anlagen, (x) => (x >> 1) & 1);
+  const flugplaetze = [...istFlugplatz.keys()].filter((i) => istFlugplatz[i]);
+  const netz = new Netz(k, c);
+  const istDepot = new Uint8Array(k.n);
+  for (const d of netz.depots) istDepot[d] = 1;
+  return {
+    c,
+    k,
+    netz,
+    heere,
+    flugplaetze,
+    istFlugplatz,
+    istDepot,
+    nr: new Map(k.staaten.map((s, i) => [s.id, i])),
+    wert,
+    startWert,
+    startBev,
+    land: null,
+  };
 }
 
 export class Lage {
@@ -307,6 +330,30 @@ export class Lage {
         const s = besitz[m] as number;
         g[m] = !this.erlaubt(staat, art, s) ? 0 : art === "marsch" && maske[m] === 0 && s === kontrolle[m] ? 2 : 1;
       }
+  }
+  private himmel: Map<number, number> | null = null;
+  /** Vorteil in der Luft über einer Zelle, -1 (Feind beherrscht den Himmel) bis 1 */
+  vorteil(staat: number, zelle: number): number {
+    if (!this.himmel) {
+      this.himmel = new Map();
+      for (const z in this.z.himmel)
+        for (const [s, x] of this.z.himmel[z] as [number, number][]) this.himmel.set(Number(z) * 256 + s, x / 100);
+    }
+    return this.himmel.size ? (this.himmel.get((this.r.k.zone[zelle] as number) * 256 + staat) ?? 0) : 0;
+  }
+  himmelNeu() {
+    this.himmel = null;
+  }
+  private bats = new Map<number, Bataillone>();
+  /** Bataillone der Vorlage einer Brigade */
+  bat(b: Brigade): Bataillone {
+    const key = b.staat * 1e6 + b.vorlage;
+    let x = this.bats.get(key);
+    if (!x) {
+      x = this.staat(b.staat).vorlagen.find((v) => v.id === b.vorlage)?.bat ?? [1, 0, 0, 0, 0, 0, 0];
+      this.bats.set(key, x);
+    }
+    return x;
   }
   /** Einwohner, Wirtschaftsleistung und Zellen, die jeder Staat gerade beherrscht */
   zaehlung() {

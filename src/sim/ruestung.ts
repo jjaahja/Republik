@@ -2,7 +2,7 @@
 import { grenze, r4 } from "./basis.ts";
 import type { Lage } from "./lage.ts";
 import { bestand } from "./nachschub.ts";
-import type { Material } from "./zustand.ts";
+import { N_GUT, type Vorrat, Z_RUESTUNG } from "./zustand.ts";
 
 /** Rüstungsausgaben am Tag in Millionen US-Dollar, umgerechnet auf Kaufkraft */
 export function ruestungProTag(l: Lage, staat: number): number {
@@ -17,23 +17,40 @@ export function ruestungProTag(l: Lage, staat: number): number {
   const land = start > 0 ? grenze((l.zaehlung().wert[staat] as number) / start, 0, 2) : 1;
   const auslastung = r.friedensanteil + (1 - r.friedensanteil) * s.wirtschaft;
   const ohne = 1 - (c.menschen.aushebungKostet[s.aushebung] ?? 0);
-  return ((heere[st.id]?.etat ?? 0) / 365) * r.landanteil * auslastung * kaufkraft * land * ohne;
+  return ((heere[st.id]?.etat ?? 0) / 365) * r.anteil * auslastung * kaufkraft * land * ohne * (1 - betriebsschaden(l, staat));
+}
+/** Anteil der Rüstung, der durch Schäden an den Betrieben gerade ausfällt. Jede Großstadt trägt nach ihrer Größe bei. */
+export function betriebsschaden(l: Lage, staat: number): number {
+  let summe = 0;
+  let aus = 0;
+  let getroffen = false;
+  for (const i in l.z.schaeden)
+    if (l.z.besitz[Number(i)] === staat && (l.z.schaeden[i] as number[])[Z_RUESTUNG]) {
+      getroffen = true;
+      break;
+    }
+  if (!getroffen) return 0;
+  for (const d of l.r.netz.depots) {
+    if (l.z.besitz[d] !== staat) continue;
+    const w = l.r.k.bev[d] as number;
+    summe += w;
+    aus += (w * (l.z.schaeden[d]?.[Z_RUESTUNG] ?? 0)) / 100;
+  }
+  return summe ? aus / summe : 0;
 }
 /** Stücke am Tag je Linie */
-export function produktion(l: Lage, staat: number): Material {
+export function produktion(l: Lage, staat: number): Vorrat {
   const s = l.staat(staat);
   const geld = ruestungProTag(l, staat);
   const summe = s.linien.reduce((a, x) => a + x, 0) || 1;
-  return s.linien.map(
-    (x, i) => (geld * (x / summe) * (s.anlauf[i] as number)) / (l.r.c.ruestung.kosten[i] as number),
-  ) as unknown as Material;
+  return s.linien.map((x, i) => (geld * (x / summe) * (s.anlauf[i] as number)) / (l.r.c.ruestung.kosten[i] as number)) as unknown as Vorrat;
 }
 /** Neue Aufteilung. Was wächst, muss erst anlaufen, was schrumpft, läuft weiter. */
-export function setzeLinien(l: Lage, staat: number, neu: Material) {
+export function setzeLinien(l: Lage, staat: number, neu: Vorrat) {
   const s = l.staat(staat);
   const a = s.linien.reduce((x, y) => x + y, 0) || 1;
   const b = neu.reduce((x, y) => x + y, 0) || 1;
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < N_GUT; i++) {
     const alt = (s.linien[i] as number) / a;
     const jetzt = (neu[i] as number) / b;
     if (jetzt > alt) s.anlauf[i] = r4(((s.anlauf[i] as number) * alt) / jetzt);
@@ -47,7 +64,7 @@ export function tagesarbeit(l: Lage, staat: number) {
   const krieg = l.imKrieg[staat] === 1;
   s.wirtschaft = r4(grenze(s.wirtschaft + (krieg ? 1 : -1) / c.ruestung.kriegswirtschaftTage, 0, 1));
   const p = produktion(l, staat);
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < N_GUT; i++) {
     const x = (s.rest[i] as number) + (p[i] as number);
     const n = Math.floor(x);
     s.rest[i] = r4(x - n);
@@ -74,10 +91,10 @@ export function tagesarbeit(l: Lage, staat: number) {
     }
   }
 }
-/** Bestand gleich Anfang plus Produktion minus Verbrauch und Verlust? Liefert die Abweichung je Material. */
-export function bilanzfehler(l: Lage, staat: number): Material {
+/** Bestand gleich Anfang plus Produktion minus Verbrauch und Verlust? Liefert die Abweichung je Gut. */
+export function bilanzfehler(l: Lage, staat: number): Vorrat {
   const b = l.staat(staat).bilanz;
   return bestand(l, staat).map(
     (x, i) => x - ((b.anfang[i] as number) + (b.produziert[i] as number) - (b.verbraucht[i] as number) - (b.verloren[i] as number)),
-  ) as unknown as Material;
+  ) as unknown as Vorrat;
 }

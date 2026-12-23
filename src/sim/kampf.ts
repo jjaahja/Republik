@@ -4,7 +4,23 @@ import { ganz, grenze, r4 } from "./basis.ts";
 import { heimat } from "./front.ts";
 import { FEIND, feuer, haerte, type Lage, OFFEN, soll, zustand } from "./lage.ts";
 import { zermuerbe } from "./operation.ts";
-import { AUF_SEE, AUSR, type Brigade, FZG, type Gefecht, GES, GRA, HALTEN, NORMAL, PZ, RUECKZUG, STUETZEN } from "./zustand.ts";
+import {
+  AUF_SEE,
+  AUSR,
+  type Brigade,
+  DROHNENBAT,
+  FRONTDROHNE,
+  STOERBAT,
+  FZG,
+  type Gefecht,
+  GES,
+  GRA,
+  HALTEN,
+  NORMAL,
+  PZ,
+  RUECKZUG,
+  STUETZEN,
+} from "./zustand.ts";
 
 export function bewegeUndKaempfe(l: Lage) {
   const { z } = l;
@@ -54,7 +70,8 @@ export function bewegeUndKaempfe(l: Lage) {
         : zug && !maske[b.ort] && !maske[m] && z.besitz[m] === l.r.k.kontrolle[m]
           ? Math.min(zug, strasse)
           : strasse;
-    b.fort = r4(b.fort + (10 / zeit) * (0.3 + 0.7 * b.vorrat));
+    const luft = l.imKrieg[b.staat] ? 1 - c.luft.marschBremse * Math.max(0, -l.vorteil(b.staat, b.ort)) : 1;
+    b.fort = r4(b.fort + (10 / zeit) * (0.3 + 0.7 * b.vorrat) * luft);
     b.grab = 0;
     if (b.fort < 1) continue;
     b.fort = 0;
@@ -71,6 +88,7 @@ export function bewegeUndKaempfe(l: Lage) {
     z.gefechte = [...laufend.values()].filter((g) => z.stunde - g.zuletzt < c.angriff.gefechtEnde);
   }
   stellungsfeuer(l);
+  drohnenkrieg(l);
   for (let nr = 0; nr < n; nr++) {
     const b = z.brigaden[nr] as Brigade;
     if (b.lage === AUF_SEE || b.kampf === z.stunde || b.menschen <= 0) continue;
@@ -154,8 +172,8 @@ export function nimmEin(l: Lage, b: Brigade, m: number) {
   }
 }
 
-/** Zieht Verluste ab und verbucht sie. Teile von Stücken entscheidet der Zufall des Spielstands. */
-function treffe(l: Lage, b: Brigade, menschen: number, fahrzeuge: number, geschuetze: number) {
+/** Zieht Verluste ab und verbucht sie. Teile von Stücken entscheidet der Zufall des Spielstands. Liefert Soldaten und schweres Gerät. */
+export function treffe(l: Lage, b: Brigade, menschen: number, fahrzeuge: number, geschuetze: number, vorrang = 1): [number, number] {
   const { z } = l;
   const s = l.staat(b.staat);
   const v = s.bilanz.verloren;
@@ -168,14 +186,16 @@ function treffe(l: Lage, b: Brigade, menschen: number, fahrzeuge: number, geschu
     v[i] = (v[i] as number) + n;
   };
   nimm(AUSR, m);
-  const f = b.mat[FZG] + b.mat[PZ];
-  if (f > 0) {
+  const vorher = b.mat[FZG] + b.mat[PZ] + b.mat[GES];
+  const panzer = b.mat[PZ] * vorrang;
+  if (b.mat[FZG] + panzer > 0) {
     const x = ganz(z, fahrzeuge);
-    const p = Math.min(x, ganz(z, (x * b.mat[PZ]) / f));
+    const p = Math.min(x, ganz(z, (x * panzer) / (b.mat[FZG] + panzer)));
     nimm(PZ, p);
     nimm(FZG, x - p);
   }
   if (geschuetze > 0) nimm(GES, ganz(z, geschuetze));
+  return [m, vorher - b.mat[FZG] - b.mat[PZ] - b.mat[GES]];
 }
 /** Verschießt Granaten und liefert den Anteil des Wunschs, der da war */
 function schiesse(l: Lage, b: Brigade, jeGeschuetz: number): [number, number] {
@@ -196,13 +216,15 @@ interface Seite {
   haerte: number;
   geschuetze: number;
   aufklaerer: boolean;
+  stoert: boolean;
+  drohnen: boolean;
 }
 function stelleAuf(l: Lage, nummern: number[], platz: number, zuschlag: (b: Brigade) => number): Seite {
   const { c } = l.r;
   const br = l.z.brigaden;
   // Frische Truppen zuerst, so lösen sie erschöpfte ab
   const sortiert = nummern.slice().sort((x, y) => (br[y] as Brigade).orga - (br[x] as Brigade).orga || x - y);
-  const s: Seite = { l: [], weich: 0, hart: 0, haerte: 0, geschuetze: 0, aufklaerer: false };
+  const s: Seite = { l: [], weich: 0, hart: 0, haerte: 0, geschuetze: 0, aufklaerer: false, stoert: false, drohnen: false };
   let frei = platz;
   let menschen = 0;
   for (const nr of sortiert) {
@@ -221,6 +243,8 @@ function stelleAuf(l: Lage, nummern: number[], platz: number, zuschlag: (b: Brig
     s.geschuetze += b.mat[GES] * anteil * voll;
     menschen += b.menschen * anteil;
     if (v && v.bat[4] > 0) s.aufklaerer = true;
+    if (v && v.bat[STOERBAT] > 0) s.stoert = true;
+    if (v && v.bat[DROHNENBAT] > 0 && l.staat(b.staat).lager[FRONTDROHNE] > 0) s.drohnen = true;
     s.l.push([nr, b.menschen * anteil]);
   }
   s.haerte = menschen ? s.haerte / menschen : 0;
@@ -250,10 +274,14 @@ function gefecht(l: Lage, m: number, an: number[], laufend: Map<number, Gefecht>
   const deckung = (b: Brigade) => (b.lage === RUECKZUG ? b.grab : Math.max(b.grab, bau));
   const D = stelleAuf(l, ab, platz, (b) => (1 + kc.eingrabenBonus * deckung(b)) * (b.lage === RUECKZUG ? kc.aufDerFlucht : 1));
   const schutz = kc.gelaende[g] as number;
-  const lageA = 1 + (A.aufklaerer ? c.aufklaerung.lageBonus : 0);
-  const lageD = 1 + (D.aufklaerer ? c.aufklaerung.lageBonus : 0);
+  // Störer blenden die Aufklärung der anderen Seite, der Himmel hilft dem, der ihn beherrscht
+  const luft = l.vorteil(erster.staat, m);
+  const lageA = (1 + (A.aufklaerer && !D.stoert ? c.aufklaerung.lageBonus : 0)) * (1 + c.luft.kampfBonus * Math.max(0, luft));
+  const lageD = (1 + (D.aufklaerer && !A.stoert ? c.aufklaerung.lageBonus : 0)) * (1 + c.luft.kampfBonus * Math.max(0, -luft));
   const wirkA = (A.weich * (1 - D.haerte) + A.hart * D.haerte) * lageA;
-  const wirkD = (D.weich * (1 - A.haerte) + D.hart * A.haerte) * lageD;
+  // Über offenem Gelände finden Drohnen jeden, der sich zum Angriff sammelt. Wer eingegraben ist, hat davon weniger zu fürchten.
+  const sperre = D.drohnen ? 1 + kc.drohnenSperre * (A.stoert ? 1 - kc.stoerung * 0.5 : 1) : 1;
+  const wirkD = (D.weich * (1 - A.haerte) + D.hart * A.haerte) * lageD * sperre;
   const q = grenze(wirkA / Math.max(0.01, wirkD * schutz), 0.05, 20);
   let verlustA = 0;
   let verlustD = 0;
@@ -396,6 +424,45 @@ function weiche(l: Lage, nr: number, m: number) {
   b.fort = 0;
   b.grab = 0;
   b.posten = -1;
+}
+
+/** Frontdrohnen: Jedes Drohnenbataillon an der Front jagt, was in der Nachbarzelle steht. Sie kommen aus dem Lager des Staats. */
+function drohnenkrieg(l: Lage) {
+  const { z } = l;
+  const { c, k } = l.r;
+  const kc = c.kampf;
+  const maske = l.frontmaske();
+  for (const b of z.brigaden) {
+    if (!maske[b.ort] || b.lage !== NORMAL || b.menschen <= 0) continue;
+    const bat = l.bat(b)[DROHNENBAT];
+    if (!bat) continue;
+    const s = l.staat(b.staat);
+    if (!s.lager[FRONTDROHNE]) continue;
+    let ziel: Brigade | null = null;
+    for (let j = 0; j < 6 && ziel?.kampf !== z.stunde; j++) {
+      const m = k.nachbarn[b.ort * 6 + ((j + z.stunde + b.id) % 6)] as number;
+      if (m === KEIN_NACHBAR) continue;
+      let t = (z.stunde + b.id) % 3;
+      for (let i = l.kopf[m] as number; i >= 0; i = l.naechste[i] as number) {
+        const x = z.brigaden[i] as Brigade;
+        if (!l.verfeindet(b.staat, x.staat) || x.menschen <= 0) continue;
+        if (!ziel || x.kampf === z.stunde || t-- > 0) ziel = x;
+      }
+    }
+    if (!ziel) continue;
+    const n = Math.min(s.lager[FRONTDROHNE], ganz(z, bat * (b.kampf === z.stunde ? kc.drohnenKampf : kc.drohnenRuhig) * b.versorgt));
+    if (!n) continue;
+    s.lager[FRONTDROHNE] -= n;
+    s.bilanz.verbraucht[FRONTDROHNE] += n;
+    const durch = n * (l.bat(ziel)[STOERBAT] ? 1 - kc.stoerung : 1) * (1 - kc.deckungEingegraben * 0.5 * ziel.grab);
+    const geraet = durch * kc.drohneGeraet;
+    const f = ziel.mat[FZG] + ziel.mat[PZ];
+    const g = f + ziel.mat[GES];
+    const v = treffe(l, ziel, durch * kc.drohneMenschen, g ? (geraet * f) / g : 0, g ? (geraet * ziel.mat[GES]) / g : 0);
+    const u = l.staat(ziel.staat).ursache;
+    u[2] += v[0];
+    u[3] += v[1];
+  }
 }
 
 /** Artillerie an ruhiger Front */

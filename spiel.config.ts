@@ -25,19 +25,19 @@ export const spiel = {
     spielerJeStaat: 1, //               so viele dürfen sich einen Staat teilen, erlaubt 1 bis 10 [sofort]
   },
 
-  /** Was ein Bataillon mitbringt. Reihenfolge überall: Infanterie, mechanisiert, Panzer, Artillerie, Aufklärung */
+  /** Was ein Bataillon mitbringt. Reihenfolge überall: Infanterie, mechanisiert, Panzer, Artillerie, Aufklärung, Drohnen, Störung */
   bataillone: {
-    menschen: [700, 700, 450, 450, 300], //     Soldaten je Bataillon, erlaubt 100 bis 2000 [sofort]
-    fahrzeuge: [0, 45, 10, 0, 12], //           Schützen- und Transportpanzer, erlaubt 0 bis 200 [sofort]
-    panzer: [0, 0, 31, 0, 0], //                Kampfpanzer, erlaubt 0 bis 100 [sofort]
-    geschuetze: [0, 0, 0, 18, 0], //            Rohr- und Raketenartillerie, erlaubt 0 bis 100 [sofort]
-    tonnen: [15, 45, 70, 25, 15], //            Treibstoff und Verpflegung je Tag, erlaubt 0 bis 500 [sofort]
-    breite: [2, 2, 2, 1, 1], //                 Platzbedarf an der Front, erlaubt 0 bis 10 [sofort]
+    menschen: [700, 700, 450, 450, 300, 300, 200], // Soldaten je Bataillon, erlaubt 100 bis 2000 [sofort]
+    fahrzeuge: [0, 45, 10, 0, 12, 4, 10], //    Schützen- und Transportpanzer, erlaubt 0 bis 200 [sofort]
+    panzer: [0, 0, 31, 0, 0, 0, 0], //          Kampfpanzer, erlaubt 0 bis 100 [sofort]
+    geschuetze: [0, 0, 0, 18, 0, 0, 0], //      Rohr- und Raketenartillerie, erlaubt 0 bis 100 [sofort]
+    tonnen: [15, 45, 70, 25, 15, 10, 15], //    Treibstoff und Verpflegung je Tag, erlaubt 0 bis 500 [sofort]
+    breite: [2, 2, 2, 1, 1, 0, 0], //           Platzbedarf an der Front, erlaubt 0 bis 10 [sofort]
     stabMenschen: 600, //                       Stab, Pioniere, Versorger je Brigade, erlaubt 0 bis 3000 [sofort]
     hoechstens: 10, //                          Bataillone je Brigade, erlaubt 3 bis 20 [sofort]
-    leicht: [4, 0, 0, 1, 1], //                 Startvorlage „Leichte Brigade“, erlaubt 0 bis 10 [neue Partie]
-    mechanisiert: [0, 3, 1, 1, 1], //           Startvorlage „Mechanisierte Brigade“, erlaubt 0 bis 10 [neue Partie]
-    gepanzert: [0, 2, 2, 1, 1], //              Startvorlage „Panzerbrigade“, erlaubt 0 bis 10 [neue Partie]
+    leicht: [4, 0, 0, 1, 1, 0, 0], //           Startvorlage „Leichte Brigade“, erlaubt 0 bis 10 [neue Partie]
+    mechanisiert: [0, 3, 1, 1, 1, 0, 0], //     Startvorlage „Mechanisierte Brigade“, erlaubt 0 bis 10 [neue Partie]
+    gepanzert: [0, 2, 2, 1, 1, 0, 0], //        Startvorlage „Panzerbrigade“, erlaubt 0 bis 10 [neue Partie]
   },
 
   armee: {
@@ -124,7 +124,13 @@ export const spiel = {
     platz: [1, 0.85, 0.5, 0.75, 0.7, 1, 0.6, 0.9, 0.6], // erlaubt 0.1 bis 2 [sofort]
     granatenKampf: 1.2, //              Schuss je Geschütz und Stunde im Gefecht, erlaubt 0 bis 50 [sofort]
     granatenStellung: 0.15, //          Schuss je Geschütz und Stunde an ruhiger Front, erlaubt 0 bis 50 [sofort]
-    verlustJeGranate: 0.035, //          Verluste je Schuss an ruhiger Front, Drohnen und Stoßtrupps eingerechnet, erlaubt 0 bis 1 [sofort]
+    verlustJeGranate: 0.01, //          Verluste je Schuss an ruhiger Front, Stoßtrupps eingerechnet, erlaubt 0 bis 1 [sofort]
+    drohnenRuhig: 3.5, //               Frontdrohnen je Drohnenbataillon und Stunde an ruhiger Front, erlaubt 0 bis 200 [sofort]
+    drohnenKampf: 6, //                 im Gefecht, erlaubt 0 bis 200 [sofort]
+    drohneMenschen: 0.24, //            Verluste je Frontdrohne, erlaubt 0 bis 10 [sofort]
+    drohneGeraet: 0.012, //             zerstörtes schweres Gerät je Frontdrohne, erlaubt 0 bis 1 [sofort]
+    drohnenSperre: 0.6, //              so viel stärker wehrt sich, wer Frontdrohnen hat, erlaubt 0 bis 5 [sofort]
+    stoerung: 0.75, //                   so viele Frontdrohnen fängt ein Störbataillon ab, erlaubt 0 bis 1 [sofort]
     granatenJeGeschuetz: 120, //        Vorrat bei der Truppe, erlaubt 1 bis 1000 [sofort]
     erschoepftAnteil: 0.35, //          Wirkung ohne Nachschub, erlaubt 0 bis 1 [sofort]
     orgaWirkung: 0.4, //                so stark drückt schwindende Kampffähigkeit die Wirkung, erlaubt 0 bis 1 [sofort]
@@ -132,6 +138,73 @@ export const spiel = {
     rueckzugVerlust: 0.03, //           Gerät, das beim Rückzug liegen bleibt, erlaubt 0 bis 1 [sofort]
     aufDerFlucht: 0.5, //               Abwehr einer weichenden Brigade, erlaubt 0 bis 1 [sofort]
     kapitulationAnteil: 0.6, //         verliert ein Staat Hauptstadt und diesen Teil der Einwohner, gibt er auf, erlaubt 0.1 bis 1 [sofort]
+  },
+
+  luft: {
+    alleStunden: 6, //                  so oft wird der Luftkrieg gerechnet, erlaubt 1 bis 24 [sofort]
+    /** Kampfflugzeuge, Kampfhubschrauber */
+    reichweite: [1100, 300], //         Einsatzradius ab Flugplatz in Kilometern, erlaubt 50 bis 20000 [sofort]
+    fluegeJeTag: [1.4, 1.4], //         Einsätze je Maschine und Tag bei bester Truppe, erlaubt 0 bis 10 [sofort]
+    geschwaderGroesse: [48, 24], //     Maschinen je Geschwader, erlaubt 4 bis 500 [sofort]
+    flugGuete: 3, //                    so stark drückt schwache Ausbildung die Zahl der Einsätze, erlaubt 0 bis 10 [sofort]
+    kampfGuete: 2.5, //                 so stark zählt Ausbildung und Technik im Luftkampf, erlaubt 0 bis 10 [sofort]
+    ausfallJeFlug: 0.03, //             Anteil, der nach dem Flug in die Werkstatt muss, erlaubt 0 bis 1 [sofort]
+    instandsetzungTage: 6, //           mittlere Reparaturdauer, erlaubt 1 bis 500 [sofort]
+    verlegenStunden: 24, //             Umzug eines Geschwaders, erlaubt 0 bis 1000 [sofort]
+    luftkampfVerlust: 0.002, //         Abschüsse je feindlichem Einsatz bei gleicher Güte, erlaubt 0 bis 1 [sofort]
+    abwehrDichte: 0.25, //              so stark hält eine weitreichende Batterie feindliche Flugzeuge fern, erlaubt 0 bis 10 [sofort]
+    abwehrVerlust: 0.0007, //            Abschüsse je Einsatz über dichter Flugabwehr, erlaubt 0 bis 1 [sofort]
+    abfangJeFlug: 0.02, //              verschossene Abfangraketen je Einsatz über dichter Flugabwehr, erlaubt 0 bis 10 [sofort]
+    abwehrKraft: 1.2, //                so sehr macht eine Batterie den Himmel umkämpft, gemessen in Einsätzen, erlaubt 0 bis 100 [sofort]
+    grund: 8, //                       so viele Einsätze je Runde braucht es, um den Himmel überhaupt zu beherrschen, erlaubt 0 bis 1000 [sofort]
+    traegheit: 0.35, //                 so viel vom Neuen zählt je Runde, erlaubt 0.01 bis 1 [sofort]
+    bodenMenschen: 2.5, //              Verluste je wirksamem Einsatz am Boden, erlaubt 0 bis 100 [sofort]
+    bodenGeraet: 0.13, //               zerstörtes schweres Gerät je wirksamem Einsatz, erlaubt 0 bis 10 [sofort]
+    panzerVorrang: 3.5, //                Kampfpanzer werden so viel eher angegriffen als andere Fahrzeuge, erlaubt 0.1 bis 20 [sofort]
+    unfall: 0.0003, //                  Totalverluste je Einsatz ohne Zutun des Gegners, erlaubt 0 bis 0.1 [sofort]
+    bodenOrga: 0.006, //                verlorene Kampffähigkeit je wirksamem Einsatz, erlaubt 0 bis 1 [sofort]
+    deckung: 0.6, //                    so viel davon verhindern Stellungen und schweres Gelände, erlaubt 0 bis 1 [sofort]
+    schlagWirkung: 0.6, //              Schaden je wirksamem Einsatz im Hinterland, erlaubt 0 bis 100 [sofort]
+    kampfBonus: 0.3, //                 Mehrwirkung im Gefecht bei voller Luftüberlegenheit, erlaubt 0 bis 3 [sofort]
+    marschBremse: 0.4, //               so viel langsamer marschiert, wer den Himmel verloren hat, erlaubt 0 bis 0.95 [sofort]
+    nachschubBremse: 0.25, //            so viel weniger Nachschub kommt dann an, erlaubt 0 bis 1 [sofort]
+    batterienJeStellung: 3, //          so viele Batterien stehen beim Start zusammen, erlaubt 1 bis 50 [neue Partie]
+    /** Startvorrat an Abwehrmunition je Einheit: nah, mittel, weit */
+    startAbfang: [60, 24, 24], //       erlaubt 0 bis 1000 [neue Partie]
+    frontdrohnenAb: 1000, //            ab so vielen Frontdrohnen je Brigade haben die Startvorlagen Drohnen- und Störbataillone, erlaubt 0 bis 1000000 [neue Partie]
+    hoechstensVerlegenAmTag: 4, //      so viele Geschwader verlegt der Stab täglich, erlaubt 0 bis 100 [sofort]
+  },
+
+  fern: {
+    /** Reihenfolge überall: Angriffsdrohne, Marschflugkörper, ballistische Rakete */
+    reichweite: [1600, 1500, 800], //   in Kilometern, erlaubt 50 bis 20000 [sofort]
+    hoechstensJeSchlag: [300, 60, 30], // so viele lassen sich zugleich starten, erlaubt 1 bis 10000 [sofort]
+    kmJeStunde: [180, 800, 6000], //    erlaubt 50 bis 30000 [sofort]
+    vorbereitungStunden: 6, //          vom Befehl bis zum Start, erlaubt 0 bis 200 [sofort]
+    wirkung: [0.06, 1.3, 1.4], //         Schaden in Prozentpunkten je Treffer, erlaubt 0 bis 100 [sofort]
+    /** Ziele, die eine Einheit je Angriff bekämpfen kann: nah, mittel, weit */
+    kanaele: [5, 10, 8], //             erlaubt 0 bis 200 [sofort]
+    /** Trefferquote gegen Drohne, Marschflugkörper, ballistische Rakete */
+    quoteNah: [0.84, 0.3, 0], //        erlaubt 0 bis 1 [sofort]
+    quoteMittel: [0.85, 0.75, 0.05], // erlaubt 0 bis 1 [sofort]
+    quoteWeit: [0.9, 0.8, 0.55], //     erlaubt 0 bis 1 [sofort]
+    quoteJaeger: 0.25, //               je Einsatz zum Schutz, nicht gegen ballistische Raketen, erlaubt 0 bis 1 [sofort]
+    versuche: 2, //                     so oft wird ein Ziel höchstens beschossen, erlaubt 1 bis 20 [sofort]
+    drohnenZeit: 3, //                  langsame Drohnen lassen sich mit so viel weniger Kanälen bekämpfen, erlaubt 1 bis 20 [sofort]
+    schuesse: [3, 2, 2], //             verbrauchte Munition je Ziel: nah, mittel, weit, erlaubt 1 bis 50 [sofort]
+    reichweiteAbwehr: [60, 100], //     Schutzkreis gegen Drohnen und Raketen in Kilometern: mittel, weit, erlaubt 10 bis 1000 [sofort]
+    nahAnteil: 0.05, //                 dieser Teil der nahen Flugabwehr liegt auf der Flugbahn, erlaubt 0 bis 1 [sofort]
+    ueberlastAb: 0.3, //                ab dieser Auslastung aller Kanäle beginnt das, erlaubt 0 bis 5 [sofort]
+    ueberlast: 0.7, //                  so stark sinkt die Trefferquote höchstens, wenn viel zugleich anfliegt, erlaubt 0 bis 1 [sofort]
+    /** Reparatur je Tag in Prozentpunkten: Depot, Bahn, Flugplatz, Rüstungsbetriebe */
+    reparatur: [5, 12, 15, 2], //       erlaubt 0 bis 100 [sofort]
+    punkteJeBatterie: 5, //             Schadenspunkte, die eine Batterie zerstören, erlaubt 0.1 bis 1000 [sofort]
+    lagerVerlust: 0.15, //               so viel vom Lagerbestand eines Depots geht bei völliger Zerstörung verloren, erlaubt 0 bis 1 [sofort]
+    amBoden: 0.25, //                   so viele abgestellte Flugzeuge gehen bei völliger Zerstörung des Platzes verloren, erlaubt 0 bis 1 [sofort]
+    verlegenStunden: 48, //             Umzug von Batterien, erlaubt 0 bis 1000 [sofort]
+    einschlagStunden: 72, //            so lange bleiben Einschläge auf der Karte, erlaubt 1 bis 1000 [sofort]
+    stabAnteil: 0.008, //               so viel vom Vorrat verschießt der Stab im Krieg täglich, dazu die laufende Produktion, erlaubt 0 bis 1 [sofort]
+    planAnteil: 0.12, //                so viel setzt eine Operation beim Beginn ein, erlaubt 0 bis 1 [sofort]
   },
 
   nachschub: {
@@ -155,16 +228,23 @@ export const spiel = {
     fehlerNah: 0.1, //                  Schätzfehler direkt vor der Front, erlaubt 0 bis 1 [sofort]
     fehlerFern: 0.4, //                 Schätzfehler am Rand der Sicht, erlaubt 0 bis 1 [sofort]
     behalten: 240, //                   so viele Stunden bleiben alte Sichtungen auf der Karte, erlaubt 0 bis 5000 [sofort]
+    fehlerStoerung: 0.1, //             zusätzlicher Fehler, wenn dort ein Störbataillon steht, erlaubt 0 bis 1 [sofort]
+    luftbildAb: 0.2, //                 ab diesem Vorteil in der Luft sieht man Flugplätze und Flugabwehr einer Zone, erlaubt -1 bis 1 [sofort]
     lageBonus: 0.15, //                 Wirkung mit guter gegen ohne Aufklärung, erlaubt 0 bis 1 [sofort]
   },
 
   ruestung: {
-    landanteil: 0.2, //                 Teil des Militäretats für Heeresmaterial, erlaubt 0 bis 1 [sofort]
+    anteil: 0.3, //                     Teil des Militäretats für Gerät und Munition, erlaubt 0 bis 1 [sofort]
     friedensanteil: 0.15, //            davon im Frieden ausgelastet, erlaubt 0 bis 1 [sofort]
     kriegswirtschaftTage: 365, //       bis zur vollen Auslastung im Krieg, erlaubt 1 bis 3000 [sofort]
-    /** Kosten je Stück in Millionen US-Dollar: Ausrüstung je Soldat, Fahrzeug, Panzer, Geschütz, Granate */
-    kosten: [0.012, 2.5, 5, 3, 0.005], // erlaubt 0.0001 bis 1000 [sofort]
-    startLinien: [15, 25, 15, 15, 30], // Aufteilung der Rüstung in Prozent, erlaubt 0 bis 100 [neue Partie]
+    /**
+     * Kosten je Stück in Millionen US-Dollar: Ausrüstung je Soldat, Fahrzeug, Panzer, Geschütz, Granate,
+     * Kampfflugzeug, Kampfhubschrauber, Flugabwehr nah, mittel, weit (je Batterie),
+     * Abwehrmunition nah, Abfangrakete mittel, Abfangrakete weit, Angriffsdrohne, Marschflugkörper, ballistische Rakete, Frontdrohne
+     */
+    kosten: [0.012, 2.5, 5, 3, 0.005, 70, 30, 8, 80, 400, 0.02, 0.8, 3, 0.08, 1.5, 4, 0.001], // erlaubt 0.0001 bis 1000 [sofort]
+    /** Aufteilung der Rüstung in Prozent, gleiche Reihenfolge */
+    startLinien: [10, 17, 10, 10, 20, 9, 2, 2, 2, 2, 2, 2, 3, 3, 2, 2, 2], // erlaubt 0 bis 100 [neue Partie]
     anlaufTage: 120, //                 bis eine neue Linie voll läuft, erlaubt 1 bis 1000 [sofort]
     kaufkraftBezug: 50000, //           Wirtschaftsleistung je Kopf in US-Dollar ohne Preisvorteil, erlaubt 1000 bis 500000 [sofort]
     kaufkraftHoechstens: 5, //          so viel günstiger wird es höchstens, erlaubt 1 bis 50 [sofort]
@@ -195,7 +275,7 @@ export const spiel = {
   ki: {
     faengtKriegeAn: false, //           true = die KI erklärt auch von sich aus Krieg [sofort]
     kriegslust: 0.002, //               Wahrscheinlichkeit je Staat und Tag, wenn erlaubt, erlaubt 0 bis 1 [sofort]
-    angriffAb: 1.25, //                 geschätzte Übermacht für einen Großangriff, erlaubt 0.5 bis 10 [sofort]
+    angriffAb: 1.75, //                 geschätzte Übermacht für einen Großangriff, erlaubt 0.5 bis 10 [sofort]
     eiferAngreifer: 0.6, //            wer den Krieg begann, greift schon bei diesem Teil davon an, erlaubt 0.1 bis 2 [sofort]
     hilfsanteil: 0.35, //               Teil der Truppen für Verbündete, erlaubt 0 bis 1 [sofort]
     verschiebenAmTag: 6, //             so viele Brigaden schickt sie täglich in bedrohte Abschnitte, erlaubt 0 bis 50 [sofort]
@@ -206,6 +286,9 @@ export const spiel = {
     friedenswille: 0.004, //            tägliche Wahrscheinlichkeit, bei festgefahrener Front Waffenruhe anzubieten, erlaubt 0 bis 1 [sofort]
     bewegungFest: 0.15, //              so viele Zellen am Tag gelten noch als festgefahren, erlaubt 0 bis 100 [sofort]
     paktBereitschaft: 0.25, //          Anteil der Staaten, die auch ohne gemeinsame Verbündete einen Pakt schließen, erlaubt 0 bis 1 [sofort]
+    luftanteil: 0.33, //                Teil der Rüstung für Luftwaffe, Flugabwehr und Fernwaffen, erlaubt 0 bis 0.9 [sofort]
+    /** Angriffsdrohnen, Marschflugkörper, ballistische Raketen: So viele Startvorräte bestellt der Stab im Krieg je Planungszeitraum nach */
+    fernNachbau: [6, 0.8, 0.8], //      erlaubt 0 bis 100 [sofort]
     friedenAbTagen: 60, //              vorher nimmt sie keine Waffenruhe an, erlaubt 0 bis 3000 [sofort]
   },
 

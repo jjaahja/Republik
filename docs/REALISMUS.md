@@ -77,16 +77,23 @@ Offizielle ukrainische Angaben nennen 60 bis 80 % aller Treffer, andere Schätzu
 
 ## Ergebnis
 
-Stand Phase 1, je Szenario drei Startwerte. Nachmessen: `npm run realismus -- 3`.
+Stand Phase 2, je Szenario drei Startwerte. Nachmessen: `npm run realismus -- 3`.
 
-- Stellungskrieg: Saldo 0 bis 3 Zellen in 180 Tagen. Verluste 435 bis 651 (Russland) und 462 bis 623 (Ukraine) am Tag, rund 11.000 und 7.300 Granaten am Tag. Alles im Band. Während der Abstimmung gab es bei anderen Startwerten auch Läufe knapp außerhalb.
-- **Bekannte Abweichung:** Beide Seiten verlieren im Spiel etwa gleich viel. Die meisten Schätzungen sehen die russischen Verluste deutlich höher. Der Grund: Russland verschießt im Spiel fast doppelt so viele Granaten, und Kleinangriffe ohne Aussicht, wie sie die echte Front prägen, kennt die KI nicht.
-- Bewegungskrieg: 67 bis 82 Zellen in 30 Tagen, höchstens 18 bis 22 km am Tag.
-- Einzelgefecht: 1 gegen 1 hält, 3 gegen 1 bricht nach rund 3,4 Tagen durch, Verluste 4 zu 1 bei 1 gegen 1.
+| Szenario | Messung | Urteil |
+|---|---|---|
+| Stellungskrieg | Front bewegt sich in 180 Tagen um 0 bis 2 Zellen. Verluste 830 bis 880 (Russland) und 685 bis 800 (Ukraine) am Tag | im Band |
+| Abwehr | 70 bis 73 % der Drohnen, rund 68 % der Marschflugkörper und 18 bis 20 % der ballistischen Raketen abgefangen. 110 bis 120 Drohnen und 10 bis 11 Raketen am Tag | im Band, bei Drohnen am unteren Rand |
+| Frontdrohnen | 35 bis 39 % der Verluste | im Band |
+| Bewegungskrieg | rund 80 Zellen in 30 Tagen, höchstens 18 km am Tag | im Band |
+| Einzelgefecht | 1 gegen 1 hält, 3 gegen 1 bricht nach 3,4 Tagen durch | im Band |
+| Golfkrieg | rund 24 % der Panzer und 38 % der Geschütze aus der Luft zerstört, 22 bis 30 eigene Maschinen verloren, Luftüberlegenheit 91 % an Tag 7 | im Band, Panzer am unteren Rand |
+| Leere Abwehr | Ohne Abfangraketen und Jäger kommt jede Rakete durch | erfüllt |
+| Bergkarabach | rund 210 schwere Geräte verloren, 97 % davon durch Drohnen und Luft | im Band |
+| Bergkarabach, Gelände | **Aserbaidschan gewinnt nichts** | **außerhalb** |
 
-## Was fehlt
+**Bekannte Abweichung:** Im Bergkarabach-Szenario zermürben die Drohnen den Verteidiger, aber der Durchbruch bleibt aus. Zwei Gründe: Das Szenario kämpft an der heutigen Grenze im Gebirge, nicht im Tiefland, in dem Aserbaidschan 2020 vorankam. Und die KI bündelt ihre Kräfte nicht an einer Stelle. Ein Versuch, sie das tun zu lassen, ließ die ukrainische Front brechen und wurde verworfen.
 
-Luftwaffe, Marschflugkörper und Drohnenschwärme kommen in Phase 2. Bis dahin steckt ihre Wirkung pauschal in den Werten für Artillerie. Golfkrieg und Bergkarabach taugen deshalb erst ab Phase 2 als Prüfstein.
+Die Abweichung aus Phase 1, dass beide Seiten in der Ukraine gleich viel verlieren, ist kleiner geworden: Wer Frontdrohnen hat, wehrt Angriffe stärker ab (`drohnenSperre`), das trifft den Angreifer. Der Abstand bleibt aber geringer als in den meisten Schätzungen.
 
 ## Quellen
 

@@ -18,6 +18,7 @@ import {
   type Meldung,
   type Ultimatum,
   type Vorlage,
+  type Vorrat,
 } from "./zustand.ts";
 
 /** Fremde Truppen je Zelle und Staat: Zelle, Staat, Brigaden, Soldaten, Art, gesehen in Spielstunde. Verbündete genau, alle anderen geschätzt. */
@@ -26,15 +27,15 @@ export type Fremde = [number, number, number, number, number, number];
 export interface HeerSicht {
   reserve: number;
   ausbildung: [number, number][];
-  lager: Material;
+  lager: Vorrat;
   /** Sollbestand aller Brigaden, dazu was die Truppe hat */
   soll: Material;
   truppe: Material;
   menschen: number;
   menschenSoll: number;
-  linien: Material;
-  anlauf: Material;
-  proTag: Material;
+  linien: Vorrat;
+  anlauf: Vorrat;
+  proTag: Vorrat;
   etatProTag: number;
   wirtschaft: number;
   aushebung: number;
@@ -44,8 +45,8 @@ export interface HeerSicht {
   vorlagen: Vorlage[];
   aufstellbar: number;
   gefallen: number;
-  verloren: Material;
-  verbraucht: Material;
+  verloren: Vorrat;
+  verbraucht: Vorrat;
   kapituliert: boolean;
 }
 export type ArmeeSicht = Omit<Armee, "staat" | "id">;
@@ -224,7 +225,7 @@ export function sicht(l: Lage, id: string): Ansicht {
     menschenSoll,
     linien: st.linien,
     anlauf: st.anlauf,
-    proTag: produktion(l, ich).map((x) => Math.round(x * 100) / 100) as Material,
+    proTag: produktion(l, ich).map((x) => Math.round(x * 100) / 100) as Vorrat,
     etatProTag: Math.round(ruestungProTag(l, ich) * 100) / 100,
     wirtschaft: st.wirtschaft,
     aushebung: st.aushebung,

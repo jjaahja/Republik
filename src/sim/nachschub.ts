@@ -3,11 +3,11 @@ import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { grenze, r4 } from "./basis.ts";
 import { marschrecht } from "./front.ts";
 import { type Lage, OFFEN, type Soll, soll } from "./lage.ts";
-import { AUF_SEE, type Brigade, GES, GRA, type Material } from "./zustand.ts";
+import { AUF_SEE, type Brigade, DROHNE, GES, GRA, type Vorrat, Z_BAHN, Z_DEPOT } from "./zustand.ts";
 
 export function sollVon(l: Lage, b: Brigade): Soll {
   const v = l.staat(b.staat).vorlagen.find((x) => x.id === b.vorlage);
-  return soll(l.r.c, v?.bat ?? [1, 0, 0, 0, 0]);
+  return soll(l.r.c, v?.bat ?? [1, 0, 0, 0, 0, 0, 0]);
 }
 let bedarf = new Float32Array(0);
 let anteil = new Float32Array(0);
@@ -100,12 +100,16 @@ export function versorge(l: Lage, staat: number) {
     }
     for (const i of reihe) {
       const d = netz.dauer(i);
-      const hier = Math.min(1, (netz.tonnen[i] as number) / Math.max(1, bedarf[i] as number));
-      anteil[i] = d ? Math.min(anteil[netz.vorgaenger(i)] as number, hier) : 1;
+      const kaputt = l.z.schaeden[i];
+      const strecke = kaputt ? 1 - (kaputt[Z_BAHN] as number) / 100 : 1;
+      const hier = Math.min(1, ((netz.tonnen[i] as number) * strecke) / Math.max(1, bedarf[i] as number));
+      anteil[i] = d ? Math.min(anteil[netz.vorgaenger(i)] as number, hier) : kaputt ? 1 - (kaputt[Z_DEPOT] as number) / 100 : 1;
     }
     for (const b of br) {
       const d = netz.dauer(b.ort);
-      b.versorgt = d < 0 ? 0 : r4((anteil[b.ort] as number) * Math.exp((-d / 10 / n.reichweite) * Math.log(3)));
+      // Wer den Himmel verloren hat, fährt nur noch nachts
+      const luft = 1 - c.luft.nachschubBremse * Math.max(0, -l.vorteil(staat, b.ort));
+      b.versorgt = d < 0 ? 0 : r4((anteil[b.ort] as number) * luft * Math.exp((-d / 10 / n.reichweite) * Math.log(3)));
     }
   }
   for (const b of br) {
@@ -152,9 +156,16 @@ export function frischeAuf(l: Lage, staat: number) {
     }
   }
 }
-/** Was ein Staat an Material besitzt, im Lager und bei der Truppe */
-export function bestand(l: Lage, staat: number): Material {
-  const m = [...l.staat(staat).lager] as Material;
-  for (const b of l.z.brigaden) if (b.staat === staat) for (let i = 0; i < 5; i++) m[i] = (m[i] as number) + (b.mat[i] as number);
+/** Was ein Staat an Material besitzt, im Lager, bei der Truppe und in der Luft */
+export function bestand(l: Lage, staat: number): Vorrat {
+  const { z } = l;
+  const m = [...l.staat(staat).lager] as Vorrat;
+  const dazu = (i: number, n: number) => {
+    m[i] = (m[i] as number) + n;
+  };
+  for (const b of z.brigaden) if (b.staat === staat) for (let i = 0; i < 5; i++) dazu(i, b.mat[i] as number);
+  for (const g of z.geschwader) if (g.staat === staat) dazu(g.art, g.zahl + g.kaputt);
+  for (const x of z.stellungen) if (x.staat === staat) dazu(x.art, x.zahl);
+  for (const x of z.schlaege) if (x.staat === staat) for (let i = 0; i < 3; i++) dazu(DROHNE + i, x.n[i] as number);
   return m;
 }

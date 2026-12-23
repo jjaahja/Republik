@@ -18,15 +18,19 @@ import { baueStellungen, bewegeUndKaempfe } from "./kampf.ts";
 import { frischeAuf, versorge } from "./nachschub.ts";
 import { plane } from "./operation.ts";
 import { bilanzfehler, tagesarbeit } from "./ruestung.ts";
+import { fliege, repariere } from "./fernwaffen.ts";
+import { luftkrieg } from "./luft.ts";
+import { hebeLuft } from "./luftstart.ts";
+import { luftstab } from "./luftstab.ts";
 import { sicht } from "./sicht.ts";
 import { neueWelt } from "./start.ts";
-import { entpacke, type Material, packe, SCHEMA, type Spielart, type Zustand } from "./zustand.ts";
+import { entpacke, packe, SCHEMA, type Spielart, type Vorrat, type Zustand } from "./zustand.ts";
 
 export type { Aktion };
 export type { Ansicht, ArmeeSicht, Fremde, HeerSicht } from "./sicht.ts";
 export { G, type Kampf, T, type Truppe } from "./sichtfelder.ts";
 export type { Stand } from "./wertung.ts";
-export type { Angebot, Bataillone, Krieg, Material, Meldung, Spieler, Spielart, Vorlage, Zustand } from "./zustand.ts";
+export type { Angebot, Bataillone, Krieg, Material, Meldung, Spieler, Spielart, Vorlage, Vorrat, Zustand } from "./zustand.ts";
 export { SCHEMA, Spielfehler };
 export type SystemAktion = { typ: "beitreten"; name: string } | { typ: "entfernen"; id: string };
 
@@ -52,6 +56,8 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
       if ((t + a.id) % (l.imKrieg[a.staat] ? c.armee.befehlAlleStunden : 24) === 0) ordne(l, a);
     }
     bewegeUndKaempfe(l);
+    fliege(l);
+    if (t % c.luft.alleStunden === 0) luftkrieg(l);
     // Versetzt über den Tag, damit keine Spielstunde viel teurer ist als die anderen
     for (let s = 0; s < l.S; s++) {
       if ((t + s) % c.nachschub.alleStunden === 0) {
@@ -61,11 +67,13 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
       if ((t + s) % 24 === 0) {
         tagesarbeit(l, s);
         frischeAuf(l, s);
+        luftstab(l, s);
         denke(l, s);
       }
     }
     if (t % 24 === 0) {
       baueStellungen(l);
+      repariere(l);
       z.bewegt = z.bewegt.filter((x) => t - x[1] < c.angriff.gelaendeStunden);
       kapitulationen(l);
     }
@@ -108,9 +116,15 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
     viewFor: (z: Zustand, id: string) => sicht(lage(z), id),
     packe: (z: Zustand) => packe(z, karte.kontrolle),
     /** Liest einen gespeicherten Stand, auch aus früheren Versionen */
-    entpacke: (text: string): Zustand => entpacke(JSON.parse(text), karte.kontrolle, (alt) => neueWelt(r, { seed: alt.seed, alt })),
+    entpacke: (text: string): Zustand =>
+      entpacke(
+        JSON.parse(text),
+        karte.kontrolle,
+        (alt) => neueWelt(r, { seed: alt.seed, alt }),
+        (z) => hebeLuft(r, z),
+      ),
     /** Abweichung der Materialbilanz je Staat, muss immer null sein */
-    bilanz: (z: Zustand): Material[] => {
+    bilanz: (z: Zustand): Vorrat[] => {
       const l = lage(z);
       return z.staaten.map((_, s) => bilanzfehler(l, s));
     },

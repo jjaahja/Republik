@@ -1,7 +1,7 @@
 /** Tafel Rüstung: Produktion, Lager, Aushebung. */
 import { useState } from "react";
 import { spiel } from "../../spiel.config.ts";
-import type { Material } from "../sim/index.ts";
+import type { Vorrat } from "../sim/index.ts";
 import { MATERIAL } from "../sim/zustand.ts";
 import { dollar, prozent, zahl } from "./format.ts";
 import type { Steuerung } from "./steuerung.ts";
@@ -13,7 +13,7 @@ const eine = (x: number) => (x >= 10 ? zahl(x) : x.toLocaleString("de-DE", { max
 
 export function Ruestung({ s }: { s: Steuerung }) {
   const h = s.a.heer;
-  const [entwurf, setze] = useState<Material | null>(null);
+  const [entwurf, setze] = useState<Vorrat | null>(null);
   if (!h) return null;
   const linien = entwurf ?? h.linien;
   const summe = linien.reduce((x, y) => x + y, 0) || 1;
@@ -66,7 +66,7 @@ export function Ruestung({ s }: { s: Steuerung }) {
               max={100}
               step={5}
               value={linien[i]}
-              onChange={(e) => setze(linien.map((x, j) => (j === i ? Number(e.target.value) : x)) as Material)}
+              onChange={(e) => setze(linien.map((x, j) => (j === i ? Number(e.target.value) : x)) as Vorrat)}
             />
             <strong className="ziffern">{prozent((linien[i] as number) / summe)}</strong>
           </label>

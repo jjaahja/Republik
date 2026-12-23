@@ -56,3 +56,16 @@ export function luecke() {
   throw new Error("keine Lücke");
 }
 export type Armee = Zustand["armeen"][number];
+/** Macht aus einem gepackten Spielstand einen von vor dem Luftkrieg: fünf Güter, fünf Bataillonsarten, keine Geschwader */
+export function ohneLuft(o: Record<string, unknown>) {
+  for (const f of ["geschwader", "stellungen", "schlaege", "schaeden", "einschlaege", "himmel"]) delete o[f];
+  for (const s of o.staaten as Record<string, unknown>[]) {
+    for (const f of ["luftstab", "fernstab", "feuer", "abwehr", "fern", "ursache"]) delete s[f];
+    const kurz = (x: Record<string, unknown>, f: string) => {
+      x[f] = (x[f] as number[]).slice(0, 5);
+    };
+    for (const f of ["lager", "linien", "anlauf", "rest"]) kurz(s, f);
+    for (const f of ["anfang", "produziert", "verbraucht", "verloren"]) kurz(s.bilanz as Record<string, unknown>, f);
+    for (const v of s.vorlagen as Record<string, unknown>[]) kurz(v, "bat");
+  }
+}

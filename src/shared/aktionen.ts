@@ -19,8 +19,11 @@ const nr = zahl(1, 1e12);
 const staatNr = zahl(0, 255);
 const zelle = zahl(0, 1e6);
 const brigaden = v.pipe(v.array(nr), v.minLength(1), v.maxLength(2000));
+const staffeln = v.pipe(v.array(nr), v.minLength(1), v.maxLength(200));
 const armeen = v.pipe(v.array(nr), v.minLength(1), v.maxLength(200));
 const prozent = zahl(0, 100);
+const bat = zahl(0, 20);
+const stueck = zahl(0, 20000);
 const typ = <T extends string>(t: T) => v.literal(t);
 
 export const aktionSchema = v.variant("typ", [
@@ -63,6 +66,9 @@ export const aktionSchema = v.variant("typ", [
     sammeln: v.optional(v.boolean()),
     abbruch: v.optional(zahl(0, 90)),
     abschnitt: v.optional(zahl(0, 2)),
+    /** Luftunterstützung und Fernschläge auf Depots anfordern */
+    luft: v.optional(v.boolean()),
+    schlag: v.optional(v.boolean()),
   }),
   /** Operation beginnen: Jede Armee schlägt los, sobald ihre Startbedingung erfüllt ist, frühestens in so vielen Stunden */
   v.strictObject({ typ: typ("angriff.start"), armeen, in: zahl(0, 720) }),
@@ -101,13 +107,31 @@ export const aktionSchema = v.variant("typ", [
     typ: typ("vorlage.speichern"),
     id: zahl(0, 1e12),
     name: nameSchema,
-    bat: v.strictTuple([zahl(0, 20), zahl(0, 20), zahl(0, 20), zahl(0, 20), zahl(0, 20)]),
+    /** Infanterie, mechanisiert, Panzer, Artillerie, Aufklärung, Drohnen, Störung */
+    bat: v.strictTuple([bat, bat, bat, bat, bat, bat, bat]),
   }),
   v.strictObject({ typ: typ("vorlage.loeschen"), id: nr }),
 
   v.strictObject({ typ: typ("ruestung.stab"), an: v.boolean() }),
-  v.strictObject({ typ: typ("ruestung.linien"), linien: v.strictTuple([prozent, prozent, prozent, prozent, prozent]) }),
+  v.strictObject({ typ: typ("ruestung.linien"), linien: v.pipe(v.array(prozent), v.length(17)) }),
   v.strictObject({ typ: typ("ruestung.aushebung"), stufe: zahl(0, 3) }),
+
+  /** Auftrag: 0 bereit, 1 Luftüberlegenheit, 2 Unterstützung am Boden, 3 Schläge im Hinterland, 4 Schutz. ziel nur für Schläge, sonst -1 */
+  v.strictObject({ typ: typ("luft.auftrag"), geschwader: staffeln, auftrag: zahl(0, 4), zone: zahl(-1, 5000), ziel: zahl(-1, 1e6) }),
+  /** Auf einen anderen Flugplatz verlegen */
+  v.strictObject({ typ: typ("luft.verlegen"), geschwader: staffeln, ort: zelle }),
+  v.strictObject({ typ: typ("luft.freigeben"), geschwader: staffeln }),
+  /** Wer führt? luft: Geschwader und Luftabwehr, fern: Fernschläge */
+  v.strictObject({ typ: typ("luft.stab"), was: v.picklist(["luft", "fern"]), an: v.boolean() }),
+  /** Luftabwehr: 0 schießt auf alles, 1 normal, 2 sparsam */
+  v.strictObject({ typ: typ("abwehr.feuer"), stufe: zahl(0, 2) }),
+  /** Batterien einer Stellung verlegen */
+  v.strictObject({ typ: typ("abwehr.verlegen"), stellung: nr, zahl: zahl(1, 100), ort: zelle }),
+  /** Batterien aus dem Lager aufstellen: art 0 mittel, 1 weit */
+  v.strictObject({ typ: typ("abwehr.aufstellen"), art: zahl(0, 1), zahl: zahl(1, 100), ort: zelle }),
+  v.strictObject({ typ: typ("abwehr.freigeben"), stellung: nr }),
+  /** Fernschlag: Zielart 0 Depot, 1 Bahn, 2 Flugplatz, 3 Rüstungsbetriebe, 4 Luftabwehr. n: Drohnen, Marschflugkörper, ballistische Raketen */
+  v.strictObject({ typ: typ("schlag.starten"), ziel: zelle, art: zahl(0, 4), n: v.strictTuple([stueck, stueck, stueck]) }),
 
   /** Ultimatum: Nach der Vorlaufzeit beginnt der Krieg */
   v.strictObject({ typ: typ("krieg.erklaeren"), an: staatNr }),

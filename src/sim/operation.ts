@@ -1,5 +1,6 @@
 /** Angriffspläne: Etappen, Vorbereitung, Feuer, Zeitplan. Wer wo steht und angreift, entscheidet danach der General in front.ts. */
 import { grenze, r4 } from "./basis.ts";
+import { schlageVor } from "./fernwaffen.ts";
 import { FEIND, type Lage, OFFEN } from "./lage.ts";
 import { type Armee, AUF_SEE, type Brigade, FESSELN, NACH_ARMEE, NACH_VORBEREITUNG, ohneAngriff } from "./zustand.ts";
 
@@ -91,6 +92,7 @@ function warte(l: Lage, a: Armee) {
     if (art === NACH_VORBEREITUNG && a.plan * 100 < wert) return;
     // Gibt es die andere Armee nicht mehr, wartet niemand ewig auf sie
     if (art === NACH_ARMEE && (l.armeen.get(wer)?.erreicht ?? Infinity) < wert) return;
+    if (a.schlag) schlageVor(l, a);
     if (a.feuer > 0) {
       a.feuerBis = z.stunde + a.feuer;
       l.melde(a.staat, "kampf", `${a.name} eröffnet das Vorbereitungsfeuer, ${a.feuer} Stunden.`, a.anker);

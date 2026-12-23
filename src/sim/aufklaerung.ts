@@ -2,7 +2,7 @@
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { streu } from "./basis.ts";
 import type { Lage } from "./lage.ts";
-import { AUF_SEE, type Brigade, FZG, PZ } from "./zustand.ts";
+import { AUF_SEE, type Brigade, FZG, PZ, STOERBAT } from "./zustand.ts";
 
 let restfeld = new Int8Array(0);
 /** Entfernung zur nächsten eigenen Beobachtung je Zelle plus eins, 0 = nicht einsehbar */
@@ -55,6 +55,8 @@ export function sichtungen(l: Lage, staat: number, feld: Uint8Array): Sichtung[]
   const tag = Math.floor(l.z.stunde / 24);
   const m = new Map<number, Sichtung & { length: 5 }>();
   const stapel = new Map<number, number[]>();
+  /** Hier stören Trupps die Aufklärung */
+  const gestoert = new Set<number>();
   for (const b of l.z.brigaden) {
     if (b.lage === AUF_SEE || b.menschen <= 0 || !feld[b.ort] || l.freund[staat * l.S + b.staat]) continue;
     const key = b.ort * 256 + b.staat;
@@ -65,12 +67,14 @@ export function sichtungen(l: Lage, staat: number, feld: Uint8Array): Sichtung[]
     }
     x[2]++;
     x[3] += b.menschen;
+    if (l.bat(b)[STOERBAT]) gestoert.add(key);
     const a = stapel.get(key) as number[];
     a[artVon(b)] = (a[artVon(b)] as number) + 1;
   }
   for (const [key, x] of m) {
     const fern = (feld[x[0]] as number) > 2;
-    const fehler = fern ? c.aufklaerung.fehlerFern : c.aufklaerung.fehlerNah;
+    const { fehlerFern, fehlerNah, fehlerStoerung } = c.aufklaerung;
+    const fehler = (fern ? fehlerFern : fehlerNah) + (gestoert.has(key) ? fehlerStoerung : 0);
     const f = 1 + (streu(key, staat, tag) - 0.5) * 2 * fehler;
     const a = stapel.get(key) as number[];
     x[2] = Math.max(1, Math.round(x[2] * f));
@@ -89,4 +93,10 @@ export function merke(l: Lage, staat: number) {
     if (stunde - x[0] < l.r.c.aufklaerung.behalten && !feld[Number(i)] && l.verfeindet(staat, x[1])) neu[i] = x;
   for (const x of sichtungen(l, staat, feld)) if (l.verfeindet(staat, x[1])) neu[x[0]] = [stunde, x[1], x[2], x[3]];
   s.sichtungen = neu;
+}
+
+/** Kennt dieser Staat die Flugabwehr an einem Ort? Radar verrät sich, wo eigene Flugzeuge den Himmel mitbestimmen, sonst muss sie jemand sehen. */
+export function siehtStellung(l: Lage, staat: number, ort: number, feld = sichtfeld(l, staat)): boolean {
+  if (!l.z.stellungen.some((x) => x.ort === ort && !l.freund[staat * l.S + x.staat])) return false;
+  return feld[ort] !== 0 || l.vorteil(staat, ort) > l.r.c.aufklaerung.luftbildAb;
 }

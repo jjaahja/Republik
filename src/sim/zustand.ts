@@ -1,7 +1,7 @@
 /** Der Spielstand: Aufbau, Packen für den Speicher, Migration. Kennt keine Regeln. */
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 4;
+export const SCHEMA = 5;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -11,8 +11,102 @@ export const GES = 3;
 export const GRA = 4;
 export type Material = [number, number, number, number, number];
 export const leer = (): Material => [0, 0, 0, 0, 0];
-/** Bataillone: Infanterie, mechanisiert, Panzer, Artillerie, Aufklärung */
-export type Bataillone = [number, number, number, number, number];
+/**
+ * Alles, was ein Staat herstellt und lagert. Die ersten fünf Plätze sind das Material der Brigaden, danach kommen
+ * Flugzeuge, Luftabwehr und Fernwaffen. Die gibt es nur auf Ebene des Staats.
+ */
+export const GUETER = [
+  ...MATERIAL,
+  "Kampfflugzeuge",
+  "Kampfhubschrauber",
+  "Flugabwehr nah",
+  "Flugabwehr mittel",
+  "Flugabwehr weit",
+  "Abwehrmunition nah",
+  "Abfangraketen mittel",
+  "Abfangraketen weit",
+  "Angriffsdrohnen",
+  "Marschflugkörper",
+  "Ballistische Raketen",
+  "Frontdrohnen",
+] as const;
+export const JET = 5;
+export const HUB = 6;
+export const NAH = 7;
+export const MITTEL = 8;
+export const WEIT = 9;
+export const AB_NAH = 10;
+export const AB_MITTEL = 11;
+export const AB_WEIT = 12;
+export const DROHNE = 13;
+export const MARSCH = 14;
+export const BALLISTISCH = 15;
+export const FRONTDROHNE = 16;
+export const N_GUT = 17;
+type N = number;
+export type Vorrat = [N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N];
+export const nichts = (): Vorrat => new Array(N_GUT).fill(0) as Vorrat;
+/** Bataillone: Infanterie, mechanisiert, Panzer, Artillerie, Aufklärung, Drohnen, Störung */
+export type Bataillone = [N, N, N, N, N, N, N];
+export const DROHNENBAT = 5;
+export const STOERBAT = 6;
+
+/** Aufträge der Geschwader */
+export const BEREIT = 0;
+export const UEBERLEGENHEIT = 1;
+export const UNTERSTUETZUNG = 2;
+export const SCHLAEGE = 3;
+export const SCHUTZ = 4;
+export interface Geschwader {
+  id: number;
+  staat: number;
+  name: string;
+  /** JET oder HUB */
+  art: number;
+  /** Flugplatz */
+  ort: number;
+  /** Einsatzbereite Maschinen und solche in Instandsetzung */
+  zahl: number;
+  kaputt: number;
+  auftrag: number;
+  /** Luftzone des Auftrags oder -1 */
+  zone: number;
+  /** Festes Ziel für Schläge oder -1 */
+  ziel: number;
+  /** 1 = von Hand geführt, der Stab lässt es in Ruhe */
+  hand: number;
+  /** Verlegung: angekommen ab dieser Spielstunde */
+  bis: number;
+}
+/** Batterien der Flugabwehr an einem Ort */
+export interface Stellung {
+  id: number;
+  staat: number;
+  /** MITTEL oder WEIT */
+  art: number;
+  ort: number;
+  zahl: number;
+  hand: number;
+  /** Verlegung: feuerbereit ab dieser Spielstunde */
+  bis: number;
+}
+/** Was ein Schlag treffen soll */
+export const Z_DEPOT = 0;
+export const Z_BAHN = 1;
+export const Z_FLUGPLATZ = 2;
+export const Z_RUESTUNG = 3;
+export const Z_ABWEHR = 4;
+export interface Schlag {
+  id: number;
+  staat: number;
+  von: number;
+  ziel: number;
+  art: number;
+  /** Angriffsdrohnen, Marschflugkörper, ballistische Raketen */
+  n: [number, number, number];
+  ab: number;
+  an: number;
+}
 
 export interface Spieler {
   id: string;
@@ -121,6 +215,9 @@ export interface Armee {
   pause: boolean;
   /** Breite des Frontabschnitts: 0 schmal, 1 mittel, 2 breit */
   abschnitt: number;
+  /** Die Operation fordert Luftunterstützung und Fernschläge auf Depots vor ihrer Front an */
+  luft: boolean;
+  schlag: boolean;
   /** Selbst gezogener Abschnitt: Frontzellen an beiden Enden, sonst -1. Geht der Breite vor. */
   von: number;
   bis: number;
@@ -141,6 +238,8 @@ export const armeeVorgaben = () => ({
   sammeln: false,
   abbruch: 0,
   abschnitt: 2,
+  luft: false,
+  schlag: false,
   von: -1,
   bis: -1,
   erreicht: 0,
@@ -184,27 +283,39 @@ export interface Gefecht {
   richtungen: number;
 }
 export interface Bilanz {
-  anfang: Material;
-  produziert: Material;
-  verbraucht: Material;
-  verloren: Material;
+  anfang: Vorrat;
+  produziert: Vorrat;
+  verbraucht: Vorrat;
+  verloren: Vorrat;
 }
 export interface StaatLage {
   /** Ausgebildete Reserve */
   reserve: number;
   /** Rekruten: Tag der Fertigstellung und Zahl */
   ausbildung: [number, number][];
-  lager: Material;
+  lager: Vorrat;
   bilanz: Bilanz;
-  linien: Material;
-  anlauf: Material;
+  linien: Vorrat;
+  anlauf: Vorrat;
   /** Angefangene Stücke */
-  rest: Material;
+  rest: Vorrat;
   /** Lage der Kriegswirtschaft 0 bis 1 */
   wirtschaft: number;
   aushebung: number;
   /** Rüstung und Aushebung regelt der Stab */
   stab: boolean;
+  /** Geschwader und Luftabwehr führt der Stab */
+  luftstab: boolean;
+  /** Fernschläge plant der Stab */
+  fernstab: boolean;
+  /** Worauf die Luftabwehr schießt: 0 auf alles, 1 normal, 2 sparsam */
+  feuer: number;
+  /** Angriffe auf uns: Drohnen, Marschflugkörper, ballistische Raketen, dann dieselben drei abgefangen */
+  abwehr: number[];
+  /** Unsere Fernwaffen: gestartet und davon durchgekommen, gleiche Reihenfolge */
+  fern: number[];
+  /** Eigene Verluste durch Luftangriffe (Soldaten, schweres Gerät) und durch Frontdrohnen (Soldaten, schweres Gerät) */
+  ursache: [number, number, number, number];
   /** Die KI führt den Staat, obwohl jemand ihn übernommen hat */
   vertretung: boolean;
   vorlagen: Vorlage[];
@@ -219,7 +330,7 @@ export interface StaatLage {
 export interface Meldung {
   id: number;
   stunde: number;
-  art: "krieg" | "kampf" | "diplomatie" | "ruestung";
+  art: "krieg" | "kampf" | "diplomatie" | "ruestung" | "luft";
   text: string;
   zelle: number;
 }
@@ -282,6 +393,15 @@ export interface Zustand {
   /** Nach einer Waffenruhe geschützte Paare bis zur Spielstunde */
   ruhe: [number, number, number][];
   angebote: Angebot[];
+  geschwader: Geschwader[];
+  stellungen: Stellung[];
+  schlaege: Schlag[];
+  /** Schäden je Zelle in Prozent: Depot, Bahn, Flugplatz, Rüstungsbetriebe */
+  schaeden: Record<string, [number, number, number, number]>;
+  /** Jüngste Einschläge: Zelle, Spielstunde, Angreifer, gestartet, davon durchgekommen, Zielart */
+  einschlaege: [number, number, number, number, number, number][];
+  /** Vorteil in der Luft je Zone und beteiligtem Staat, -100 bis 100 */
+  himmel: Record<string, [number, number][]>;
 }
 
 const BRIGADENFELDER = [
@@ -315,7 +435,7 @@ export function packe(z: Zustand, start: Uint8Array): string {
   return JSON.stringify({ ...z, besitz, bau, brigaden: z.brigaden.map((b) => BRIGADENFELDER.map((f) => b[f])) });
 }
 /** Bringt alte Spielstände auf den heutigen Aufbau. Jede Änderung an `Zustand` braucht hier einen Schritt. */
-export function entpacke(roh: unknown, start: Uint8Array, hebe1: (alt: Alt1) => Zustand): Zustand {
+export function entpacke(roh: unknown, start: Uint8Array, hebe1: (alt: Alt1) => Zustand, hebe4: (z: Zustand) => void): Zustand {
   const z = roh as Zustand & { besitz: unknown; brigaden: unknown };
   if (!z || typeof z !== "object" || !Number.isInteger(z.version) || !Number.isInteger(z.stunde) || !z.spieler)
     throw new Spielfehler("Das ist kein Spielstand von Weltlage.");
@@ -332,7 +452,9 @@ export function entpacke(roh: unknown, start: Uint8Array, hebe1: (alt: Alt1) => 
   );
   if (z.version === 2) hebe2(z, brigaden);
   if (z.version === 3) hebe3(z);
-  return { ...z, besitz, bau, brigaden };
+  const fertig: Zustand = { ...z, besitz, bau, brigaden };
+  if (fertig.version === 4) hebe4(fertig);
+  return fertig;
 }
 /** Gefechtsverlauf, Einzelbefehle, Armeegruppen und Angriffspläne kamen dazu */
 function hebe2(z: Zustand, brigaden: Brigade[]) {

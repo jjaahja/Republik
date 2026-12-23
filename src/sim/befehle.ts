@@ -5,6 +5,7 @@ import { Spielfehler } from "./basis.ts";
 import { holeHeim, kriegGegen, paktVon, pruefeKriegsgrund, schliesse, trittBei, verkuende } from "./diplomatie.ts";
 import { heimat, marschrecht, setzeWeg, verschiffe } from "./front.ts";
 import { FEIND, type Lage, OFFEN } from "./lage.ts";
+import { luftbefehl } from "./luftbefehle.ts";
 import { halteAn, hatPlan, streiche } from "./operation.ts";
 import { setzeLinien } from "./ruestung.ts";
 import { neueArmee, streuePunkte } from "./start.ts";
@@ -20,6 +21,7 @@ import {
   type Spieler,
   type StaatLage,
   STUETZEN,
+  type Vorrat,
 } from "./zustand.ts";
 
 /** Führt gerade ein Mensch diesen Staat? */
@@ -58,6 +60,7 @@ export function fuehreAus(l: Lage, s: Spieler, a: Aktion): string | undefined {
     return a.an ? "Der Generalstab führt weiter, bis du übernimmst." : "Du führst wieder selbst.";
   }
   if (st.vertretung) throw new Spielfehler("Der Generalstab vertritt dich gerade. Beende zuerst die Vertretung.");
+  if (a.typ.startsWith("luft") || a.typ.startsWith("abwehr") || a.typ.startsWith("schlag")) return luftbefehl(l, ich, st, a);
   return a.typ.startsWith("krieg") || a.typ.startsWith("angebot") || a.typ.startsWith("pakt") || a.typ.startsWith("durchmarsch")
     ? aussen(l, ich, a)
     : heer(l, ich, st, a);
@@ -243,6 +246,8 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
         if (a.start) x.start = [...a.start];
         if (a.feuer !== undefined) x.feuer = a.feuer;
         if (a.sammeln !== undefined) x.sammeln = a.sammeln;
+        if (a.luft !== undefined) x.luft = a.luft;
+        if (a.schlag !== undefined) x.schlag = a.schlag;
         if (a.abbruch !== undefined) x.abbruch = a.abbruch;
         if (a.abschnitt !== undefined && (a.abschnitt !== x.abschnitt || x.von >= 0)) {
           Object.assign(x, { abschnitt: a.abschnitt, von: -1, bis: -1 });
@@ -472,7 +477,7 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
       return;
     case "ruestung.linien":
       if (!a.linien.some((x) => x > 0)) throw new Spielfehler("Mindestens eine Linie muss laufen.");
-      setzeLinien(l, ich, [...a.linien]);
+      setzeLinien(l, ich, [...a.linien] as Vorrat);
       st.stab = false;
       return;
     case "ruestung.aushebung":
