@@ -624,6 +624,27 @@ w.seezonen = da.map((_, z): Seezone => {
   };
 });
 w.engen = engen;
+// Häfen heißen nach der größten Stadt in der Nähe, sonst nach dem Hafen selbst
+const flach = (a: Punkt, c: Punkt) => {
+  const g = Math.PI / 180;
+  const x = (a[0] - c[0]) * g * Math.cos(((a[1] + c[1]) / 2) * g);
+  return 6371 * Math.hypot(x, (a[1] - c[1]) * g);
+};
+const staedte = merkmale("ne_10m_populated_places").map((m) => ({
+  name: (m.properties.NAME_DE ?? m.properties.NAME) as string,
+  bev: m.properties.POP_MAX as number,
+  p: m.geometry.coordinates as Punkt,
+}));
+const kais = merkmale("ne_10m_ports").map((m) => ({ name: m.properties.name as string, p: m.geometry.coordinates as Punkt }));
+w.haefen = [];
+for (let i = 0; i < k.n; i++) {
+  if (!((anlagen[i] as number) & 1)) continue;
+  const p: Punkt = [laenge(k, i), breite(k, i)];
+  const stadt = staedte.filter((o) => flach(o.p, p) < 32).sort((a, c) => c.bev - a.bev)[0];
+  const kai = kais.map((o) => ({ ...o, d: flach(o.p, p) })).sort((a, c) => a.d - c.d)[0];
+  const name = stadt?.name ?? (kai && kai.d < 60 ? kai.name : "");
+  if (name) w.haefen.push([i, name]);
+}
 new Uint8Array(puffer, anfang, w.n).set(feld);
 const bin = gzipSync(new Uint8Array(puffer), { level: 9 });
 writeFileSync(`${ZIEL}zellen.dat`, bin);

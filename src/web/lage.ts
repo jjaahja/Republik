@@ -236,7 +236,7 @@ export function wo(k: Karte, i: number): string {
       best = o.name;
     }
   }
-  return best || (k.regionen[k.region[i] as number]?.name ?? "unbekannt");
+  return best || k.haefen.get(i) || (k.regionen[k.region[i] as number]?.name ?? "unbekannt");
 }
 
 export interface ArmeeWerte {

@@ -109,6 +109,8 @@ export interface WeltDatei {
   zonen: Zone[];
   seezonen: Seezone[];
   engen: Enge[];
+  /** Namen der Seehäfen: Zelle und Ort */
+  haefen?: [number, string][];
 }
 export interface Karte extends Zellen {
   n: number;
@@ -118,6 +120,7 @@ export interface Karte extends Zellen {
   zonen: Zone[];
   seezonen: Seezone[];
   engen: Enge[];
+  haefen: Map<number, string>;
 }
 /** Legt Ansichten auf den ausgepackten Puffer. Nur einmal je Puffer aufrufen. */
 export function oeffneKarte(w: WeltDatei, puffer: ArrayBuffer): Karte {
@@ -125,7 +128,17 @@ export function oeffneKarte(w: WeltDatei, puffer: ArrayBuffer): Karte {
   const z = Object.fromEntries(FELDER.map(([name, Art]) => [name, new Art(puffer, ...w.lage[name])])) as unknown as Zellen;
   // Diese beiden stehen als Unterschied zum Wert sechs Stellen davor in der Datei
   for (const f of [z.zellEcken, z.nachbarn]) for (let i = 6; i < f.length; i++) f[i] = (f[i] as number) + (f[i - 6] as number);
-  return { ...z, n: w.n, staaten: w.staaten, regionen: w.regionen, orte: w.orte, zonen: w.zonen, seezonen: w.seezonen, engen: w.engen };
+  return {
+    ...z,
+    n: w.n,
+    staaten: w.staaten,
+    regionen: w.regionen,
+    orte: w.orte,
+    zonen: w.zonen,
+    seezonen: w.seezonen,
+    engen: w.engen,
+    haefen: new Map(w.haefen),
+  };
 }
 export const breite = (k: Karte, i: number) => ((k.breite[i] as number) / 32767) * 90;
 export const laenge = (k: Karte, i: number) => ((k.laenge[i] as number) / 32767) * 180;

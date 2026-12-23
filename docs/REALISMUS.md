@@ -116,21 +116,27 @@ Die Quote abgefangener Seezielraketen ist nirgends belastbar veröffentlicht. Si
 
 ## Ergebnis
 
-Stand Phase 2, je Szenario drei Startwerte. Nachmessen: `npm run realismus -- 3`.
+Stand Phase 3, je Szenario drei Startwerte. Nachmessen: `npm run realismus -- 3`.
 
 | Szenario | Messung | Urteil |
 |---|---|---|
-| Stellungskrieg | Front bewegt sich in 180 Tagen um 0 bis 2 Zellen. Verluste 830 bis 880 (Russland) und 685 bis 800 (Ukraine) am Tag | im Band |
-| Abwehr | 70 bis 73 % der Drohnen, rund 68 % der Marschflugkörper und 18 bis 20 % der ballistischen Raketen abgefangen. 110 bis 120 Drohnen und 10 bis 11 Raketen am Tag | im Band, bei Drohnen am unteren Rand |
-| Frontdrohnen | 35 bis 39 % der Verluste | im Band |
-| Bewegungskrieg | rund 80 Zellen in 30 Tagen, höchstens 18 km am Tag | im Band |
+| Stellungskrieg | Saldo der Front nach 180 Tagen 0 Zellen. Verluste 570 bis 950 (Russland) und 520 bis 780 (Ukraine) am Tag | im Band |
+| Abwehr | 72 bis 78 % der Drohnen, 64 bis 72 % der Marschflugkörper und 19 bis 21 % der ballistischen Raketen abgefangen. 110 bis 120 Drohnen und 10 bis 11 Raketen am Tag | im Band, bei Drohnen am unteren Rand |
+| Frontdrohnen | 33 bis 53 % der Verluste | im Band |
+| Bewegungskrieg | 65 bis 82 Zellen in 30 Tagen | im Band |
 | Einzelgefecht | 1 gegen 1 hält, 3 gegen 1 bricht nach 3,4 Tagen durch | im Band |
-| Golfkrieg | rund 24 % der Panzer und 38 % der Geschütze aus der Luft zerstört, 22 bis 30 eigene Maschinen verloren, Luftüberlegenheit 91 % an Tag 7 | im Band, Panzer am unteren Rand |
+| Golfkrieg | rund 24 % der Panzer und 39 % der Geschütze aus der Luft zerstört, 20 bis 24 eigene Maschinen verloren | im Band, Panzer am unteren Rand |
 | Leere Abwehr | Ohne Abfangraketen und Jäger kommt jede Rakete durch | erfüllt |
-| Bergkarabach | rund 210 schwere Geräte verloren, 97 % davon durch Drohnen und Luft | im Band |
+| Bergkarabach | 184 bis 225 schwere Geräte verloren, rund 97 % davon durch Drohnen und Luft | zweimal im Band, einmal knapp darunter |
 | Bergkarabach, Gelände | **Aserbaidschan gewinnt nichts** | **außerhalb** |
+| Schwarzes Meer | 10 bis 15 russische Schiffe verloren, ukrainischer Seehandel bei 43 bis 56 % | im Band, Schiffe am oberen Rand |
+| Vollständige Blockade | Handel ab Tag 14 bei 8 bis 10 %, Rüstung sinkt um 11 bis 22 % | im Band |
+| Rotes Meer | Durchfahrten minus 78 bis 79 %, ägyptischer Seehandel minus 12 %, deutscher kaum betroffen | im Band, Durchfahrten am oberen Rand |
+| Falkland | 5 bis 7 britische Schiffe versenkt, Sieg 29 bis 58 Tage nach der Landung | im Band |
 
 **Bekannte Abweichung:** Im Bergkarabach-Szenario zermürben die Drohnen den Verteidiger, aber der Durchbruch bleibt aus. Zwei Gründe: Das Szenario kämpft an der heutigen Grenze im Gebirge, nicht im Tiefland, in dem Aserbaidschan 2020 vorankam. Und die KI bündelt ihre Kräfte nicht an einer Stelle. Ein Versuch, sie das tun zu lassen, ließ die ukrainische Front brechen und wurde verworfen.
+
+**Zum Seekrieg:** Im Falkland-Szenario zählen argentinische Bombenladungen als Seezielraketen (80 statt der echten Handvoll), weil das Spiel über See nur Raketen kennt. Die Ergebnisse streuen stark. In einem Lauf mit fünf Startwerten lag ein britischer Verlust mit einem Schiff unter dem Band. Die Werte für Küstenraketen, Flugzeuge und Seedrohnen wurden so eingestellt, dass die Bänder passen. Das Verhältnis der drei Ursachen ist nicht belegt.
 
 Die Abweichung aus Phase 1, dass beide Seiten in der Ukraine gleich viel verlieren, ist kleiner geworden: Wer Frontdrohnen hat, wehrt Angriffe stärker ab (`drohnenSperre`), das trifft den Angreifer. Der Abstand bleibt aber geringer als in den meisten Schätzungen.
 

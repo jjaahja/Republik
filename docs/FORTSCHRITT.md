@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Jetzt: Phase 3 (See).** Phase 2 ist gebaut. Es ist nichts deployt.
+**Jetzt: Phase 4 (Industrie).** Phase 3 ist gebaut. Es ist nichts deployt.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -9,7 +9,7 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | **0. Umbau und Karte** | Republik entfernen, neues Konzept, Datenbau, Globus mit Staaten und Zellen | Karte läuft flüssig bei 360 und 1280 px, 3.000 Brigaden unter 25 ms pro Tick | gebaut, siehe „Offen“ |
 | 1. Landkrieg | Brigaden, Fronten und Pläne, Kampf, Nachschub, einfache Aufklärung und Rüstung, KI, Kriegserklärung, Bündnis, Waffenstillstand, beide Spielarten | Fünf Freunde spielen einen Abend und starten eine Dauerwelt | gebaut, noch nicht mit Freunden gespielt |
 | 2. Luft und Fernwaffen | Luftzonen, Luftabwehr, Raketen, Drohnen, elektronische Kampfführung, Handy- und PC-Apps | Sättigungsangriffe und Luftüberlegenheit wirken wie in den Vergleichsfällen | gebaut, Apps nicht auf echten Geräten getestet |
-| 3. See | Flotten, U-Boote, Blockaden, Landungen, Seehandel | Blockade trifft die Versorgung messbar | offen |
+| 3. See | Flotten, U-Boote, Blockaden, Landungen, Seehandel | Blockade trifft die Versorgung messbar | gebaut |
 | 4. Industrie | Rohstoffe, Chips, Energie, Handel, Sanktionen, Mobilmachung, Forschung, Instandsetzung | Langer Krieg wird an der Industrie entschieden | offen |
 | 5. Politik | Allianzen mit Beistandspflicht, Verhandlungen, Friedensschluss, Rückhalt, Besatzung und Widerstand | Partien enden durch Verträge, nicht nur durch Eroberung | offen |
 | 6. Eskalation | Cyber, Satelliten, Geheimdienste, Abschreckung mit Atomwaffen | Zufälliger Atomkrieg der KI ist im Dauertest ausgeschlossen | offen |
@@ -82,12 +82,32 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 8. [x] Apps für Handy und PC
 9. [x] Abschluss: alle Prüfungen, Doku, Probierseite
 
+## Phase 3: Ergebnis
+
+- [x] Karte: 169 Seezonen, 14 Engstellen, 948 Häfen mit echten Namen. Reihenfolge der Zellen unverändert
+- [x] Flotten in fünf Klassen mit fünf Aufträgen, Bordabwehr, Werft, U-Booten, Küstenraketen und Seedrohnen
+- [x] Seehandel über echte Seewege. Eine vollständige Blockade senkt die Rüstung nach 120 Tagen um 11 bis 22 %
+- [x] Landung vom Meer als Teil des Angriffsplans, Nachschub über Strand oder Hafen, Truppentransporte können versenkt werden
+- [x] Der Seestab führt alles selbst, bis man eingreift
+- [x] Tafel und Ebene „See“, Seezonen in der Suche, Fernschläge auf Häfen, am Handy ein Eintrag „Luft und See“
+- [x] Alte Spielstände bekommen beim Laden die Startflotte ihres Staats
+
+**Gefundene Fehler:** Eine abgeriegelte Inselbesatzung blieb trotz 94 % Verlust auf See voll versorgt, weil ihr großer Hafen den kleinen Bedarf immer deckte. Jetzt zählt, welcher Teil ankommt. Häfen hießen nach ihrer Region, etwa „Kreis Bacău“ am Schwarzen Meer.
+
+**Rechenzeit mit Seekrieg**, 99 % der Ticks, Störungen herausgerechnet, Grenze 25 ms. Zwei Messungen am selben Tag, bei der zweiten war die Maschine langsamer: Der ältere Stand brauchte dann mit 20 Staaten ebenfalls 38 statt 25 ms.
+
+| Lage | erste Messung | zweite Messung |
+| --- | ---: | ---: |
+| 5 Staaten im Krieg | 17,7 ms | 22,4 ms |
+| 20 Staaten im Krieg | 24,6 ms | **33,6 ms** |
+| 50 Staaten im Krieg (34 Kriege) | **30,1 ms** | **44,3 ms** |
+
 ## Offen
 
 - **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die beim Ziehen der Karte die Bildrate anzeigt.
 - **Rechenzeit auf Cloudflare** ist nicht gemessen. Das geht erst mit einem Deploy.
-- **Bergkarabach:** Im Vergleichsfall gewinnt Aserbaidschan kein Gelände (`REALISMUS.md`).
-- **Sehr große Weltkriege** mit mehr als etwa 20 kriegführenden Staaten überschreiten in den langsamsten Ticks die 25 ms.
+- **Bergkarabach:** Im Vergleichsfall gewinnt Aserbaidschan kein Gelände, einmal von drei Läufen verliert Armenien zu wenig Gerät (`REALISMUS.md`).
+- **Sehr große Weltkriege** ab etwa 20 kriegführenden Staaten überschreiten in den langsamsten Ticks die 25 ms.
 - **Apps** liefen noch auf keinem echten Handy, keinem Windows- und keinem Mac-Rechner.
 - **Verluste im Stellungskrieg** liegen näher beieinander, als die meisten Schätzungen sagen.
 - Umstrittene Gebiete außer der Ukraine sind nicht einzeln geprüft (`DATEN.md`).
@@ -101,3 +121,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **23.12.2026:** Phase 0 gebaut. Soloversion zum Ausprobieren als private Seite angelegt. Karte neu gestaltet. Freigabe, alle weiteren Phasen am Stück zu bauen.
 - **23.12.2026:** Phase 1 gebaut. Danach auf Wunsch den Landkrieg vertieft: Gefechtszeichen, Führung einzelner Brigaden, Armeegruppen, mehrstufige Angriffspläne, selbst gezogene Front.
 - **23.12.2026:** Phase 2 gebaut: Luftkrieg, Fernwaffen, Luftabwehr, Frontdrohnen, Apps.
+- **23.12.2026:** Phase 3 gebaut: Flotten, Blockade, Seehandel, Engstellen, Landungen.

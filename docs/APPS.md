@@ -14,7 +14,7 @@ Die Apps zeigen dieselbe Oberfläche wie der Browser. Ohne Server spielt man dar
 | System | Gebaut | Gestartet |
 | --- | --- | --- |
 | Linux | ja, `.deb` | ja, in einem virtuellen Bildschirm |
-| Android | ja, Testpaket mit 11 MB | nein, es gab hier kein Gerät und keinen Emulator |
+| Android | ja, Testpaket mit 13 MB | nein, es gab hier kein Gerät und keinen Emulator |
 | iOS | nein, braucht einen Mac mit Xcode | nein |
 | Windows, macOS | nein, muss auf dem jeweiligen System gebaut werden | nein |
 

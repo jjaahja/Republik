@@ -69,6 +69,10 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 
 **„Hyperrealistisch“ wird messbar:** Nachgestellte Kriege (Golfkrieg 1991, Bergkarabach 2020, Ukraine ab 2022) müssen Vormarschtempo, Verlustraten und Munitionsverbrauch in belegten Bandbreiten treffen. Die Bandbreiten werden vor der Kalibrierung mit Quellen festgelegt.
 
+**See:** Schiffe fahren zwischen Seezonen und bekommen einen Auftrag: Seeherrschaft, Blockade, Geleit, U-Jagd, Landung decken. Gerechnet wird alle sechs Stunden. Wer entdeckt ist, kann beschossen werden. Raketen treffen auf eine Bordabwehr mit begrenztem Vorrat. Küstenraketen, Flugzeuge und Seedrohnen wirken vom Land aus. Eine Blockade senkt den Seehandel, und mit Verzögerung sinken Rüstung und Versorgung. Gelandete Truppen leben vom Seeweg.
+
+**Vereinfacht auf See:** Bordabwehrraketen beschädigter Schiffe gehen verloren. U-Boote halten wenig Handel auf, solange sie Unbeteiligte verschonen. Häfen an Binnenseen sind keine Seehäfen. Minen, Atom-U-Boote mit Atomwaffen und Satelliten gibt es nicht.
+
 **Streitkräfte:** eigene Schätzungen aus frei zugänglichen Angaben, je Wert mit Quelle und Unsicherheit.
 
 ## B4. Technik
@@ -87,7 +91,7 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W1 | H3-Auflösung 4 mit 78.172 Landzellen | Fein genug für Fronten. Die Rechenzeit pro Tick bleibt bis etwa 20 Staaten im Krieg unter 25 ms |
 | W2 | Staat wählen schon in Phase 0, sonst erst Phase 1 | Ohne diese Aktion ließe sich der übernommene Mehrspielerteil nicht prüfen |
 | W3 | 1.695 statt rund 1.000 Regionen | Folgt echten Verwaltungsgrenzen. Kleine Regionen werden zusammengelegt |
-| W4 | Seezonen erst mit Phase 3 | Vorher hätten sie keine Funktion |
+| W4 | Seezonen erst mit Phase 3 (erledigt) | Vorher hätten sie keine Funktion |
 | W5 | Zwergstaaten beim Nachbarn, abhängige Gebiete beim Mutterland | Sie sind kleiner als eine Zelle oder führen keine eigene Außenpolitik |
 | W6 | Ein Objekt „Verzeichnis“ für Konten, Sitzungen und Partienliste, ein Objekt je Partie | Seit Phase 1. Bis dahin gab es nur eine einzige Partie |
 | W7 | Krim und besetzte Gebiete: rechtlich Ukraine, Kontrolle Russland, schraffiert | Anspruch und Kontrolle sind getrennte Größen |
@@ -116,3 +120,13 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W30 | Beim Antippen zählt der nächste passende Ort im Umkreis | Eine Zelle ist am Handy nur wenige Punkte groß |
 | W31 | Apps sind Hüllen um dieselbe Oberfläche: Capacitor am Handy, Tauri am PC. Ohne Server gegen die KI, für Mehrspieler öffnet das Fenster den Server | Ein Code für alles. Cookie und Herkunftsprüfung gelten unverändert |
 | W32 | Am Handy darf das App-Fenster nur den eigenen Server öffnen (`capacitor.config.ts`) | Seiten im App-Fenster erreichen die Brücke zum Gerät |
+| W33 | 169 Seezonen auf demselben Sechseckraster, 14 Engstellen von Hand | Enge Meere haben kleinere Zonen, weil dort um jede Küste gekämpft wird |
+| W34 | Fünf Schiffsklassen, eine Flotte führt alle gemeinsam. U-Boote bilden eigene Flotten | Überschaubar, und U-Boote brauchen eigene Regeln beim Entdecken |
+| W35 | Im Krieg sperrt ein Anrainer seine Engstelle für Gegner, abschaltbar. Am Bosporus bleiben Kriegsschiffe draußen, solange die Türkei unbeteiligt ist | Entspricht dem Vertrag von Montreux in einfacher Form |
+| W36 | Unbeteiligte Handelsschiffe werden nur auf ausdrücklichen Befehl beschossen | Das trifft alle, die dort fahren, und soll eine bewusste Entscheidung sein |
+| W37 | Seehandel ist ein Anteil in Prozent, keine Handelsflotte mit einzelnen Schiffen | Rohstoffe und Waren folgen in Phase 4 |
+| W38 | Eine Landung ist eine Angriffsart im selben Plan wie an Land | Armeegruppen, Zeitplan und Luftunterstützung gelten ohne neue Bedienung. Nach dem Strand geht es an Land weiter |
+| W39 | Landungsschiffe zählen für den ganzen Staat, nicht je Flotte. Truppentransport zwischen eigenen Häfen braucht keine | Weniger Verwaltung. Die Reederei stellt gewöhnliche Schiffe |
+| W40 | Abgeriegelte Inseln bekommen höchstens so viel, wie durchkommt, mal `mehrFracht` | Vorher ernährte ein großer Hafen eine kleine Besatzung auch bei 94 % Verlust |
+| W41 | Am Handy teilen sich Luft und See einen Eintrag in der Leiste, umgeschaltet wird in der Tafel | Sieben Einträge passen bei 360 px nicht |
+| W42 | Häfen heißen nach der größten Stadt in der Nähe, sonst nach dem Hafen aus Natural Earth | Der Name der Region führte in die Irre |

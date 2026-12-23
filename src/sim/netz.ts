@@ -179,10 +179,12 @@ export class Netz {
         best = o.name;
       }
     }
-    return min < 35 ? best : `der Gegend von ${best}`;
+    return min < 35 ? best : (this.k.haefen.get(z) ?? `der Gegend von ${best}`);
   }
   /** Name eines Hafens: der nächste Ort im selben Land, auch wenn jenseits der Grenze einer näher liegt */
   hafenname(h: number): string {
+    const eigen = this.k.haefen.get(h);
+    if (eigen) return eigen;
     let best = "";
     let min = 1e9;
     for (const o of this.orte) {

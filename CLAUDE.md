@@ -43,12 +43,14 @@ Das Repository heißt noch „Republik“, nach dem Vorgängerprojekt. Dessen le
 spiel.config.ts   alle Stellschrauben des Spiels
 src/sim/          reine Simulation: erstelleSim(config, staaten) mit tick, applyAction, viewFor
                   front.ts verteilt Brigaden, operation.ts führt Angriffspläne, ki.ts denkt für Staaten ohne Spieler
+                  see.ts, seewege.ts, landung.ts Seekrieg, Handel und Landungen, seestab.ts führt ohne Spieler
                   luft.ts, fernwaffen.ts Luftkrieg und Schläge, luftstab.ts führt beides ohne Spieler, luftbefehle.ts Aktionen
 src/worker/       Worker, Durable Objects „Partie“ und „Verzeichnis“ (Konten, Partienliste), Zugang, Speicher
 src/shared/       Aktionsschema, Nachrichten, Deltas (teilsendung.ts), Kartenformat, Frontabschnitte, Politik,
                   Staatenliste und Streitkräfte (erzeugt)
 src/web/          React-Oberfläche: Spiel.tsx (Karte und Kartenmodi), Heer, Angriff, Verband, Gefecht, Ruestung, Aussen.
                   Luft.tsx mit luftlage.ts für Geschwader, Abwehr und Fernschläge. huelle.ts verbindet App und Server.
+                  See.tsx mit seelage.ts für Flotten, Seezonen und Seehandel.
                   src/web/globus/ zeichnet die Karte mit Three.js und die Zeichen darüber auf einer 2D-Ebene
 src/probe/        Soloversion ohne Server: Probierseite und Inhalt der Apps
 native/           Hüllen der Apps: android, ios (Capacitor), pc (Tauri)

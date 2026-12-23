@@ -36,6 +36,12 @@ Alle stehen in `scripts/karte/lage-2026.ts`:
 
 **Luftzonen** entstehen beim Kartenbau aus den Zellen (`scripts/karte/zonen.ts`) und sind reine Spielgrößen, keine echten Lufträume.
 
+**Flotten** stehen ebenfalls dort: Flugzeugträger, Kampfschiffe, Korvetten und Boote, U-Boote, Landungsschiffe, Seedrohnen und Seezielraketen. Es sind eigene Schätzungen, auf Klassen zusammengefasst. Am unsichersten sind Zahl und Zustand kleiner Boote sowie die Vorräte. Beim Start liegt je nach Klasse ein Drittel bis fast die Hälfte in der Werft. Auch das ist geschätzt.
+
+**Seehandel:** Welcher Teil der Rüstung an Einfuhren über See hängt, ist je Staat eine grobe Schätzung und steht so im Spiel. Die acht großen Handelsräume und ihre Gewichte stehen in `spiel.config.ts`.
+
+**Seezonen** (169) entstehen aus den Meeresnamen von Natural Earth (`scripts/karte/seezonen.ts`), große Meere sind geteilt und nach einem Ort in der Nähe benannt. **Häfen** (948) kommen aus Natural Earth. Küstenstaaten ohne Eintrag bekommen ihre größte Küstenstadt. Namen: größte Stadt im Umkreis von 32 km, sonst der Hafen selbst.
+
 ## Politische Ausgangslage
 
 `src/shared/politik.ts` enthält nur Verträge mit ausdrücklicher Beistandspflicht, dazu den Krieg zwischen Russland und der Ukraine und Truppen, die schon im Frieden an einer Grenze stehen. **Lücken:** Partnerschaften ohne Beistandspflicht, Garantien einzelner Staaten und Bürgerkriege fehlen. Milizen und nichtstaatliche Gruppen kommen nicht vor.
@@ -48,4 +54,4 @@ Alle stehen in `scripts/karte/lage-2026.ts`:
 - Straßen und Schienen von Natural Earth sind in Europa und Nordamerika vollständiger als anderswo. Fernstraßen fehlen teils auch in Europa.
 - Regionsnamen stehen in manchen Ländern noch in der Landessprache.
 - Kontur mischt Daten bis 2023 mit Schätzungen. Fluchtbewegungen seither sind nicht abgebildet.
-- Seezonen gibt es noch nicht. Sie kommen mit Phase 3.
+- Welche Meerengen es gibt und wer sie sperren kann, ist von Hand festgelegt (`scripts/karte/seezonen.ts`). Das ist eine Spielregel, keine Aussage zum Seerecht.
