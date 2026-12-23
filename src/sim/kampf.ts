@@ -127,9 +127,8 @@ export function nimmEin(l: Lage, b: Brigade, m: number) {
   const alt = z.besitz[m] as number;
   const recht = l.r.k.kontrolle[m] as number;
   const neu = recht !== b.staat && l.freund[b.staat * l.S + recht] && !l.staat(recht).kapituliert ? recht : b.staat;
-  z.besitz[m] = neu;
   z.bau[m] = Math.round((z.bau[m] as number) * l.r.c.armee.bauErobert);
-  l.frontVeraltet();
+  l.erobere(m, neu);
   for (const w of z.kriege)
     if ((w.a.includes(b.staat) && w.b.includes(alt)) || (w.b.includes(b.staat) && w.a.includes(alt))) w.bewegung = r4(w.bewegung + 1);
   if (l.r.netz.depots.includes(m)) {

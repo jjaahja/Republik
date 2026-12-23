@@ -147,9 +147,8 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
       zelle(l, a.ziel);
       const recht = l.darf(ich, a.ziel);
       if (!recht) throw new Spielfehler(`Das ist Gebiet von ${l.name(z.besitz[a.ziel] as number)}. Dort habt ihr kein Durchmarschrecht.`);
-      const darf = recht === FEIND ? (i: number) => l.darf(ich, i) && 1 : marschrecht(l, ich);
-      const offen = new Set(br.map((b) => b.ort));
-      netz.feld([a.ziel], darf, (i) => offen.delete(i) && offen.size === 0);
+      const gebiet = recht === FEIND ? { recht: l.rechte(ich), besitz: z.besitz, front: null } : marschrecht(l, ich);
+      netz.feld([a.ziel], gebiet, { ziele: br.map((b) => b.ort) });
       const zuLand: [Brigade, number[]][] = [];
       const zurSee: Brigade[] = [];
       for (const b of br) {

@@ -12,6 +12,14 @@ const PFADE = {
   leute:
     "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20c.4-4 3-6 6.5-6s6.1 2 6.5 6M16 4.5a3.2 3.2 0 0 1 0 6M18 14.3c2 .7 3.3 2.5 3.5 5.2",
   regler: "M4 7h9M17 7h3M15 5v4M4 12h3M11 12h9M9 10v4M4 17h9M17 17h3M15 15v4",
+  heer: "M4 6.5h16v11H4ZM4 6.5l16 11M20 6.5l-16 11",
+  ruestung: "M4 20V9l5 3.2V9l5 3.2V4h6v16ZM8 16h2M13 16h2",
+  aussen: "M5 21V4M5 5h12l-2.5 4L17 13H5",
+  meldungen: "M4 5h16v11H11l-4 4v-4H4ZM8 9h8M8 12h5",
+  ebenen: "M12 4 3 9l9 5 9-5ZM3.5 13.5 12 18.3l8.5-4.8",
+  pause: "M8.5 6v12M15.5 6v12",
+  zurueck: "M14.5 5.5 8 12l6.5 6.5",
+  haken: "M5 12.5 10 17.5 19.5 7",
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
 } as const;
@@ -38,7 +46,7 @@ export function Knopf(p: {
   children: ReactNode;
   tu: () => unknown;
   art?: "haupt" | "neben" | "leise" | "gefahr";
-  aus?: boolean;
+  aus?: boolean | undefined;
   titel?: string;
   voll?: boolean;
 }) {
@@ -107,5 +115,107 @@ export function Blatt({ titel, zu, children }: { titel: string; zu: () => void; 
         {children}
       </div>
     </dialog>
+  );
+}
+
+/** Zeile einer Werteliste */
+export function Wert({ n, children }: { n: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt>{n}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+/** Anteil als Balken mit Beschriftung. `gut` ab diesem Wert, darunter gelb, unter der Hälfte davon rot. */
+export function Balken({ n, wert, gut = 0.6, text }: { n: string; wert: number; gut?: number; text?: string }) {
+  const w = Math.min(1, Math.max(0, wert));
+  return (
+    <div className="balken">
+      <span>{n}</span>
+      <meter min={0} max={1} low={gut / 2} high={gut} optimum={1} value={w} aria-label={n} />
+      <strong className="ziffern">{text ?? `${Math.round(w * 100)} %`}</strong>
+    </div>
+  );
+}
+/** Auswahl aus wenigen Möglichkeiten nebeneinander */
+export function Wahl<T extends string | number>(p: {
+  name: string;
+  werte: readonly (readonly [T, string])[];
+  wert: T;
+  setze: (x: T) => unknown;
+  aus?: boolean;
+}) {
+  return (
+    <div className="wahl" role="radiogroup" aria-label={p.name}>
+      {p.werte.map(([w, text]) => (
+        // biome-ignore lint/a11y/useSemanticElements: Knöpfe mit Radiorolle, damit sie sich wie eine Leiste gestalten lassen
+        <button key={w} type="button" role="radio" aria-checked={w === p.wert} disabled={p.aus} onClick={() => w !== p.wert && p.setze(w)}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+/** Ganze Zahl mit Minus und Plus */
+export function Zaehler(p: { name: string; wert: number; min: number; max: number; setze: (x: number) => unknown; einheit?: string }) {
+  return (
+    <div className="zaehler">
+      <span>{p.name}</span>
+      {/* biome-ignore lint/a11y/useSemanticElements: fieldset brächte Rahmen und Legende mit */}
+      <div role="group" aria-label={p.name}>
+        <button
+          type="button"
+          className="rund"
+          aria-label={`${p.name} verringern`}
+          disabled={p.wert <= p.min}
+          onClick={() => p.setze(p.wert - 1)}
+        >
+          <Zeichen n="minus" />
+        </button>
+        <output className="ziffern">
+          {p.wert}
+          {p.einheit && ` ${p.einheit}`}
+        </output>
+        <button
+          type="button"
+          className="rund"
+          aria-label={`${p.name} erhöhen`}
+          disabled={p.wert >= p.max}
+          onClick={() => p.setze(p.wert + 1)}
+        >
+          <Zeichen n="plus" />
+        </button>
+      </div>
+    </div>
+  );
+}
+/** Knopf, der vor dem Ausführen noch einmal nachfragt */
+export function Bestaetigen(p: { knopf: string; frage: string; ja?: string; tu: () => unknown; aus?: boolean | undefined }) {
+  const [auf, setze] = useState(false);
+  if (!auf)
+    return (
+      <Knopf art="gefahr" tu={() => setze(true)} aus={p.aus}>
+        {p.knopf}
+      </Knopf>
+    );
+  return (
+    <div className="frage">
+      <p>{p.frage}</p>
+      <div className="reihe">
+        <Knopf
+          art="gefahr"
+          tu={async () => {
+            await p.tu();
+            setze(false);
+          }}
+        >
+          {p.ja ?? `Ja, ${p.knopf.toLowerCase()}`}
+        </Knopf>
+        <Knopf art="leise" tu={() => setze(false)}>
+          Doch nicht
+        </Knopf>
+      </div>
+    </div>
   );
 }

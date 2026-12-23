@@ -1,11 +1,11 @@
 /** Suche, Leute mit Chat, Einstellungen. */
-import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { breite, type Karte, laenge } from "../shared/karte.ts";
 import type { AdminStatus, ServerStand } from "../shared/nachrichten.ts";
 import type { Ansicht } from "../sim/index.ts";
 import { einladungslink, sende, teile } from "./api.ts";
 import { prozent, zahl } from "./format.ts";
-import { PROBE, Blatt, Knopf, Schalter, Zeichen } from "./teile.tsx";
+import { Bestaetigen, Blatt, Knopf, PROBE, Schalter, Wert, Zeichen } from "./teile.tsx";
 import { useLage, welt } from "./welt.ts";
 
 // ---------- Suche ----------
@@ -197,7 +197,7 @@ function Chat({ a, partner, setzePartner }: { a: Ansicht; partner: string | null
 function Einladen() {
   const [code, setze] = useState<string | null>(null);
   useEffect(() => {
-    fetch("/api/admin")
+    fetch(`/api/${welt.pfad("admin")}`)
       .then((r) => r.json() as Promise<AdminStatus>)
       .then(
         (d) => setze(d.einladung ?? null),
@@ -231,14 +231,65 @@ export function Einstellungen(p: {
   karte: Karte | null;
   ruhig: boolean;
   setzeRuhig: (x: boolean) => void;
+  zurListe: () => void;
   zu: () => void;
 }) {
   const [code, setzeCode] = useState<string | null>(null);
   return (
     <Blatt titel="Einstellungen" zu={p.zu}>
       <Schalter an={p.ruhig} setze={p.setzeRuhig} text="Kamera ohne Schwung und Flug" />
+      {p.a.heer && !p.a.heer.kapituliert && (
+        <section>
+          <h3>Abwesenheit</h3>
+          <Schalter
+            an={p.a.heer.vertretung}
+            setze={(an) => welt.tu({ typ: "vertretung", an })}
+            text="Der Generalstab führt den Staat, bis ich zurück bin"
+          />
+        </section>
+      )}
+      <section>
+        <h3>So geht es</h3>
+        <ol className="anleitung">
+          <li>
+            Staat auf der Karte antippen und führen. Seine Armeen stehen schon da, sein Generalstab kümmert sich um Rüstung und Nachschub.
+          </li>
+          <li>Armee antippen, Angriffsziel setzen, den Plan reifen lassen, dann angreifen. Sie hält sonst von selbst ihre Front.</li>
+          <li>Kein Krieg? Fremden Staat antippen und Krieg erklären. Seine Verbündeten stehen ihm bei, also vorher eigene suchen.</li>
+          <li>Rot gerahmte Zeichen kämpfen gerade. Eine Tilde vor der Zahl heißt: geschätzt.</li>
+        </ol>
+      </section>
+      {PROBE && (
+        <section>
+          <h3>Probepartie</h3>
+          <Bestaetigen
+            knopf="Von vorn beginnen"
+            frage="Der jetzige Stand geht verloren. Er liegt nur in diesem Browser."
+            tu={async () => {
+              await sende("neu");
+              p.zu();
+            }}
+          />
+        </section>
+      )}
       {!PROBE && (
         <>
+          <section>
+            <h3>{p.server.partie}</h3>
+            <div className="reihe">
+              <Knopf tu={p.zurListe}>Zu meinen Partien</Knopf>
+              {!p.server.admin && (
+                <Bestaetigen
+                  knopf="Partie verlassen"
+                  frage="Dein Staat wird dann von der KI geführt. Zurück kommst du nur mit einer Einladung."
+                  tu={async () => {
+                    const r = await sende(welt.pfad("verlassen"));
+                    if (!r.ok) welt.hinweis(r.fehler, false);
+                  }}
+                />
+              )}
+            </div>
+          </section>
           <section>
             <h3>Weiteres Gerät</h3>
             {code ? (
@@ -308,47 +359,11 @@ export function Einstellungen(p: {
     </Blatt>
   );
 }
-function Bestaetigen({ knopf, frage, tu }: { knopf: string; frage: string; tu: () => unknown }) {
-  const [auf, setze] = useState(false);
-  if (!auf)
-    return (
-      <Knopf art="gefahr" tu={() => setze(true)}>
-        {knopf}
-      </Knopf>
-    );
-  return (
-    <div className="frage">
-      <p>{frage}</p>
-      <div className="reihe">
-        <Knopf
-          art="gefahr"
-          tu={async () => {
-            await tu();
-            setze(false);
-          }}
-        >
-          Ja, {knopf.toLowerCase()}
-        </Knopf>
-        <Knopf art="leise" tu={() => setze(false)}>
-          Doch nicht
-        </Knopf>
-      </div>
-    </div>
-  );
-}
-function Wert({ n, children }: { n: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt>{n}</dt>
-      <dd>{children}</dd>
-    </div>
-  );
-}
 /** Nur für die Person, die die Partie angelegt hat. Der Server prüft das bei jedem Aufruf selbst. */
 function Verwaltung({ a, karte }: { a: Ansicht; karte: Karte | null }) {
   const [s, setze] = useState<AdminStatus | null>(null);
   const lade = useCallback(async () => {
-    const r = await fetch("/api/admin").catch(() => null);
+    const r = await fetch(`/api/${welt.pfad("admin")}`).catch(() => null);
     if (r?.ok) setze((await r.json()) as AdminStatus);
   }, []);
   useEffect(() => {
@@ -357,7 +372,7 @@ function Verwaltung({ a, karte }: { a: Ansicht; karte: Karte | null }) {
     return () => clearInterval(t);
   }, [lade]);
   const tu = async (d: Record<string, unknown>, gut: string) => {
-    const r = await sende("admin", d);
+    const r = await sende(welt.pfad("admin"), d);
     welt.hinweis(r.ok ? gut : r.fehler, r.ok);
     await lade();
   };
@@ -371,28 +386,34 @@ function Verwaltung({ a, karte }: { a: Ansicht; karte: Karte | null }) {
         </p>
       )}
       {s.letzterFehler && <p className="fehler">Letzter Fehler: {s.letzterFehler}</p>}
-      <div className="regler">
-        <label htmlFor="tempo">Tempo</label>
-        <select id="tempo" value={s.tempo} onChange={(e) => tu({ typ: "tempo", tempo: Number(e.target.value) }, "Tempo geändert.")}>
-          {[...new Set([0.5, 1, 2, 4, 12, 24, s.tempo])]
-            .sort((x, y) => x - y)
-            .map((t) => (
-              <option key={t} value={t}>
-                {t.toLocaleString("de-DE")} {t === 1 ? "Tag" : "Tage"} je Stunde
-              </option>
-            ))}
-        </select>
-      </div>
-      <div className="reihe">
-        {s.pausiert ? (
-          <Knopf art="haupt" tu={() => tu({ typ: "weiter" }, "Die Partie läuft weiter.")}>
-            Partie fortsetzen
-          </Knopf>
-        ) : (
-          <Knopf tu={() => tu({ typ: "pause" }, "Die Partie steht.")}>Partie anhalten</Knopf>
-        )}
-        <Knopf tu={() => tu({ typ: "sichern" }, "Gesichert.")}>Jetzt sichern</Knopf>
-      </div>
+      {s.art === "dauerwelt" ? (
+        <>
+          <div className="regler">
+            <label htmlFor="tempo">Tempo</label>
+            <select id="tempo" value={s.tempo} onChange={(e) => tu({ typ: "tempo", tempo: Number(e.target.value) }, "Tempo geändert.")}>
+              {[...new Set([0.5, 1, 2, 4, 12, 24, s.tempo])]
+                .sort((x, y) => x - y)
+                .map((t) => (
+                  <option key={t} value={t}>
+                    {t.toLocaleString("de-DE")} {t === 1 ? "Tag" : "Tage"} je Stunde
+                  </option>
+                ))}
+            </select>
+          </div>
+          <div className="reihe">
+            {s.pausiert ? (
+              <Knopf art="haupt" tu={() => tu({ typ: "weiter" }, "Die Partie läuft weiter.")}>
+                Partie fortsetzen
+              </Knopf>
+            ) : (
+              <Knopf tu={() => tu({ typ: "pause" }, "Die Partie steht.")}>Partie anhalten</Knopf>
+            )}
+          </div>
+        </>
+      ) : (
+        <p className="leise">Am Spielabend bestimmt die Runde das Tempo gemeinsam, oben neben der Uhr.</p>
+      )}
+      <Knopf tu={() => tu({ typ: "sichern" }, "Gesichert.")}>Jetzt sichern</Knopf>
       <Bestaetigen
         knopf="Einladung erneuern"
         frage="Der alte Link funktioniert danach nicht mehr. Wer schon spielt, bleibt drin."
@@ -411,7 +432,7 @@ function Verwaltung({ a, karte }: { a: Ansicht; karte: Karte | null }) {
           <li key={x.tag}>
             <div>
               <strong>{x.tag}</strong>
-              <a href={`/api/admin/sicherung?tag=${encodeURIComponent(x.tag)}`} download>
+              <a href={`/api/${welt.pfad("admin/sicherung")}?tag=${encodeURIComponent(x.tag)}`} download>
                 Herunterladen, {zahl(x.kb)} KB
               </a>
             </div>
@@ -442,6 +463,15 @@ function Verwaltung({ a, karte }: { a: Ansicht; karte: Karte | null }) {
             </li>
           ))}
       </ul>
+      <h3>Partie beenden</h3>
+      <Bestaetigen
+        knopf="Partie löschen"
+        frage="Die Partie verschwindet für alle, samt Sicherungen und Gesprächen. Das lässt sich nicht rückgängig machen."
+        tu={async () => {
+          const r = await sende(welt.pfad("admin"), { typ: "loeschen" });
+          if (!r.ok) welt.hinweis(r.fehler, false);
+        }}
+      />
     </section>
   );
 }

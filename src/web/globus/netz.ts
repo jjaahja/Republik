@@ -8,6 +8,11 @@ export interface Strecken {
   n: number;
 }
 export type Rgb = [number, number, number];
+/** Wie ein Staat zum eigenen steht */
+export const NEUTRAL = 0;
+export const ICH = 1;
+export const FREUND = 2;
+export const FEIND = 3;
 
 export const punkt = (b: number, l: number): Rgb => {
   const y = (b * Math.PI) / 180;
@@ -25,43 +30,113 @@ function kanten(k: Karte, f: (a: number, b: number, v: number, w: number) => voi
     }
 }
 
+const RUNDEN = 3;
 /**
  * Sechseckgrenzen wären gezackt. Jede Ecke, durch die genau eine Grenze läuft, rückt deshalb zur Mitte
  * ihrer beiden Nachbarn auf der Grenze. Zellen und Grenzlinien benutzen dieselben Ecken und passen immer zusammen.
+ * Wechselt eine Zelle den Besitzer, wird nur die Umgebung neu geglättet.
  */
-export function glaetteEcken(k: Karte, kontrolle: Uint8Array): Int16Array {
-  const n = k.ecken.length / 3;
-  let p = Float32Array.from(k.ecken);
-  const staat = new Int32Array(n * 3).fill(-1);
-  const region = new Int32Array(n * 3).fill(-1);
-  const merke = (f: Int32Array, v: number, w: number) => {
-    for (const [x, y] of [
-      [v, w],
-      [w, v],
-    ] as const)
-      for (let i = x * 3; i < x * 3 + 3; i++)
-        if (f[i] === -1) {
-          f[i] = y;
-          break;
-        }
-  };
-  kanten(k, (a, b, v, w) => {
-    if (kontrolle[a] !== kontrolle[b]) merke(staat, v, w);
-    if (k.region[a] !== k.region[b]) merke(region, v, w);
-  });
-  for (let r = 0; r < 3; r++) {
-    const q = p.slice();
-    for (let v = 0; v < n; v++) {
-      const f = staat[v * 3] !== -1 ? staat : region;
-      const a = f[v * 3] as number;
-      const b = f[v * 3 + 1] as number;
-      if (a < 0 || b < 0 || f[v * 3 + 2] !== -1) continue;
-      for (let i = 0; i < 3; i++)
-        q[v * 3 + i] = 0.4 * (p[v * 3 + i] as number) + 0.3 * ((p[a * 3 + i] as number) + (p[b * 3 + i] as number));
-    }
-    p = q;
+export class Umrisse {
+  /** Geglättete Ecken, je drei Zahlen */
+  readonly ecken: Int16Array;
+  private staat: Int32Array;
+  private region: Int32Array;
+  private k: Karte;
+  private besitz: Uint8Array;
+  private hilf: Float32Array;
+  private neu: Float32Array;
+
+  constructor(k: Karte, besitz: Uint8Array) {
+    this.k = k;
+    this.besitz = besitz;
+    this.staat = new Int32Array(k.ecken.length).fill(-1);
+    this.region = new Int32Array(k.ecken.length).fill(-1);
+    kanten(k, (a, b, v, w) => {
+      if (besitz[a] !== besitz[b]) {
+        merke(this.staat, v, w);
+        merke(this.staat, w, v);
+      }
+      if (k.region[a] !== k.region[b]) {
+        merke(this.region, v, w);
+        merke(this.region, w, v);
+      }
+    });
+    this.hilf = Float32Array.from(k.ecken);
+    this.neu = this.hilf.slice();
+    const alle = Uint32Array.from({ length: k.ecken.length / 3 }, (_, i) => i);
+    this.glaette(alle);
+    this.ecken = Int16Array.from(this.hilf);
   }
-  return Int16Array.from(p);
+  /** Rechnet drei Runden für die genannten Ecken, Ergebnis steht in `hilf` */
+  private glaette(l: Iterable<number> & { length?: number }) {
+    const { staat, region, neu } = this;
+    for (let r = 0; r < RUNDEN; r++) {
+      const p = this.hilf;
+      for (const v of l) {
+        const f = staat[v * 3] !== -1 ? staat : region;
+        const a = f[v * 3] as number;
+        const b = f[v * 3 + 1] as number;
+        const fest = a < 0 || b < 0 || f[v * 3 + 2] !== -1;
+        for (let i = 0; i < 3; i++)
+          neu[v * 3 + i] = fest
+            ? (p[v * 3 + i] as number)
+            : 0.4 * (p[v * 3 + i] as number) + 0.3 * ((p[a * 3 + i] as number) + (p[b * 3 + i] as number));
+      }
+      for (const v of l) for (let i = v * 3; i < v * 3 + 3; i++) p[i] = neu[i] as number;
+    }
+  }
+  /** Nach Besitzwechseln aufrufen. Liefert alle Zellen, deren Ecken sich bewegt haben können. */
+  aendere(zellen: readonly number[]): number[] {
+    const { k, besitz, staat, hilf } = this;
+    const ring = (von: Iterable<number>, tiefe: number) => {
+      const da = new Set(von);
+      let rand = [...da];
+      for (let t = 0; t < tiefe; t++) {
+        const n: number[] = [];
+        for (const i of rand)
+          for (let e = i * 6; e < i * 6 + 6; e++) {
+            const m = k.nachbarn[e] as number;
+            if (m === KEIN_NACHBAR || da.has(m)) continue;
+            da.add(m);
+            n.push(m);
+          }
+        rand = n;
+      }
+      return da;
+    };
+    const eckenVon = (l: Iterable<number>) => {
+      const s = new Set<number>();
+      for (const i of l) for (let e = i * 6; e < i * 6 + 6; e++) s.add(k.zellEcken[e] as number);
+      return s;
+    };
+    const kern = eckenVon(zellen);
+    for (const v of kern) staat.fill(-1, v * 3, v * 3 + 3);
+    const nah = ring(zellen, 1);
+    for (const i of nah)
+      for (let e = 0; e < 6; e++) {
+        const m = k.nachbarn[i * 6 + e] as number;
+        if (m === KEIN_NACHBAR || besitz[i] === besitz[m] || (m < i && nah.has(m))) continue;
+        const v = k.zellEcken[i * 6 + e] as number;
+        const w = k.zellEcken[i * 6 + ((e + 1) % 6)] as number;
+        if (kern.has(v)) merke(staat, v, w);
+        if (kern.has(w)) merke(staat, w, v);
+      }
+    // Eine Änderung wirkt je Runde eine Ecke weit. Der Rand der Umgebung rechnet falsch und wird nicht übernommen.
+    const innen = ring(nah, 2);
+    const weit = eckenVon(ring(innen, 3));
+    for (const v of weit) for (let i = v * 3; i < v * 3 + 3; i++) hilf[i] = k.ecken[i] as number;
+    this.glaette(weit);
+    for (const v of eckenVon(innen)) for (let i = v * 3; i < v * 3 + 3; i++) this.ecken[i] = hilf[i] as number;
+    return [...innen];
+  }
+}
+/** Trägt eine Nachbarecke auf der Grenze ein, höchstens drei je Ecke */
+function merke(f: Int32Array, v: number, w: number) {
+  for (let i = v * 3; i < v * 3 + 3; i++)
+    if (f[i] === -1 || f[i] === w) {
+      f[i] = w;
+      return;
+    }
 }
 
 function strecken(l: number[], art: number[], p: Int16Array): Strecken {
@@ -88,6 +163,18 @@ export function grenzen(k: Karte, kontrolle: Uint8Array, p: Int16Array): Strecke
   });
   for (let i = 0; i < staat.length; i += 2) art.push(1);
   return strecken(l.concat(staat), art, p);
+}
+/** Linien zwischen eigener oder verbündeter Hand und dem Feind. Art 0: Schein, 1: Linie */
+export function frontlinien(k: Karte, besitz: Uint8Array, seite: (staat: number) => number, p: Int16Array): Strecken {
+  const l: number[] = [];
+  kanten(k, (a, b, v, w) => {
+    if (besitz[a] === besitz[b]) return;
+    const x = seite(besitz[a] as number);
+    const y = seite(besitz[b] as number);
+    if ((x === FEIND && (y === ICH || y === FREUND)) || (y === FEIND && (x === ICH || x === FREUND))) l.push(v, w);
+  });
+  const n = l.length / 2;
+  return strecken(l.concat(l), [...new Array<number>(n).fill(0), ...new Array<number>(n).fill(1)], p);
 }
 /** Umriss einer Zellmenge */
 export function umriss(k: Karte, zellen: (i: number) => boolean, liste: number[], art: number, p: Int16Array, mitKueste = false): Strecken {
@@ -144,9 +231,9 @@ export function verkehr(k: Karte): Strecken {
 
 const hex = (h: string): Rgb => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16)) as Rgb;
 /** Ruhige Erdtöne. Blau fehlt mit Absicht, es gehört dem eigenen Staat. Nachbarn bekommen nie dieselbe Farbe. */
-const ATLAS = ["#d9b98a", "#c98f7c", "#a9b98c", "#b79ab4", "#d6cba0", "#8fa88f", "#cfa7a2", "#a89a86"].map(hex);
-/** Eigene Kräfte sind auf Lagekarten blau */
-export const EIGEN = hex("#4fb9ea");
+const ATLAS = ["#d9b98a", "#c7a07f", "#a9b98c", "#b79ab4", "#d6cba0", "#8fa88f", "#c9b0a6", "#a89a86"].map(hex);
+/** Lagekarten zeigen eigene Kräfte blau, Verbündete verwandt, Feinde rot. Reihenfolge: neutral, ich, Freund, Feind */
+export const SEITENFARBE = ["#d6cba0", "#55a9d4", "#8fcfc6", "#d8705a"].map(hex);
 export function staatsfarben(k: Karte): Rgb[] {
   const nb = k.staaten.map(() => new Set<number>());
   const zahl = new Array<number>(k.staaten.length).fill(0);
@@ -200,6 +287,14 @@ export const dichteStufe = (menschen: number) => {
   return s;
 };
 export const farbeVon = hex;
+/** So viel vom Bedarf kommt an. Hell heißt gut versorgt. */
+export const VERSORGUNG: { ab: number; farbe: string; text: string }[] = [
+  { ab: 0, farbe: "#7a2f35", text: "unter 20 %" },
+  { ab: 0.2, farbe: "#a8573a", text: "20 bis 40 %" },
+  { ab: 0.4, farbe: "#b98a45", text: "40 bis 60 %" },
+  { ab: 0.6, farbe: "#8fa968", text: "60 bis 80 %" },
+  { ab: 0.8, farbe: "#bfe6c0", text: "über 80 %" },
+];
 
 /** Kräftig an der Staatsgrenze, zart im Landesinneren: Abstand zur Grenze je Zelle, an den Ecken gemittelt. */
 export function grenzsaum(k: Karte, kontrolle: Uint8Array): Uint8Array {

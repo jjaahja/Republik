@@ -15,7 +15,8 @@
 }
 @media (max-width: 899px) {
   .bildrate {
-    top: calc(116px + env(safe-area-inset-top, 0px));
+    top: auto;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
     right: 50%;
     translate: 50% 0;
     white-space: nowrap;

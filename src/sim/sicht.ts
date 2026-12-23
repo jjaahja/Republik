@@ -5,6 +5,7 @@ import { aufstellbar } from "./befehle.ts";
 import type { Lage } from "./lage.ts";
 import { sollVon } from "./nachschub.ts";
 import { produktion, ruestungProTag } from "./ruestung.ts";
+import type { Truppe } from "./sichtfelder.ts";
 import { type Stand, werte } from "./wertung.ts";
 import {
   AUF_SEE,
@@ -18,34 +19,6 @@ import {
   type Vorlage,
 } from "./zustand.ts";
 
-/**
- * Eigene Brigade als Zeile, Anteile in Prozent:
- * Ort, nächste Zelle, letztes Ziel (je -1), Armee, Vorlage, Soldaten, Ausrüstung, Fahrzeuge, Panzer, Geschütze, Granaten,
- * Kampffähigkeit, Stellung, Vorrat, Nachschub, Lage (0 normal, 1 Rückzug, 2 auf See), Art, bereit ab, von Hand, im Gefecht
- */
-export type Truppe = number[];
-export const T = {
-  ort: 0,
-  naechste: 1,
-  ziel: 2,
-  armee: 3,
-  vorlage: 4,
-  menschen: 5,
-  ausruestung: 6,
-  fahrzeuge: 7,
-  panzer: 8,
-  geschuetze: 9,
-  granaten: 10,
-  orga: 11,
-  grab: 12,
-  vorrat: 13,
-  versorgt: 14,
-  lage: 15,
-  art: 16,
-  bereit: 17,
-  hand: 18,
-  kampf: 19,
-} as const;
 /** Fremde Truppen je Zelle und Staat: Zelle, Staat, Brigaden, Soldaten, Art, gesehen in Spielstunde. Verbündete genau, alle anderen geschätzt. */
 export type Fremde = [number, number, number, number, number, number];
 
@@ -103,14 +76,11 @@ const p = (x: number) => Math.round(x * 100);
 
 export function sicht(l: Lage, id: string): Ansicht {
   const { z } = l;
-  const { k, nr } = l.r;
+  const { nr } = l.r;
   const s = z.spieler[id];
   if (!s) throw new Spielfehler("Unbekannter Spieler.");
   const ich = s.staat === null ? -1 : (nr.get(s.staat) ?? -1);
   const vorbei = z.stunde >= z.ende;
-
-  const besitz: Ansicht["besitz"] = {};
-  for (let i = 0; i < k.n; i++) if (z.besitz[i] !== k.kontrolle[i]) besitz[i] = z.besitz[i] as number;
 
   const gefuehrt = new Map<number, Stand>();
   for (const x of Object.values(z.spieler)) {
@@ -126,7 +96,7 @@ export function sicht(l: Lage, id: string): Ansicht {
       staat: x.staat,
       punkte: x.staat === null ? null : (gefuehrt.get(nr.get(x.staat) ?? -1)?.punkte ?? null),
     })),
-    besitz,
+    besitz: l.gewechselt(),
     truppen: {},
     fremde: {},
     armeen: {},

@@ -13,10 +13,7 @@
     "run_worker_first": ["/api/*"]
   },
   "durable_objects": {
-    "bindings": [
-      { "name": "PARTIE", "class_name": "Partie" },
-      { "name": "VERZEICHNIS", "class_name": "Verzeichnis" }
-    ]
+    "bindings": [{ "name": "PARTIE", "class_name": "Partie" }, { "name": "VERZEICHNIS", "class_name": "Verzeichnis" }]
   },
   // Ersetzt "migrations" mit new_sqlite_classes, siehe KONZEPT.md, E1
   "exports": {

@@ -11,6 +11,10 @@ export function sollVon(l: Lage, b: Brigade): Soll {
 }
 let bedarf = new Float32Array(0);
 let anteil = new Float32Array(0);
+/** Arbeitsfelder für die Kesselsuche: 0 offen, 1 abgeschnitten, 2 angebunden */
+let urteil = new Uint8Array(0);
+let gesehen = new Uint32Array(0);
+let suche = 0;
 
 /**
  * Depots in einem Kessel liefern nichts. Als Kessel gilt ein kleines Gebiet ohne eigene Hauptstadt und ohne Hafen,
@@ -18,27 +22,45 @@ let anteil = new Float32Array(0);
  */
 function angebunden(l: Lage, staat: number, depots: number[]): number[] {
   const { k, c } = l.r;
-  const urteil = new Map<number, boolean>();
-  return depots.filter((d) => {
-    const schon = urteil.get(d);
-    if (schon !== undefined) return schon;
-    const da = new Set([d]);
+  if (urteil.length !== k.n) {
+    urteil = new Uint8Array(k.n);
+    gesehen = new Uint32Array(k.n);
+  }
+  const recht = l.rechte(staat);
+  const { besitz } = l.z;
+  const alle: number[] = [];
+  const gut = depots.filter((d) => {
+    if (urteil[d]) return urteil[d] === 2;
+    const nr = ++suche;
+    const da = [d];
+    gesehen[d] = nr;
     let ja = false;
-    for (const i of da) {
-      const besitzer = l.z.besitz[i] as number;
-      const bekannt = urteil.get(i);
-      if (bekannt || (k.anlagen[i] as number) & 1 || k.staaten[besitzer]?.haupt === i || da.size > c.nachschub.kesselZellen) {
+    for (let j = 0; j < da.length; j++) {
+      const i = da[j] as number;
+      if (
+        urteil[i] === 2 ||
+        (k.anlagen[i] as number) & 1 ||
+        k.staaten[besitz[i] as number]?.haupt === i ||
+        da.length > c.nachschub.kesselZellen
+      ) {
         ja = true;
         break;
       }
       for (let e = i * 6; e < i * 6 + 6; e++) {
         const m = k.nachbarn[e] as number;
-        if (m !== KEIN_NACHBAR && l.darf(staat, m) === OFFEN) da.add(m);
+        if (m === KEIN_NACHBAR || gesehen[m] === nr || recht[besitz[m] as number] !== OFFEN) continue;
+        gesehen[m] = nr;
+        da.push(m);
       }
     }
-    for (const i of da) urteil.set(i, ja);
+    for (const i of da) {
+      urteil[i] = ja ? 2 : 1;
+      alle.push(i);
+    }
     return ja;
   });
+  for (const i of alle) urteil[i] = 0;
+  return gut;
 }
 
 /** Berechnet für jede Brigade eines Staats, welcher Teil ihres Bedarfs ankommt, und füllt Vorräte und Granaten auf. */
@@ -60,9 +82,8 @@ export function versorge(l: Lage, staat: number) {
       staat,
       netz.depots.filter((d) => l.darf(staat, d) === OFFEN),
     );
-    const offen = new Set(br.map((b) => b.ort));
     const reihe: number[] = [];
-    netz.feld(quellen, marschrecht(l, staat), (i) => offen.delete(i) && offen.size === 0, reihe);
+    netz.feld(quellen, marschrecht(l, staat), { ziele: br.map((b) => b.ort) }, reihe);
     for (const i of reihe) bedarf[i] = 0;
     for (const b of br) {
       if (netz.dauer(b.ort) < 0) continue;

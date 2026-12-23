@@ -1,28 +1,27 @@
 /** Auskunft zum angetippten Ort: Staat, Region und Zelle. */
-import type { ReactNode } from "react";
-import { GELAENDE, type Karte } from "../shared/karte.ts";
-import type { Ansicht } from "../sim/index.ts";
+import { spiel } from "../../spiel.config.ts";
+import { breite, GELAENDE, type Karte, laenge } from "../shared/karte.ts";
+import { T } from "../sim/sichtfelder.ts";
+import { Beziehung } from "./Aussen.tsx";
 import { dollar, menschen, zahl } from "./format.ts";
-import { Knopf, Zeichen } from "./teile.tsx";
+import { Kopf } from "./Heer.tsx";
+import { besitzVon, FREUND, gemeldet, nameVon, wo } from "./lage.ts";
+import type { Steuerung } from "./steuerung.ts";
+import { Knopf, Wert } from "./teile.tsx";
 import { welt } from "./welt.ts";
 
-function Wert({ n, children }: { n: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt>{n}</dt>
-      <dd>{children}</dd>
-    </div>
-  );
-}
-
-export function Ort({ karte: k, zelle: i, a, zu }: { karte: Karte; zelle: number; a: Ansicht; zu: () => void }) {
-  const st = k.staaten[k.kontrolle[i] as number];
+const ARTEN = ["Infanterie", "Mechanisierte", "Panzer"];
+export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
+  const { k, a, seiten } = s;
+  const nr = besitzVon(k, a, i);
+  const st = k.staaten[nr];
   const re = k.regionen[k.region[i] as number];
   if (!st || !re) return null;
   const recht = k.staaten[re.staat];
   const fuehrt = a.spieler.filter((s) => s.staat === st.id);
   const meiner = a.ich.staat === st.id;
-  const frei = !meiner && fuehrt.length < a.regeln.spielerJeStaat;
+  const amEnde = a.welt.kapituliert.includes(nr);
+  const frei = !meiner && !amEnde && fuehrt.length < spiel.staaten.spielerJeStaat;
   const kopf = st.bev ? (st.bip * 1e6) / st.bev : 0;
   const da = (x: number, text: string) => (x ? [text] : []);
   const wege = [
@@ -32,25 +31,28 @@ export function Ort({ karte: k, zelle: i, a, zu }: { karte: Karte; zelle: number
     ...da((k.anlagen[i] as number) & 2, "Flughafen"),
     ...da(k.fluss[i] as number, "großer Fluss"),
   ];
-  const hauptstadt = k.orte.find((o) => o.haupt && k.staaten[k.kontrolle[st.haupt] ?? -1] === st && naheBei(k, o, st.haupt));
+  const hauptstadt = k.orte.find((o) => o.haupt && naheBei(k, o, st.haupt));
+  const hier = Object.values(a.truppen).filter((t) => t[T.ort] === i && t[T.lage] !== 2);
+  const fremde = Object.values(a.fremde).filter((x) => x[0] === i);
+  const g = meiner ? null : gemeldet(a, nr);
+  const armeen = [...new Set(hier.map((t) => t[T.armee] as number))];
   return (
     <>
-      <header>
-        <h2>{st.name}</h2>
-        <button type="button" className="rund" aria-label="Schließen" onClick={zu}>
-          <Zeichen n="zu" />
-        </button>
-      </header>
+      <Kopf titel={st.name} zu={() => s.oeffne(null)} />
       <div className="fuehrung">
         <p>
           {meiner
             ? "Du führst diesen Staat."
             : fuehrt.length
               ? `Geführt von ${fuehrt.map((s) => s.name).join(" und ")}`
-              : "Noch führt niemand diesen Staat."}
+              : amEnde
+                ? "Dieser Staat hat kapituliert."
+                : "Die KI führt diesen Staat."}
         </p>
         {meiner ? (
-          <Knopf tu={() => welt.tu({ typ: "staat", staat: null }, `Führung abgegeben: ${st.name}.`)}>Führung abgeben</Knopf>
+          <Knopf tu={() => welt.tu({ typ: "staat", staat: null }, `Führung abgegeben: ${st.name}. Die KI übernimmt.`)}>
+            Führung abgeben
+          </Knopf>
         ) : (
           frei && (
             <Knopf art="haupt" tu={() => welt.tu({ typ: "staat", staat: st.id }, `Führung übernommen: ${st.name}.`)}>
@@ -59,7 +61,14 @@ export function Ort({ karte: k, zelle: i, a, zu }: { karte: Karte; zelle: number
           )
         )}
       </div>
+      <Beziehung key={nr} s={s} nr={nr} />
       <dl className="werte">
+        {g && g.brigaden > 0 && (
+          <Wert n={seiten[nr] === FREUND ? "Truppen" : "Gesichtete Truppen"}>
+            {seiten[nr] === FREUND ? "" : "etwa "}
+            {zahl(g.brigaden)} Brigaden <small>{zahl(g.soldaten)} Soldaten</small>
+          </Wert>
+        )}
         {hauptstadt && <Wert n="Hauptstadt">{hauptstadt.name}</Wert>}
         <Wert n="Einwohner">
           {menschen(st.bev)} <small>{st.bevJahr}</small>
@@ -77,7 +86,7 @@ export function Ort({ karte: k, zelle: i, a, zu }: { karte: Karte; zelle: number
         <h3>{re.name}</h3>
         {recht && recht !== st && (
           <p className="hinweiszeile">
-            Völkerrechtlich: {recht.name}. Tatsächliche Kontrolle: {st.name}. Die Linie ist geschätzt.
+            Völkerrechtlich: {recht.name}. Tatsächliche Kontrolle: {st.name}.{k.kontrolle[i] === nr && " Die Linie ist geschätzt."}
           </p>
         )}
         <dl className="werte">
@@ -87,7 +96,39 @@ export function Ort({ karte: k, zelle: i, a, zu }: { karte: Karte; zelle: number
       </section>
       <section>
         <h3>Diese Zelle</h3>
+        {(hier.length > 0 || fremde.length > 0) && (
+          <ul className="liste">
+            {hier.length > 0 && (
+              <li>
+                <div>
+                  <strong>{hier.length === 1 ? "1 eigene Brigade" : `${hier.length} eigene Brigaden`}</strong>
+                  <span>{armeen.map((n) => a.armeen[n]?.name ?? "ohne Armee").join(", ")}</span>
+                </div>
+                <Knopf tu={() => s.oeffne({ art: "armee", id: armeen[0] ?? 0 })}>Führen</Knopf>
+              </li>
+            )}
+            {fremde.map(([, staat, n, soldaten, art, gesehen]) => {
+              const alter = Math.floor((a.zeit.stunde - gesehen) / 24);
+              const genau = seiten[staat] === FREUND;
+              return (
+                <li key={staat}>
+                  <div>
+                    <strong>
+                      {nameVon(k, staat)}: {genau ? "" : "etwa "}
+                      {n === 1 ? "1 Brigade" : `${n} Brigaden`}
+                    </strong>
+                    <span>
+                      {genau ? "" : "etwa "}
+                      {zahl(soldaten)} Soldaten{alter > 0 ? `, gesehen vor ${alter === 1 ? "1 Tag" : `${alter} Tagen`}` : `, ${ARTEN[art]}`}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
         <dl className="werte">
+          <Wert n="Ort">{wo(k, i)}</Wert>
           <Wert n="Gelände">
             {GELAENDE[k.gelaende[i] as number]?.name}, {zahl(k.hoehe[i] as number)} m
           </Wert>
@@ -99,4 +140,4 @@ export function Ort({ karte: k, zelle: i, a, zu }: { karte: Karte; zelle: number
   );
 }
 const naheBei = (k: Karte, o: { b: number; l: number }, zelle: number) =>
-  Math.abs(((k.breite[zelle] as number) / 32767) * 90 - o.b) < 1 && Math.abs(((k.laenge[zelle] as number) / 32767) * 180 - o.l) < 2;
+  zelle >= 0 && Math.abs(breite(k, zelle) - o.b) < 1 && Math.abs(laenge(k, zelle) - o.l) < 2;

@@ -1,7 +1,8 @@
 /** Verbindung zum Server und Abbild der eigenen Sicht. React liest nur über `useWelt`. */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Aktion } from "../shared/aktionen.ts";
-import type { Ausgang, ChatZeile, ServerStand } from "../shared/nachrichten.ts";
+import type { Ausgang, ChatZeile, ServerStand, StatusAntwort } from "../shared/nachrichten.ts";
+import { setzeZusammen } from "../shared/teilsendung.ts";
 import type { Ansicht } from "../sim/index.ts";
 
 declare const __BAU__: string;
@@ -18,8 +19,12 @@ export interface Lage {
 }
 const zufallsId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
+const LEER: Lage = { a: null, server: null, verbindung: "verbindet", chat: [], hinweis: null, raus: false, neueVersion: false };
+
 class Welt {
-  lage: Lage = { a: null, server: null, verbindung: "verbindet", chat: [], hinweis: null, raus: false, neueVersion: false };
+  lage: Lage = LEER;
+  /** Kennung der offenen Partie */
+  partie = "";
   /** Browserzeit, zu der die nächste Spielstunde beginnt */
   private naechste = 0;
   private hoerer = new Set<() => void>();
@@ -49,9 +54,15 @@ class Welt {
     return new Date(Date.parse(`${a.zeit.start}T00:00Z`) + (a.zeit.stunde + anteil * 0.999) * 3_600_000);
   }
 
-  start() {
+  /** Pfad zu dieser Partie auf dem Server */
+  pfad = (was: string) => `p/${this.partie}/${was}`;
+  start(partie: string) {
     if (this.aktiv) return;
     this.aktiv = true;
+    this.partie = partie;
+    this.versuch = 0;
+    this.offen.clear();
+    this.setze(LEER);
     this.verbinde();
     window.addEventListener("online", this.sofort);
     document.addEventListener("visibilitychange", this.sofort);
@@ -70,6 +81,7 @@ class Welt {
     document.removeEventListener("visibilitychange", this.sofort);
     this.ws?.close();
     this.ws = null;
+    this.setze(LEER);
   }
   private sofort = () => {
     if (document.hidden || !this.aktiv) return;
@@ -81,7 +93,7 @@ class Welt {
   };
   private verbinde() {
     if (!this.aktiv) return;
-    const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/ws`);
+    const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/${this.pfad("ws")}`);
     this.ws = ws;
     let warOffen = false;
     ws.onopen = () => {
@@ -105,13 +117,14 @@ class Welt {
       const warte = Math.min(20_000, 600 * 2 ** this.versuch) * (0.6 + Math.random() * 0.8);
       this.versuch++;
       this.timer = window.setTimeout(async () => {
-        // Kam nie eine Verbindung zustande, prüfen, ob wir überhaupt noch angemeldet sind
+        // Kam nie eine Verbindung zustande, prüfen, ob wir überhaupt noch dabei sind
         if (!warOffen && this.versuch > 1) {
           const r = await fetch("/api/status").then(
-            (x) => x.json() as Promise<{ spieler: unknown }>,
+            (x) => (x.ok ? (x.json() as Promise<StatusAntwort>) : null),
             () => null,
           );
-          if (r && !r.spieler) {
+          if (!this.aktiv) return;
+          if (r && !r.partien.some((x) => x.id === this.partie)) {
             this.setze({ raus: true });
             return;
           }
@@ -125,7 +138,7 @@ class Welt {
       case "stand": {
         if (!n.voll && !this.lage.a) return;
         this.naechste = Date.now() + n.server.bisNaechste;
-        const a = (n.voll ? n.d : { ...this.lage.a, ...n.d }) as Ansicht;
+        const a = setzeZusammen(this.lage.a, n);
         this.setze({ a, server: n.server, verbindung: "offen", neueVersion: n.server.bau !== __BAU__ });
         break;
       }
@@ -159,9 +172,12 @@ class Welt {
   }
   async tu(aktion: Aktion, erfolg?: string) {
     const r = await this.schicke({ t: "aktion", aktion });
-    if (r.ok && erfolg) this.hinweis(erfolg);
+    const text = r.text ?? erfolg;
+    if (r.ok && text) this.hinweis(text);
     return r;
   }
+  /** Gewünschtes Tempo am Spielabend, 0 = Pause */
+  tempo = (stufe: number) => this.schicke({ t: "tempo", stufe });
   schreibe = (an: string | null, text: string) => this.schicke({ t: "chat", an, text });
 }
 export const welt = new Welt();

@@ -22,8 +22,8 @@ import { neueWelt } from "./start.ts";
 import { entpacke, type Material, packe, SCHEMA, type Spielart, type Zustand } from "./zustand.ts";
 
 export type { Aktion };
-export type { Ansicht, ArmeeSicht, Fremde, HeerSicht, Truppe } from "./sicht.ts";
-export { T } from "./sicht.ts";
+export type { Ansicht, ArmeeSicht, Fremde, HeerSicht } from "./sicht.ts";
+export { T, type Truppe } from "./sichtfelder.ts";
 export type { Stand } from "./wertung.ts";
 export type { Angebot, Bataillone, Krieg, Material, Meldung, Spieler, Spielart, Vorlage, Zustand } from "./zustand.ts";
 export { SCHEMA, Spielfehler };
@@ -68,6 +68,8 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
       kapitulationen(l);
     }
     l.raeumeAuf();
+    // Ohne Verluste stimmen alle Nummern noch, dann nutzt die Sicht dieselbe Übersicht weiter
+    if (!l.tot.size) merk = { z, l };
   }
 
   return {

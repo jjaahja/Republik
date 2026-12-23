@@ -2,14 +2,12 @@
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { grenze, streu } from "./basis.ts";
 import { FEIND, kampfkraft, type Lage, OFFEN, soll } from "./lage.ts";
+import type { Gebiet } from "./netz.ts";
 import { type Armee, AUF_SEE, type Brigade, RUECKZUG } from "./zustand.ts";
 
-/** Marschrecht für Wegfelder: 0 gesperrt, 1 Straße, 2 auch Bahn. In besetztem Land fährt keine. */
-export function marschrecht(l: Lage, staat: number): (i: number) => number {
-  const maske = l.frontmaske();
-  const { kontrolle } = l.r.k;
-  const { besitz } = l.z;
-  return (i) => (l.darf(staat, i) !== OFFEN ? 0 : maske[i] || besitz[i] !== kontrolle[i] ? 1 : 2);
+/** Wo ein Staat marschieren darf. In besetztem Land und direkt an der Front fährt keine Bahn. */
+export function marschrecht(l: Lage, staat: number): Gebiet {
+  return { recht: l.rechte(staat).map((x) => (x === OFFEN ? 1 : 0)), besitz: l.z.besitz, front: l.frontmaske() };
 }
 export function setzeWeg(b: Brigade, weg: number[]) {
   if (weg[0] !== b.weg[0]) b.fort = 0;
@@ -41,7 +39,7 @@ interface Angriffsfeld {
 }
 
 /** Ring im eigenen Hinterland, so viele Zellen hinter den genannten */
-function hinter(l: Lage, staat: number, zellen: number[], tiefe: number): number[] {
+function hinter(l: Lage, staat: number, zellen: readonly number[], tiefe: number): readonly number[] {
   const nb = l.r.k.nachbarn;
   const da = new Set(zellen);
   const maske = l.frontmaske();
@@ -95,7 +93,7 @@ function frontabschnitt(l: Lage, a: Armee, zahl: number): number[] {
 }
 
 /** Verteilt `zahl` Brigaden nach Gewicht, jede Zelle bekommt zuerst eine */
-function teileAuf(zellen: number[], zahl: number, gewicht: (i: number) => number, hoechstens = Infinity): Posten[] {
+function teileAuf(zellen: readonly number[], zahl: number, gewicht: (i: number) => number, hoechstens = Infinity): Posten[] {
   const p = zellen.slice(0, zahl).map((zelle) => ({ zelle, platz: 1, g: gewicht(zelle) }));
   for (let rest = zahl - p.length; rest > 0 && p.length; rest--) {
     // Volle Zellen kommen erst wieder dran, wenn alle voll sind
@@ -109,12 +107,7 @@ function teileAuf(zellen: number[], zahl: number, gewicht: (i: number) => number
 
 function zielfeld(l: Lage, a: Armee, zellen: number[]): Angriffsfeld {
   const { netz } = l.r;
-  const offen = new Set(zellen);
-  netz.feld(
-    [a.ziel],
-    (i) => (l.darf(a.staat, i) ? 1 : 0),
-    (i) => (offen.delete(i) && offen.size === 0) || netz.dauer(i) > 6000,
-  );
+  netz.feld([a.ziel], { recht: l.rechte(a.staat), besitz: l.z.besitz, front: null }, { ziele: zellen, hoechstens: 6000 });
   const dauer = new Map<number, number>();
   const weg = new Map<number, number[]>();
   const nb = l.r.k.nachbarn;
@@ -208,11 +201,9 @@ export function ordne(l: Lage, a: Armee) {
     if (start < 0) return;
     const zellen: number[] = [];
     const brauche = Math.ceil(br.length / 2);
-    netz.feld(
-      [start],
-      (i) => (l.z.besitz[i] === a.staat || (l.z.besitz[start] !== a.staat && l.darf(a.staat, i) === OFFEN) ? 1 : 0),
-      (i) => zellen.push(i) >= brauche,
-    );
+    const daheim = l.z.besitz[start] === a.staat;
+    const recht = l.rechte(a.staat).map((x, s) => (s === a.staat || (!daheim && x === OFFEN) ? 1 : 0));
+    netz.feld([start], { recht, besitz: l.z.besitz, front: null }, { bis: (i) => zellen.push(i) >= brauche });
     posten = teileAuf(zellen, br.length, () => 1);
   }
   verteile(l, a.staat, vorn, posten);
@@ -247,9 +238,7 @@ function verteile(l: Lage, staat: number, br: Brigade[], posten: Posten[]) {
   for (let runde = 0; runde < 4 && offen.length; runde++) {
     const quellen = [...frei].filter(([, n]) => n > 0).map(([z]) => z);
     if (!quellen.length) break;
-    const jeOrt = new Map<number, number>();
-    for (const b of offen) jeOrt.set(b.ort, 1);
-    netz.feld(quellen, recht, (i) => jeOrt.delete(i) && jeOrt.size === 0);
+    netz.feld(quellen, recht, { ziele: offen.map((b) => b.ort) });
     const rest: Brigade[] = [];
     let erreicht = 0;
     for (const b of offen.map((b) => [netz.dauer(b.ort), b] as const).sort((x, y) => x[0] - y[0] || x[1].id - y[1].id)) {
@@ -282,7 +271,7 @@ export function verschiffe(l: Lage, staat: number, br: Brigade[], ziele: number[
   const { netz, k, c } = l.r;
   const recht = marschrecht(l, staat);
   const hafen = (i: number) => ((k.anlagen[i] as number) & 1) === 1 && l.darf(staat, i) === OFFEN;
-  const an = netz.feld(ziele, recht, hafen);
+  const an = netz.feld(ziele, recht, { bis: hafen });
   if (an < 0) return;
   let platz = seePlatz(l, staat);
   for (const b of l.jeStaat[staat] ?? []) if (b.lage === AUF_SEE) platz--;
@@ -290,7 +279,7 @@ export function verschiffe(l: Lage, staat: number, br: Brigade[], ziele: number[
   for (const b of br) {
     let weg = ab.get(b.ort);
     if (!weg) {
-      const h = netz.feld([b.ort], recht, hafen);
+      const h = netz.feld([b.ort], recht, { bis: hafen });
       if (h < 0) weg = [-1];
       else {
         weg = netz.zurueck(h).reverse().slice(1);

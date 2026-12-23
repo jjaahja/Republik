@@ -1,7 +1,7 @@
 /** Leinwand des Globus. Three.js und Kartendaten kommen erst hier dazu, damit die Anmeldung sofort da ist. */
 import { useEffect, useRef, useState } from "react";
 import type { Karte } from "../shared/karte.ts";
-import { type Ebene, Globus, SCHRIFTEN } from "./globus/globus.ts";
+import { type Ebene, Globus, type Marke, type Pfeil, SCHRIFTEN, type Trupp } from "./globus/globus.ts";
 import { ladeWelt } from "./globus/laden.ts";
 import { Knopf } from "./teile.tsx";
 
@@ -9,11 +9,16 @@ export default function GlobusBild(p: {
   ebene: Ebene;
   zelle: number | null;
   fuehrung: Map<string, string>;
-  eigen: string | null;
+  seiten: Uint8Array | null;
+  besitz: Record<string, number>;
+  trupps: Trupp[];
+  pfeile: Pfeil[];
+  armee: number;
+  versorgung: Uint8Array | null;
   ruhig: boolean;
   links: number;
   unten: number;
-  tippe: (zelle: number | null) => void;
+  tippe: (zelle: number | null, marke: Marke | null) => void;
   fertig: (g: { globus: Globus; karte: Karte } | null) => void;
 }) {
   const leinwand = useRef<HTMLCanvasElement>(null);
@@ -41,7 +46,7 @@ export default function GlobusBild(p: {
     Promise.all([ladeWelt(r.capabilities.maxTextureSize, setzeAnteil), ...SCHRIFTEN.map((x) => document.fonts.load(x))]).then(
       ([d]) => {
         if (aus) return;
-        const neu = new Globus(l, t, r, d, (z) => jetzt.current.tippe(z));
+        const neu = new Globus(l, t, r, d, (z, m) => jetzt.current.tippe(z, m));
         g = neu;
         neu.ruhig = jetzt.current.ruhig;
         o = new ResizeObserver(() => neu.groesse(l.clientWidth, l.clientHeight, jetzt.current.links, jetzt.current.unten));
@@ -64,10 +69,16 @@ export default function GlobusBild(p: {
     };
   }, []);
 
+  // Reihenfolge zählt: Farben und Auswahl setzen auf dem Besitz auf
+  useEffect(() => void globus?.setzeBesitz(p.besitz), [globus, p.besitz]);
+  useEffect(() => void (p.seiten && globus?.setzeSeiten(p.seiten)), [globus, p.seiten]);
+  useEffect(() => void globus?.setzeVersorgung(p.versorgung), [globus, p.versorgung]);
   useEffect(() => void globus?.setzeEbene(p.ebene), [globus, p.ebene]);
+  useEffect(() => void globus?.setzeTrupps(p.trupps), [globus, p.trupps]);
+  useEffect(() => void globus?.setzeArmee(p.armee), [globus, p.armee]);
+  useEffect(() => void globus?.setzePfeile(p.pfeile), [globus, p.pfeile]);
   useEffect(() => void globus?.zeigeAuswahl(p.zelle), [globus, p.zelle]);
   useEffect(() => void globus?.setzeFuehrung(p.fuehrung), [globus, p.fuehrung]);
-  useEffect(() => void globus?.setzeEigen(p.eigen), [globus, p.eigen]);
   useEffect(() => {
     if (globus) globus.ruhig = p.ruhig;
   }, [globus, p.ruhig]);

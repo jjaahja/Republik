@@ -21,20 +21,27 @@ async function entpacke(b: ArrayBuffer): Promise<ArrayBuffer> {
 const bild = async (name: string) =>
   createImageBitmap(await (await hole(name)).blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
 
+let zellen: Promise<Karte> | null = null;
+/** Die Kartendaten ohne Bilder, nur einmal geladen */
+export function ladeZellen(): Promise<Karte> {
+  zellen ??= Promise.all([
+    hole("welt.json").then((r) => r.json() as Promise<WeltDatei>),
+    hole("zellen.dat").then((r) => r.arrayBuffer().then(entpacke)),
+  ]).then(([w, b]) => oeffneKarte(w, b));
+  zellen.catch(() => {
+    zellen = null;
+  });
+  return zellen;
+}
 export async function ladeWelt(groesste: number, melde: (anteil: number) => void): Promise<Weltdaten> {
   const speicher = (navigator as { deviceMemory?: number }).deviceMemory ?? 8;
   const art = groesste >= 8192 && Math.min(screen.width, screen.height) >= 700 && speicher >= 4 ? "gross" : "klein";
   let fertig = 0;
   const z = <T>(p: Promise<T>) =>
     p.then((x) => {
-      melde(++fertig / 4);
+      melde(++fertig / 3);
       return x;
     });
-  const [w, b, relief, land] = await Promise.all([
-    z(hole("welt.json").then((r) => r.json() as Promise<WeltDatei>)),
-    z(hole("zellen.dat").then((r) => r.arrayBuffer().then(entpacke))),
-    z(bild(`relief-${art}.webp`)),
-    z(bild(`land-${art}.png`)),
-  ]);
-  return { karte: oeffneKarte(w, b), relief, land };
+  const [karte, relief, land] = await Promise.all([z(ladeZellen()), z(bild(`relief-${art}.webp`)), z(bild(`land-${art}.png`))]);
+  return { karte, relief, land };
 }

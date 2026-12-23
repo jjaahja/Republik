@@ -9,6 +9,20 @@ const ZELLE_KM = 42;
 /** Wegkosten sind ganze Zehntelstunden, höchstens so viele je Schritt */
 const FAECHER = 1024;
 
+/** Wo ein Wegfeld hindarf. Ohne `front` fährt keine Bahn. */
+export interface Gebiet {
+  /** Je Staat: 0 gesperrt */
+  recht: Uint8Array;
+  besitz: Uint8Array;
+  /** 1 je Zelle direkt an der Front */
+  front: Uint8Array | null;
+}
+export interface Ende {
+  ziele?: Iterable<number>;
+  bis?: (i: number) => boolean;
+  hoechstens?: number;
+}
+
 export class Netz {
   readonly k: Karte;
   readonly c: SpielConfig;
@@ -32,6 +46,7 @@ export class Netz {
   private kosten: Uint32Array;
   private eltern: Uint32Array;
   private lauf: Uint32Array;
+  private gesucht: Uint32Array;
   private laufNr = 0;
   private fach: number[][] = Array.from({ length: FAECHER }, () => []);
 
@@ -73,6 +88,7 @@ export class Netz {
     this.kosten = new Uint32Array(n);
     this.eltern = new Uint32Array(n);
     this.lauf = new Uint32Array(n);
+    this.gesucht = new Uint32Array(n);
 
     // Orte den Zellen zuordnen, über ein grobes Gradnetz
     const raster = new Map<number, number[]>();
@@ -143,12 +159,22 @@ export class Netz {
   }
 
   /**
-   * Wegfeld ab mehreren Quellen. `darf` sagt, welche Zellen betreten werden dürfen (0 nein, 1 ja, 2 ja und mit Bahn).
-   * Endet, sobald `bis` erfüllt ist oder alles erreicht wurde. Danach liefern `dauer` und `zurueck` Ergebnisse bis zum nächsten Aufruf.
+   * Wegfeld ab mehreren Quellen. Endet, sobald alle `ziele` erreicht sind, `bis` zutrifft oder der nächste Schritt länger
+   * als `hoechstens` Zehntelstunden dauert. Danach liefern `dauer` und `zurueck` Ergebnisse bis zum nächsten Aufruf.
    */
-  feld(quellen: readonly number[], darf: (i: number) => number, bis: (i: number) => boolean, reihe: number[] | null = null): number {
+  feld(quellen: readonly number[], g: Gebiet, o: Ende, reihe: number[] | null = null): number {
     const nr = ++this.laufNr;
-    const { kosten, eltern, lauf, fach, nb, marsch, bahn } = this;
+    const { kosten, eltern, lauf, fach, nb, marsch, bahn, gesucht } = this;
+    const { recht, besitz, front } = g;
+    const { kontrolle } = this.k;
+    const { bis } = o;
+    const hoechstens = o.hoechstens ?? Infinity;
+    let fehlen = o.ziele ? 0 : -1;
+    for (const i of o.ziele ?? [])
+      if (gesucht[i] !== nr) {
+        gesucht[i] = nr;
+        fehlen++;
+      }
     for (const f of fach) f.length = 0;
     let offen = 0;
     for (const q of quellen) {
@@ -166,15 +192,25 @@ export class Netz {
         offen--;
         if (kosten[i] !== d) continue;
         if (reihe) reihe.push(i);
-        if (bis(i)) return i;
-        const hier = darf(i);
-        for (let e = 0; e < 6; e++) {
-          const m = nb[i * 6 + e] as number;
+        if (gesucht[i] === nr) {
+          gesucht[i] = 0;
+          if (--fehlen === 0) return i;
+        }
+        if (d > hoechstens || bis?.(i)) return i;
+        const b = besitz[i] as number;
+        // Die Bahn fährt nicht durch besetztes Land und nicht bis an die Front
+        const zug = front !== null && recht[b] !== 0 && front[i] === 0 && b === kontrolle[i];
+        for (let e = i * 6; e < i * 6 + 6; e++) {
+          const m = nb[e] as number;
           if (m === KEIN_NACHBAR) continue;
-          const g = darf(m);
-          if (!g) continue;
-          const zug = bahn[i * 6 + e] as number;
-          const x = d + (g === 2 && hier === 2 && zug ? Math.min(zug, marsch[i * 6 + e] as number) : (marsch[i * 6 + e] as number));
+          const bm = besitz[m] as number;
+          if (recht[bm] === 0) continue;
+          let x = marsch[e] as number;
+          if (zug) {
+            const schnell = bahn[e] as number;
+            if (schnell !== 0 && schnell < x && front[m] === 0 && bm === kontrolle[m]) x = schnell;
+          }
+          x += d;
           if (lauf[m] === nr && x >= (kosten[m] as number)) continue;
           lauf[m] = nr;
           kosten[m] = x;

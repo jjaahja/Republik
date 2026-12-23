@@ -111,7 +111,7 @@ function wehreAb(l: Lage, s: number, gegen: number) {
 }
 
 /** Verteilt Armeen auf eine Front. Wer schon richtig steht, bleibt. */
-function besetze(l: Lage, s: number, front: number[], gegner: number, anteil = l.r.c.ki.frontanteil): Armee[] {
+function besetze(l: Lage, s: number, front: readonly number[], gegner: number, anteil = l.r.c.ki.frontanteil): Armee[] {
   const { c, netz } = l.r;
   const alle = eigeneArmeen(l, s);
   const zahl = alle.reduce((a, x) => a + (l.jeArmee.get(x.id)?.length ?? 0), 0);

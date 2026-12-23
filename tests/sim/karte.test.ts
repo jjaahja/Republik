@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { leseKarte } from "../../scripts/karte/lesen.ts";
 import staaten from "../../src/shared/staaten.json" with { type: "json" };
 import { breite, GELAENDE, KEIN_NACHBAR, laenge } from "../../src/shared/karte.ts";
-import { glaetteEcken, grenzen, staatsfarben } from "../../src/web/globus/netz.ts";
+import { grenzen, staatsfarben, Umrisse } from "../../src/web/globus/netz.ts";
 
 const k = leseKarte();
 const bei = (b: number, l: number) => {
@@ -86,10 +86,27 @@ describe("Karte", () => {
           gleich++;
       }
     expect(gleich).toBe(0);
-    const p = glaetteEcken(k, k.kontrolle);
+    const p = new Umrisse(k, k.kontrolle).ecken;
     let weit = 0;
     for (let i = 0; i < p.length; i++) weit = Math.max(weit, Math.abs((p[i] as number) - (k.ecken[i] as number)));
     expect((weit / 32767) * 6371).toBeLessThan(25);
     expect(grenzen(k, k.kontrolle, p).n).toBeGreaterThan(10_000);
+  });
+
+  it("glättet nach einer Eroberung nur örtlich und kommt zum selben Ergebnis", () => {
+    const besitz = k.kontrolle.slice();
+    const u = new Umrisse(k, besitz);
+    const start = bei(48.5, 37.5).zelle;
+    for (let runde = 0; runde < 4; runde++) {
+      const zellen = new Set([start + runde]);
+      for (const i of [...zellen, ...zellen])
+        for (let e = 0; e < 6; e++) {
+          const n = k.nachbarn[i * 6 + e] as number;
+          if (n !== KEIN_NACHBAR) zellen.add(n);
+        }
+      for (const i of zellen) besitz[i] = runde % 2 ? (k.kontrolle[start] as number) : k.staaten.findIndex((s) => s.id === "RUS");
+      u.aendere([...zellen]);
+    }
+    expect(u.ecken).toEqual(new Umrisse(k, besitz).ecken);
   });
 });

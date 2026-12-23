@@ -1,0 +1,339 @@
+/** Truppenzeichen und Angriffspfeile. Rechnet Gruppen nur bei neuen Daten oder anderem Maßstab, zeichnet aus vorgefertigten Bildern. */
+import { FEIND, FREUND, ICH, NEUTRAL, punkt, type Rgb } from "./netz.ts";
+
+/** Eine Brigade oder eine gemeldete fremde Gruppe in einer Zelle */
+export interface Trupp {
+  zelle: number;
+  staat: number;
+  seite: number;
+  brigaden: number;
+  soldaten: number;
+  /** 0 Infanterie, 1 mechanisiert, 2 Panzer */
+  art: number;
+  /** Kampffähigkeit 0 bis 100 oder -1, wenn unbekannt */
+  orga: number;
+  armee: number;
+  kampf: boolean;
+  /** Geschätzt statt gezählt */
+  geschaetzt: boolean;
+  /** Alter der Sichtung in Tagen */
+  alter: number;
+}
+export interface Marke {
+  p: Rgb;
+  seite: number;
+  staat: number;
+  brigaden: number;
+  soldaten: number;
+  art: number;
+  orga: number;
+  kampf: boolean;
+  geschaetzt: boolean;
+  alter: number;
+  /** Zelle mit den meisten Brigaden dieser Gruppe */
+  zelle: number;
+  /** Eigene Armee mit den meisten Brigaden hier, sonst 0 */
+  armee: number;
+  gewaehlt: boolean;
+}
+export interface Pfeil {
+  von: Rgb;
+  nach: Rgb;
+  /** Vorbereitung 0 bis 1 */
+  plan: number;
+  los: boolean;
+  gewaehlt: boolean;
+}
+
+const RAD = Math.PI / 180;
+const einheit = (p: Rgb): Rgb => {
+  const l = Math.hypot(...p) || 1;
+  return [p[0] / l, p[1] / l, p[2] / l];
+};
+/**
+ * Fasst Trupps eines Staats zusammen, die näher als `km` beieinander stehen. Die Fächer liegen fest auf der Kugel,
+ * damit die Zeichen von Stunde zu Stunde ruhig stehen. Danach rücken Zeichen auseinander, die sich überdecken würden.
+ */
+export function gruppiere(trupps: readonly Trupp[], ort: (zelle: number) => [number, number], km: number, armee: number): Marke[] {
+  const grad = km / 111;
+  interface Sammlung {
+    t: Trupp;
+    s: Rgb;
+    n: number;
+    soldaten: number;
+    orga: number;
+    bekannt: number;
+    kampf: boolean;
+    geschaetzt: boolean;
+    alter: number;
+    arten: [number, number, number];
+    zellen: Map<number, number>;
+    armeen: Map<number, number>;
+    gewaehlt: boolean;
+  }
+  const m = new Map<string, Sammlung>();
+  for (const t of trupps) {
+    const [b, l] = ort(t.zelle);
+    const gewaehlt = armee > 0 && t.armee === armee;
+    let fach = `z${t.zelle}`;
+    if (km > 45) {
+      const reihe = Math.floor(b / grad);
+      fach = `${reihe}/${Math.floor((l * Math.max(0.05, Math.cos((reihe + 0.5) * grad * RAD))) / grad)}`;
+    }
+    const key = `${t.staat}/${fach}/${gewaehlt}`;
+    let x = m.get(key);
+    if (!x) {
+      x = {
+        t,
+        s: [0, 0, 0],
+        n: 0,
+        soldaten: 0,
+        orga: 0,
+        bekannt: 0,
+        kampf: false,
+        geschaetzt: false,
+        alter: Infinity,
+        arten: [0, 0, 0],
+        zellen: new Map(),
+        armeen: new Map(),
+        gewaehlt,
+      };
+      m.set(key, x);
+    }
+    const p = punkt(b, l);
+    for (let i = 0; i < 3; i++) x.s[i] = (x.s[i] as number) + (p[i] as number) * t.brigaden;
+    x.n += t.brigaden;
+    x.soldaten += t.soldaten;
+    if (t.orga >= 0) {
+      x.orga += t.orga * t.brigaden;
+      x.bekannt += t.brigaden;
+    }
+    x.kampf ||= t.kampf;
+    x.geschaetzt ||= t.geschaetzt;
+    x.alter = Math.min(x.alter, t.alter);
+    x.arten[t.art] = (x.arten[t.art] ?? 0) + t.brigaden;
+    x.zellen.set(t.zelle, (x.zellen.get(t.zelle) ?? 0) + t.brigaden);
+    if (t.armee) x.armeen.set(t.armee, (x.armeen.get(t.armee) ?? 0) + t.brigaden);
+  }
+  const groesster = (a: Map<number, number>) => [...a].reduce((x, y) => (y[1] > x[1] ? y : x), [0, 0])[0];
+  const l: Marke[] = [...m.values()].map((x) => ({
+    p: einheit(x.s),
+    seite: x.t.seite,
+    staat: x.t.staat,
+    brigaden: x.n,
+    soldaten: x.soldaten,
+    // Ein Drittel Panzer genügt, damit eine Gruppe als Panzerverband gilt
+    art: (x.arten[2] ?? 0) * 3 > x.n ? 2 : ((x.arten[1] ?? 0) + (x.arten[2] ?? 0)) * 2 > x.n ? 1 : 0,
+    orga: x.bekannt ? x.orga / x.bekannt : -1,
+    kampf: x.kampf,
+    geschaetzt: x.geschaetzt,
+    alter: x.alter,
+    zelle: groesster(x.zellen),
+    armee: groesster(x.armeen),
+    gewaehlt: x.gewaehlt,
+  }));
+  if (km > 45) ruecke(l, (km / 6371) * 0.92);
+  return l;
+}
+/** Schiebt zu nahe Zeichen auseinander, über ein Raumgitter, damit auch tausend schnell gehen */
+function ruecke(l: Marke[], d: number) {
+  for (let runde = 0; runde < 5; runde++) {
+    const g = new Map<string, Marke[]>();
+    const f = (x: number) => Math.floor(x / d);
+    for (const m of l) {
+      const key = `${f(m.p[0])},${f(m.p[1])},${f(m.p[2])}`;
+      const e = g.get(key);
+      if (e) e.push(m);
+      else g.set(key, [m]);
+    }
+    let bewegt = false;
+    for (const m of l)
+      for (let x = -1; x <= 1; x++)
+        for (let y = -1; y <= 1; y++)
+          for (let z = -1; z <= 1; z++)
+            for (const o of g.get(`${f(m.p[0]) + x},${f(m.p[1]) + y},${f(m.p[2]) + z}`) ?? []) {
+              if (o === m || o.staat > m.staat || (o.staat === m.staat && o.zelle >= m.zelle)) continue;
+              const v: Rgb = [m.p[0] - o.p[0], m.p[1] - o.p[1], m.p[2] - o.p[2]];
+              const w = Math.hypot(...v);
+              if (w >= d || w < 1e-9) continue;
+              const s = (d - w) / 2 / w;
+              m.p = einheit([m.p[0] + v[0] * s, m.p[1] + v[1] * s, m.p[2] + v[2] * s]);
+              o.p = einheit([o.p[0] - v[0] * s, o.p[1] - v[1] * s, o.p[2] - v[2] * s]);
+              bewegt = true;
+            }
+    if (!bewegt) return;
+  }
+}
+
+// ---------- Zeichnung ----------
+
+const TINTE = "#0b2a39";
+const GRUND = { [NEUTRAL]: "#f3ead0", [ICH]: "#c4ebff", [FREUND]: "#cdf0ea", [FEIND]: "#ffb09c" } as Record<number, string>;
+export const HOCH = 24;
+const SINNBILD = 27;
+const anzahl = (m: Marke) => `${m.geschaetzt ? "~" : ""}${m.brigaden}`;
+const bilder = new Map<string, HTMLCanvasElement>();
+let bilderDichte = 0;
+
+/** Rahmen eines Zeichens: eigene und verbündete rechteckig, feindliche mit Spitzen, damit man sie auch ohne Farbe unterscheidet */
+function rahmen(s: CanvasRenderingContext2D, x: number, y: number, b: number, h: number, feind: boolean) {
+  s.beginPath();
+  if (feind) {
+    const e = 6;
+    s.moveTo(x, y + h / 2);
+    s.lineTo(x + e, y);
+    s.lineTo(x + b - e, y);
+    s.lineTo(x + b, y + h / 2);
+    s.lineTo(x + b - e, y + h);
+    s.lineTo(x + e, y + h);
+    s.closePath();
+  } else s.roundRect(x, y, b, h, 3.5);
+}
+/** Taktische Sinnbilder: gekreuzte Linien für Infanterie, Kettenlaufwerk für Panzer, beides für mechanisiert */
+function sinnbild(s: CanvasRenderingContext2D, x: number, y: number, b: number, h: number, art: number) {
+  s.lineWidth = 1.5;
+  s.strokeStyle = TINTE;
+  s.beginPath();
+  if (art < 2) {
+    s.moveTo(x, y);
+    s.lineTo(x + b, y + h);
+    s.moveTo(x + b, y);
+    s.lineTo(x, y + h);
+  }
+  if (art > 0) {
+    const e = 3;
+    s.roundRect(x + e, y + h * 0.27, b - 2 * e, h * 0.46, h * 0.23);
+  }
+  s.stroke();
+}
+/** Breite des Zeichens in Bildpunkten */
+export const breiteVon = (m: Marke) => SINNBILD + 9 + anzahl(m).length * 8 + (m.seite === FEIND ? 8 : 0);
+
+function bildVon(m: Marke, d: number): HTMLCanvasElement {
+  if (bilderDichte !== d || bilder.size > 1500) {
+    bilder.clear();
+    bilderDichte = d;
+  }
+  const orga = m.orga < 0 ? -1 : Math.round(m.orga / 10);
+  const text = anzahl(m);
+  const key = `${m.seite}|${m.art}|${text}|${orga}|${m.gewaehlt}|${m.kampf}`;
+  const da = bilder.get(key);
+  if (da) return da;
+  const b = breiteVon(m);
+  const rand = 6;
+  const c = document.createElement("canvas");
+  c.width = Math.ceil((b + rand * 2) * d);
+  c.height = Math.ceil((HOCH + rand * 2) * d);
+  const s = c.getContext("2d") as CanvasRenderingContext2D;
+  s.scale(d, d);
+  s.translate(rand, rand);
+  const feind = m.seite === FEIND;
+  if (m.gewaehlt) {
+    rahmen(s, -3.5, -3.5, b + 7, HOCH + 7, feind);
+    s.fillStyle = "#ffffff";
+    s.fill();
+  }
+  rahmen(s, 0, 0, b, HOCH, feind);
+  s.fillStyle = GRUND[m.seite] ?? "#ffffff";
+  s.shadowColor = "rgb(4 20 29 / 0.45)";
+  s.shadowBlur = 5 * d;
+  s.shadowOffsetY = 1.5 * d;
+  s.fill();
+  s.shadowColor = "transparent";
+  s.save();
+  s.clip();
+  const x = feind ? 8 : 0;
+  sinnbild(s, x, 0, SINNBILD, HOCH, m.art);
+  s.fillStyle = TINTE;
+  s.fillRect(x + SINNBILD, 0, 1.5, HOCH);
+  if (orga >= 0) {
+    s.fillStyle = "rgb(11 42 57 / 0.28)";
+    s.fillRect(0, HOCH - 4, b, 4);
+    s.fillStyle = orga >= 6 ? "#1d7f56" : orga >= 3 ? "#b36a00" : "#b3261e";
+    s.fillRect(0, HOCH - 4, (b * orga) / 10, 4);
+  }
+  s.restore();
+  s.lineWidth = m.kampf ? 2.6 : 1.6;
+  s.strokeStyle = m.kampf ? "#b3261e" : TINTE;
+  rahmen(s, 0, 0, b, HOCH, feind);
+  s.stroke();
+  s.fillStyle = TINTE;
+  s.font = '700 13.5px "Archivo Variable", sans-serif';
+  s.textAlign = "center";
+  s.textBaseline = "middle";
+  s.fillText(text, x + SINNBILD + 1 + (b - x * 2 - SINNBILD) / 2, HOCH / 2 - (orga >= 0 ? 1 : -0.5));
+  bilder.set(key, c);
+  return c;
+}
+/** Zeichnet das Zeichen mittig auf den Punkt */
+export function zeichne(s: CanvasRenderingContext2D, m: Marke, x: number, y: number, d: number) {
+  const b = bildVon(m, d);
+  // Alte Sichtungen verblassen
+  s.globalAlpha = m.alter > 0 ? Math.max(0.4, 0.85 - m.alter * 0.06) : 1;
+  s.drawImage(b, x - b.width / d / 2, y - b.height / d / 2, b.width / d, b.height / d);
+  s.globalAlpha = 1;
+}
+
+/** Gebogener Pfeil vom Frontabschnitt zum Ziel. Während der Vorbereitung füllt er sich, beim Angriff ist er voll. */
+export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: number }, z: { x: number; y: number }, f: Pfeil) {
+  const lang = Math.hypot(z.x - a.x, z.y - a.y);
+  if (lang < 14) return;
+  const dx = (z.x - a.x) / lang;
+  const dy = (z.y - a.y) / lang;
+  const bauch = lang * 0.13;
+  const m = { x: (a.x + z.x) / 2 - dy * bauch, y: (a.y + z.y) / 2 + dx * bauch };
+  const kopf = Math.min(22, lang * 0.4);
+  const n = 18;
+  const bahn = (t: number) => {
+    const u = 1 - t;
+    return {
+      x: u * u * a.x + 2 * u * t * m.x + t * t * z.x,
+      y: u * u * a.y + 2 * u * t * m.y + t * t * z.y,
+      rx: 2 * u * (m.x - a.x) + 2 * t * (z.x - m.x),
+      ry: 2 * u * (m.y - a.y) + 2 * t * (z.y - m.y),
+    };
+  };
+  const ende = 1 - kopf / lang;
+  const breit = (t: number) => Math.min(13, lang * 0.12) * (1 - 0.55 * (t / ende)) * 0.5 + 1.5;
+  const links: [number, number][] = [];
+  const rechts: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = (i / n) * ende;
+    const p = bahn(t);
+    const l = Math.hypot(p.rx, p.ry) || 1;
+    const w = breit(t);
+    links.push([p.x - (p.ry / l) * w, p.y + (p.rx / l) * w]);
+    rechts.push([p.x + (p.ry / l) * w, p.y - (p.rx / l) * w]);
+  }
+  const e = bahn(ende);
+  const l = Math.hypot(e.rx, e.ry) || 1;
+  const k = kopf * 0.52;
+  const form = new Path2D();
+  form.moveTo(...(links[0] as [number, number]));
+  for (const p of links) form.lineTo(...p);
+  form.lineTo(e.x - (e.ry / l) * k, e.y + (e.rx / l) * k);
+  form.lineTo(z.x, z.y);
+  form.lineTo(e.x + (e.ry / l) * k, e.y - (e.rx / l) * k);
+  for (const p of rechts.reverse()) form.lineTo(...p);
+  form.closePath();
+  s.lineJoin = "round";
+  s.strokeStyle = f.gewaehlt ? "#ffffff" : "rgb(255 255 255 / 0.75)";
+  s.lineWidth = f.gewaehlt ? 5 : 3.5;
+  s.stroke(form);
+  s.fillStyle = f.los ? "#0b5f92" : "rgb(196 235 255 / 0.55)";
+  s.fill(form);
+  if (!f.los && f.plan > 0) {
+    s.save();
+    s.clip(form);
+    // Halbebene quer zur Richtung, wächst mit der Vorbereitung
+    const r = lang * f.plan;
+    s.translate(a.x, a.y);
+    s.rotate(Math.atan2(dy, dx));
+    s.fillStyle = "#0b5f92";
+    s.fillRect(-20, -lang, r + 20, lang * 2);
+    s.restore();
+  }
+  s.strokeStyle = TINTE;
+  s.lineWidth = 1.4;
+  s.stroke(form);
+}

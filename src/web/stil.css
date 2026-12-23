@@ -244,7 +244,7 @@ progress::-moz-progress-bar {
 .meldungen {
   position: absolute;
   z-index: 6;
-  inset: calc(64px + var(--oben)) 12px auto;
+  inset: calc(116px + var(--oben)) 12px auto;
   display: grid;
   gap: 8px;
   justify-items: center;
@@ -277,13 +277,80 @@ progress::-moz-progress-bar {
 .aufforderung {
   position: absolute;
   z-index: 1;
-  top: calc(66px + var(--oben));
+  top: calc(116px + var(--oben));
   left: 50%;
+  width: max-content;
+  max-width: calc(100% - 24px);
   translate: -50% 0;
   padding: 8px 16px;
-  white-space: nowrap;
   font-weight: 560;
+  text-align: center;
   pointer-events: none;
+}
+.frage-karte {
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: max-content;
+  padding: 4px 16px;
+  background: var(--tinte);
+  color: var(--auf-hell);
+  text-align: left;
+  line-height: 1.3;
+  pointer-events: auto;
+}
+
+/* ---------- Tempo am Spielabend ---------- */
+.zeit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: auto;
+}
+.zeit .uhr {
+  flex: 1;
+}
+.tempo {
+  position: absolute;
+  top: 54px;
+  display: flex;
+  align-items: center;
+  border-radius: 12px;
+  background: var(--glas);
+  box-shadow: var(--schatten);
+}
+.tempo > div {
+  display: flex;
+}
+.tempo button {
+  width: 38px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.tempo i {
+  display: block;
+  width: 7px;
+  border-radius: 2px;
+  background: var(--rahmen);
+}
+.tempo .laeuft i {
+  background: var(--eigen);
+}
+.tempo button[aria-checked="true"] {
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 2px var(--tinte);
+}
+.tempo p {
+  max-width: 170px;
+  padding: 0 12px 0 6px;
+  font-size: 0.82rem;
+  line-height: 1.25;
 }
 
 /* ---------- Ebenen und Legende ---------- */
@@ -299,14 +366,23 @@ progress::-moz-progress-bar {
 .unten > * {
   pointer-events: auto;
 }
-.ebenen {
+.ebenenblock {
+  display: none;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+.ebenenblock.auf {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+}
+.ebenen {
+  display: flex;
+  flex-wrap: wrap;
   padding: 4px;
 }
 .ebenen button {
+  flex: 1 1 auto;
   min-height: 44px;
-  padding: 0 4px;
+  padding: 0 10px;
   border: 0;
   border-radius: 10px;
   background: none;
@@ -365,6 +441,58 @@ progress::-moz-progress-bar {
   display: grid;
 }
 
+/* ---------- Tafeln ---------- */
+.tafeln {
+  position: absolute;
+  z-index: 2;
+  inset: auto 8px calc(8px + var(--unten));
+  display: flex;
+  padding: 4px;
+  background: var(--glas);
+  border-radius: 14px;
+  box-shadow: var(--schatten);
+}
+.tafeln button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: 0.75rem;
+  font-weight: 560;
+  line-height: 1.2;
+}
+.tafeln button[aria-pressed="true"],
+.tafeln button[aria-expanded="true"] {
+  background: var(--blatt2);
+}
+.tafeln .lang {
+  display: none;
+}
+.tafeln b {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 6px);
+  min-width: 19px;
+  padding: 1px 5px;
+  border-radius: 10px;
+  background: var(--warnung);
+  color: var(--auf-hell);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-align: center;
+}
+.unten {
+  bottom: 68px;
+}
+
 /* ---------- Auskunft ---------- */
 .auskunft {
   position: absolute;
@@ -391,9 +519,18 @@ progress::-moz-progress-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 4px;
   margin-right: -10px;
   padding-top: 8px;
   background: var(--blatt);
+}
+.auskunft > header h2 {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.zurueck {
+  margin-left: -12px;
 }
 .fuehrung {
   display: flex;
@@ -427,6 +564,295 @@ section {
   font-size: 0.82rem;
   font-weight: 400;
   color: var(--tinte2);
+}
+.auskunft section {
+  padding-top: 14px;
+  border-top: 1px solid var(--linie);
+}
+.auskunft .befehle,
+.auskunft > header + section,
+.auskunft .werte + section,
+.auskunft .tabelle + section {
+  padding-top: 0;
+  border-top: 0;
+}
+.auskunft .werte > :last-child {
+  border-bottom: 0;
+}
+.anleitung {
+  display: grid;
+  gap: 8px;
+  padding-left: 1.3em;
+  list-style: decimal;
+  line-height: 1.45;
+}
+.feindlich {
+  color: var(--signal);
+  font-weight: 600;
+}
+.lagesatz {
+  font-size: 1.05rem;
+  font-weight: 560;
+  line-height: 1.35;
+}
+meter {
+  display: block;
+  width: 100%;
+  height: 7px;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  appearance: none;
+  background: rgb(157 208 220 / 0.2);
+}
+meter::-webkit-meter-inner-element,
+meter::-webkit-meter-bar {
+  height: 7px;
+  border: 0;
+  border-radius: 4px;
+  background: rgb(157 208 220 / 0.2);
+}
+meter::-webkit-meter-optimum-value {
+  background: #5fd6a0;
+}
+meter::-webkit-meter-suboptimum-value {
+  background: var(--warnung);
+}
+meter::-webkit-meter-even-less-good-value {
+  background: var(--signal);
+}
+meter:-moz-meter-optimum::-moz-meter-bar {
+  background: #5fd6a0;
+}
+meter:-moz-meter-sub-optimum::-moz-meter-bar {
+  background: var(--warnung);
+}
+meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
+  background: var(--signal);
+}
+.balken {
+  display: grid;
+  grid-template-columns: 8.2rem 1fr 3.4rem;
+  align-items: center;
+  gap: 10px;
+}
+.balken strong,
+.schieber strong {
+  text-align: right;
+  font-weight: 600;
+}
+.armeen button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--linie);
+  background: none;
+  text-align: left;
+}
+.armeen em,
+.brigaden em {
+  grid-column: 1 / -1;
+  color: var(--tinte2);
+  font-style: normal;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+.armeen span {
+  color: var(--tinte2);
+  font-size: 0.88rem;
+}
+.armeen meter {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  height: 5px;
+}
+.wahl {
+  display: flex;
+  padding: 3px;
+  border-radius: 11px;
+  background: #0a2532;
+}
+.wahl button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font-size: 0.88rem;
+  font-weight: 550;
+}
+.wahl button[aria-checked="true"] {
+  background: var(--tinte);
+  color: var(--auf-hell);
+}
+.zaehler,
+.zaehler > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.zaehler output {
+  min-width: 2.4rem;
+  text-align: center;
+  font-weight: 600;
+}
+.schieber {
+  display: grid;
+  grid-template-columns: 6.6rem 1fr 3rem;
+  align-items: center;
+  gap: 10px;
+}
+.schieber input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--eigen);
+}
+.tabelle {
+  overflow-x: auto;
+}
+.tabelle table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+.tabelle th,
+.tabelle td {
+  padding: 7px 0 7px 10px;
+  border-bottom: 1px solid var(--linie);
+  text-align: right;
+  font-weight: 600;
+}
+.tabelle th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.tabelle thead th,
+.tabelle tbody th {
+  color: var(--tinte2);
+  font-weight: 400;
+}
+.tabelle .knapp {
+  color: var(--signal);
+}
+.auswahl {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--blatt2);
+}
+.auswahl > .regler,
+.auswahl > form {
+  width: 100%;
+}
+.brigaden label {
+  display: grid;
+  grid-template-columns: auto 1fr 3.4rem;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--linie);
+  cursor: pointer;
+}
+.brigaden input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--eigen);
+}
+.brigaden strong,
+.brigaden em {
+  display: block;
+  line-height: 1.35;
+}
+.brigaden strong {
+  font-weight: 600;
+}
+.namen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.staatname {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--blatt2);
+  font-weight: 560;
+}
+.krieg {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--linie);
+}
+.krieg.unser {
+  box-shadow: inset 0 0 0 1.5px var(--signal);
+}
+.liste .hoch {
+  flex-direction: column;
+  align-items: stretch;
+}
+.punkte li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--linie);
+  line-height: 1.35;
+}
+.punkte strong {
+  font-weight: 600;
+}
+.punkte .ich strong {
+  color: var(--eigen);
+}
+.punkte span {
+  grid-row: 2;
+  color: var(--tinte2);
+  font-size: 0.88rem;
+}
+.punkte b {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+}
+.berichte li {
+  border-bottom: 1px solid var(--linie);
+}
+.berichte li > * {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  line-height: 1.4;
+}
+.berichte time {
+  display: block;
+  color: var(--tinte2);
+  font-size: 0.82rem;
+}
+.berichte .krieg {
+  display: block;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-weight: 600;
 }
 @media (max-width: 899px) {
   .leiste {
@@ -470,11 +896,56 @@ section {
   .mein {
     font-size: 1rem;
   }
+  .meldungen,
+  .aufforderung {
+    top: calc(76px + var(--oben));
+  }
   .unten {
     inset: auto auto 0 50%;
     translate: -50% 0;
     justify-items: center;
     padding-bottom: 16px;
+  }
+  .ebenenblock {
+    display: grid;
+    justify-items: center;
+    padding: 0;
+  }
+  .nur-schmal {
+    display: none !important;
+  }
+  .zeit {
+    flex-direction: row;
+    gap: 8px;
+  }
+  .tempo {
+    position: static;
+  }
+  .tafeln,
+  .tafeln.verdeckt {
+    display: flex;
+    inset: calc(72px + var(--oben)) 12px auto auto;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .tafeln button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 16px 0 12px;
+    font-size: 0.95rem;
+  }
+  .tafeln .lang {
+    display: inline;
+  }
+  .tafeln .kurz {
+    display: none;
+  }
+  .tafeln b {
+    position: static;
+    margin-left: auto;
+    font-size: 0.8rem;
   }
   .legende {
     justify-self: center;
@@ -482,7 +953,8 @@ section {
     justify-content: center;
   }
   .ebenen {
-    width: 440px;
+    flex-wrap: nowrap;
+    width: 500px;
   }
   .auskunft {
     inset: 72px auto auto 12px;
@@ -829,6 +1301,69 @@ input::placeholder {
   display: grid;
   gap: 24px;
   text-align: left;
+}
+.schein.breit {
+  width: min(520px, 100vw - 32px);
+}
+.andere {
+  display: grid;
+  justify-items: start;
+}
+.partien button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  width: 100%;
+  min-height: 64px;
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--blatt2);
+  text-align: left;
+}
+.partien strong {
+  font-weight: 620;
+  overflow-wrap: anywhere;
+}
+.partien span {
+  grid-row: 2;
+  color: var(--tinte2);
+  font-size: 0.9rem;
+}
+.partien svg {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  rotate: 180deg;
+}
+.arten {
+  display: grid;
+  gap: 10px;
+}
+.arten label {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--linie);
+  border-radius: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.arten label:has(:checked) {
+  border-color: var(--eigen);
+  background: var(--blatt2);
+}
+.arten label:has(:focus-visible) {
+  outline: 3px solid var(--fokus);
+  outline-offset: 2px;
+}
+.arten input {
+  position: absolute;
+  opacity: 0;
+}
+.arten span {
+  color: var(--tinte2);
+  font-size: 0.92rem;
 }
 .schein header,
 .schein form {
