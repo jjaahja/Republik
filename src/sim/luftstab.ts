@@ -5,6 +5,7 @@ import { type Salve, startplatz, starte } from "./fernwaffen.ts";
 import type { Lage } from "./lage.ts";
 import { reicht } from "./luft.ts";
 import { kmZurFront, luecke, neuesGeschwader, flugplaetze } from "./luftstart.ts";
+import { fest } from "./industrie.ts";
 import { produktion } from "./ruestung.ts";
 import {
   AB_MITTEL,
@@ -24,7 +25,9 @@ import {
   Z_DEPOT,
   Z_FLUGPLATZ,
   Z_HAFEN,
+  Z_RAFFINERIE,
   Z_RUESTUNG,
+  Z_STROM,
 } from "./zustand.ts";
 
 /** Einmal am Spieltag je Staat */
@@ -194,7 +197,9 @@ function planeSchlaege(l: Lage, s: number) {
     const nah = 1 + 2 * Math.exp(-km / 300);
     const wert = (art: number, w: number) => ziele.push([d, art, w * (1 - (da?.[art] ?? 0) / 120), km]);
     wert(Z_DEPOT, stadt * nah);
-    wert(Z_RUESTUNG, stadt * 0.7);
+    wert(Z_RUESTUNG, stadt * 0.5);
+    wert(Z_STROM, stadt * 0.4);
+    if (fest(r).istRaffinerie[d]) wert(Z_RAFFINERIE, stadt * 0.6);
     if ((k.anlagen[d] as number) & 1) wert(Z_HAFEN, stadt * 0.25);
     if (k.schiene[d]) wert(Z_BAHN, stadt * nah * 0.3);
   }

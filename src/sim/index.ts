@@ -20,6 +20,7 @@ import { plane } from "./operation.ts";
 import { bilanzfehler, tagesarbeit } from "./ruestung.ts";
 import { fliege, repariere } from "./fernwaffen.ts";
 import { luftkrieg } from "./luft.ts";
+import { hebeIndustrie, industriestab, industrietag } from "./industrie.ts";
 import { hebeLuft } from "./luftstart.ts";
 import { luftstab } from "./luftstab.ts";
 import { angebunden } from "./nachschub.ts";
@@ -75,11 +76,13 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
       }
       if ((t + s) % 24 === 0) {
         handelstag(l, s);
+        industrietag(l, s);
         tagesarbeit(l, s);
         frischeAuf(l, s);
         luftstab(l, s);
         seestab(l, s);
         denke(l, s);
+        industriestab(l, s, vonHand(l, s));
       }
     }
     if (t % 24 === 0) {
@@ -143,6 +146,7 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
         (alt) => neueWelt(r, { seed: alt.seed, alt }),
         (z) => hebeLuft(r, z),
         (z) => hebeSee(r, z),
+        (z) => hebeIndustrie(r, z),
       ),
     /** Abweichung der Materialbilanz je Staat, muss immer null sein */
     bilanz: (z: Zustand): Vorrat[] => {

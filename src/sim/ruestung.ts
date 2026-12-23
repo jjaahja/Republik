@@ -1,5 +1,6 @@
 /** Rüstung und Menschen: einmal am Tag je Staat. */
 import { grenze, r4 } from "./basis.ts";
+import { FERTIGUNG, stoffbremse, stufe, strommangel } from "./industrie.ts";
 import type { Lage } from "./lage.ts";
 import { bestand } from "./nachschub.ts";
 import { einfuhrausfall } from "./seewege.ts";
@@ -25,8 +26,12 @@ export function ruestungProTag(l: Lage, staat: number): number {
     kaufkraft *
     land *
     ohne *
+    s.leistung *
+    (1 + c.industrie.fertigungJeStufe * stufe(l, staat, FERTIGUNG)) *
+    (1 - (c.industrie.forschungKostet[s.forschung.anteil] ?? 0)) *
+    (1 - c.industrie.stromWirkung * strommangel(l, staat)) *
     (1 - betriebsschaden(l, staat)) *
-    (1 - einfuhrausfall(l, staat))
+    (1 - c.industrie.vorprodukte * einfuhrausfall(l, staat))
   );
 }
 /** Anteil der Rüstung, der durch Schäden an den Betrieben gerade ausfällt. Jede Großstadt trägt nach ihrer Größe bei. */
@@ -53,7 +58,9 @@ export function produktion(l: Lage, staat: number): Vorrat {
   const s = l.staat(staat);
   const geld = ruestungProTag(l, staat);
   const summe = s.linien.reduce((a, x) => a + x, 0) || 1;
-  return s.linien.map((x, i) => (geld * (x / summe) * (s.anlauf[i] as number)) / (l.r.c.ruestung.kosten[i] as number)) as unknown as Vorrat;
+  return s.linien.map(
+    (x, i) => (geld * (x / summe) * (s.anlauf[i] as number) * stoffbremse(l, staat, i)) / (l.r.c.ruestung.kosten[i] as number),
+  ) as unknown as Vorrat;
 }
 /** Neue Aufteilung. Was wächst, muss erst anlaufen, was schrumpft, läuft weiter. */
 export function setzeLinien(l: Lage, staat: number, neu: Vorrat) {
@@ -72,7 +79,9 @@ export function tagesarbeit(l: Lage, staat: number) {
   const s = l.staat(staat);
   if (s.kapituliert) return;
   const krieg = l.imKrieg[staat] === 1;
-  s.wirtschaft = r4(grenze(s.wirtschaft + (krieg ? 1 : -1) / c.ruestung.kriegswirtschaftTage, 0, 1));
+  const ziel = c.industrie.auslastung[s.mobil] ?? 0;
+  const schritt = 1 / c.ruestung.kriegswirtschaftTage;
+  s.wirtschaft = r4(s.wirtschaft + grenze(ziel - s.wirtschaft, -schritt, schritt));
   const p = produktion(l, staat);
   for (let i = 0; i < N_GUT; i++) {
     const x = (s.rest[i] as number) + (p[i] as number);
@@ -105,6 +114,12 @@ export function tagesarbeit(l: Lage, staat: number) {
 export function bilanzfehler(l: Lage, staat: number): Vorrat {
   const b = l.staat(staat).bilanz;
   return bestand(l, staat).map(
-    (x, i) => x - ((b.anfang[i] as number) + (b.produziert[i] as number) - (b.verbraucht[i] as number) - (b.verloren[i] as number)),
+    (x, i) =>
+      x -
+      ((b.anfang[i] as number) +
+        (b.produziert[i] as number) -
+        (b.verbraucht[i] as number) -
+        (b.verloren[i] as number) +
+        (b.geliefert[i] as number)),
   ) as unknown as Vorrat;
 }

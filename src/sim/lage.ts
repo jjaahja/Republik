@@ -48,6 +48,8 @@ export interface Rahmen {
   istDepot: Uint8Array;
   /** Was die letzte Spielstunde über das Gebiet ausgerechnet hat, samt dem Stand, zu dem es gilt */
   land: { land: Land; besitz: Uint8Array; zugang: Uint8Array } | null;
+  /** Handelssperren als Tafel Staat mal Staat, je Liste einmal berechnet. Wer Sanktionen ändert, legt eine neue Liste an. */
+  sperren: WeakMap<object, Uint8Array>;
 }
 /** Wer wo marschieren darf: `marsch` offenes Land mit Bahn, `angriff` auch Feindesland, `gast` offenes Land, `daheim` nur eigenes */
 export type Gebietsart = "marsch" | "angriff" | "gast" | "daheim";
@@ -101,6 +103,7 @@ export function baueRahmen(c: SpielConfig, k: Karte, heere: Record<string, Strei
     startWert,
     startBev,
     land: null,
+    sperren: new WeakMap(),
   };
 }
 
@@ -404,6 +407,23 @@ export class Lage {
       zellen[s] = (zellen[s] as number) + 1;
     }
     return (this.land.zahlen = { bev, wert, zellen });
+  }
+  /** Handelssperre zwischen zwei Staaten, egal wer sie verhängt hat: 0 keine, 1 nur Technik, 2 alles */
+  handelssperre(a: number, b: number): number {
+    const { sanktionen } = this.z;
+    let m = this.r.sperren.get(sanktionen);
+    if (!m) {
+      m = new Uint8Array(this.S * this.S);
+      for (const [x, y, wie] of sanktionen) for (const i of [x * this.S + y, y * this.S + x]) if (wie > (m[i] as number)) m[i] = wie;
+      this.r.sperren.set(sanktionen, m);
+    }
+    return m[a * this.S + b] as number;
+  }
+  /** Kommt Ware über Land herein? Dazu braucht es einen Nachbarn mit Straße, mit dem weder Krieg noch Handelssperre herrscht. */
+  landweg(s: number): boolean {
+    for (const n of this.r.see.nachbarstaaten[s] ?? [])
+      if (this.zugang[s * this.S + n] !== FEIND && !this.staat(n).kapituliert && this.handelssperre(s, n) < 2) return true;
+    return false;
   }
   melde(staat: number, art: Meldung["art"], text: string, zelle = -1) {
     const m = this.staat(staat).meldungen;

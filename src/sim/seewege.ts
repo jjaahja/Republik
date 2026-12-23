@@ -1,7 +1,7 @@
 /** Verkehr über See: Engstellen, sichere Wege, Handel, Truppentransporte. */
 import { KEINE_SEE } from "../shared/karte.ts";
 import { grenze, r4 } from "./basis.ts";
-import { FEIND, type Lage, OFFEN } from "./lage.ts";
+import { type Lage, OFFEN } from "./lage.ts";
 import type { Wegfeld } from "./seenetz.ts";
 import { AUF_SEE, type Brigade, Z_HAFEN } from "./zustand.ts";
 
@@ -200,9 +200,7 @@ export const einfuhranteil = (l: Lage, s: number) => (l.r.heere[l.r.k.staaten[s]
 export function einfuhrausfall(l: Lage, s: number): number {
   const x = einfuhranteil(l, s) * (1 - l.staat(s).einfuhr);
   if (x <= 0) return 0;
-  let ueberLand = false;
-  for (const n of l.r.see.nachbarstaaten[s] ?? []) if (l.zugang[s * l.S + n] !== FEIND && !l.staat(n).kapituliert) ueberLand = true;
-  return x * (ueberLand ? 1 - l.r.c.see.landErsatz : 1);
+  return x * (l.landweg(s) ? 1 - l.r.c.see.landErsatz : 1);
 }
 /** Einmal am Tag je Staat: Was kommt über See an, und was fährt durch welche Engstelle? */
 export function handelstag(l: Lage, s: number) {

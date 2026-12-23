@@ -182,6 +182,7 @@ export const spiel = {
     kmJeStunde: [180, 800, 6000], //    erlaubt 50 bis 30000 [sofort]
     vorbereitungStunden: 6, //          vom Befehl bis zum Start, erlaubt 0 bis 200 [sofort]
     wirkung: [0.06, 1.3, 1.4], //         Schaden in Prozentpunkten je Treffer, erlaubt 0 bis 100 [sofort]
+    wirkungRaffinerie: [3, 14, 14], //  dasselbe bei Raffinerien, die schon nach wenigen Treffern brennen, erlaubt 0 bis 100 [sofort]
     /** Ziele, die eine Einheit je Angriff bekämpfen kann: nah, mittel, weit */
     kanaele: [5, 10, 8], //             erlaubt 0 bis 200 [sofort]
     /** Trefferquote gegen Drohne, Marschflugkörper, ballistische Rakete */
@@ -196,8 +197,8 @@ export const spiel = {
     nahAnteil: 0.05, //                 dieser Teil der nahen Flugabwehr liegt auf der Flugbahn, erlaubt 0 bis 1 [sofort]
     ueberlastAb: 0.3, //                ab dieser Auslastung aller Kanäle beginnt das, erlaubt 0 bis 5 [sofort]
     ueberlast: 0.7, //                  so stark sinkt die Trefferquote höchstens, wenn viel zugleich anfliegt, erlaubt 0 bis 1 [sofort]
-    /** Reparatur je Tag in Prozentpunkten: Depot, Bahn, Flugplatz, Rüstungsbetriebe */
-    reparatur: [5, 12, 15, 2], //       erlaubt 0 bis 100 [sofort]
+    /** Reparatur je Tag in Prozentpunkten: Depot, Bahn, Flugplatz, Rüstungsbetriebe, Luftabwehr (ohne Wirkung), Hafen, Kraftwerke, Raffinerie */
+    reparatur: [5, 12, 15, 2, 0, 5, 0.4, 0.4], // erlaubt 0 bis 100 [sofort]
     punkteJeBatterie: 5, //             Schadenspunkte, die eine Batterie zerstören, erlaubt 0.1 bis 1000 [sofort]
     lagerVerlust: 0.15, //               so viel vom Lagerbestand eines Depots geht bei völliger Zerstörung verloren, erlaubt 0 bis 1 [sofort]
     amBoden: 0.25, //                   so viele abgestellte Flugzeuge gehen bei völliger Zerstörung des Platzes verloren, erlaubt 0 bis 1 [sofort]
@@ -334,6 +335,54 @@ export const spiel = {
     startLager: 0.2, //                 Gerät im Depot beim Start, Anteil am Bestand der Truppe, erlaubt 0 bis 5 [neue Partie]
   },
 
+  /** Rohstoffe immer in der Reihenfolge Öl, Stahl, Chips. Mengen je Staat: src/shared/rohstoffe.ts */
+  industrie: {
+    /** Mobilmachung: Frieden, Vorrang für Rüstung, Kriegswirtschaft, alles für den Krieg */
+    auslastung: [0, 0.5, 1, 1.25], //   Ziel der Kriegswirtschaft je Stufe, erlaubt 0 bis 3 [sofort]
+    verschleiss: [-0.0003, 0.00005, 0.00025, 0.0012], // so viel Wirtschaftsleistung kostet ein Tag, negativ = Erholung, erlaubt -0.1 bis 0.1 [sofort]
+    verschleissHoechstens: 0.5, //      mehr geht dadurch nie verloren, erlaubt 0 bis 0.9 [sofort]
+    zivilSparen: [0, 0.1, 0.25, 0.4], // so viel Mangel fängt die Bevölkerung je Stufe ab, erlaubt 0 bis 0.9 [sofort]
+    traege: 60, //                      Tage, in denen die Wirtschaft auf eine neue Lage reagiert, erlaubt 1 bis 1000 [sofort]
+    vorratTage: [75, 60, 90], //        Vorrat an Rohstoffen in Tagen, erlaubt 0 bis 2000 [sofort]
+    auffuellen: 0.25, //                Tage Vorrat, die an einem Tag dazukommen, erlaubt 0 bis 10 [sofort]
+    kriegsbedarf: [0.15, 0.3, 0.25], // Mehrbedarf bei voller Kriegswirtschaft, Anteil am üblichen Verbrauch, erlaubt 0 bis 5 [sofort]
+    umlenkung: 2, //                    so viel mehr als üblich verkaufen offene Märkte, erlaubt 0 bis 20 [sofort]
+    schleichhandel: [0.4, 0.45, 0.5], // Teil des Fehlenden, der über Dritte kommt, erlaubt 0 bis 1 [sofort]
+    kraftstoffEinfuhr: 0.9, //          Teil der Öleinfuhr, der auch ohne eigene Raffinerie als fertiger Kraftstoff kommt, erlaubt 0 bis 1 [sofort]
+    landweg: 0.85, //                    so viel Handel läuft über Nachbarn, wenn die See zu ist, erlaubt 0 bis 1 [sofort]
+    vorprodukte: 0.7, //                Gewicht der übrigen Einfuhr für die Rüstung, erlaubt 0 bis 2 [sofort]
+    handelsverlust: 0.12, //            Wirtschaftsleistung, die ein Handelsabbruch mit aller Welt kostet, erlaubt 0 bis 1 [sofort]
+    mangelWirkung: [0.5, 0.15, 0.15], // so stark drückt fehlender Rohstoff die Wirtschaft, erlaubt 0 bis 1 [sofort]
+    oelWirkung: 0.8, //                 so stark bremst fehlender Treibstoff Nachschub und Flugbetrieb, erlaubt 0 bis 1 [sofort]
+    stromReserve: 0.25, //              so viel Kraftwerksleistung darf ohne Folgen ausfallen, erlaubt 0 bis 0.9 [sofort]
+    stromWirkung: 0.6, //               so stark bremst Strommangel Betriebe, erlaubt 0 bis 1 [sofort]
+    raffinerieReserve: 0.15, //         dasselbe für Raffinerien, erlaubt 0 bis 0.9 [sofort]
+    raffinerieAb: 150, //               Tausend Barrel am Tag, ab denen ein Staat eigene Raffinerien hat, erlaubt 10 bis 5000 [neue Partie]
+    /** Anteil von Stahl und Chips an jedem Gut, gleiche Reihenfolge wie bei den Kosten in `ruestung` */
+    stahlAnteil: [
+      0.1, 0.6, 0.8, 0.8, 0.8, 0.3, 0.3, 0.4, 0.3, 0.3, 0.3, 0.2, 0.2, 0.1, 0.2, 0.3, 0, 0.8, 0.7, 0.7, 0.7, 0.8, 0.2, 0.2, 0.2,
+    ], // erlaubt 0 bis 1 [sofort]
+    chipAnteil: [
+      0.05, 0.1, 0.3, 0.1, 0, 0.8, 0.6, 0.5, 0.8, 0.9, 0.7, 0.9, 0.9, 0.6, 0.9, 0.7, 0.7, 0.4, 0.5, 0.4, 0.5, 0.2, 0.6, 0.9, 0.9,
+    ], // erlaubt 0 bis 1 [sofort]
+    beschaedigtJeVerlust: 0.6, //       beschädigte Fahrzeuge und Geschütze je zerstörtem, erlaubt 0 bis 10 [sofort]
+    werkstattTage: 30, //               mittlere Zeit in der Werkstatt, erlaubt 1 bis 1000 [sofort]
+    schrott: 0.25, //                   Teil, der sich nicht mehr lohnt, erlaubt 0 bis 1 [sofort]
+    lieferTage: 7, //                   Waffenlieferung unterwegs, erlaubt 0 bis 300 [sofort]
+    lieferungAb: 0.2, //                so offen muss der Weg für Lieferungen sein, erlaubt 0 bis 1 [sofort]
+    /** Forschung: Einsatz aus, niedrig, mittel, hoch */
+    forschungTempo: [0, 1, 1.6, 2.2], // erlaubt 0 bis 20 [sofort]
+    forschungKostet: [0, 0.03, 0.08, 0.16], // Anteil der Rüstung, erlaubt 0 bis 1 [sofort]
+    forschungTage: 120, //              Tage für die erste Stufe, jede weitere dauert entsprechend länger, erlaubt 1 bis 5000 [sofort]
+    forschungStufen: 5, //              erlaubt 1 bis 20 [sofort]
+    fertigungJeStufe: 0.05, //          mehr Rüstung, erlaubt 0 bis 1 [sofort]
+    werkstoffeSparen: 0.07, //          weniger Stahl und Chips, erlaubt 0 bis 0.15 [sofort]
+    wartungJeStufe: 0.12, //            schnellere Werkstatt, weniger Schrott, erlaubt 0 bis 0.2 [sofort]
+    heerJeStufe: 0.02, //               mehr Feuerkraft am Boden, erlaubt 0 bis 1 [sofort]
+    abwehrJeStufe: 0.03, //             höhere Trefferquote der Luftabwehr, erlaubt 0 bis 1 [sofort]
+    drohnenJeStufe: 0.06, //            wirksamere Frontdrohnen, erlaubt 0 bis 1 [sofort]
+  },
+
   menschen: {
     /** Aushebung je Million Einwohner und Tag: Freiwillige, begrenzt, Wehrpflicht, alles */
     aushebung: [1, 8, 24, 60], //       erlaubt 0 bis 1000 [sofort]
@@ -368,6 +417,7 @@ export const spiel = {
     friedenswille: 0.004, //            tägliche Wahrscheinlichkeit, bei festgefahrener Front Waffenruhe anzubieten, erlaubt 0 bis 1 [sofort]
     bewegungFest: 0.15, //              so viele Zellen am Tag gelten noch als festgefahren, erlaubt 0 bis 100 [sofort]
     paktBereitschaft: 0.25, //          Anteil der Staaten, die auch ohne gemeinsame Verbündete einen Pakt schließen, erlaubt 0 bis 1 [sofort]
+    totalAb: 0.1, //                    ab diesem Verlust an Wirtschaft im eigenen Land setzt sie alles auf den Krieg, erlaubt 0 bis 1 [sofort]
     luftanteil: 0.33, //                Teil der Rüstung für Luftwaffe, Flugabwehr und Fernwaffen, erlaubt 0 bis 0.9 [sofort]
     /** Angriffsdrohnen, Marschflugkörper, ballistische Raketen: So viele Startvorräte bestellt der Stab im Krieg je Planungszeitraum nach */
     fernNachbau: [6, 0.8, 0.8], //      erlaubt 0 bis 100 [sofort]
@@ -384,6 +434,7 @@ export const spiel = {
   },
 
   grenzen: {
+    lieferungenJeStaat: 30, //          Waffenlieferungen, die zugleich unterwegs sind, erlaubt 1 bis 500 [sofort]
     aktionenProSekunde: 5, //           je Spieler, erlaubt 1 bis 50 [sofort]
     aktionenStoss: 20, //               kurzzeitig erlaubt, erlaubt 1 bis 200 [sofort]
     brigadenJeStaat: 400, //            erlaubt 10 bis 2000 [sofort]

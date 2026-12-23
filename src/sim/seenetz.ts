@@ -22,7 +22,7 @@ export class Seenetz {
   readonly raeume: { zone: number; gewicht: number; feld: Wegfeld }[];
   /** Engstellen mit Vertrag, siehe Konfiguration */
   readonly vertrag: Uint8Array;
-  /** Angrenzende Staaten beim Start der Karte */
+  /** Staaten, zu denen beim Start der Karte eine Straße oder Bahn führt. Nur dort kommt Ware über Land. */
   readonly nachbarstaaten: Set<number>[];
   private luft = new Map<number, number[]>();
   private weit: number;
@@ -52,7 +52,9 @@ export class Seenetz {
       if (m === KEIN_NACHBAR) continue;
       const a = k.kontrolle[Math.floor(e / 6)] as number;
       const b = k.kontrolle[m] as number;
-      if (a !== b) this.nachbarstaaten[a]?.add(b);
+      const i = Math.floor(e / 6);
+      const weg = ((k.strasse[i] as number) | (k.fern[i] as number) | (k.schiene[i] as number)) & (1 << (e % 6));
+      if (a !== b && weg) this.nachbarstaaten[a]?.add(b);
     }
   }
   /** Günstigste Wege ab mehreren Quellen. `preis` liefert die Kosten einer Fahrt, Infinity sperrt sie. */

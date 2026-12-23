@@ -9,6 +9,7 @@ import { istStrand, landungsplatz, waehleHafen } from "./landung.ts";
 import { luftbefehl } from "./luftbefehle.ts";
 import { seebefehl } from "./seebefehle.ts";
 import { halteAn, hatPlan, streiche } from "./operation.ts";
+import { liefere, sanktioniere } from "./industrie.ts";
 import { setzeLinien } from "./ruestung.ts";
 import { neueArmee, streuePunkte } from "./start.ts";
 import {
@@ -536,6 +537,22 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
     case "ruestung.aushebung":
       st.aushebung = a.stufe;
       st.stab = false;
+      return;
+    case "industrie.mobil":
+      st.mobil = a.stufe;
+      st.stab = false;
+      return;
+    case "industrie.forschung":
+      st.forschung.feld = a.feld;
+      st.forschung.anteil = a.anteil;
+      st.stab = false;
+      return;
+    case "handel.sanktion":
+      if (a.gegen >= l.S || a.gegen === ich) throw new Spielfehler("Diesen Staat gibt es nicht.");
+      sanktioniere(l, ich, a.gegen, a.stufe);
+      return;
+    case "handel.liefern":
+      liefere(l, ich, a.an, a.gut, a.zahl);
       return;
   }
 }

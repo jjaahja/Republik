@@ -1,4 +1,5 @@
 /** Eine Spielstunde Marsch und Gefecht. */
+import { DROHNENTECHNIK, HEERESTECHNIK, stufe } from "./industrie.ts";
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { ganz, grenze, r4 } from "./basis.ts";
 import { heimat } from "./front.ts";
@@ -226,7 +227,15 @@ export function treffe(l: Lage, b: Brigade, menschen: number, fahrzeuge: number,
     nimm(FZG, x - p);
   }
   if (geschuetze > 0) nimm(GES, ganz(z, geschuetze));
-  return [m, vorher - b.mat[FZG] - b.mat[PZ] - b.mat[GES]];
+  const weg = vorher - b.mat[FZG] - b.mat[PZ] - b.mat[GES];
+  // Auf jedes zerstörte Fahrzeug kommen beschädigte, die in die Werkstatt müssen
+  if (weg)
+    for (const i of [FZG, PZ, GES]) {
+      const n = Math.min(b.mat[i] as number, ganz(z, ((weg * (b.mat[i] as number)) / vorher) * l.r.c.industrie.beschaedigtJeVerlust));
+      b.mat[i] = (b.mat[i] as number) - n;
+      s.werkstatt[i - FZG] = (s.werkstatt[i - FZG] as number) + n;
+    }
+  return [m, weg];
 }
 /** Verschießt Granaten und liefert den Anteil des Wunschs, der da war */
 function schiesse(l: Lage, b: Brigade, jeGeschuetz: number): [number, number] {
@@ -267,7 +276,7 @@ function stelleAuf(l: Lage, nummern: number[], platz: number, zuschlag: (b: Brig
     frei -= breite;
     const [voll] = schiesse(l, b, c.kampf.granatenKampf * anteil);
     const f = feuer(c, b, voll);
-    const x = zustand(l, b) * zuschlag(b) * anteil;
+    const x = zustand(l, b) * zuschlag(b) * anteil * (1 + c.industrie.heerJeStufe * stufe(l, b.staat, HEERESTECHNIK));
     s.weich += f.weich * x;
     s.hart += f.hart * x;
     s.haerte += haerte(b) * b.menschen * anteil;
@@ -490,7 +499,8 @@ function drohnenkrieg(l: Lage) {
     if (!n) continue;
     s.lager[FRONTDROHNE] -= n;
     s.bilanz.verbraucht[FRONTDROHNE] += n;
-    const durch = n * (l.bat(ziel)[STOERBAT] ? 1 - kc.stoerung : 1) * (1 - kc.deckungEingegraben * 0.5 * ziel.grab);
+    const technik = 1 + c.industrie.drohnenJeStufe * stufe(l, b.staat, DROHNENTECHNIK);
+    const durch = n * technik * (l.bat(ziel)[STOERBAT] ? 1 - kc.stoerung : 1) * (1 - kc.deckungEingegraben * 0.5 * ziel.grab);
     const geraet = durch * kc.drohneGeraet;
     const f = ziel.mat[FZG] + ziel.mat[PZ];
     const g = f + ziel.mat[GES];

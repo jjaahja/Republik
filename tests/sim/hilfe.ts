@@ -64,8 +64,22 @@ export function luecke() {
   }
   throw new Error("keine Lücke");
 }
+/** Macht aus einem gepackten Spielstand einen von vor der Industrie: Beschädigtes Gerät gab es nicht, es stand im Lager */
+export function ohneIndustrie(o: Record<string, unknown>) {
+  o.version = 6;
+  for (const f of ["sanktionen", "lieferungen"]) delete o[f];
+  for (const s of o.staaten as Record<string, unknown>[]) {
+    (s.werkstatt as number[]).forEach((x, i) => {
+      const lager = s.lager as number[];
+      lager[1 + i] = (lager[1 + i] as number) + x;
+    });
+    for (const f of ["mobil", "leistung", "verschleiss", "vorrat", "foerderung", "zufuhr", "mangel", "werkstatt", "forschung"]) delete s[f];
+    delete (s.bilanz as Record<string, unknown>).geliefert;
+  }
+}
 /** Nimmt einem gepackten Spielstand alles, was mit dem Seekrieg dazukam */
 export function ohneSee(o: Record<string, unknown>) {
+  ohneIndustrie(o);
   o.version = 5;
   for (const f of ["flotten", "see", "gefahr", "durchfahrt", "zaehlung", "koepfe", "versenkungen"]) delete o[f];
   for (const s of o.staaten as Record<string, unknown>[]) {

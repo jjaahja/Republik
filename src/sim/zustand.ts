@@ -1,7 +1,7 @@
 /** Der Spielstand: Aufbau, Packen für den Speicher, Migration. Kennt keine Regeln. */
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 6;
+export const SCHEMA = 7;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -112,6 +112,8 @@ export const Z_FLUGPLATZ = 2;
 export const Z_RUESTUNG = 3;
 export const Z_ABWEHR = 4;
 export const Z_HAFEN = 5;
+export const Z_STROM = 6;
+export const Z_RAFFINERIE = 7;
 export interface Schlag {
   id: number;
   staat: number;
@@ -341,8 +343,35 @@ export interface Bilanz {
   produziert: Vorrat;
   verbraucht: Vorrat;
   verloren: Vorrat;
+  /** Von anderen erhalten minus an andere abgegeben */
+  geliefert: Vorrat;
+}
+/** Öl, Stahl, Chips */
+type Dreier = [number, number, number];
+export interface Lieferung {
+  id: number;
+  von: number;
+  an: number;
+  gut: number;
+  zahl: number;
+  /** Ankunft frühestens in dieser Spielstunde */
+  da: number;
 }
 export interface StaatLage {
+  /** Mobilmachung: 0 Frieden, 1 Vorrang für Rüstung, 2 Kriegswirtschaft, 3 alles für den Krieg */
+  mobil: number;
+  /** Wirtschaftsleistung gegenüber dem Start, 1 = unverändert, und was die Mobilmachung davon dauerhaft kostet */
+  leistung: number;
+  verschleiss: number;
+  /** Rohstoffe: Vorrat in Tagen des üblichen Verbrauchs, Förderung, gedeckter Teil des Bedarfs, fehlender Teil */
+  vorrat: Dreier;
+  foerderung: Dreier;
+  zufuhr: Dreier;
+  mangel: Dreier;
+  /** Beschädigte Fahrzeuge, Panzer und Geschütze */
+  werkstatt: Dreier;
+  /** Feld, Einsatz (Stufe) und Stand je Feld. Ganze Zahlen sind fertige Stufen. */
+  forschung: { feld: number; anteil: number; stand: number[] };
   /** Ausgebildete Reserve */
   reserve: number;
   /** Rekruten: Tag der Fertigstellung und Zahl */
@@ -480,6 +509,9 @@ export interface Zustand {
   koepfe: [number, number][];
   /** Jüngste Verluste zur See: Zone, Spielstunde, Staat, Schiffsklasse, Angreifer */
   versenkungen: [number, number, number, number, number][];
+  /** Handelssperren: wer, gegen wen, 1 nur Technik oder 2 alles, 1 = vom Stab verhängt */
+  sanktionen: [number, number, number, number][];
+  lieferungen: Lieferung[];
 }
 
 const BRIGADENFELDER = [
@@ -519,6 +551,7 @@ export function entpacke(
   hebe1: (alt: Alt1) => Zustand,
   hebe4: (z: Zustand) => void,
   hebe5: (z: Zustand) => void,
+  hebe6: (z: Zustand) => void,
 ): Zustand {
   const z = roh as Zustand & { besitz: unknown; brigaden: unknown };
   if (!z || typeof z !== "object" || !Number.isInteger(z.version) || !Number.isInteger(z.stunde) || !z.spieler)
@@ -539,6 +572,7 @@ export function entpacke(
   const fertig: Zustand = { ...z, besitz, bau, brigaden };
   if (fertig.version === 4) hebe4(fertig);
   if (fertig.version === 5) hebe5(fertig);
+  if (fertig.version === 6) hebe6(fertig);
   return fertig;
 }
 /** Gefechtsverlauf, Einzelbefehle, Armeegruppen und Angriffspläne kamen dazu */

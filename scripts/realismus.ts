@@ -1,14 +1,16 @@
-/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 10] */
+/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 13] */
 import { spiel as grund } from "../spiel.config.ts";
 import heere from "../src/shared/streitkraefte.json" with { type: "json" };
 import { breite, laenge } from "../src/shared/karte.ts";
 import type { Streitkraft } from "../src/shared/streitkraefte.ts";
+import { starte, startplatz } from "../src/sim/fernwaffen.ts";
 import { ordne } from "../src/sim/front.ts";
+import { fest, raffinerieausfall, stromausfall, strommangel } from "../src/sim/industrie.ts";
 import { erstelleSim } from "../src/sim/index.ts";
 import { bewegeUndKaempfe } from "../src/sim/kampf.ts";
 import { Lage, soll } from "../src/sim/lage.ts";
 import { neueArmee } from "../src/sim/start.ts";
-import type { Material, StaatLage, Zustand } from "../src/sim/zustand.ts";
+import { type Material, type StaatLage, Z_RAFFINERIE, Z_STROM, type Zustand } from "../src/sim/zustand.ts";
 import { leseKarte } from "./karte/lesen.ts";
 
 /** Probewerte ohne Änderung der Konfiguration, etwa WERTE='{"kampf.eingrabenBonus":1.5}' */
@@ -423,5 +425,72 @@ for (const seed of dran(10) ? saaten : []) {
   zeige("Versenkte britische Schiffe", versenkt(z, G), 2, 10);
   zeige("Tage von der Landung bis zum Sieg", genommen < 0 || gelandet < 0 ? Infinity : genommen - gelandet, 10, 60);
 }
+/** Schickt jeden Tag dieselbe Menge auf eine Zielart, gleichmäßig über die Ziele mit dem kleinsten Schaden */
+function kampagne(z: Zustand, l: Lage, s: number, art: number, orte: number[], salven: number, n: [number, number, number]) {
+  const lager = (z.staaten[s] as StaatLage).lager;
+  const dran = [...orte].sort((a, b) => (z.schaeden[a]?.[art] ?? 0) - (z.schaeden[b]?.[art] ?? 0) || a - b).slice(0, salven);
+  n.forEach((x, i) => {
+    lager[13 + i] = Math.max(lager[13 + i] as number, x * dran.length);
+  });
+  for (const o of dran) starte(l, s, o, art, n);
+}
+for (const seed of dran(11) ? saaten : []) {
+  console.log(`\n11. Schläge auf Raffinerien, 90 Tage, Startwert ${seed}`);
+  const sim = erstelleSim({ ...spiel, ki: { ...spiel.ki, friedenswille: 0 } }, k, basis);
+  const z = sim.neueWelt({ seed });
+  const orte = (fest(sim.rahmen).raffinerien[R] as number[]).filter((d) => startplatz(new Lage(sim.rahmen, z), U, d)[1] < 1500);
+  const vorher = z.staaten[R]?.foerderung[0] as number;
+  const aus: number[] = [];
+  const oel: number[] = [];
+  for (let t = 1; t <= 90 * 24; t++) {
+    sim.tick(z);
+    if (t % 24) continue;
+    const l = new Lage(sim.rahmen, z);
+    kampagne(z, l, U, Z_RAFFINERIE, orte, 1, [60, 0, 0]);
+    if (t > 45 * 24) {
+      aus.push(raffinerieausfall(l, R));
+      oel.push(1 - (z.staaten[R]?.foerderung[0] as number) / vorher);
+    }
+  }
+  const mittel = (x: number[]) => (100 * x.reduce((a, y) => a + y, 0)) / x.length;
+  console.log(`         ${orte.length} von ${fest(sim.rahmen).raffinerien[R]?.length} Raffinerien in Reichweite`);
+  zeige("Ausgefallene Kapazität", mittel(aus), 8, 38, " %");
+  zeige("Rückgang der Ölmenge", mittel(oel), 0, 20, " %");
+}
+
+for (const seed of dran(12) ? saaten.slice(0, 1) : []) {
+  console.log(`\n12. Technische Sanktionen, 180 Tage, Startwert ${seed}`);
+  const sim = erstelleSim({ ...spiel, ki: { ...spiel.ki, friedenswille: 0 } }, k, basis);
+  const z = sim.neueWelt({ seed });
+  for (let t = 1; t <= 180 * 24; t++) sim.tick(z);
+  const st = z.staaten[R] as StaatLage;
+  zeige("Gedeckter Bedarf an Chips", 100 * st.zufuhr[2], 50, 95, " %");
+  console.log(`         Vorrat ${st.vorrat.map(Math.round).join(", ")} Tage, Wirtschaftsleistung ${st.leistung}`);
+}
+
+for (const seed of dran(13) ? saaten : []) {
+  console.log(`\n13. Schläge auf Kraftwerke, 180 Tage, Startwert ${seed}`);
+  const sim = erstelleSim({ ...spiel, ki: { ...spiel.ki, friedenswille: 0 } }, k, basis);
+  const z = sim.neueWelt({ seed });
+  (z.staaten[R] as StaatLage).fernstab = false;
+  const orte = sim.rahmen.netz.depots.filter((d) => z.besitz[d] === U);
+  const aus: number[] = [];
+  const bremse: number[] = [];
+  for (let t = 1; t <= 180 * 24; t++) {
+    sim.tick(z);
+    if (t % 24) continue;
+    const l = new Lage(sim.rahmen, z);
+    // Rund die Hälfte dessen, was Russland am Tag verschießt
+    kampagne(z, l, R, Z_STROM, orte, 1, [55, 3, 2]);
+    if (t > 90 * 24) {
+      aus.push(stromausfall(l, U));
+      bremse.push(spiel.industrie.stromWirkung * strommangel(l, U));
+    }
+  }
+  const mittel = (x: number[]) => (100 * x.reduce((a, y) => a + y, 0)) / x.length;
+  zeige("Ausgefallene Leistung", mittel(aus), 20, 75, " %");
+  zeige("Rückgang der Rüstung durch Strommangel, höchstens so viel wie der Ausfall", mittel(bremse), 0, mittel(aus), " %");
+}
+
 console.log(daneben ? `\n${daneben} Werte liegen außerhalb der Bänder.` : "\nAlle Werte liegen in den Bändern.");
 process.exitCode = daneben ? 1 : 0;

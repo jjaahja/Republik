@@ -4,6 +4,7 @@ import { stelleBereit } from "./seestab.ts";
 import { leeresMeer, seeVorgaben, stelleFlotteAuf } from "./seestart.ts";
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { BLOECKE, GRENZWACHT, KRIEGE, VERTRAEGE } from "../shared/politik.ts";
+import { foerdere, industrieVorgaben, startSanktionen } from "./industrie.ts";
 import { ordne } from "./front.ts";
 import { stab } from "./ki.ts";
 import { Lage, type Rahmen, soll } from "./lage.ts";
@@ -34,6 +35,7 @@ export const neueBilanz = (anfang: Vorrat): Bilanz => ({
   produziert: nichts(),
   verbraucht: nichts(),
   verloren: nichts(),
+  geliefert: nichts(),
 });
 
 /** Wählt `zahl` Punkte, die möglichst weit auseinander liegen, der erste ist gesetzt */
@@ -104,6 +106,8 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
     einschlaege: [],
     himmel: {},
     ...leeresMeer(r),
+    sanktionen: startSanktionen(r),
+    lieferungen: [],
   };
   const erster = Date.parse(z.start);
   for (const [a, b, seit] of KRIEGE) {
@@ -143,6 +147,7 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
       stab: true,
       ...luftVorgaben(),
       ...seeVorgaben(),
+      ...industrieVorgaben(r, imKrieg.has(s)),
       vertretung: false,
       vorlagen: [
         { id: 1, name: "Leichte Brigade", bat: mitDrohnen(r, s, t.leicht) },
@@ -160,7 +165,10 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
   for (const w of z.kriege) (z.staaten[w.verteidiger] as StaatLage).aushebung = 2;
 
   let l = new Lage(r, z);
-  for (let s = 0; s < S; s++) stelleHeerAuf(l, s);
+  for (let s = 0; s < S; s++) {
+    stelleHeerAuf(l, s);
+    foerdere(l, s);
+  }
   // Erst wenn alle stehen, kennen die Generäle ihre Gegner. Zum Start stehen die Truppen schon auf ihren Posten.
   l = new Lage(r, z);
   for (const a of z.armeen) {

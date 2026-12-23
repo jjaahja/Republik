@@ -2,9 +2,10 @@
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { grenze, r4 } from "./basis.ts";
 import { marschrecht } from "./front.ts";
+import { treibstoff } from "./industrie.ts";
 import { type Lage, OFFEN, type Soll, soll } from "./lage.ts";
 import { einfuhrausfall, seeanteil } from "./seewege.ts";
-import { AUF_SEE, BORDRAKETE, type Brigade, DROHNE, GES, GRA, TRAEGER, type Vorrat, Z_BAHN, Z_DEPOT, Z_HAFEN } from "./zustand.ts";
+import { AUF_SEE, BORDRAKETE, type Brigade, DROHNE, FZG, GES, GRA, TRAEGER, type Vorrat, Z_BAHN, Z_DEPOT, Z_HAFEN } from "./zustand.ts";
 
 export function sollVon(l: Lage, b: Brigade): Soll {
   const v = l.staat(b.staat).vorlagen.find((x) => x.id === b.vorlage);
@@ -136,7 +137,7 @@ export function versorge(l: Lage, staat: number) {
         anteil[i] = Math.min(1, an * Math.min(c.see.mehrFracht, tonnen / Math.max(1, bedarf[i] as number)));
       } else anteil[i] = kaputt ? 1 - (kaputt[Z_DEPOT] as number) / 100 : 1;
     }
-    const einfuhr = 1 - c.see.versorgungAnteil * einfuhrausfall(l, staat);
+    const einfuhr = (1 - c.see.versorgungAnteil * einfuhrausfall(l, staat)) * treibstoff(l, staat);
     for (const b of br) {
       const d = netz.dauer(b.ort);
       // Wer den Himmel verloren hat, fährt nur noch nachts
@@ -203,6 +204,9 @@ export function bestand(l: Lage, staat: number): Vorrat {
     for (let i = 0; i < 5; i++) dazu(TRAEGER + i, (f.schiffe[i] as number) + (f.dock[i] as number));
     dazu(BORDRAKETE, f.bord);
   }
+  const { werkstatt } = l.staat(staat);
+  for (let i = 0; i < 3; i++) dazu(FZG + i, werkstatt[i] as number);
+  for (const x of z.lieferungen) if (x.an === staat) dazu(x.gut, x.zahl);
   for (const x of z.schlaege) if (x.staat === staat) for (let i = 0; i < 3; i++) dazu(DROHNE + i, x.n[i] as number);
   return m;
 }

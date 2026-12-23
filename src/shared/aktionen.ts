@@ -115,6 +115,13 @@ export const aktionSchema = v.variant("typ", [
   v.strictObject({ typ: typ("ruestung.stab"), an: v.boolean() }),
   v.strictObject({ typ: typ("ruestung.linien"), linien: v.pipe(v.array(prozent), v.length(25)) }),
   v.strictObject({ typ: typ("ruestung.aushebung"), stufe: zahl(0, 3) }),
+  /** Mobilmachung: 0 Frieden, 1 Vorrang für Rüstung, 2 Kriegswirtschaft, 3 alles für den Krieg */
+  v.strictObject({ typ: typ("industrie.mobil"), stufe: zahl(0, 3) }),
+  /** Feld 0 bis 5, Einsatz 0 aus bis 3 hoch */
+  v.strictObject({ typ: typ("industrie.forschung"), feld: zahl(0, 5), anteil: zahl(0, 3) }),
+  /** 0 aufheben, 1 keine Technik, 2 gar kein Handel */
+  v.strictObject({ typ: typ("handel.sanktion"), gegen: staatNr, stufe: zahl(0, 2) }),
+  v.strictObject({ typ: typ("handel.liefern"), an: staatNr, gut: zahl(0, 24), zahl: zahl(1, 10_000_000) }),
 
   /** Auftrag: 0 bereit, 1 Luftüberlegenheit, 2 Unterstützung am Boden, 3 Schläge im Hinterland, 4 Schutz. ziel nur für Schläge, sonst -1 */
   v.strictObject({ typ: typ("luft.auftrag"), geschwader: staffeln, auftrag: zahl(0, 4), zone: zahl(-1, 5000), ziel: zahl(-1, 1e6) }),
@@ -130,8 +137,8 @@ export const aktionSchema = v.variant("typ", [
   /** Batterien aus dem Lager aufstellen: art 0 mittel, 1 weit */
   v.strictObject({ typ: typ("abwehr.aufstellen"), art: zahl(0, 1), zahl: zahl(1, 100), ort: zelle }),
   v.strictObject({ typ: typ("abwehr.freigeben"), stellung: nr }),
-  /** Fernschlag: Zielart 0 Depot, 1 Bahn, 2 Flugplatz, 3 Rüstungsbetriebe, 4 Luftabwehr, 5 Hafen. n: Drohnen, Marschflugkörper, ballistische Raketen */
-  v.strictObject({ typ: typ("schlag.starten"), ziel: zelle, art: zahl(0, 5), n: v.strictTuple([stueck, stueck, stueck]) }),
+  /** Fernschlag: Zielart 0 Depot, 1 Bahn, 2 Flugplatz, 3 Rüstungsbetriebe, 4 Luftabwehr, 5 Hafen, 6 Kraftwerke, 7 Raffinerie. n: Drohnen, Marschflugkörper, ballistische Raketen */
+  v.strictObject({ typ: typ("schlag.starten"), ziel: zelle, art: zahl(0, 7), n: v.strictTuple([stueck, stueck, stueck]) }),
 
   /** Auftrag: 0 im Hafen, 1 Seeherrschaft, 2 Geleit, 3 Blockade, 4 U-Jagd, 5 Landung decken. zone -1 nur für den Hafen */
   v.strictObject({ typ: typ("see.auftrag"), flotten: staffeln, auftrag: zahl(0, 5), zone: zahl(-1, 254) }),

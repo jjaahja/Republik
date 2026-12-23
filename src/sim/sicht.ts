@@ -4,6 +4,7 @@ import { Spielfehler, streu } from "./basis.ts";
 import { aufstellbar } from "./befehle.ts";
 import { FEIND, type Lage } from "./lage.ts";
 import { sollVon } from "./nachschub.ts";
+import { bedarf, einkauf, fest, forschungstage, heeresmangel, N_FELD, raffinerieausfall, sperren, stromausfall } from "./industrie.ts";
 import { produktion, ruestungProTag } from "./ruestung.ts";
 import { type FlotteSicht, type FremdeFlotte, type SeeSicht, seesicht } from "./seesicht.ts";
 import type { Kampf, Truppe } from "./sichtfelder.ts";
@@ -22,6 +23,7 @@ import {
   MITTEL,
   type Schlag,
   type Stellung,
+  type Lieferung,
   type Ultimatum,
   type Vorlage,
   type Vorrat,
@@ -55,6 +57,24 @@ export interface HeerSicht {
   verbraucht: Vorrat;
   kapituliert: boolean;
 }
+export interface IndustrieSicht {
+  mobil: number;
+  leistung: number;
+  verschleiss: number;
+  /** Öl, Stahl, Chips: Vorrat in Tagen, eigener Anteil am Bedarf, gedeckter Bedarf, fehlend, davon für Truppe und Rüstung */
+  vorrat: number[];
+  eigen: number[];
+  zufuhr: number[];
+  mangel: number[];
+  heer: number[];
+  /** Anteil des Fehlenden, den wir gerade einkaufen können */
+  kauf: number[];
+  strom: number;
+  raffinerien: number;
+  werkstatt: number[];
+  forschung: { feld: number; anteil: number; stand: number[]; tage: number[] };
+  lieferungen: Lieferung[];
+}
 /** Fremde Luftwaffe und Flugabwehr an einem Ort: Zelle, Staat, Kampfflugzeuge, Hubschrauber, Batterien mittel und weit */
 export type FremdeLuft = [number, number, number, number, number, number];
 export type GeschwaderSicht = Omit<Geschwader, "id" | "staat">;
@@ -87,6 +107,7 @@ export interface Ansicht {
   /** Jüngste Gebietswechsel in unseren Kriegen: Spielstunde, vorheriger Besitzer, eigene Armee oder 0 */
   bewegt: Record<string, [number, number, number]>;
   heer: HeerSicht | null;
+  industrie: IndustrieSicht | null;
   luft: LuftSicht | null;
   geschwader: Record<string, GeschwaderSicht>;
   stellungen: Record<string, StellungSicht>;
@@ -112,6 +133,10 @@ export interface Ansicht {
     ultimaten: Ultimatum[];
     ruhe: [number, number, number][];
     kapituliert: number[];
+    /** Handelssperren: wer, gegen wen, 1 nur Technik oder 2 alles */
+    sanktionen: [number, number, number][];
+    /** Zellen mit Raffinerie */
+    raffinerien: number[];
   };
   /** Nur, was den eigenen Staat betrifft */
   durchmarsch: { wir: number[]; uns: number[] };
@@ -182,6 +207,7 @@ export function sicht(l: Lage, id: string): Ansicht {
     gefechte: {},
     bewegt: {},
     heer: null,
+    industrie: null,
     luft: null,
     geschwader: {},
     stellungen: {},
@@ -201,6 +227,8 @@ export function sicht(l: Lage, id: string): Ansicht {
       ultimaten: z.ultimaten,
       ruhe: z.ruhe,
       kapituliert: z.staaten.flatMap((x, i) => (x.kapituliert ? [i] : [])),
+      sanktionen: z.sanktionen.map(([x, y, wie]) => [x, y, wie]),
+      raffinerien: fest(l.r).raffinerien.flat(),
     },
     durchmarsch: { wir: [], uns: [] },
     angebote: [],
@@ -292,6 +320,30 @@ export function sicht(l: Lage, id: string): Ansicht {
     kapituliert: st.kapituliert,
   };
 
+  const drei = [0, 1, 2] as const;
+  a.industrie = {
+    mobil: st.mobil,
+    leistung: st.leistung,
+    verschleiss: st.verschleiss,
+    vorrat: st.vorrat.map((x) => Math.round(x)),
+    eigen: drei.map((g) => p(Math.min(9, st.foerderung[g] / (fest(l.r).verbrauch[ich]?.[g] ?? 1) / bedarf(l, ich, g)))),
+    zufuhr: st.zufuhr.map(p),
+    mangel: st.mangel.map(p),
+    heer: drei.map((g) => p(heeresmangel(l, ich, g))),
+    kauf: einkauf(l, ich, sperren(l, ich)).map(p),
+    strom: p(stromausfall(l, ich)),
+    raffinerien: p(raffinerieausfall(l, ich)),
+    werkstatt: st.werkstatt,
+    forschung: {
+      ...st.forschung,
+      stand: st.forschung.stand.map((x) => Math.round(x * 1000) / 1000),
+      tage: Array.from({ length: N_FELD }, (_, i) => {
+        const t = forschungstage(l, ich, i) * (1 - ((st.forschung.stand[i] as number) % 1));
+        return Number.isFinite(t) ? Math.ceil(t) : -1;
+      }),
+    },
+    lieferungen: z.lieferungen.filter((x) => x.von === ich || x.an === ich),
+  };
   const feld = sichtfeld(l, ich);
   for (const [i, x] of Object.entries(st.sichtungen))
     if (!feld[Number(i)]) a.fremde[`${i}:${x[1]}`] = [Number(i), x[1], x[2], x[3], 0, x[0]];

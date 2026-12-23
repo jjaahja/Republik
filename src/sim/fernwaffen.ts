@@ -1,5 +1,6 @@
 /** Angriffsdrohnen, Marschflugkörper und ballistische Raketen: Start, Abwehr, Einschlag, Schäden. */
 import { ganz, grenze, r4, zufall } from "./basis.ts";
+import { fest, LUFTABWEHR, stufe, treibstoff } from "./industrie.ts";
 import type { Lage } from "./lage.ts";
 import { triffHafen } from "./see.ts";
 import {
@@ -20,12 +21,14 @@ import {
   Z_DEPOT,
   Z_FLUGPLATZ,
   Z_HAFEN,
+  Z_RAFFINERIE,
   Z_RUESTUNG,
+  Z_STROM,
 } from "./zustand.ts";
 
 export type Salve = [number, number, number];
 export const WAFFEN = ["Drohnen", "Marschflugkörper", "ballistische Raketen"] as const;
-const ZIELNAME = ["Depot", "Bahn", "Flugplatz", "Rüstungsbetriebe", "Luftabwehr", "Hafen"] as const;
+const ZIELNAME = ["Depot", "Bahn", "Flugplatz", "Rüstungsbetriebe", "Luftabwehr", "Hafen", "Kraftwerke", "Raffinerie"] as const;
 
 /** Nächster Ort, von dem aus geschossen werden kann, und die Entfernung */
 export function startplatz(l: Lage, s: number, ziel: number): [number, number] {
@@ -46,9 +49,10 @@ export function startplatz(l: Lage, s: number, ziel: number): [number, number] {
 /** Gibt es an diesem Ort etwas von dieser Art zu treffen? */
 export function istZiel(l: Lage, ziel: number, art: number): boolean {
   const { r, z } = l;
-  if (art === Z_DEPOT || art === Z_RUESTUNG) return r.istDepot[ziel] === 1;
+  if (art === Z_DEPOT || art === Z_RUESTUNG || art === Z_STROM) return r.istDepot[ziel] === 1;
   if (art === Z_BAHN) return (r.k.schiene[ziel] as number) > 0;
   if (art === Z_FLUGPLATZ) return r.istFlugplatz[ziel] === 1;
+  if (art === Z_RAFFINERIE) return fest(r).istRaffinerie[ziel] === 1;
   if (art === Z_HAFEN) return ((r.k.anlagen[ziel] as number) & 1) === 1;
   return z.stellungen.some((x) => x.ort === ziel);
 }
@@ -111,7 +115,7 @@ export function schirm(l: Lage, ziel: number, wer: number): { nah: Schicht[]; mi
 /** Einsätze je Maschine in einer Runde Luftkrieg */
 export function fluegeJeRunde(l: Lage, staat: number, art: number): number {
   const c = l.r.c.luft;
-  return (((c.fluegeJeTag[art] as number) * c.alleStunden) / 24) * (l.guete(staat) / 95) ** c.flugGuete;
+  return (((c.fluegeJeTag[art] as number) * c.alleStunden) / 24) * (l.guete(staat) / 95) ** c.flugGuete * treibstoff(l, staat);
 }
 
 /** Läuft die Salve durch die Abwehr. Verbraucht Munition und liefert, was durchkommt. */
@@ -144,7 +148,17 @@ export function wehreAb(l: Lage, ziel: number, wer: number, n: Readonly<Salve>):
         x.kanaele -= ziele / zeit;
         st.lager[munition] = (st.lager[munition] as number) - ziele * jeZiel;
         st.bilanz.verbraucht[munition] = (st.bilanz.verbraucht[munition] as number) + ziele * jeZiel;
-        const treffer = Math.min(ziele, ganz(z, ziele * Math.min(1, quote * last * (0.7 + l.guete(x.staat) / 200))));
+        const treffer = Math.min(
+          ziele,
+          ganz(
+            z,
+            ziele *
+              Math.min(
+                1,
+                quote * last * (0.7 + l.guete(x.staat) / 200) * (1 + l.r.c.industrie.abwehrJeStufe * stufe(l, x.staat, LUFTABWEHR)),
+              ),
+          ),
+        );
         offen[r] = da - ziele;
         offen[r + 1] = (offen[r + 1] as number) + ziele - treffer;
         rest[w] = Math.max(0, rest[w] - treffer);
@@ -183,7 +197,7 @@ function einschlag(l: Lage, x: Schlag) {
     opfer.abwehr[i + 3] = (opfer.abwehr[i + 3] as number) + n - d;
     st.fern[i] = (st.fern[i] as number) + n;
     st.fern[i + 3] = (st.fern[i + 3] as number) + d;
-    punkte += d * (c.wirkung[i] as number);
+    punkte += d * ((x.art === Z_RAFFINERIE ? c.wirkungRaffinerie : c.wirkung)[i] as number);
   }
   const alle = x.n[0] + x.n[1] + x.n[2];
   const an = durch[0] + durch[1] + durch[2];
@@ -214,7 +228,7 @@ export function beschaedige(l: Lage, ziel: number, art: number, punkte: number, 
     return punkte;
   }
   const alt = z.schaeden[ziel] ?? [0, 0, 0, 0];
-  if (art === Z_HAFEN) while (alt.length <= Z_HAFEN) alt.push(0);
+  while (alt.length <= art) alt.push(0);
   const vorher = alt[art] as number;
   const neu = Math.min(100, vorher + punkte);
   alt[art] = Math.round(neu * 10) / 10;
@@ -254,7 +268,7 @@ export function repariere(l: Lage) {
   const c = l.r.c.fern;
   for (const i in z.schaeden) {
     const x = z.schaeden[i] as number[];
-    for (let a = 0; a < x.length; a++) x[a] = r4(Math.max(0, (x[a] as number) - (c.reparatur[a === Z_HAFEN ? Z_DEPOT : a] ?? 0)));
+    for (let a = 0; a < x.length; a++) x[a] = r4(Math.max(0, (x[a] as number) - (c.reparatur[a] ?? 0)));
     if (x.every((y) => y <= 0)) delete z.schaeden[i];
   }
   if (z.einschlaege.length) z.einschlaege = z.einschlaege.filter((x) => z.stunde - x[1] < c.einschlagStunden);
