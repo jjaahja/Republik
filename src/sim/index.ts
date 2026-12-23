@@ -13,7 +13,7 @@ import { verlangeGueltigeConfig } from "./config-pruefung.ts";
 import { fristen, kapitulationen } from "./diplomatie.ts";
 import { ordne } from "./front.ts";
 import { denke } from "./ki.ts";
-import { baueRahmen, Lage } from "./lage.ts";
+import { baueRahmen, Lage, OFFEN } from "./lage.ts";
 import { baueStellungen, bewegeUndKaempfe } from "./kampf.ts";
 import { frischeAuf, versorge } from "./nachschub.ts";
 import { plane } from "./operation.ts";
@@ -22,6 +22,12 @@ import { fliege, repariere } from "./fernwaffen.ts";
 import { luftkrieg } from "./luft.ts";
 import { hebeLuft } from "./luftstart.ts";
 import { luftstab } from "./luftstab.ts";
+import { angebunden } from "./nachschub.ts";
+import { pflegeKoepfe } from "./landung.ts";
+import { fahreFlotten, seekrieg } from "./see.ts";
+import { seestab } from "./seestab.ts";
+import { hebeSee } from "./seestart.ts";
+import { handelstag, zaehleDurchfahrt } from "./seewege.ts";
 import { sicht } from "./sicht.ts";
 import { neueWelt } from "./start.ts";
 import { entpacke, packe, SCHEMA, type Spielart, type Vorrat, type Zustand } from "./zustand.ts";
@@ -57,7 +63,10 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
     }
     bewegeUndKaempfe(l);
     fliege(l);
+    fahreFlotten(l);
     if (t % c.luft.alleStunden === 0) luftkrieg(l);
+    // Versetzt zum Luftkrieg und zu den Stunden, in denen die größten Heere versorgt werden
+    if ((t + 1) % c.see.alleStunden === 0) seekrieg(l);
     // Versetzt über den Tag, damit keine Spielstunde viel teurer ist als die anderen
     for (let s = 0; s < l.S; s++) {
       if ((t + s) % c.nachschub.alleStunden === 0) {
@@ -65,15 +74,26 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
         if (l.imKrieg[s] || vonHand(l, s) || z.ultimaten.length) merke(l, s);
       }
       if ((t + s) % 24 === 0) {
+        handelstag(l, s);
         tagesarbeit(l, s);
         frischeAuf(l, s);
         luftstab(l, s);
+        seestab(l, s);
         denke(l, s);
       }
     }
     if (t % 24 === 0) {
       baueStellungen(l);
       repariere(l);
+      zaehleDurchfahrt(l);
+      pflegeKoepfe(l, (s) =>
+        angebunden(
+          l,
+          s,
+          r.netz.depots.filter((d) => l.darf(s, d) === OFFEN),
+        ),
+      );
+      z.versenkungen = z.versenkungen.filter((x) => t - x[1] < c.see.meldenStunden);
       z.bewegt = z.bewegt.filter((x) => t - x[1] < c.angriff.gelaendeStunden);
       kapitulationen(l);
     }
@@ -122,6 +142,7 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
         karte.kontrolle,
         (alt) => neueWelt(r, { seed: alt.seed, alt }),
         (z) => hebeLuft(r, z),
+        (z) => hebeSee(r, z),
       ),
     /** Abweichung der Materialbilanz je Staat, muss immer null sein */
     bilanz: (z: Zustand): Vorrat[] => {

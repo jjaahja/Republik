@@ -5,6 +5,7 @@ import { aufstellbar } from "./befehle.ts";
 import { FEIND, type Lage } from "./lage.ts";
 import { sollVon } from "./nachschub.ts";
 import { produktion, ruestungProTag } from "./ruestung.ts";
+import { type FlotteSicht, type FremdeFlotte, type SeeSicht, seesicht } from "./seesicht.ts";
 import type { Kampf, Truppe } from "./sichtfelder.ts";
 import { type Stand, werte } from "./wertung.ts";
 import {
@@ -94,10 +95,17 @@ export interface Ansicht {
   schlaege: Omit<Schlag, "staat">[];
   /** Unser Vorteil in der Luft je Zone, -100 bis 100 */
   himmel: Record<string, number>;
-  /** Schäden in Prozent je Zelle: Depot, Bahn, Flugplatz, Rüstungsbetriebe. Beim Gegner auf Zehner geschätzt. */
+  /** Schäden in Prozent je Zelle: Depot, Bahn, Flugplatz, Rüstungsbetriebe, ab dem sechsten Platz der Hafen. Beim Gegner auf Zehner geschätzt. */
   schaeden: Record<string, number[]>;
   /** Jüngste Einschläge: Zelle, Spielstunde, Angreifer, gestartet, durchgekommen, Zielart */
   einschlaege: Record<string, number[]>;
+  see: SeeSicht | null;
+  flotten: Record<string, FlotteSicht>;
+  fremdeFlotten: Record<string, FremdeFlotte>;
+  /** Je Seezone: unser Vorteil von -100 bis 100, der Anteil unseres Verkehrs, den der Feind aufhält, die Gefahr für alle, in Prozent */
+  meer: Record<string, [number, number, number]>;
+  /** Jüngste Versenkungen, an denen wir oder Verbündete beteiligt waren: Seezone, Spielstunde, Staat, Klasse, Zahl */
+  versenkungen: Record<string, [number, number, number, number, number]>;
   welt: {
     kriege: Omit<Krieg, "bewegung">[];
     pakte: [number, number, number][];
@@ -182,6 +190,11 @@ export function sicht(l: Lage, id: string): Ansicht {
     himmel: {},
     schaeden: {},
     einschlaege: {},
+    see: null,
+    flotten: {},
+    fremdeFlotten: {},
+    meer: {},
+    versenkungen: {},
     welt: {
       kriege: z.kriege.map(({ bewegung: _, ...w }) => w),
       pakte: z.pakte,
@@ -234,8 +247,8 @@ export function sicht(l: Lage, id: string): Ansicht {
     }
     a.truppen[b.id] = [
       b.ort,
-      b.weg[0] ?? -1,
-      b.weg.at(-1) ?? -1,
+      b.lage === AUF_SEE ? -1 : (b.weg[0] ?? -1),
+      b.lage === AUF_SEE ? b.ort : (b.weg.at(-1) ?? -1),
       b.armee,
       b.vorlage,
       b.menschen,
@@ -250,9 +263,9 @@ export function sicht(l: Lage, id: string): Ansicht {
       b.hand,
       b.kampf === z.stunde && z.stunde > 0 ? 1 : 0,
       b.befehl,
-      b.fort > 0 && b.weg.length && l.darf(ich, b.weg[0] as number) === FEIND ? runde(p(b.fort), 10) : 0,
+      b.fort > 0 && b.lage !== AUF_SEE && b.weg.length && l.darf(ich, b.weg[0] as number) === FEIND ? runde(p(b.fort), 10) : 0,
     ];
-    if (b.hand && b.weg.length > 1) a.wege[b.id] = b.weg;
+    if (b.hand && b.lage !== AUF_SEE && b.weg.length > 1) a.wege[b.id] = b.weg;
   }
   a.heer = {
     reserve: st.reserve,
@@ -284,6 +297,7 @@ export function sicht(l: Lage, id: string): Ansicht {
     if (!feld[Number(i)]) a.fremde[`${i}:${x[1]}`] = [Number(i), x[1], x[2], x[3], 0, x[0]];
   for (const x of sichtungen(l, ich, feld)) a.fremde[`${x[0]}:${x[1]}`] = [...x, z.stunde - (z.stunde % 24)];
   luftlage(l, a, ich, feld);
+  seesicht(l, a, ich, (i) => feld[i] !== 0 || l.vorteil(ich, i) > l.r.c.aufklaerung.luftbildAb);
   // Verbündete teilen ihr Lagebild
   for (const b of z.brigaden) {
     if (b.staat === ich || !l.freund[ich * l.S + b.staat] || b.lage === AUF_SEE || b.menschen <= 0) continue;

@@ -7,6 +7,7 @@ import { streu, zufall } from "./basis.ts";
 import { ANGEBOT, aufstellbar, stelleAuf, vonHand } from "./befehle.ts";
 import { kriegGegen, paktVon, partner, pruefeKriegsgrund, ruheBis, schliesse, verkuende } from "./diplomatie.ts";
 import { heimat } from "./front.ts";
+import { landungsplatz, waehleHafen } from "./landung.ts";
 import { FEIND, type Lage, OFFEN, soll } from "./lage.ts";
 import { bestand, sollVon } from "./nachschub.ts";
 import { streiche } from "./operation.ts";
@@ -15,6 +16,7 @@ import {
   AB_NAH,
   type Armee,
   AUF_SEE,
+  BORDRAKETE,
   type Brigade,
   DROHNE,
   DROHNENBAT,
@@ -23,11 +25,16 @@ import {
   GRA,
   HUB,
   JET,
+  LANDER,
+  LANDUNG,
   type Krieg,
   leer,
   MITTEL,
   NAH,
   nichts,
+  SEEDROHNE,
+  SEERAKETE,
+  TRAEGER,
   type Vorrat,
   WEIT,
 } from "./zustand.ts";
@@ -141,6 +148,19 @@ function luftbedarf(l: Lage, s: number, br: readonly Brigade[]): Vorrat {
   for (const b of br) bat += l.bat(b)[DROHNENBAT];
   const tag = bat * c.kampf.drohnenRuhig * 24;
   kosten(FRONTDROHNE, tag * (krieg ? 90 : 20) - (st.lager[FRONTDROHNE] as number));
+  // Flotte: Schiffe ersetzen sich nur über Jahre, Munition laufend
+  const see = l.r.heere[l.r.k.staaten[s]?.id ?? ""]?.see;
+  if (see) {
+    for (let i = TRAEGER; i <= LANDER; i++) {
+      const soll = st.bilanz.anfang[i] as number;
+      kosten(i, (soll - (da[i] as number)) * 0.05 + soll * 0.002);
+    }
+    for (const i of [SEEDROHNE, SEERAKETE, BORDRAKETE]) {
+      const soll = st.bilanz.anfang[i] as number;
+      const fehlt = soll - (da[i] as number);
+      kosten(i, fehlt * 0.5 + soll * (krieg ? (i === SEEDROHNE ? 1 : 0.1) : 0.01));
+    }
+  }
   return x;
 }
 function kleinsteArmee(l: Lage, s: number): Armee | undefined {
@@ -224,13 +244,57 @@ function fuehreKrieg(l: Lage, s: number) {
   const { c } = l.r;
   const alle = l.front(s, -1);
   const eigene = alle.filter((i) => l.z.besitz[i] === s);
-  if (!alle.length) return heimwaerts(l, s);
+  if (!alle.length) {
+    heimwaerts(l, s);
+    planeLandung(l, s);
+    return;
+  }
   const an = eigene.length ? besetze(l, s, eigene, -1) : besetze(l, s, alle, -1, c.ki.hilfsanteil);
   if (eigene.length) {
     richteAus(l, eigene, an);
     gleicheAus(l, s, eigene, an);
   }
   for (const a of an) entscheide(l, a);
+}
+
+/**
+ * Der Feind liegt jenseits des Meeres. Gelandet wird nur mit klarem Vorteil zur See vor der Küste, mit genug Platz auf den
+ * Landungsschiffen und dort, wo die Aufklärung wenig Truppen kennt.
+ */
+function planeLandung(l: Lage, s: number) {
+  const { c, k, see, netz } = l.r;
+  if (!c.ki.landet) return;
+  const armeen = eigeneArmeen(l, s);
+  const laeuft = armeen.find((a) => a.art === LANDUNG && a.ziel >= 0);
+  if (laeuft) {
+    if (!laeuft.los && laeuft.plan >= 0.9 && l.seevorteil(s, k.seezone[laeuft.ziel] as number) >= c.ki.landungVorteil) laeuft.los = true;
+    return;
+  }
+  const platz = landungsplatz(l, s);
+  if (platz < c.ki.landungBrigaden) return;
+  const a = armeen
+    .filter((x) => x.auftrag === "reserve")
+    .sort((x, y) => (l.jeArmee.get(y.id)?.length ?? 0) - (l.jeArmee.get(x.id)?.length ?? 0) || x.id - y.id)[0];
+  if (!a || (l.jeArmee.get(a.id)?.length ?? 0) < c.ki.landungBrigaden) return;
+  const { sichtungen } = l.staat(s);
+  let best = -1;
+  let wert = 0;
+  for (const i of see.kueste) {
+    if (l.darf(s, i) !== FEIND || l.seevorteil(s, k.seezone[i] as number) < c.ki.landungVorteil) continue;
+    const herr = k.staaten[l.z.besitz[i] as number]?.haupt ?? -1;
+    const ziel = herr >= 0 ? netz.km(i, herr) : 1000;
+    const wache = sichtungen[i]?.[3] ?? 0;
+    const w = (((k.anlagen[i] as number) & 1 ? 2 : 1) * 1000) / (300 + ziel) / (1 + wache / 4000) / (1 + (k.bev[i] as number) / 1e6);
+    if (w > wert) {
+      wert = w;
+      best = i;
+    }
+  }
+  if (best < 0) return;
+  const h = waehleHafen(l, s, best, a.anker);
+  if (!h || h.route.sicher < 1 - c.see.transportRisiko) return;
+  streiche(a);
+  Object.assign(a, { art: LANDUNG, ziel: best, anker: h.hafen, plan: 0, haltung: 1, luft: true });
 }
 
 /** Rückt die Ankerpunkte so, dass jeder Teil der Front eine Armee in der Nähe hat. Wer angreift, bleibt bei seiner Stoßrichtung. */
@@ -337,7 +401,8 @@ function gleicheAus(l: Lage, s: number, front: number[], an: Armee[]) {
 function entscheide(l: Lage, a: Armee) {
   const { c, netz, k } = l.r;
   const br = (l.jeArmee.get(a.id) ?? []).filter((b) => b.lage !== AUF_SEE && b.menschen > 0 && b.bereit <= l.z.stunde && !l.tot.has(b));
-  if (br.length < 3) return;
+  // Gelandete Truppen sind immer wenige
+  if (br.length < (l.z.koepfe.some((x) => x[0] === a.staat) ? 2 : 3)) return;
   let orga = 0;
   let wir = 0;
   let vorne = 0;

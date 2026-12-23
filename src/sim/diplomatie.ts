@@ -4,6 +4,7 @@ import { Spielfehler } from "./basis.ts";
 import { heimat } from "./front.ts";
 import { type Lage, OFFEN } from "./lage.ts";
 import { streiche } from "./operation.ts";
+import { streicheFlotte } from "./see.ts";
 import { AUF_SEE, type Angebot, type Krieg } from "./zustand.ts";
 
 const paar = (a: number, b: number, x: number, y: number) => (a === x && b === y) || (a === y && b === x);
@@ -168,6 +169,9 @@ function kapituliere(l: Lage, s: number, sieger: number) {
   z.armeen = z.armeen.filter((a) => a.staat !== s);
   for (const g of z.geschwader) if (g.staat === s) verliere(l, s, g.art, g.zahl + g.kaputt);
   for (const x of z.stellungen) if (x.staat === s) verliere(l, s, x.art, x.zahl);
+  for (const f of z.flotten) if (f.staat === s) streicheFlotte(l, f);
+  z.flotten = z.flotten.filter((f) => f.staat !== s);
+  z.koepfe = z.koepfe.filter((x) => x[0] !== s);
   z.geschwader = z.geschwader.filter((g) => g.staat !== s);
   z.stellungen = z.stellungen.filter((x) => x.staat !== s);
   for (let i = 0; i < z.besitz.length; i++) if (z.besitz[i] === s) z.besitz[i] = sieger;

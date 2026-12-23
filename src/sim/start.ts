@@ -1,4 +1,7 @@
 /** Eine neue Partie: Truppen an ihre Plätze, Lager füllen, laufende Kriege und Verträge eintragen. */
+import { seelage } from "./see.ts";
+import { stelleBereit } from "./seestab.ts";
+import { leeresMeer, seeVorgaben, stelleFlotteAuf } from "./seestart.ts";
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { BLOECKE, GRENZWACHT, KRIEGE, VERTRAEGE } from "../shared/politik.ts";
 import { ordne } from "./front.ts";
@@ -100,6 +103,7 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
     schaeden: {},
     einschlaege: [],
     himmel: {},
+    ...leeresMeer(r),
   };
   const erster = Date.parse(z.start);
   for (const [a, b, seit] of KRIEGE) {
@@ -138,6 +142,7 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
       aushebung: imKrieg.has(s) ? 1 : 0,
       stab: true,
       ...luftVorgaben(),
+      ...seeVorgaben(),
       vertretung: false,
       vorlagen: [
         { id: 1, name: "Leichte Brigade", bat: mitDrohnen(r, s, t.leicht) },
@@ -174,6 +179,8 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
     stab(l, s, true, true);
     (z.staaten[s] as StaatLage).anlauf.fill(1);
   }
+  for (const s of imKrieg) stelleBereit(l, s);
+  seelage(l, 1);
   // Wo sich Heere seit Jahren gegenüberstehen, sind mehrere Linien tief Stellungen ausgebaut
   for (const a of z.armeen) {
     if (a.auftrag !== "front") continue;
@@ -269,6 +276,7 @@ function stelleHeerAuf(l: Lage, s: number) {
     lage.lager[m] = m === GRA ? Math.max(0, heer.granaten - x) : Math.round(x * c.ruestung.startLager);
   });
   stelleLuftAuf(l, s);
+  stelleFlotteAuf(l, s);
   lage.anfangstruppe = truppe;
   lage.reserve = Math.round(truppe * c.menschen.startReserve);
   lage.bilanz = neueBilanz(bestand(l, s));

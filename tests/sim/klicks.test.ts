@@ -49,6 +49,11 @@ function krieg(vielfaches: number, tage: number) {
       for (const g of z.geschwader)
         if (g.staat === wir && befehle < erlaubt && t % 24 === 0)
           befiehl({ typ: "luft.auftrag", geschwader: [g.id], auftrag: g.art === HUB || g.id % 3 ? 2 : 1, zone, ziel: -1 });
+      // Und jede Flotte bekommt täglich eine andere Seezone vor der Küste des Gegners
+      const kueste = sim.rahmen.see.haefen.filter((h) => z.besitz[h] === sie).map((h) => karte.seezone[h] as number);
+      for (const f of z.flotten)
+        if (f.staat === wir && kueste.length && befehle < erlaubt && t % 24 === 0)
+          befiehl({ typ: "see.auftrag", flotten: [f.id], auftrag: 1 + ((t / 24) % 5), zone: kueste[(t / 24) % kueste.length] as number });
       for (const [ziel, brigaden] of reihe) if (befehle < erlaubt) befiehl({ typ: "brigade.marsch", brigaden, ziel });
     }
     sim.tick(z);

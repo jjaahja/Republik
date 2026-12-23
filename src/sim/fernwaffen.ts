@@ -1,6 +1,7 @@
 /** Angriffsdrohnen, Marschflugkörper und ballistische Raketen: Start, Abwehr, Einschlag, Schäden. */
 import { ganz, grenze, r4, zufall } from "./basis.ts";
 import type { Lage } from "./lage.ts";
+import { triffHafen } from "./see.ts";
 import {
   AB_MITTEL,
   AB_NAH,
@@ -18,12 +19,13 @@ import {
   Z_BAHN,
   Z_DEPOT,
   Z_FLUGPLATZ,
+  Z_HAFEN,
   Z_RUESTUNG,
 } from "./zustand.ts";
 
 export type Salve = [number, number, number];
 export const WAFFEN = ["Drohnen", "Marschflugkörper", "ballistische Raketen"] as const;
-const ZIELNAME = ["Depot", "Bahn", "Flugplatz", "Rüstungsbetriebe", "Luftabwehr"] as const;
+const ZIELNAME = ["Depot", "Bahn", "Flugplatz", "Rüstungsbetriebe", "Luftabwehr", "Hafen"] as const;
 
 /** Nächster Ort, von dem aus geschossen werden kann, und die Entfernung */
 export function startplatz(l: Lage, s: number, ziel: number): [number, number] {
@@ -47,6 +49,7 @@ export function istZiel(l: Lage, ziel: number, art: number): boolean {
   if (art === Z_DEPOT || art === Z_RUESTUNG) return r.istDepot[ziel] === 1;
   if (art === Z_BAHN) return (r.k.schiene[ziel] as number) > 0;
   if (art === Z_FLUGPLATZ) return r.istFlugplatz[ziel] === 1;
+  if (art === Z_HAFEN) return ((r.k.anlagen[ziel] as number) & 1) === 1;
   return z.stellungen.some((x) => x.ort === ziel);
 }
 /** Schickt eine Salve los. Alles kommt gleichzeitig an, die schnelleren Waffen starten später. */
@@ -211,6 +214,7 @@ export function beschaedige(l: Lage, ziel: number, art: number, punkte: number, 
     return punkte;
   }
   const alt = z.schaeden[ziel] ?? [0, 0, 0, 0];
+  if (art === Z_HAFEN) while (alt.length <= Z_HAFEN) alt.push(0);
   const vorher = alt[art] as number;
   const neu = Math.min(100, vorher + punkte);
   alt[art] = Math.round(neu * 10) / 10;
@@ -236,6 +240,7 @@ export function beschaedige(l: Lage, ziel: number, art: number, punkte: number, 
       g.zahl -= n - k;
       verliere(l, g.staat, g.art, n);
     }
+  if (art === Z_HAFEN) triffHafen(l, ziel, punkte, taeter);
   return neu - vorher;
 }
 /** Verlust eines Guts in der Bilanz. Aus dem Bestand genommen hat es, wer hier aufruft. */
@@ -248,8 +253,8 @@ export function repariere(l: Lage) {
   const { z } = l;
   const c = l.r.c.fern;
   for (const i in z.schaeden) {
-    const x = z.schaeden[i] as [number, number, number, number];
-    for (let a = 0; a < 4; a++) x[a] = r4(Math.max(0, (x[a] as number) - (c.reparatur[a] as number)));
+    const x = z.schaeden[i] as number[];
+    for (let a = 0; a < x.length; a++) x[a] = r4(Math.max(0, (x[a] as number) - (c.reparatur[a === Z_HAFEN ? Z_DEPOT : a] ?? 0)));
     if (x.every((y) => y <= 0)) delete z.schaeden[i];
   }
   if (z.einschlaege.length) z.einschlaege = z.einschlaege.filter((x) => z.stunde - x[1] < c.einschlagStunden);

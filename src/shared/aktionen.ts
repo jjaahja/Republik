@@ -57,8 +57,8 @@ export const aktionSchema = v.variant("typ", [
     armeen,
     /** Ziele der Reihe nach, das erste zuerst. Leer streicht den Angriff. */
     ziele: v.optional(v.pipe(v.array(zelle), v.maxLength(20))),
-    /** 0 ausgewogen, 1 Durchbruch, 2 breit, 3 fesseln */
-    art: v.optional(zahl(0, 3)),
+    /** 0 ausgewogen, 1 Durchbruch, 2 breit, 3 fesseln, 4 über See landen: Das erste Ziel liegt dann an einer feindlichen Küste */
+    art: v.optional(zahl(0, 4)),
     haltung: v.optional(zahl(0, 2)),
     /** Art (0 sofort, 1 nach Stunden, 2 ab Vorbereitung in Prozent, 3 wenn eine Armee so viele Etappen erreicht hat), Wert, Armee */
     start: v.optional(v.strictTuple([zahl(0, 3), zahl(0, 1000), zahl(0, 1e12)])),
@@ -113,7 +113,7 @@ export const aktionSchema = v.variant("typ", [
   v.strictObject({ typ: typ("vorlage.loeschen"), id: nr }),
 
   v.strictObject({ typ: typ("ruestung.stab"), an: v.boolean() }),
-  v.strictObject({ typ: typ("ruestung.linien"), linien: v.pipe(v.array(prozent), v.length(17)) }),
+  v.strictObject({ typ: typ("ruestung.linien"), linien: v.pipe(v.array(prozent), v.length(25)) }),
   v.strictObject({ typ: typ("ruestung.aushebung"), stufe: zahl(0, 3) }),
 
   /** Auftrag: 0 bereit, 1 Luftüberlegenheit, 2 Unterstützung am Boden, 3 Schläge im Hinterland, 4 Schutz. ziel nur für Schläge, sonst -1 */
@@ -130,8 +130,21 @@ export const aktionSchema = v.variant("typ", [
   /** Batterien aus dem Lager aufstellen: art 0 mittel, 1 weit */
   v.strictObject({ typ: typ("abwehr.aufstellen"), art: zahl(0, 1), zahl: zahl(1, 100), ort: zelle }),
   v.strictObject({ typ: typ("abwehr.freigeben"), stellung: nr }),
-  /** Fernschlag: Zielart 0 Depot, 1 Bahn, 2 Flugplatz, 3 Rüstungsbetriebe, 4 Luftabwehr. n: Drohnen, Marschflugkörper, ballistische Raketen */
-  v.strictObject({ typ: typ("schlag.starten"), ziel: zelle, art: zahl(0, 4), n: v.strictTuple([stueck, stueck, stueck]) }),
+  /** Fernschlag: Zielart 0 Depot, 1 Bahn, 2 Flugplatz, 3 Rüstungsbetriebe, 4 Luftabwehr, 5 Hafen. n: Drohnen, Marschflugkörper, ballistische Raketen */
+  v.strictObject({ typ: typ("schlag.starten"), ziel: zelle, art: zahl(0, 5), n: v.strictTuple([stueck, stueck, stueck]) }),
+
+  /** Auftrag: 0 im Hafen, 1 Seeherrschaft, 2 Geleit, 3 Blockade, 4 U-Jagd, 5 Landung decken. zone -1 nur für den Hafen */
+  v.strictObject({ typ: typ("see.auftrag"), flotten: staffeln, auftrag: zahl(0, 5), zone: zahl(-1, 254) }),
+  /** Neuer Heimathafen */
+  v.strictObject({ typ: typ("see.verlegen"), flotten: staffeln, hafen: zelle }),
+  /** Einsatzbereite Schiffe je Klasse in eine neue Flotte */
+  v.strictObject({ typ: typ("see.teilen"), flotte: nr, schiffe: v.strictTuple([stueck, stueck, stueck, stueck, stueck]) }),
+  v.strictObject({ typ: typ("see.vereinen"), flotten: staffeln }),
+  v.strictObject({ typ: typ("see.name"), flotte: nr, name: nameSchema }),
+  v.strictObject({ typ: typ("see.freigeben"), flotten: staffeln }),
+  v.strictObject({ typ: typ("see.stab"), an: v.boolean() }),
+  /** sperren: eigene Engstellen für Feinde schließen. kaper: auch Handelsschiffe Unbeteiligter beschießen */
+  v.strictObject({ typ: typ("see.regel"), was: v.picklist(["sperren", "kaper"]), an: v.boolean() }),
 
   /** Ultimatum: Nach der Vorlaufzeit beginnt der Krieg */
   v.strictObject({ typ: typ("krieg.erklaeren"), an: staatNr }),

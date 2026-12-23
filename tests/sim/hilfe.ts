@@ -35,6 +35,15 @@ export const ausgeglichen = (z: Zustand) =>
     .bilanz(z)
     .flat()
     .every((x) => x === 0);
+/** Nach Eingriffen in Lager und Bestände: Der Anfangsbestand passt wieder zu dem, was da ist */
+export function buche(z: Zustand) {
+  sim.bilanz(z).forEach((fehler, s) => {
+    fehler.forEach((x, i) => {
+      const anfang = z.staaten[s]?.bilanz.anfang as number[];
+      anfang[i] = (anfang[i] as number) + x;
+    });
+  });
+}
 export const nachbarn = (i: number) => [0, 1, 2, 3, 4, 5].map((e) => karte.nachbarn[i * 6 + e] as number).filter((m) => m !== KEIN_NACHBAR);
 /** Russland und Ukraine an der Front, die KI führt niemanden mehr */
 export function front() {
@@ -55,9 +64,25 @@ export function luecke() {
   }
   throw new Error("keine Lücke");
 }
+/** Nimmt einem gepackten Spielstand alles, was mit dem Seekrieg dazukam */
+export function ohneSee(o: Record<string, unknown>) {
+  o.version = 5;
+  for (const f of ["flotten", "see", "gefahr", "durchfahrt", "zaehlung", "koepfe", "versenkungen"]) delete o[f];
+  for (const s of o.staaten as Record<string, unknown>[]) {
+    for (const f of ["seestab", "sperren", "kaper", "handel", "einfuhr", "versenkt"]) delete s[f];
+    const kurz = (x: Record<string, unknown>, f: string) => {
+      x[f] = (x[f] as number[]).slice(0, 17);
+    };
+    for (const f of ["lager", "linien", "anlauf", "rest"]) kurz(s, f);
+    for (const f of ["anfang", "produziert", "verbraucht", "verloren"]) kurz(s.bilanz as Record<string, unknown>, f);
+  }
+}
 export type Armee = Zustand["armeen"][number];
 /** Macht aus einem gepackten Spielstand einen von vor dem Luftkrieg: fünf Güter, fünf Bataillonsarten, keine Geschwader */
 export function ohneLuft(o: Record<string, unknown>) {
+  const { version } = o;
+  ohneSee(o);
+  o.version = version;
   for (const f of ["geschwader", "stellungen", "schlaege", "schaeden", "einschlaege", "himmel"]) delete o[f];
   for (const s of o.staaten as Record<string, unknown>[]) {
     for (const f of ["luftstab", "fernstab", "feuer", "abwehr", "fern", "ursache"]) delete s[f];

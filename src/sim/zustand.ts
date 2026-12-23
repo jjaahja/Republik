@@ -1,7 +1,7 @@
 /** Der Spielstand: Aufbau, Packen für den Speicher, Migration. Kennt keine Regeln. */
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 5;
+export const SCHEMA = 6;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -13,7 +13,7 @@ export type Material = [number, number, number, number, number];
 export const leer = (): Material => [0, 0, 0, 0, 0];
 /**
  * Alles, was ein Staat herstellt und lagert. Die ersten fünf Plätze sind das Material der Brigaden, danach kommen
- * Flugzeuge, Luftabwehr und Fernwaffen. Die gibt es nur auf Ebene des Staats.
+ * Flugzeuge, Luftabwehr, Fernwaffen und die Flotte. Die gibt es nur auf Ebene des Staats.
  */
 export const GUETER = [
   ...MATERIAL,
@@ -29,6 +29,14 @@ export const GUETER = [
   "Marschflugkörper",
   "Ballistische Raketen",
   "Frontdrohnen",
+  "Flugzeugträger",
+  "Kampfschiffe",
+  "Korvetten und Boote",
+  "U-Boote",
+  "Landungsschiffe",
+  "Seedrohnen",
+  "Seezielraketen",
+  "Bordabwehrraketen",
 ] as const;
 export const JET = 5;
 export const HUB = 6;
@@ -42,9 +50,16 @@ export const DROHNE = 13;
 export const MARSCH = 14;
 export const BALLISTISCH = 15;
 export const FRONTDROHNE = 16;
-export const N_GUT = 17;
+/** Fünf Schiffsklassen: Träger, große Kampfschiffe, Korvetten und Boote, U-Boote, Landungsschiffe */
+export const TRAEGER = 17;
+export const UBOOT = 20;
+export const LANDER = 21;
+export const SEEDROHNE = 22;
+export const SEERAKETE = 23;
+export const BORDRAKETE = 24;
+export const N_GUT = 25;
 type N = number;
-export type Vorrat = [N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N];
+export type Vorrat = [N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N];
 export const nichts = (): Vorrat => new Array(N_GUT).fill(0) as Vorrat;
 /** Bataillone: Infanterie, mechanisiert, Panzer, Artillerie, Aufklärung, Drohnen, Störung */
 export type Bataillone = [N, N, N, N, N, N, N];
@@ -96,6 +111,7 @@ export const Z_BAHN = 1;
 export const Z_FLUGPLATZ = 2;
 export const Z_RUESTUNG = 3;
 export const Z_ABWEHR = 4;
+export const Z_HAFEN = 5;
 export interface Schlag {
   id: number;
   staat: number;
@@ -106,6 +122,41 @@ export interface Schlag {
   n: [number, number, number];
   ab: number;
   an: number;
+}
+
+/** Aufträge der Flotten */
+export const IM_HAFEN = 0;
+export const HERRSCHAFT = 1;
+export const GELEIT = 2;
+export const BLOCKADE = 3;
+export const UJAGD = 4;
+export const DECKUNG = 5;
+/** Schiffe je Klasse, Reihenfolge wie ab TRAEGER */
+export type Schiffe = [N, N, N, N, N];
+export interface Flotte {
+  id: number;
+  staat: number;
+  name: string;
+  /** Zelle des Heimathafens */
+  hafen: number;
+  /** Seezone oder -1 = liegt im Hafen */
+  zone: number;
+  auftrag: number;
+  /** Seezone des Auftrags oder -1 */
+  ziel: number;
+  /** Seezonen bis zum Ziel. Ohne Auftrag endet der Weg im Hafen. */
+  weg: number[];
+  /** Stunden bis zur nächsten Zone des Wegs */
+  rest: number;
+  schiffe: Schiffe;
+  /** Beschädigt, in der Werft des Heimathafens */
+  dock: Schiffe;
+  /** Bordabwehrraketen in den Startschächten */
+  bord: number;
+  /** 1 = von Hand geführt, der Stab lässt sie in Ruhe */
+  hand: number;
+  /** Untergetauchte Boote sind dem Gegner bis zu dieser Spielstunde bekannt */
+  bekannt: number;
 }
 
 export interface Spieler {
@@ -135,7 +186,7 @@ export interface Brigade {
   posten: number;
   /** Zellen bis zum Ziel. Die nächste kann auch eine umkämpfte Feindzelle sein. */
   weg: number[];
-  /** Anteil des Wegs zur nächsten Zelle, auf See: verbleibende Stunden */
+  /** Anteil des Wegs zur nächsten Zelle. Auf See: `weg` nennt Seezonen, `ort` das Ziel, `fort` die Stunden bis zur nächsten Zone */
   fort: number;
   menschen: number;
   mat: Material;
@@ -161,13 +212,16 @@ export interface Brigade {
 export const STUETZEN = 1;
 /** Weicht erst, wenn fast nichts mehr geht */
 export const HALTEN = 2;
+/** Auf See unterwegs zu einer feindlichen Küste */
+export const LANDEN = 3;
 /** flanke: hält die Front neben einer anderen Armee und zieht mit ihr */
 export type Auftrag = "reserve" | "front" | "linie" | "flanke";
-/** Angriffsart: Kräfte vor dem Ziel gebündelt, schmaler Keil, ganze Breite, nur binden ohne Vorrücken */
+/** Angriffsart: Kräfte vor dem Ziel gebündelt, schmaler Keil, ganze Breite, nur binden ohne Vorrücken, über See an eine feindliche Küste */
 export const AUSGEWOGEN = 0;
 export const DURCHBRUCH = 1;
 export const BREIT = 2;
 export const FESSELN = 3;
+export const LANDUNG = 4;
 /** Wann eine Armee losschlägt, nachdem die Operation begonnen hat */
 export const SOFORT = 0;
 export const NACH_STUNDEN = 1;
@@ -308,6 +362,17 @@ export interface StaatLage {
   luftstab: boolean;
   /** Fernschläge plant der Stab */
   fernstab: boolean;
+  /** Flotten führt der Stab */
+  seestab: boolean;
+  /** Eigene Engstellen sind für Feinde gesperrt */
+  sperren: boolean;
+  /** Küste und Flotte greifen auch Handelsschiffe unbeteiligter Staaten an */
+  kaper: boolean;
+  /** Was über See gerade ankommt, 0 bis 1, und dasselbe über Wochen geglättet: Danach richten sich Rüstung und Versorgung */
+  handel: number;
+  einfuhr: number;
+  /** Von uns versenkt, je Schiffsklasse */
+  versenkt: Schiffe;
   /** Worauf die Luftabwehr schießt: 0 auf alles, 1 normal, 2 sparsam */
   feuer: number;
   /** Angriffe auf uns: Drohnen, Marschflugkörper, ballistische Raketen, dann dieselben drei abgefangen */
@@ -330,7 +395,7 @@ export interface StaatLage {
 export interface Meldung {
   id: number;
   stunde: number;
-  art: "krieg" | "kampf" | "diplomatie" | "ruestung" | "luft";
+  art: "krieg" | "kampf" | "diplomatie" | "ruestung" | "luft" | "see";
   text: string;
   zelle: number;
 }
@@ -397,11 +462,24 @@ export interface Zustand {
   stellungen: Stellung[];
   schlaege: Schlag[];
   /** Schäden je Zelle in Prozent: Depot, Bahn, Flugplatz, Rüstungsbetriebe */
-  schaeden: Record<string, [number, number, number, number]>;
+  schaeden: Record<string, number[]>;
   /** Jüngste Einschläge: Zelle, Spielstunde, Angreifer, gestartet, davon durchgekommen, Zielart */
   einschlaege: [number, number, number, number, number, number][];
   /** Vorteil in der Luft je Zone und beteiligtem Staat, -100 bis 100 */
   himmel: Record<string, [number, number][]>;
+  flotten: Flotte[];
+  /** Je Seezone und beteiligtem Staat: Vorteil zur See (-100 bis 100) und wie viel seines Verkehrs der Feind dort aufhält (0 bis 100) */
+  see: Record<string, [number, number, number][]>;
+  /** Je Seezone: Gefahr für Schiffe Unbeteiligter, 0 bis 100 */
+  gefahr: Record<string, number>;
+  /** Verkehr je Engstelle in Prozent des üblichen */
+  durchfahrt: number[];
+  /** Laufende Zählung des Tages: üblicher und tatsächlicher Verkehr je Engstelle */
+  zaehlung: [number[], number[]];
+  /** Strände, über die gelandete Truppen versorgt werden: Staat und Zelle */
+  koepfe: [number, number][];
+  /** Jüngste Verluste zur See: Zone, Spielstunde, Staat, Schiffsklasse, Angreifer */
+  versenkungen: [number, number, number, number, number][];
 }
 
 const BRIGADENFELDER = [
@@ -435,7 +513,13 @@ export function packe(z: Zustand, start: Uint8Array): string {
   return JSON.stringify({ ...z, besitz, bau, brigaden: z.brigaden.map((b) => BRIGADENFELDER.map((f) => b[f])) });
 }
 /** Bringt alte Spielstände auf den heutigen Aufbau. Jede Änderung an `Zustand` braucht hier einen Schritt. */
-export function entpacke(roh: unknown, start: Uint8Array, hebe1: (alt: Alt1) => Zustand, hebe4: (z: Zustand) => void): Zustand {
+export function entpacke(
+  roh: unknown,
+  start: Uint8Array,
+  hebe1: (alt: Alt1) => Zustand,
+  hebe4: (z: Zustand) => void,
+  hebe5: (z: Zustand) => void,
+): Zustand {
   const z = roh as Zustand & { besitz: unknown; brigaden: unknown };
   if (!z || typeof z !== "object" || !Number.isInteger(z.version) || !Number.isInteger(z.stunde) || !z.spieler)
     throw new Spielfehler("Das ist kein Spielstand von Weltlage.");
@@ -454,6 +538,7 @@ export function entpacke(roh: unknown, start: Uint8Array, hebe1: (alt: Alt1) => 
   if (z.version === 3) hebe3(z);
   const fertig: Zustand = { ...z, besitz, bau, brigaden };
   if (fertig.version === 4) hebe4(fertig);
+  if (fertig.version === 5) hebe5(fertig);
   return fertig;
 }
 /** Gefechtsverlauf, Einzelbefehle, Armeegruppen und Angriffspläne kamen dazu */

@@ -23,6 +23,7 @@ import {
   Z_BAHN,
   Z_DEPOT,
   Z_FLUGPLATZ,
+  Z_HAFEN,
   Z_RUESTUNG,
 } from "./zustand.ts";
 
@@ -194,6 +195,7 @@ function planeSchlaege(l: Lage, s: number) {
     const wert = (art: number, w: number) => ziele.push([d, art, w * (1 - (da?.[art] ?? 0) / 120), km]);
     wert(Z_DEPOT, stadt * nah);
     wert(Z_RUESTUNG, stadt * 0.7);
+    if ((k.anlagen[d] as number) & 1) wert(Z_HAFEN, stadt * 0.25);
     if (k.schiene[d]) wert(Z_BAHN, stadt * nah * 0.3);
   }
   for (const ort of new Set(z.geschwader.filter((g) => l.verfeindet(s, g.staat)).map((g) => g.ort))) {

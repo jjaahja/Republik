@@ -1,6 +1,7 @@
-/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 6] */
+/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 10] */
 import { spiel as grund } from "../spiel.config.ts";
 import heere from "../src/shared/streitkraefte.json" with { type: "json" };
+import { breite, laenge } from "../src/shared/karte.ts";
 import type { Streitkraft } from "../src/shared/streitkraefte.ts";
 import { ordne } from "../src/sim/front.ts";
 import { erstelleSim } from "../src/sim/index.ts";
@@ -263,6 +264,163 @@ for (const seed of dran(6) ? saaten : []) {
   }
   const weg = (st.abwehr[4] as number) + (st.abwehr[5] as number);
   zeige("Abgefangene Raketen ohne Abfangraketen", weg, 0, 0);
+}
+
+/** Kampfschiffe und Boote ohne U-Boote und Landungsschiffe */
+const versenkt = (z: Zustand, s: number, klassen = [0, 1, 2, 3, 4]) =>
+  klassen.reduce((n, i) => n + (z.staaten[s]?.bilanz.verloren[17 + i] ?? 0), 0);
+const engenummer = (name: string) => k.engen.findIndex((e) => e.name === name);
+const LAUT = process.env.LAUT === "1";
+const zeigeFlotten = (z: Zustand, s: number) => {
+  if (!LAUT) return;
+  for (const f of z.flotten)
+    if (f.staat === s)
+      console.log(
+        `           ${f.name}: Auftrag ${f.auftrag} in ${k.seezonen[f.zone]?.name ?? "Hafen"}, Ziel ${k.seezonen[f.ziel]?.name ?? "-"}, Schiffe ${f.schiffe}, Werft ${f.dock}, Bord ${f.bord}`,
+      );
+};
+/** Mittlerer Seehandel zwischen zwei Tagen */
+const mittelhandel = (werte: number[], von = 0) => werte.slice(von).reduce((a, x) => a + x, 0) / Math.max(1, werte.length - von);
+
+for (const seed of dran(7) ? saaten : []) {
+  console.log(`\n7. Schwarzes Meer, 180 Tage, Startwert ${seed}`);
+  const sim = erstelleSim({ ...spiel, ki: { ...spiel.ki, friedenswille: 0 } }, k, basis);
+  const z = sim.neueWelt({ seed });
+  const werte: number[] = [];
+  zeigeFlotten(z, R);
+  for (let t = 1; t <= 180 * 24; t++) {
+    sim.tick(z);
+    if (t % 24 === 0) werte.push(z.staaten[U]?.handel ?? 0);
+    if (LAUT && t % (30 * 24) === 0) {
+      console.log(`         Tag ${t / 24}: Handel ${z.staaten[U]?.handel}, versenkt ${versenkt(z, R)}`);
+      for (const zone of [4, 123, 124])
+        console.log(`           ${k.seezonen[zone]?.name}: ${JSON.stringify(z.see[zone])}, Gefahr ${z.gefahr[zone]}`);
+      zeigeFlotten(z, R);
+    }
+  }
+  zeige("Verlorene russische Schiffe", versenkt(z, R), 2, 15);
+  zeige("Ukrainischer Seehandel", 100 * mittelhandel(werte), 35, 90, " %");
+  console.log(`         Einfuhr der Ukraine geglättet ${z.staaten[U]?.einfuhr}, der Russischen Föderation ${z.staaten[R]?.einfuhr}`);
+}
+
+for (const seed of dran(8) ? saaten : []) {
+  console.log(`\n8. Vollständige Blockade, 120 Tage, Startwert ${seed}`);
+  // Der Seekrieg der Ukraine ohne Seedrohnen, Raketen und Flugzeuge, einmal mit und einmal ohne russische Flotte
+  const uk = { ...(basis.UKR as Streitkraft), see: [0, 0, 0, 0, 0, 0, 0] as Streitkraft["see"] };
+  uk.luft = [0, ...uk.luft.slice(1)] as Streitkraft["luft"];
+  const ohne = { ...(basis.RUS as Streitkraft), see: [0, 0, 0, 0, 0, 0, 0] as Streitkraft["see"] };
+  const ruestung: number[] = [];
+  for (const ru of [basis.RUS as Streitkraft, ohne]) {
+    const sim = erstelleSim({ ...spiel, ki: { ...spiel.ki, friedenswille: 0 } }, k, { ...basis, UKR: uk, RUS: ru });
+    const z = sim.neueWelt({ seed });
+    const werte: number[] = [];
+    const id = sim.applySystem(z, { typ: "beitreten", name: "Ukraine" }) as string;
+    sim.applyAction(z, id, { typ: "staat", staat: "UKR" });
+    for (let t = 1; t <= 120 * 24; t++) {
+      sim.tick(z);
+      if (t % 24 === 0) werte.push(z.staaten[U]?.handel ?? 0);
+    }
+    ruestung.push(sim.viewFor(z, id).heer?.etatProTag ?? 0);
+    if (ru !== ohne) {
+      zeigeFlotten(z, R);
+      zeige("Ukrainischer Seehandel ab Tag 14", 100 * mittelhandel(werte, 14), 0, 15, " %");
+    }
+  }
+  zeige("Rückgang der Rüstung", 100 * (1 - (ruestung[0] as number) / (ruestung[1] as number)), 8, 40, " %");
+}
+
+for (const seed of dran(9) ? saaten : []) {
+  console.log(`\n9. Rotes Meer, 90 Tage, Startwert ${seed}`);
+  const sim = erstelleSim({ ...spiel, ki: { ...spiel.ki, friedenswille: 0 } }, k, basis);
+  const z = sim.neueWelt({ seed });
+  z.kriege = [];
+  krieg(z, nr("YEM"), nr("ISR"));
+  (z.staaten[nr("YEM")] as StaatLage).kaper = true;
+  for (let t = 1; t <= 90 * 24; t++) {
+    sim.tick(z);
+    if (LAUT && t % 240 === 0)
+      console.log(
+        `         Tag ${t / 24}: ${JSON.stringify(z.durchfahrt)}, Gefahr ${JSON.stringify(z.gefahr)}, Vorrat ${z.staaten[nr("YEM")]?.lager.slice(22)}`,
+      );
+  }
+  zeige("Rückgang der Durchfahrten am Bab al-Mandab", 100 - (z.durchfahrt[engenummer("Bab al-Mandab")] as number), 40, 80, " %");
+  for (const id of ["SAU", "EGY", "DEU"]) zeige(`Verlorener Seehandel ${id}`, 100 * (1 - (z.staaten[nr(id)]?.handel ?? 0)), 0, 25, " %");
+}
+
+for (const seed of dran(10) ? saaten : []) {
+  console.log(`\n10. Landung auf fernen Inseln, 120 Tage, Startwert ${seed}`);
+  const [G, A] = [nr("GBR"), nr("ARG")];
+  const sim = erstelleSim({ ...spiel, ki: { ...spiel.ki, friedenswille: 0 } }, k, {
+    // 1982 standen Berufssoldaten gegen kaum ausgebildete Wehrpflichtige
+    GBR: {
+      ...(basis.GBR as Streitkraft),
+      guete: 80,
+      brigaden: [2, 0, 0],
+      luft: [0, 40, 0, 0, 0, 0, 0, 0, 0],
+      see: [2, 23, 0, 5, 8, 0, 100],
+    },
+    ARG: {
+      ...(basis.ARG as Streitkraft),
+      guete: 30,
+      brigaden: [3, 0, 0],
+      luft: [120, 20, 20, 0, 0, 0, 0, 0, 0],
+      see: [1, 7, 4, 2, 1, 0, 30],
+    },
+  });
+  const z = sim.neueWelt({ seed });
+  z.kriege = [];
+  const inseln = [...Array(k.n).keys()].filter((i) => {
+    const b = breite(k, i);
+    const o = laenge(k, i);
+    return b < -50.5 && b > -53 && o < -57 && o > -62;
+  });
+  for (const i of inseln) z.besitz[i] = A;
+  z.brigaden
+    .filter((b) => b.staat === A)
+    .forEach((b, i) => {
+      Object.assign(b, { ort: inseln[i % inseln.length], posten: -1, weg: [], hand: 1 });
+    });
+  krieg(z, G, A);
+  console.log(`         ${inseln.length} Zellen`);
+  // Die Landung befiehlt ein Spieler, die Flotte führt der Stab
+  const id = sim.applySystem(z, { typ: "beitreten", name: "Großbritannien" }) as string;
+  sim.applyAction(z, id, { typ: "staat", staat: "GBR" });
+  const armee = z.armeen.find((x) => x.staat === G && z.brigaden.some((b) => b.armee === x.id))?.id as number;
+  for (const b of z.brigaden) if (b.staat === G) b.armee = armee;
+  // Zuerst dorthin, wo niemand steht
+  const besetzt = z.brigaden.filter((b) => b.staat === A).map((b) => b.ort);
+  const strand = inseln.filter((i) => !besetzt.includes(i) && k.seezone[i] !== 255);
+  sim.applyAction(z, id, { typ: "plan.setzen", armeen: [armee], art: 4, ziele: [strand[0] as number, ...besetzt] });
+  let gelandet = -1;
+  let genommen = -1;
+  for (let t = 1; t <= 120 * 24; t++) {
+    sim.tick(z);
+    const vorteil = z.see[k.seezone[strand[0] as number] as number]?.find((x) => x[0] === G)?.[1] ?? 0;
+    const a = z.armeen.find((x) => x.id === armee);
+    if (a && !a.los && !a.pause && a.ziel >= 0 && vorteil > 50) sim.applyAction(z, id, { typ: "angriff.start", armeen: [armee], in: 0 });
+    if (gelandet < 0 && z.koepfe.length) gelandet = t / 24;
+    if (genommen < 0 && inseln.every((i) => z.besitz[i] === G)) genommen = t / 24;
+    if (LAUT && t % 240 === 0) {
+      console.log(
+        `         Tag ${t / 24}: versenkt GBR ${versenkt(z, G)}, ARG ${versenkt(z, A)}, See ${JSON.stringify(z.see[134])}, ${JSON.stringify(z.armeen.filter((a) => a.staat === G).map((a) => [a.art, a.auftrag, a.los, a.plan, a.ziel]))}`,
+      );
+      zeigeFlotten(z, G);
+      zeigeFlotten(z, A);
+      for (const b of z.brigaden)
+        if (b.staat === G || (b.staat === A && inseln.includes(b.ort)))
+          console.log(
+            `           Brigade ${b.staat === G ? "GBR" : "ARG"} in ${b.ort}, Lage ${b.lage}, Orga ${b.orga}, Vorrat ${b.vorrat}, Menschen ${b.menschen}, Weg ${b.weg.length}`,
+          );
+      console.log(
+        `           britische Inseln ${inseln.filter((i) => z.besitz[i] === G).length}, Brückenköpfe ${JSON.stringify(z.koepfe)}`,
+      );
+    }
+  }
+  console.log(
+    `         Landung an Tag ${gelandet.toFixed(1)}, Inseln genommen an Tag ${genommen.toFixed(1)}, argentinische Verluste ${versenkt(z, A)}`,
+  );
+  zeige("Versenkte britische Schiffe", versenkt(z, G), 2, 10);
+  zeige("Tage von der Landung bis zum Sieg", genommen < 0 || gelandet < 0 ? Infinity : genommen - gelandet, 10, 60);
 }
 console.log(daneben ? `\n${daneben} Werte liegen außerhalb der Bänder.` : "\nAlle Werte liegen in den Bändern.");
 process.exitCode = daneben ? 1 : 0;

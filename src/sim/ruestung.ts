@@ -2,6 +2,7 @@
 import { grenze, r4 } from "./basis.ts";
 import type { Lage } from "./lage.ts";
 import { bestand } from "./nachschub.ts";
+import { einfuhrausfall } from "./seewege.ts";
 import { N_GUT, type Vorrat, Z_RUESTUNG } from "./zustand.ts";
 
 /** Rüstungsausgaben am Tag in Millionen US-Dollar, umgerechnet auf Kaufkraft */
@@ -17,7 +18,16 @@ export function ruestungProTag(l: Lage, staat: number): number {
   const land = start > 0 ? grenze((l.zaehlung().wert[staat] as number) / start, 0, 2) : 1;
   const auslastung = r.friedensanteil + (1 - r.friedensanteil) * s.wirtschaft;
   const ohne = 1 - (c.menschen.aushebungKostet[s.aushebung] ?? 0);
-  return ((heere[st.id]?.etat ?? 0) / 365) * r.anteil * auslastung * kaufkraft * land * ohne * (1 - betriebsschaden(l, staat));
+  return (
+    ((heere[st.id]?.etat ?? 0) / 365) *
+    r.anteil *
+    auslastung *
+    kaufkraft *
+    land *
+    ohne *
+    (1 - betriebsschaden(l, staat)) *
+    (1 - einfuhrausfall(l, staat))
+  );
 }
 /** Anteil der Rüstung, der durch Schäden an den Betrieben gerade ausfällt. Jede Großstadt trägt nach ihrer Größe bei. */
 export function betriebsschaden(l: Lage, staat: number): number {

@@ -108,7 +108,7 @@ describe("Gefechtsanzeige", () => {
     const offen = new Map<number, { seit: number; stand: number }>();
     const gut: number[] = [];
     const schlecht: number[] = [];
-    for (let t = 0; t < 24 * 20; t++) {
+    for (let t = 0; t < 24 * 45; t++) {
       sim.tick(z);
       const da = new Map(z.gefechte.map((g) => [g.zelle, g.seit]));
       for (const [i, { seit, stand }] of offen) {

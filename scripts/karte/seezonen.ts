@@ -589,8 +589,8 @@ for (let i = 0; i < k.n; i++) {
   const best = [...zahl].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
   if (best) feld[i] = best[0];
   else if ((k.anlagen[i] as number) & 1)
-    // Häfen an Flüssen und Buchten: bis zu 130 km bis zum offenen Wasser
-    for (let r = 2; r <= 3 && feld[i] === KEINE_SEE; r++)
+    // Häfen an Flüssen, Sunden und Buchten, die für das Raster zu schmal sind: bis zu 300 km bis zum offenen Wasser
+    for (let r = 2; r <= 7 && feld[i] === KEINE_SEE; r++)
       for (const x of gridDisk(z, r)) {
         const m = nr.get(x);
         if (m !== undefined && (zone[m] as number) >= 0) {
@@ -600,6 +600,8 @@ for (let i = 0; i < k.n; i++) {
       }
 }
 const anlagen = new Uint8Array(puffer, w.lage.anlagen[0], w.n);
+// Was dann noch keine See hat, liegt an einem Binnensee oder weit flussauf und ist kein Seehafen
+for (let i = 0; i < k.n; i++) if ((k.anlagen[i] as number) & 1 && feld[i] === KEINE_SEE) anlagen[i] = (anlagen[i] as number) & ~1;
 const mitHafen = new Set<number>();
 for (let i = 0; i < k.n; i++) if ((k.anlagen[i] as number) & 1 && feld[i] !== KEINE_SEE) mitHafen.add(k.kontrolle[i] as number);
 k.staaten.forEach((s, n) => {

@@ -12,6 +12,8 @@
       "!.wrangler",
       "!worker-configuration.d.ts",
       "!docs",
+      "!src/shared/streitkraefte.json",
+      "!public/karte/welt.json",
       "!native/pc/gen",
       "!native/pc/target",
       "!native/android",

@@ -4,6 +4,7 @@ import { ganz, grenze, r4 } from "./basis.ts";
 import { heimat } from "./front.ts";
 import { FEIND, feuer, haerte, type Lage, OFFEN, soll, zustand } from "./lage.ts";
 import { zermuerbe } from "./operation.ts";
+import { fahreWeiter, kehreUm } from "./seewege.ts";
 import {
   AUF_SEE,
   AUSR,
@@ -16,6 +17,7 @@ import {
   GES,
   GRA,
   HALTEN,
+  LANDEN,
   NORMAL,
   PZ,
   RUECKZUG,
@@ -32,7 +34,7 @@ export function bewegeUndKaempfe(l: Lage) {
   for (let nr = 0; nr < n; nr++) {
     const b = z.brigaden[nr] as Brigade;
     if (b.lage === AUF_SEE) {
-      if (--b.fort <= 0) landen(l, nr);
+      if (b.menschen > 0 && --b.fort <= 0 && fahreWeiter(l, b)) landen(l, nr, angriffe);
       continue;
     }
     if (!b.weg.length || b.bereit > z.stunde || b.menschen <= 0) continue;
@@ -93,7 +95,9 @@ export function bewegeUndKaempfe(l: Lage) {
     const b = z.brigaden[nr] as Brigade;
     if (b.lage === AUF_SEE || b.kampf === z.stunde || b.menschen <= 0) continue;
     if (b.orga < 1) {
-      b.orga = r4(Math.min(1, b.orga + c.kampf.orgaErholung * (0.2 + 0.8 * b.vorrat)));
+      // Wer hungert, kommt nicht wieder zu Kräften
+      const hoechstens = Math.min(1, c.kampf.orgaOhneVorrat + b.vorrat);
+      if (b.orga < hoechstens) b.orga = r4(Math.min(hoechstens, b.orga + c.kampf.orgaErholung * (0.2 + 0.8 * b.vorrat)));
       if (b.lage === RUECKZUG && b.orga > c.kampf.rueckzugOrga * 2.5) b.lage = NORMAL;
     }
     if (b.grab < 1 && !b.weg.length && b.lage === NORMAL) {
@@ -120,9 +124,29 @@ function bedrohung(l: Lage, staat: number, m: number): number {
   return Math.min(4, n);
 }
 
-function landen(l: Lage, nr: number) {
+/** Am Ziel: ausladen, den Strand stürmen oder umkehren */
+function landen(l: Lage, nr: number, angriffe: Map<number, number[]>) {
   const b = l.z.brigaden[nr] as Brigade;
   b.fort = 0;
+  const { ort } = b;
+  if (b.befehl === LANDEN && l.darf(b.staat, ort) === FEIND) {
+    if (b.orga <= l.r.c.kampf.rueckzugOrga * 1.5) {
+      kehreUm(l, b);
+      return;
+    }
+    if (l.feindIn(b.staat, ort)) {
+      const x = angriffe.get(ort);
+      if (x) x.push(nr);
+      else angriffe.set(ort, [nr]);
+      return;
+    }
+    geheAnLand(l, nr);
+    nimmEin(l, b, ort);
+    l.z.koepfe.push([b.staat, ort]);
+    l.melde(b.staat, "see", `Landung geglückt: ${l.r.netz.ortsname(ort)}. Der Brückenkopf lebt vom Seeweg.`, ort);
+    return;
+  }
+  if (l.darf(b.staat, ort) !== OFFEN && kehreUm(l, b)) return;
   if (l.darf(b.staat, b.ort) !== OFFEN) {
     const h = heimat(l, b.staat, b.ort);
     if (h < 0) {
@@ -130,10 +154,17 @@ function landen(l: Lage, nr: number) {
       return;
     }
     b.fort = 48;
+    b.weg = [];
     b.ort = h;
     return;
   }
+  geheAnLand(l, nr);
+}
+function geheAnLand(l: Lage, nr: number) {
+  const b = l.z.brigaden[nr] as Brigade;
   b.lage = NORMAL;
+  b.weg = [];
+  b.befehl = 0;
   l.naechste[nr] = l.kopf[b.ort] as number;
   l.kopf[b.ort] = nr;
 }
@@ -265,6 +296,10 @@ function gefecht(l: Lage, m: number, an: number[], laufend: Map<number, Gefecht>
   const richtungen = new Set(an.map((nr) => (z.brigaden[nr] as Brigade).ort)).size;
   const platz = (kc.frontbreite + kc.frontbreiteWeitere * (richtungen - 1)) * (kc.platz[g] as number);
   const A = stelleAuf(l, an, platz, (b) => {
+    if (b.lage === AUF_SEE) {
+      const see = Math.max(0, l.seevorteil(b.staat, k.seezone[m] as number));
+      return c.see.landungAngriff * (1 + c.see.landungFeuer * see);
+    }
     const plan = l.armeen.get(b.armee);
     const fluss = (k.fluss[b.ort] as number) & (1 << netz.kante(b.ort, m)) ? kc.flussAngriff : 1;
     return fluss * (1 + (plan?.los ? c.armee.planBonus * plan.plan : 0));
@@ -315,6 +350,7 @@ function gefecht(l: Lage, m: number, an: number[], laufend: Map<number, Gefecht>
     const b = z.brigaden[nr] as Brigade;
     if (b.menschen < 200) l.vernichte(nr);
     else if (b.orga <= kc.rueckzugOrga * 1.5) {
+      if (b.lage === AUF_SEE) continue;
       b.weg = [];
       b.fort = 0;
     }

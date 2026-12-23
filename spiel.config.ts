@@ -91,8 +91,7 @@ export const spiel = {
     flussStunden: 6, //                 Aufenthalt an einem großen Fluss, erlaubt 0 bis 100 [sofort]
     /** Tempo im Gelände: Flachland, Hügel, Gebirge, Wald, Großstadt, Wüste, Sumpf, Tundra, Eis */
     gelaende: [1, 0.75, 0.4, 0.65, 0.7, 0.85, 0.4, 0.6, 0.3], // erlaubt 0.05 bis 1 [sofort]
-    seeKmJeStunde: 30, //               Schiffstransport, erlaubt 5 bis 100 [sofort]
-    seeLadenStunden: 72, //             Ein- und Ausladen zusammen, erlaubt 0 bis 500 [sofort]
+    seeLadenStunden: 72, //             Ein- und Ausladen bei Fahrten über See zusammen, erlaubt 0 bis 500 [sofort]
     seeBrigadenGrund: 2, //             so viele Brigaden kann jeder Staat gleichzeitig verschiffen, erlaubt 0 bis 100 [sofort]
     seeBrigadenJeBillion: 0.5, //       zusätzlich je Billion US-Dollar Wirtschaftsleistung, erlaubt 0 bis 20 [sofort]
   },
@@ -111,6 +110,7 @@ export const spiel = {
     orgaJeStunde: 0.013, //             Verlust an Kampffähigkeit bei gleicher Stärke, erlaubt 0 bis 0.5 [sofort]
     orgaAngriff: 0.012, //               kostet jede Angriffsstunde zusätzlich, auch bei Erfolg, erlaubt 0 bis 0.5 [sofort]
     orgaErholung: 0.004, //             je Stunde Ruhe bei voller Versorgung, erlaubt 0 bis 0.5 [sofort]
+    orgaOhneVorrat: 0.4, //             bis hierher erholt sich eine Brigade ganz ohne Vorrat, erlaubt 0 bis 1 [sofort]
     rueckzugOrga: 0.1, //               darunter weicht eine Brigade, erlaubt 0 bis 0.9 [sofort]
     eingrabenStunden: 120, //           bis zur vollen Stellung, erlaubt 1 bis 2000 [sofort]
     eingrabenBonus: 1.2, //             volle Stellung: 1.2 = 120 % mehr Abwehr, erlaubt 0 bis 5 [sofort]
@@ -207,6 +207,86 @@ export const spiel = {
     planAnteil: 0.12, //                so viel setzt eine Operation beim Beginn ein, erlaubt 0 bis 1 [sofort]
   },
 
+  see: {
+    alleStunden: 6, //                  so oft wird der Seekrieg gerechnet, erlaubt 1 bis 24 [sofort]
+    /** Reihenfolge überall: Flugzeugträger, großes Kampfschiff, Korvette oder Boot, U-Boot, Landungsschiff */
+    kraft: [45, 10, 2, 6, 0.5], //      Kampfkraft je Schiff, erlaubt 0 bis 1000 [sofort]
+    jagd: [8, 4, 1, 1.5, 0], //         Wirkung gegen U-Boote je Schiff, erlaubt 0 bis 100 [sofort]
+    salve: [6, 1.6, 0.8, 0, 0], //      Seezielraketen je Schiff und Runde im vollen Gefecht, erlaubt 0 bis 100 [sofort]
+    bord: [60, 40, 6, 0, 6], //         Bordabwehrraketen je Schiff, erlaubt 0 bis 500 [sofort]
+    kanaele: [10, 6, 1, 0, 1], //       so viele Raketen wehrt ein Schiff zugleich ab, erlaubt 0 bis 100 [sofort]
+    groesse: [4, 3, 1, 0, 2], //        so oft wird eine Klasse gegenüber einem Boot getroffen, erlaubt 0 bis 20 [sofort]
+    sinkt: [0.04, 0.3, 0.6, 0.8, 0.4], // so oft sinkt ein getroffenes Schiff, sonst muss es in die Werft, erlaubt 0 bis 1 [sofort]
+    reparaturTage: [180, 90, 50, 120, 90], // mittlere Zeit in der Werft, erlaubt 1 bis 2000 [sofort]
+    dockStart: [0.35, 0.3, 0.3, 0.4, 0.45], // Anteil, der beim Start in der Werft liegt, erlaubt 0 bis 0.9 [neue Partie]
+    schiffeJeFlotte: 22, //             so groß sind Flotten beim Start ungefähr, erlaubt 2 bis 200 [neue Partie]
+    flottenJeStaat: 8, //               so viele Flotten bildet der Stab beim Start höchstens, dazu U-Boote, erlaubt 1 bis 50 [neue Partie]
+    kmJeStunde: 30, //                  Marschfahrt einer Flotte, erlaubt 5 bis 100 [sofort]
+    guete: 1.5, //                      so stark zählen Ausbildung und Technik, erlaubt 0 bis 10 [sofort]
+    begegnung: 0.2, //                  Wahrscheinlichkeit je Runde, dass sich Gegner in einer Seezone finden und schießen, erlaubt 0 bis 1 [sofort]
+    /** Wirkung je Auftrag: Hafen, Seeherrschaft, Geleit, Blockade, U-Jagd, Landung decken */
+    sperrkraft: [0, 0.5, 0.1, 1, 0.1, 0.2], //  gegen feindlichen Seeverkehr, erlaubt 0 bis 10 [sofort]
+    schutzkraft: [0, 1, 1.8, 0.6, 0.8, 0.6], // zum Schutz des eigenen, erlaubt 0 bis 10 [sofort]
+    eifer: [0, 1, 0.5, 0.7, 0.5, 0.7], //      Bereitschaft, selbst anzugreifen, erlaubt 0 bis 10 [sofort]
+    flaeche: 9, //                      so viel Kampfkraft braucht es, um 200.000 Quadratkilometer zu überwachen, erlaubt 0.1 bis 1000 [sofort]
+    traegheit: 0.35, //                 so viel vom Neuen zählt je Runde, erlaubt 0.01 bis 1 [sofort]
+    sperreHoechstens: 0.96, //          mehr hält auch eine lückenlose Blockade nicht auf, erlaubt 0 bis 1 [sofort]
+    kuestenKraft: 14, //                Kampfkraft der Küstenraketen eines Staats in einer Seezone, erlaubt 0 bis 1000 [sofort]
+    kuestenSalve: 2, //                 so viele Raketen verschießt sie dort je Runde höchstens, erlaubt 0 bis 200 [sofort]
+    kuestenVorrat: 60, //               mit weniger Raketen im Lager wirkt sie schwächer, erlaubt 1 bis 10000 [sofort]
+    fliegerKm: 700, //                  so weit wirken Kampfflugzeuge vom Flugplatz über See, erlaubt 0 bis 5000 [sofort]
+    fliegerAnteil: 0.08, //             Teil der Maschinen, der gegen Schiffe fliegt, erlaubt 0 bis 1 [sofort]
+    fliegerKraft: 2.5, //               Kampfkraft je Maschine über See, erlaubt 0 bis 100 [sofort]
+    fliegerSalve: 0.9, //               Seezielraketen je Maschine und Runde, erlaubt 0 bis 10 [sofort]
+    bordQuote: 0.8, //                  Trefferquote der Bordabwehr bei bester Truppe, geschätzt, erlaubt 0 bis 1 [sofort]
+    bordJeZiel: 1.5, //                 Bordabwehrraketen je anfliegender Rakete, erlaubt 0.5 bis 10 [sofort]
+    treffer: 0.6, //                    Anteil der durchgekommenen Raketen, der trifft, erlaubt 0 bis 1 [sofort]
+    torpedo: 0.012, //                  Angriffe je U-Boot und Runde ohne Gegenwehr, erlaubt 0 bis 1 [sofort]
+    ubootVerlust: 0.02, //              Verluste je Runde unter völliger Überwachung, erlaubt 0 bis 1 [sofort]
+    ubootSperre: 0.3, //                so viel Verkehr halten U-Boote auf, solange sie Unbeteiligte verschonen, erlaubt 0 bis 1 [sofort]
+    ubootBekannt: 24, //                so viele Stunden bleibt ein entdecktes U-Boot bekannt, erlaubt 0 bis 1000 [sofort]
+    drohnenJeRunde: 2, //             so viele Seedrohnen greifen je Seezone und Runde an, erlaubt 0 bis 200 [sofort]
+    drohnenTreffer: 0.028, //            davon treffen fahrende Schiffe, erlaubt 0 bis 1 [sofort]
+    drohnenHafen: 0.35, //              so gut kommen sie im Vergleich dazu in Häfen, erlaubt 0 bis 5 [sofort]
+    punkteJeSchiff: 4, //               Schadenspunkte eines Fernschlags je getroffenem Schiff im Hafen, erlaubt 0.1 bis 1000 [sofort]
+    nachladenHafen: 0.5, //             so viel der Bordabwehr füllt ein Tag im Hafen, erlaubt 0 bis 1 [sofort]
+    nachladenSee: 0.04, //              und ein Tag auf See, erlaubt 0 bis 1 [sofort]
+    /** Welthandel: Seezone und Gewicht der großen Handelsräume. Eigene Schätzung. */
+    handelsraeume: [
+      ["Ostchinesisches Meer, Shanghai", 30],
+      ["Nordsee, Den Haag", 20],
+      ["Nordatlantik, Philadelphia", 11],
+      ["Golf von Mexiko, Houston", 9],
+      ["Nordpazifik, Los Angeles", 8],
+      ["Südchinesisches Meer, Singapur", 9],
+      ["Persischer Golf", 7],
+      ["Südatlantik, São Paulo", 6],
+    ] as [string, number][], //         Name aus der Karte, Gewicht erlaubt 0 bis 1000 [sofort]
+    handelKm: 3000, //                  je größer, desto weniger zählt die Entfernung bei der Wahl der Partner, erlaubt 1 bis 100000 [sofort]
+    hafenReserve: 1.5, //               so viel mehr als üblich können die verbliebenen Häfen umschlagen, erlaubt 1 bis 10 [sofort]
+    meiden: 8, //                       so viel länger darf ein sicherer Umweg sein, erlaubt 0 bis 100 [sofort]
+    hafenKm: 6000, //                   Liegezeit in Häfen als Strecke gerechnet, mildert Umwege, erlaubt 0 bis 100000 [sofort]
+    gefahrVerlust: 0.15, //             Anteil der Schiffe, der bei höchster Gefahr nicht ankommt, erlaubt 0 bis 1 [sofort]
+    kaperMunition: 0.08, //             Raketen oder Seedrohnen je Zone und Runde beim Beschuss von Handelsschiffen, erlaubt 0 bis 50 [sofort]
+    kaperWirkung: 0.6, //              so gefährlich wird die Durchfahrt höchstens, erlaubt 0 bis 1 [sofort]
+    einfuhrTage: 45, //                 so träge folgen Rüstung und Versorgung dem Seehandel, erlaubt 1 bis 1000 [sofort]
+    landErsatz: 0.3, //                 so viel vom Ausfall kommt über befreundete Nachbarn an Land, erlaubt 0 bis 1 [sofort]
+    versorgungAnteil: 0.2, //           so stark drückt fehlende Einfuhr die Versorgung der Truppe, gemessen an der Rüstung, erlaubt 0 bis 1 [sofort]
+    /** Diese Engstellen sind im Krieg für fremde Kriegsschiffe zu, solange ihr Anrainer unbeteiligt ist (Vertrag von Montreux) */
+    engenMitVertrag: ["Bosporus und Dardanellen"], // Namen aus der Karte [sofort]
+    versorgungAb: 0.3, //               kommt über See weniger durch, gilt ein Hafen als abgeschnitten, erlaubt 0 bis 1 [sofort]
+    transportVerlust: 0.1, //           Wahrscheinlichkeit je Runde, dass ein Transport in voll gesperrter See getroffen wird, erlaubt 0 bis 1 [sofort]
+    transportSchaden: 0.45, //          Teil der Brigade, der dabei im Mittel verloren geht, erlaubt 0 bis 1 [sofort]
+    transportRisiko: 0.5, //            der General verschifft nur, wenn höchstens so viel des Verkehrs aufgehalten wird, erlaubt 0 bis 1 [sofort]
+    landerJeBrigade: 2, //              einsatzbereite Landungsschiffe je landender Brigade, erlaubt 0.1 bis 50 [sofort]
+    landungAngriff: 0.45, //            Kampfkraft beim Sturm vom Wasser aus, erlaubt 0.05 bis 1 [sofort]
+    landungFeuer: 0.6, //               so viel mehr bei voller Seeherrschaft durch Feuer von See, erlaubt 0 bis 5 [sofort]
+    landungStunden: 18, //              Ausladen an einem unverteidigten Strand, erlaubt 1 bis 500 [sofort]
+    strandTonnen: 1500, //               Nachschub am Tag über einen Strand, erlaubt 0 bis 100000 [sofort]
+    hafenTonnen: 8000, //               Nachschub am Tag über einen eroberten Hafen, erlaubt 0 bis 200000 [sofort]
+    meldenStunden: 240, //              so lange zeigt die Karte versenkte Schiffe, erlaubt 0 bis 5000 [sofort]
+  },
+
   nachschub: {
     alleStunden: 6, //                  so oft wird Nachschub verteilt, erlaubt 1 bis 24 [sofort]
     tonnenJeGranate: 0.05, //           erlaubt 0 bis 1 [sofort]
@@ -240,11 +320,12 @@ export const spiel = {
     /**
      * Kosten je Stück in Millionen US-Dollar: Ausrüstung je Soldat, Fahrzeug, Panzer, Geschütz, Granate,
      * Kampfflugzeug, Kampfhubschrauber, Flugabwehr nah, mittel, weit (je Batterie),
-     * Abwehrmunition nah, Abfangrakete mittel, Abfangrakete weit, Angriffsdrohne, Marschflugkörper, ballistische Rakete, Frontdrohne
+     * Abwehrmunition nah, Abfangrakete mittel, Abfangrakete weit, Angriffsdrohne, Marschflugkörper, ballistische Rakete, Frontdrohne,
+     * Flugzeugträger, großes Kampfschiff, Korvette oder Boot, U-Boot, Landungsschiff, Seedrohne, Seezielrakete, Bordabwehrrakete
      */
-    kosten: [0.012, 2.5, 5, 3, 0.005, 70, 30, 8, 80, 400, 0.02, 0.8, 3, 0.08, 1.5, 4, 0.001], // erlaubt 0.0001 bis 1000 [sofort]
+    kosten: [0.012, 2.5, 5, 3, 0.005, 70, 30, 8, 80, 400, 0.02, 0.8, 3, 0.08, 1.5, 4, 0.001, 9000, 1100, 120, 1200, 450, 0.3, 1.8, 1.5], // erlaubt 0.0001 bis 50000 [sofort]
     /** Aufteilung der Rüstung in Prozent, gleiche Reihenfolge */
-    startLinien: [10, 17, 10, 10, 20, 9, 2, 2, 2, 2, 2, 2, 3, 3, 2, 2, 2], // erlaubt 0 bis 100 [neue Partie]
+    startLinien: [10, 17, 10, 10, 20, 9, 2, 2, 2, 2, 2, 2, 3, 3, 2, 2, 2, 1, 3, 2, 2, 1, 1, 1, 1], // erlaubt 0 bis 100 [neue Partie]
     anlaufTage: 120, //                 bis eine neue Linie voll läuft, erlaubt 1 bis 1000 [sofort]
     kaufkraftBezug: 50000, //           Wirtschaftsleistung je Kopf in US-Dollar ohne Preisvorteil, erlaubt 1000 bis 500000 [sofort]
     kaufkraftHoechstens: 5, //          so viel günstiger wird es höchstens, erlaubt 1 bis 50 [sofort]
@@ -289,6 +370,11 @@ export const spiel = {
     luftanteil: 0.33, //                Teil der Rüstung für Luftwaffe, Flugabwehr und Fernwaffen, erlaubt 0 bis 0.9 [sofort]
     /** Angriffsdrohnen, Marschflugkörper, ballistische Raketen: So viele Startvorräte bestellt der Stab im Krieg je Planungszeitraum nach */
     fernNachbau: [6, 0.8, 0.8], //      erlaubt 0 bis 100 [sofort]
+    seeUebermacht: 1.4, //              geschätzte Übermacht, ab der eine Flotte vor feindliche Küsten geht, erlaubt 0.5 bis 20 [sofort]
+    seeMeiden: 0.6, //                  unter diesem Verhältnis bleibt sie im Hafen, erlaubt 0 bis 5 [sofort]
+    landet: true, //                    true = die KI plant auch Landungen an feindlichen Küsten [sofort]
+    landungVorteil: 0.35, //            dafür nötiger Vorteil zur See vor der Küste, erlaubt -1 bis 1 [sofort]
+    landungBrigaden: 3, //              dafür nötiger Platz auf Landungsschiffen in Brigaden, erlaubt 1 bis 50 [sofort]
     friedenAbTagen: 60, //              vorher nimmt sie keine Waffenruhe an, erlaubt 0 bis 3000 [sofort]
   },
 
@@ -301,6 +387,7 @@ export const spiel = {
     aktionenStoss: 20, //               kurzzeitig erlaubt, erlaubt 1 bis 200 [sofort]
     brigadenJeStaat: 400, //            erlaubt 10 bis 2000 [sofort]
     gruppenJeStaat: 20, //              Armeegruppen je Staat, erlaubt 1 bis 200 [sofort]
+    flottenJeStaat: 40, //              Flotten, die ein Staat führen kann, erlaubt 1 bis 200 [sofort]
     etappenJeArmee: 6, //               Ziele nacheinander in einem Angriffsplan, erlaubt 1 bis 20 [sofort]
     armeenJeStaat: 40, //               erlaubt 1 bis 200 [sofort]
     vorlagenJeStaat: 12, //             erlaubt 3 bis 50 [sofort]

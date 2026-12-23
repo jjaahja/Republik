@@ -3,7 +3,8 @@ import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { grenze, r4 } from "./basis.ts";
 import { marschrecht } from "./front.ts";
 import { type Lage, OFFEN, type Soll, soll } from "./lage.ts";
-import { AUF_SEE, type Brigade, DROHNE, GES, GRA, type Vorrat, Z_BAHN, Z_DEPOT } from "./zustand.ts";
+import { einfuhrausfall, seeanteil } from "./seewege.ts";
+import { AUF_SEE, BORDRAKETE, type Brigade, DROHNE, GES, GRA, TRAEGER, type Vorrat, Z_BAHN, Z_DEPOT, Z_HAFEN } from "./zustand.ts";
 
 export function sollVon(l: Lage, b: Brigade): Soll {
   const v = l.staat(b.staat).vorlagen.find((x) => x.id === b.vorlage);
@@ -17,10 +18,10 @@ let gesehen = new Uint32Array(0);
 let suche = 0;
 
 /**
- * Depots in einem Kessel liefern nichts. Als Kessel gilt ein kleines Gebiet ohne eigene Hauptstadt und ohne Hafen,
- * aus dem kein Weg in den Rest des Landes führt.
+ * Depots in einem Kessel liefern nichts. Als Kessel gilt ein kleines Gebiet ohne eigene Hauptstadt, aus dem kein Weg
+ * in den Rest des Landes führt, weder an Land noch über einen Hafen mit offenem Seeweg.
  */
-function angebunden(l: Lage, staat: number, depots: number[]): number[] {
+export function angebunden(l: Lage, staat: number, depots: number[]): number[] {
   const { k, c } = l.r;
   if (urteil.length !== k.n) {
     urteil = new Uint8Array(k.n);
@@ -39,7 +40,7 @@ function angebunden(l: Lage, staat: number, depots: number[]): number[] {
       const i = da[j] as number;
       if (
         urteil[i] === 2 ||
-        (k.anlagen[i] as number) & 1 ||
+        ((k.anlagen[i] as number) & 1 && seeanteil(l, staat, k.seezone[i] as number) > c.see.versorgungAb) ||
         k.staaten[besitz[i] as number]?.haupt === i ||
         da.length > c.nachschub.kesselZellen
       ) {
@@ -82,8 +83,31 @@ export function versorge(l: Lage, staat: number) {
       staat,
       netz.depots.filter((d) => l.darf(staat, d) === OFFEN),
     );
+    // Brückenköpfe leben von dem, was über den Strand oder einen eroberten Hafen kommt
+    const strand = new Map<number, number>();
+    const landeAus = (i: number) => {
+      const hafen = (k.anlagen[i] as number) & 1 ? 1 - (l.z.schaeden[i]?.[Z_HAFEN] ?? 0) / 100 : 0;
+      strand.set(i, Math.max(c.see.strandTonnen, c.see.hafenTonnen * hafen) * seeanteil(l, staat, k.seezone[i] as number));
+    };
+    for (const [s, i] of l.z.koepfe) if (l.freund[staat * l.S + s] && l.darf(staat, i) === OFFEN && !quellen.includes(i)) landeAus(i);
     const reihe: number[] = [];
-    netz.feld(quellen, marschrecht(l, staat), { ziele: br.map((b) => b.ort) }, reihe);
+    const recht = marschrecht(l, staat);
+    // Auf fremden Landmassen ohne Depot braucht das erste Feld niemanden zu suchen
+    const { landmasse } = netz;
+    const versorgt = new Set([...quellen, ...strand.keys()].map((i) => landmasse[i]));
+    const ziele = [...new Set(br.map((b) => b.ort))];
+    netz.feld([...quellen, ...strand.keys()], recht, { ziele: ziele.filter((i) => versorgt.has(landmasse[i])) }, reihe);
+    // Inseln und Außenposten ohne eigenes Depot: Was sie brauchen, kommt über ihre Häfen
+    const offen = ziele.filter((i) => netz.dauer(i) < 0);
+    if (offen.length) {
+      const dort = new Set(offen.map((i) => landmasse[i]));
+      const haefen = l.r.see.haefen.filter(
+        (h) =>
+          dort.has(landmasse[h]) && netz.dauer(h) < 0 && l.freund[staat * l.S + (l.z.besitz[h] as number)] && l.darf(staat, h) === OFFEN,
+      );
+      haefen.forEach(landeAus);
+      if (haefen.length) netz.feld(haefen, recht, { ziele: offen, weiter: true }, reihe);
+    }
     for (const i of reihe) bedarf[i] = 0;
     for (const b of br) {
       if (netz.dauer(b.ort) < 0) continue;
@@ -103,13 +127,17 @@ export function versorge(l: Lage, staat: number) {
       const kaputt = l.z.schaeden[i];
       const strecke = kaputt ? 1 - (kaputt[Z_BAHN] as number) / 100 : 1;
       const hier = Math.min(1, ((netz.tonnen[i] as number) * strecke) / Math.max(1, bedarf[i] as number));
-      anteil[i] = d ? Math.min(anteil[netz.vorgaenger(i)] as number, hier) : kaputt ? 1 - (kaputt[Z_DEPOT] as number) / 100 : 1;
+      const ueberSee = strand.get(i);
+      if (d) anteil[i] = Math.min(anteil[netz.vorgaenger(i)] as number, hier);
+      else if (ueberSee !== undefined) anteil[i] = Math.min(1, ueberSee / Math.max(1, bedarf[i] as number));
+      else anteil[i] = kaputt ? 1 - (kaputt[Z_DEPOT] as number) / 100 : 1;
     }
+    const einfuhr = 1 - c.see.versorgungAnteil * einfuhrausfall(l, staat);
     for (const b of br) {
       const d = netz.dauer(b.ort);
       // Wer den Himmel verloren hat, fährt nur noch nachts
       const luft = 1 - c.luft.nachschubBremse * Math.max(0, -l.vorteil(staat, b.ort));
-      b.versorgt = d < 0 ? 0 : r4((anteil[b.ort] as number) * luft * Math.exp((-d / 10 / n.reichweite) * Math.log(3)));
+      b.versorgt = d < 0 ? 0 : r4((anteil[b.ort] as number) * luft * einfuhr * Math.exp((-d / 10 / n.reichweite) * Math.log(3)));
     }
   }
   for (const b of br) {
@@ -166,6 +194,11 @@ export function bestand(l: Lage, staat: number): Vorrat {
   for (const b of z.brigaden) if (b.staat === staat) for (let i = 0; i < 5; i++) dazu(i, b.mat[i] as number);
   for (const g of z.geschwader) if (g.staat === staat) dazu(g.art, g.zahl + g.kaputt);
   for (const x of z.stellungen) if (x.staat === staat) dazu(x.art, x.zahl);
+  for (const f of z.flotten) {
+    if (f.staat !== staat) continue;
+    for (let i = 0; i < 5; i++) dazu(TRAEGER + i, (f.schiffe[i] as number) + (f.dock[i] as number));
+    dazu(BORDRAKETE, f.bord);
+  }
   for (const x of z.schlaege) if (x.staat === staat) for (let i = 0; i < 3; i++) dazu(DROHNE + i, x.n[i] as number);
   return m;
 }

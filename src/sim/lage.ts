@@ -6,6 +6,7 @@ import type { SpielConfig } from "../../spiel.config.ts";
 import { KEIN_NACHBAR, type Karte } from "../shared/karte.ts";
 import type { Streitkraft } from "../shared/streitkraefte.ts";
 import { baueGebiet, type Gebiet, Netz } from "./netz.ts";
+import { Seenetz } from "./seenetz.ts";
 import {
   AUF_SEE,
   type Armee,
@@ -32,6 +33,7 @@ export interface Rahmen {
   c: SpielConfig;
   k: Karte;
   netz: Netz;
+  see: Seenetz;
   heere: Record<string, Streitkraft>;
   /** Kürzel zu Nummer */
   nr: Map<string, number>;
@@ -89,6 +91,7 @@ export function baueRahmen(c: SpielConfig, k: Karte, heere: Record<string, Strei
     c,
     k,
     netz,
+    see: new Seenetz(k, c),
     heere,
     flugplaetze,
     istFlugplatz,
@@ -343,6 +346,36 @@ export class Lage {
   }
   himmelNeu() {
     this.himmel = null;
+  }
+  private seen: Map<number, [number, number]> | null = null;
+  private meer(staat: number, zone: number): [number, number] | undefined {
+    if (!this.seen) {
+      this.seen = new Map();
+      for (const z in this.z.see)
+        for (const [s, v, p] of this.z.see[z] as [number, number, number][]) this.seen.set(Number(z) * 256 + s, [v / 100, p / 100]);
+    }
+    return this.seen.get(zone * 256 + staat);
+  }
+  /** Vorteil in einer Seezone, -1 bis 1 */
+  seevorteil(staat: number, zone: number): number {
+    return this.meer(staat, zone)?.[0] ?? 0;
+  }
+  /** Teil des eigenen Verkehrs, den der Feind in einer Seezone aufhält, 0 bis 1 */
+  sperre(staat: number, zone: number): number {
+    return this.meer(staat, zone)?.[1] ?? 0;
+  }
+  /** Betrifft die Lage zur See diesen Staat? Alle anderen haben überall dieselben Seewege. */
+  aufSeeBetroffen(staat: number): boolean {
+    if (!this.betroffen) {
+      this.betroffen = new Uint8Array(this.S);
+      for (const z in this.z.see) for (const [s] of this.z.see[z] as [number, number, number][]) this.betroffen[s] = 1;
+    }
+    return this.betroffen[staat] === 1;
+  }
+  private betroffen: Uint8Array | null = null;
+  seeNeu() {
+    this.seen = null;
+    this.betroffen = null;
   }
   private bats = new Map<number, Bataillone>();
   /** Bataillone der Vorlage einer Brigade */

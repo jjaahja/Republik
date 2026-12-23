@@ -25,6 +25,8 @@ export interface Ende {
   ziele?: Iterable<number>;
   bis?: (i: number) => boolean;
   hoechstens?: number;
+  /** Setzt das letzte Feld mit neuen Quellen fort. Nur für Gebiete, die das letzte Feld nicht berührt hat. */
+  weiter?: boolean;
 }
 
 export class Netz {
@@ -32,6 +34,8 @@ export class Netz {
   readonly c: SpielConfig;
   readonly n: number;
   readonly nb: Uint32Array;
+  /** Nummer der zusammenhängenden Landmasse je Zelle */
+  readonly landmasse: Int32Array;
   /** Marschzeit über jede Kante in Zehntelstunden, normale Straße bis querfeldein */
   readonly marsch: Uint16Array;
   /** Dieselbe Kante mit der Bahn, 0 = keine Bahn */
@@ -92,6 +96,20 @@ export class Netz {
         if ((k.schiene[i] as number) & bit) this.bahn[i * 6 + e] = Math.max(1, Math.round((grund / w.bahnFaktor) * 10));
       }
       if ((k.anlagen[i] as number) & 1) this.haefen.push(i);
+    }
+    this.landmasse = new Int32Array(n).fill(-1);
+    for (let i = 0, nr = 0; i < n; i++) {
+      if (this.landmasse[i] !== -1) continue;
+      this.landmasse[i] = nr;
+      const da = [i];
+      for (let j = da.pop(); j !== undefined; j = da.pop())
+        for (let e = j * 6; e < j * 6 + 6; e++) {
+          const m = k.nachbarn[e] as number;
+          if (m === KEIN_NACHBAR || this.landmasse[m] !== -1) continue;
+          this.landmasse[m] = nr;
+          da.push(m);
+        }
+      nr++;
     }
     this.kosten = new Uint32Array(n);
     this.eltern = new Uint32Array(n);
@@ -163,6 +181,20 @@ export class Netz {
     }
     return min < 35 ? best : `der Gegend von ${best}`;
   }
+  /** Name eines Hafens: der nächste Ort im selben Land, auch wenn jenseits der Grenze einer näher liegt */
+  hafenname(h: number): string {
+    let best = "";
+    let min = 1e9;
+    for (const o of this.orte) {
+      if (this.k.kontrolle[o.z] !== this.k.kontrolle[h]) continue;
+      const d = this.km(h, o.z);
+      if (d < min) {
+        min = d;
+        best = o.name;
+      }
+    }
+    return min < 250 ? best : (this.k.regionen[this.k.region[h] as number]?.name ?? best);
+  }
   kante(i: number, m: number): number {
     for (let e = 0; e < 6; e++) if (this.nb[i * 6 + e] === m) return e;
     return -1;
@@ -173,13 +205,13 @@ export class Netz {
    * als `hoechstens` Zehntelstunden dauert. Danach liefern `dauer` und `zurueck` Ergebnisse bis zum nächsten Aufruf.
    */
   feld(quellen: readonly number[], g: Gebiet, o: Ende, reihe: number[] | null = null): number {
-    const nr = ++this.laufNr;
+    const nr = o.weiter ? this.laufNr : ++this.laufNr;
     const { kosten, eltern, lauf, erster, letzter, eintrag, danach, nb, marsch, bahn, gesucht } = this;
     const { bis } = o;
     const hoechstens = o.hoechstens ?? Infinity;
     let fehlen = o.ziele ? 0 : -1;
     for (const i of o.ziele ?? [])
-      if (gesucht[i] !== nr) {
+      if (gesucht[i] !== nr && !(o.weiter && lauf[i] === nr)) {
         gesucht[i] = nr;
         fehlen++;
       }

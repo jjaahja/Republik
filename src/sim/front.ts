@@ -3,8 +3,10 @@ import { abschnitt, naechste } from "../shared/abschnitt.ts";
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { grenze, streu } from "./basis.ts";
 import { FEIND, kampfkraft, type Lage, OFFEN, soll } from "./lage.ts";
+import { ordneLandung } from "./landung.ts";
 import type { Gebiet } from "./netz.ts";
-import { type Armee, AUF_SEE, type Brigade, BREIT, DURCHBRUCH, FESSELN, RUECKZUG, STUETZEN } from "./zustand.ts";
+import { type Route, schiffeEin, seeroute } from "./seewege.ts";
+import { type Armee, AUF_SEE, type Brigade, BREIT, DURCHBRUCH, FESSELN, LANDEN, LANDUNG, RUECKZUG, STUETZEN } from "./zustand.ts";
 
 /** Wo ein Staat marschieren darf. In besetztem Land und direkt an der Front fährt keine Bahn. */
 export function marschrecht(l: Lage, staat: number): Gebiet {
@@ -185,6 +187,7 @@ export function ordne(l: Lage, a: Armee) {
   if (!br.length) return;
   for (const b of br) if (b.befehl) b.befehl = 0;
   if (a.auftrag === "flanke") folge(l, a);
+  if (a.art === LANDUNG && a.los) return ordneLandung(l, a, br);
   const fesselt = a.art === FESSELN;
   if (l.darf(a.staat, a.anker) !== OFFEN && a.auftrag === "reserve") {
     a.anker = heimat(l, a.staat, a.anker);
@@ -319,16 +322,24 @@ export function seePlatz(l: Lage, staat: number): number {
   const s = l.r.k.staaten[staat];
   return Math.floor(w.seeBrigadenGrund + (w.seeBrigadenJeBillion * (s?.bip ?? 0)) / 1e6);
 }
-/** Kein Landweg: zum nächsten Hafen und von dort zum Hafen nahe dem Ziel. Bis die See ausgebaut ist, ohne Gefahr unterwegs. */
-export function verschiffe(l: Lage, staat: number, br: Brigade[], ziele: number[]) {
+/**
+ * Kein Landweg: zum nächsten Hafen und von dort über See zum Hafen oder Brückenkopf nahe dem Ziel.
+ * Der General meidet Wege, auf denen er zu viele Transporter verlöre. `wagnis` hebt das auf.
+ */
+export function verschiffe(l: Lage, staat: number, br: Brigade[], ziele: number[], wagnis = false) {
   const { netz, k, c } = l.r;
   const recht = marschrecht(l, staat);
   const hafen = (i: number) => ((k.anlagen[i] as number) & 1) === 1 && l.darf(staat, i) === OFFEN;
-  const an = netz.feld(ziele, recht, { bis: hafen });
+  let an = netz.feld(ziele, recht, { bis: hafen });
+  if (an < 0) {
+    const koepfe = new Set(l.z.koepfe.filter((x) => l.freund[staat * l.S + x[0]]).map((x) => x[1]));
+    if (koepfe.size) an = netz.feld(ziele, recht, { bis: (i) => koepfe.has(i) });
+  }
   if (an < 0) return;
   let platz = seePlatz(l, staat);
-  for (const b of l.jeStaat[staat] ?? []) if (b.lage === AUF_SEE) platz--;
+  for (const b of l.jeStaat[staat] ?? []) if (b.lage === AUF_SEE && b.befehl !== LANDEN) platz--;
   const ab = new Map<number, number[]>();
+  const routen = new Map<number, Route | null>();
   for (const b of br) {
     let weg = ab.get(b.ort);
     if (!weg) {
@@ -337,6 +348,12 @@ export function verschiffe(l: Lage, staat: number, br: Brigade[], ziele: number[
       else {
         weg = netz.zurueck(h).reverse().slice(1);
         if (h !== b.ort) weg.push(h);
+        let route = routen.get(h);
+        if (route === undefined) {
+          route = seeroute(l, staat, h, an);
+          routen.set(h, route);
+        }
+        if (!route || (!wagnis && route.sicher < 1 - c.see.transportRisiko)) weg = [-1];
       }
       ab.set(b.ort, weg);
     }
@@ -344,14 +361,7 @@ export function verschiffe(l: Lage, staat: number, br: Brigade[], ziele: number[
     if (weg.length) setzeWeg(b, [...weg]);
     else if (platz > 0 && b.ort !== an) {
       platz--;
-      l.nimm(l.z.brigaden.indexOf(b));
-      const km = netz.km(b.ort, an) * 1.3;
-      b.lage = AUF_SEE;
-      b.fort = Math.ceil(c.bewegung.seeLadenStunden + km / c.bewegung.seeKmJeStunde);
-      b.ort = an;
-      b.weg = [];
-      b.posten = -1;
-      b.grab = 0;
+      schiffeEin(l, b, routen.get(b.ort) as Route, an, 0);
     }
   }
 }

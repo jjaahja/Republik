@@ -2,18 +2,19 @@
 import { grenze, r4 } from "./basis.ts";
 import { schlageVor } from "./fernwaffen.ts";
 import { FEIND, type Lage, OFFEN } from "./lage.ts";
-import { type Armee, AUF_SEE, type Brigade, FESSELN, NACH_ARMEE, NACH_VORBEREITUNG, ohneAngriff } from "./zustand.ts";
+import { type Armee, AUF_SEE, type Brigade, FESSELN, LANDUNG, NACH_ARMEE, NACH_VORBEREITUNG, ohneAngriff } from "./zustand.ts";
 
 /** Streicht den Angriff. Art, Abschnitt und Startbedingung bleiben für den nächsten Plan. */
 export const streiche = (a: Armee) => void Object.assign(a, ohneAngriff());
 /** Hat diese Armee etwas, womit sie losschlagen kann? Zum Fesseln genügt die Front selbst. */
-export const hatPlan = (a: Armee) => a.auftrag === "front" && (a.ziel >= 0 || a.art === FESSELN);
+export const hatPlan = (a: Armee) =>
+  a.art === LANDUNG ? a.auftrag === "reserve" && a.ziel >= 0 : a.auftrag === "front" && (a.ziel >= 0 || a.art === FESSELN);
 
 /** Hält den laufenden Angriff an. Truppen im Vormarsch bleiben stehen. */
 export function halteAn(l: Lage, a: Armee) {
   a.los = false;
   for (const b of l.jeArmee.get(a.id) ?? [])
-    if (!b.hand && b.weg.length && l.darf(a.staat, b.weg[0] as number) === FEIND) {
+    if (!b.hand && b.lage !== AUF_SEE && b.weg.length && l.darf(a.staat, b.weg[0] as number) === FEIND) {
       b.weg = [];
       b.fort = 0;
     }
@@ -62,6 +63,8 @@ function erreiche(l: Lage, a: Armee): boolean {
     a.erreicht++;
   }
   const naechste = a.etappen.shift();
+  // Der Brückenkopf steht: Ab hier kämpft die Armee an Land weiter
+  if (a.art === LANDUNG) Object.assign(a, { art: 0, auftrag: "front", gegner: -1, anker: hier, von: -1, bis: -1 });
   if (naechste === undefined) {
     l.melde(a.staat, "kampf", `${a.name}: Angriffsziel ${ort} erreicht.`, hier);
     streiche(a);

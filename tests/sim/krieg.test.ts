@@ -27,7 +27,7 @@ describe("Landkrieg", () => {
         const ruhig = heer(z, "UKR").filter((b) => b.kampf < 0 && b.lage === 0);
         tu(z, u, { typ: "brigade.umruesten", brigaden: ruhig.slice(0, 5).map((b) => b.id), vorlage: 3 });
         tu(z, u, { typ: "brigade.aufloesen", brigaden: ruhig.slice(5, 8).map((b) => b.id) });
-        tu(z, u, { typ: "ruestung.linien", linien: [10, 10, 10, 10, 40, ...new Array(12).fill(5)] });
+        tu(z, u, { typ: "ruestung.linien", linien: [10, 10, 10, 10, 40, ...new Array(20).fill(5)] });
       }
       if (!ausgeglichen(z)) throw new Error(`Bilanz stimmt in Stunde ${t} nicht`);
       for (const b of z.brigaden)

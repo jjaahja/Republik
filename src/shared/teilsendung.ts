@@ -17,6 +17,10 @@ export const VERZEICHNISSE = [
   "himmel",
   "schaeden",
   "einschlaege",
+  "flotten",
+  "fremdeFlotten",
+  "meer",
+  "versenkungen",
 ] as const;
 type Verzeichnis = (typeof VERZEICHNISSE)[number];
 /** Einträge, die es nicht mehr gibt */
