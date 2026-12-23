@@ -63,6 +63,8 @@ const schema = v.strictObject({
     schwerpunkt: l(3, z(0, 50)),
     mindestVerhaeltnis: l(3, z(0, 10)),
     mindestOrga: l(3, z(0, 1)),
+    angriffVorrat: z(0, 1),
+    knappFaktor: z(1, 100),
   }),
   angriff: v.strictObject({
     abschnittAnteil: l(3, z(0.1, 3)),

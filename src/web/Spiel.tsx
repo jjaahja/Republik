@@ -6,6 +6,7 @@ import type { Ansicht } from "../sim/index.ts";
 import { T } from "../sim/sichtfelder.ts";
 import { Plan, Zielkarte } from "./Angriff.tsx";
 import { Aussen, Meldungen } from "./Aussen.tsx";
+import { Frieden, schalteRegion } from "./Frieden.tsx";
 import { Einstellungen, Leute, Suche, type Ziel } from "./Fenster.tsx";
 import { datum, datumKurz, uhrzeit } from "./format.ts";
 import { Gefecht } from "./Gefecht.tsx";
@@ -30,6 +31,7 @@ import {
   staatNr,
   truppsVon,
   versorgungVon,
+  vertragsfolge,
   wechselVon,
   wegeVon,
   wo,
@@ -90,6 +92,8 @@ function frageText(m: Modus): string {
       return `Tippe auf den Ort, den ${m.zahl === 1 ? "die Batterie" : `die ${m.zahl} Batterien`} schützen ${m.zahl === 1 ? "soll" : "sollen"}`;
     case "schlagziel":
       return "Tippe auf ein Ziel im Feindesland. Städte und Flughäfen lohnen sich.";
+    case "regionen":
+      return "Tippe auf Regionen: einmal für uns, zweimal für die Gegenseite, dreimal zurück";
     case "seezone":
       return "Tippe auf das Meer, in dem sie den Auftrag ausführen sollen";
     case "hafen":
@@ -111,6 +115,7 @@ const TITEL: Record<string, string> = {
   seezone: "Seezone",
   flotte: "Flotte",
   plan: "Angriffsplan",
+  frieden: "Friedensvertrag",
 };
 const hexVon = (c: readonly number[]) => `rgb(${c.join(" ")})`;
 
@@ -336,7 +341,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
     return m;
   }, [namen]);
 
-  const { ich, welt: politik, truppen, fremde, zeit, armeen, besitz, durchmarsch, gefechte: kaempfe, bewegt, wege: marsch } = a;
+  const { ich, welt: politik, truppen, fremde, zeit, armeen, besitz, recht, durchmarsch, gefechte: kaempfe, bewegt, wege: marsch } = a;
   const seiten = useMemo(() => (k ? seitenVon(k, { ich, welt: politik }) : null), [k, ich, politik]);
   const trupps = useMemo(() => (seiten ? truppsVon({ truppen, fremde, zeit }, seiten) : []), [truppen, fremde, zeit, seiten]);
   const wahl = useMemo(() => brigadenIm(tafel, modus, { armeen, truppen }), [tafel, modus, armeen, truppen]);
@@ -380,6 +385,16 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
 
   const ichNr = k ? staatNr(k, a.ich.staat) : -1;
   const mein = k?.staaten[ichNr];
+  // Solange ein Friedensvertrag offen ist, zeigt die Karte die Welt danach
+  const vorschau = useMemo(() => {
+    if (!k || ichNr < 0 || tafel?.art !== "frieden") return null;
+    const neu = { besitz: { ...besitz }, recht: { ...recht } };
+    for (const [i, x, y] of vertragsfolge(k, { besitz, recht, welt: politik }, ichNr, tafel.mit, tafel.v)) {
+      neu.besitz[i] = x;
+      neu.recht[i] = y;
+    }
+    return neu;
+  }, [k, ichNr, tafel, besitz, recht, politik]);
   if (!mein && (ebeneWahl === "nachschub" || ebeneWahl === "luft" || ebeneWahl === "see")) setzeEbene("staaten");
   if (!mein && tafel && tafel.art !== "ort" && tafel.art !== "aussen") setzeTafel(null);
 
@@ -499,6 +514,10 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
       case "schlagziel":
         // Bahnlinien trifft man genau, Städte und Flughäfen dürfen etwas daneben liegen
         oeffne({ art: "schlag", zelle: naechster(k, zelle, zielorte({ k, a, seiten }), 40) });
+        return;
+      case "regionen":
+        if (tafel?.art !== "frieden") return;
+        setzeTafel({ ...tafel, v: schalteRegion({ k, a, seiten }, ichNr, tafel.mit, tafel.v, k.region[zelle] as number) });
         return;
       case "stuetzen":
         ok = (await welt.tu({ typ: "brigade.stuetzen", brigaden: modus.brigaden, ziel: zelle })).ok;
@@ -669,6 +688,8 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
         return <Ruestung s={x} />;
       case "aussen":
         return <Aussen s={x} />;
+      case "frieden":
+        return <Frieden key={`${t.mit}/${t.angebot ?? 0}`} s={x} mit={t.mit} v={t.v} angebot={t.angebot} />;
       case "meldungen":
         return <Meldungen s={x} />;
     }
@@ -684,7 +705,8 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
           zelle={tafel?.art === "ort" || tafel?.art === "schlag" ? tafel.zelle : null}
           fuehrung={fuehrung}
           seiten={seiten}
-          besitz={besitz}
+          besitz={vorschau?.besitz ?? besitz}
+          recht={vorschau?.recht ?? recht}
           trupps={trupps}
           pfeile={pfeile}
           wahl={wahl}
@@ -739,7 +761,9 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
         <div className="aufforderung frage-karte" role="status">
           <span>{frageText(modus)}</span>
           <button type="button" className="textknopf" onClick={beende}>
-            {modus.art === "waehlen" || (modus.art === "marsch" && modus.dann) || modus.art === "ziel" ? "Fertig" : "Abbrechen"}
+            {modus.art === "waehlen" || modus.art === "regionen" || (modus.art === "marsch" && modus.dann) || modus.art === "ziel"
+              ? "Fertig"
+              : "Abbrechen"}
           </button>
         </div>
       ) : (

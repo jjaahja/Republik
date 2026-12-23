@@ -39,7 +39,7 @@ export type { Aktion };
 export type { Ansicht, ArmeeSicht, Fremde, HeerSicht } from "./sicht.ts";
 export { G, type Kampf, T, type Truppe } from "./sichtfelder.ts";
 export type { Stand } from "./wertung.ts";
-export type { Angebot, Bataillone, Krieg, Material, Meldung, Spieler, Spielart, Vorlage, Vorrat, Zustand } from "./zustand.ts";
+export type { Angebot, Bataillone, Bund, Krieg, Material, Meldung, Spieler, Spielart, Vorlage, Vorrat, Zustand } from "./zustand.ts";
 export { SCHEMA, Spielfehler };
 export type SystemAktion = { typ: "beitreten"; name: string } | { typ: "entfernen"; id: string };
 

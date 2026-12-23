@@ -23,6 +23,7 @@ export default function GlobusBild(p: {
   fuehrung: Map<string, string>;
   seiten: Uint8Array | null;
   besitz: Record<string, number>;
+  recht: Record<string, number>;
   trupps: Trupp[];
   pfeile: Pfeil[];
   /** Hervorgehobene eigene Brigaden */
@@ -95,6 +96,7 @@ export default function GlobusBild(p: {
 
   // Reihenfolge zählt: Farben und Auswahl setzen auf dem Besitz auf
   useEffect(() => void globus?.setzeBesitz(p.besitz), [globus, p.besitz]);
+  useEffect(() => void globus?.setzeRecht(p.recht), [globus, p.recht]);
   useEffect(() => void (p.seiten && globus?.setzeSeiten(p.seiten)), [globus, p.seiten]);
   useEffect(() => void globus?.setzeVersorgung(p.versorgung), [globus, p.versorgung]);
   useEffect(() => void globus?.setzeLuft(p.luft), [globus, p.luft]);

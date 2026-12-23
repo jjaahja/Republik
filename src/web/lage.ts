@@ -1,6 +1,7 @@
 /** Übersetzt die eigene Sicht in das, was Karte und Tafeln brauchen. Reine Funktionen ohne React. */
 import { frontlinie, naechste } from "../shared/abschnitt.ts";
 import { spiel } from "../../spiel.config.ts";
+import { type Vertrag, wirkung } from "../shared/vertrag.ts";
 import { breite, KEIN_NACHBAR, type Karte, laenge } from "../shared/karte.ts";
 import type { Ansicht, ArmeeSicht, Truppe } from "../sim/index.ts";
 import { baueGebiet, Netz } from "../sim/netz.ts";
@@ -22,6 +23,21 @@ export function staatNr(k: Karte, id: string | null): number {
   return m.get(id) ?? -1;
 }
 export const nameVon = (k: Karte, nr: number) => k.staaten[nr]?.name ?? "?";
+/** Rechtmäßiger Staat einer Zelle, unabhängig davon, wer sie hält */
+export const rechtVon = (k: Karte, a: Pick<Ansicht, "recht">, i: number) =>
+  a.recht[i] ?? k.regionen[k.region[i] as number]?.staat ?? (k.kontrolle[i] as number);
+type Politisch = Pick<Ansicht, "recht" | "besitz" | "welt">;
+/** Was ein Friedensvertrag zwischen zwei Staaten an der Karte ändert: Zelle, Besitzer, rechtmäßiger Staat */
+export function vertragsfolge(k: Karte, a: Politisch, von: number, an: number, v: Vertrag): [number, number, number][] {
+  const w = a.welt.kriege.find((x) => (x.a.includes(von) && x.b.includes(an)) || (x.b.includes(von) && x.a.includes(an)));
+  const besitz = (i: number) => a.besitz[i] ?? (k.kontrolle[i] as number);
+  const recht = (i: number) => rechtVon(k, a, i);
+  const besetzt: number[] = [];
+  for (let i = 0; i < k.n; i++) if (besitz(i) !== recht(i)) besetzt.push(i);
+  const wir = new Set(w ? (w.a.includes(von) ? w.a : w.b) : [von]);
+  const sie = new Set(w ? (w.a.includes(von) ? w.b : w.a) : [an]);
+  return wirkung(k, besitz, recht, besetzt, wir, sie, v);
+}
 export const besitzVon = (k: Karte, a: Ansicht, zelle: number) => a.besitz[zelle] ?? (k.kontrolle[zelle] as number);
 
 /** Je Staat: 0 neutral, 1 ich, 2 Freund, 3 Feind. Dieselbe Regel wie in der Simulation. */
@@ -33,6 +49,7 @@ export function seitenVon(k: Karte, a: Pick<Ansicht, "ich" | "welt">): Uint8Arra
     if (x === ich) s[y] = FREUND;
     if (y === ich) s[x] = FREUND;
   }
+  for (const b of a.welt.buende) if (b.mitglieder.includes(ich)) for (const x of b.mitglieder) s[x] = FREUND;
   for (const w of a.welt.kriege)
     for (const [wir, sie] of [
       [w.a, w.b],

@@ -525,7 +525,7 @@ progress::-moz-progress-bar {
   justify-content: space-between;
   gap: 4px;
   margin-right: -10px;
-  padding-top: 8px;
+  padding: 8px 0 6px;
   background: var(--blatt);
 }
 .auskunft > header h2 {
@@ -787,6 +787,12 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   font-weight: 600;
   cursor: pointer;
   border-bottom: 1px solid var(--linie);
+}
+.bund > :not(summary) {
+  margin-top: 10px;
+}
+.bund[open] {
+  padding-bottom: 14px;
 }
 .waren summary::before {
   content: "";
@@ -1539,6 +1545,14 @@ input::placeholder {
   place-items: center;
   color: #ffffff;
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.55);
+}
+.bedingungen {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.5;
+}
+.bedingungen li + li {
+  margin-top: 6px;
 }
 .umstaende li {
   display: flex;

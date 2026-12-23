@@ -108,8 +108,8 @@ export function stab(l: Lage, s: number, mensch: boolean, bestelle = false) {
     }
   }
   if (!krieg || mensch) return;
-  // Neue Verbände, wenn Reserve und Gerät über den Ersatz hinaus reichen
-  let frei = aufstellbar(l, s);
+  // Neue Verbände, wenn Reserve und Gerät über den Ersatz hinaus reichen. Ohne eigene Stadt gibt es keinen Ort dafür.
+  let frei = heimat(l, s, 0) < 0 ? 0 : aufstellbar(l, s);
   let reserve = st.reserve - fehltMenschen;
   const lager = [...st.lager];
   for (const v of [...st.vorlagen].reverse()) {
@@ -561,8 +561,9 @@ function willFrieden(l: Lage, s: number, w: Krieg): boolean {
   const { c } = l.r;
   if (!langGenug(l, w)) return false;
   const r = rest(l, s);
-  // Wer verliert, will Frieden. Wer vorrückt, nicht. Dazwischen entscheidet, ob sich die Front noch bewegt.
+  // Wer verliert, will Frieden. Wer vorrückt oder klar stärker ist, nicht. Dazwischen entscheidet, ob sich die Front noch bewegt.
   if (r < 0.9) return true;
+  if (friedenswert(l, s, w.angreifer === s ? w.verteidiger : w.angreifer) < 0) return false;
   if (r > 1.05) return w.bewegung < c.ki.bewegungFest / 3;
   return w.bewegung < c.ki.bewegungFest;
 }

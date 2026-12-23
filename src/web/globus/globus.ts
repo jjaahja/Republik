@@ -212,6 +212,7 @@ export class Globus {
   /** Ein Finger zieht einen Rahmen statt die Karte zu drehen */
   rahmenModus = false;
   private rahmen: { x0: number; y0: number; x: number; y: number } | null = null;
+  private recht: Record<string, number> = {};
   private rechtsAb: { x: number; y: number } | null = null;
   private pfeile: Pfeil[] = [];
   private marken: Marke[] = [];
@@ -447,6 +448,11 @@ export class Globus {
     this.zieheFront();
     this.faerbe();
   }
+  /** Zellen, die durch Verträge einem anderen Staat gehören. Hält sie jemand anderes, erscheinen sie schraffiert. */
+  setzeRecht(neu: Record<string, number>) {
+    this.recht = neu;
+    this.faerbe();
+  }
   /** Zellen, die nicht mehr dem Staat vom Kartenstart gehören */
   setzeBesitz(neu: Record<string, number>) {
     const k = this.karte;
@@ -639,7 +645,7 @@ export class Globus {
                 ? stufen[v - 1]
                 : ton[st];
       f.set([...(c as Rgb), 255], i * 4);
-      const recht = k.regionen[k.region[z] as number]?.staat;
+      const recht = this.recht[z] ?? k.regionen[k.region[z] as number]?.staat;
       if (this.ebene === "staaten" && recht !== undefined && recht !== st) s.set([...(ton[recht] as Rgb), 255], i * 4);
     }
     this.nacht.value = nachts ? 1 : 0;

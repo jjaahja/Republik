@@ -117,16 +117,18 @@ export function vollziehe(l: Lage, von: number, an: number, v: Vertrag) {
   }
 }
 
-/** Was ein Staat gewänne oder verlöre, in Prozent seiner Wirtschaft zu Spielbeginn */
+/** Was ein Staat gewänne oder verlöre, in Prozent der Wirtschaft des kleineren der beiden zu Spielbeginn */
 export function wert(l: Lage, s: number, von: number, an: number, v: Vertrag, neu = aenderung(l, von, an, v)): number {
   const { z, r } = l;
   const c = r.c.frieden;
   const start = Math.max(1, r.startWert[s] as number);
+  // Maßstab ist der kleinere der beiden Staaten: Auch ein großer gibt erobertes Land nicht für nichts zurück
+  const masstab = Math.max(1, Math.min(start, r.startWert[s === von ? an : von] as number));
   const punkt = (besitz: number, recht: number) => (besitz === s ? (recht === s ? 1 : 1 - c.titel) : recht === s ? c.anspruch : 0);
   let x = 0;
   for (const [i, besitzer, recht] of neu)
     x += (punkt(besitzer, recht) - punkt(z.besitz[i] as number, z.recht[i] as number)) * (r.wert[i] as number);
-  let p = (100 * x) / start;
+  let p = (100 * x) / masstab;
   if (v.anteil && v.tage) {
     const laenge = ((v.anteil / 100) * Math.min(v.tage, 730)) / 365;
     const groesse = v.zahlt === s ? 1 : Math.min(2, (r.startWert[v.zahlt] as number) / start);
@@ -182,13 +184,15 @@ export function entwurf(l: Lage, s: number, gegner: number): Vertrag | null {
   const tage = Math.min(365, c.tageHoechstens);
   const wir = friedenswert(l, s, gegner);
   const sie = friedenswert(l, gegner, s);
+  // Reparationen und Neutralität gesteht nur zu, wer den Frieden nötiger hat
+  const schwach = wir > sie ? s : gegner;
   const besetzt = gesperrt(l);
   let best: Vertrag | null = null;
   let hoch = -Infinity;
   for (const land of [0, 1, 2]) {
     const neu = aenderung(l, s, gegner, { ...basis, land }, besetzt);
-    for (const zahlt of [-1, gegner, s])
-      for (const neutral of [-1, gegner, s]) {
+    for (const zahlt of [-1, schwach])
+      for (const neutral of [-1, schwach]) {
         const v = { ...basis, land, zahlt, anteil: zahlt < 0 ? 0 : anteil, tage: zahlt < 0 ? 0 : tage, neutral };
         const mein = wert(l, s, s, gegner, v, neu);
         if (mein + wir < 0 || wert(l, gegner, s, gegner, v, neu) + sie < 0) continue;

@@ -215,3 +215,14 @@ it("gleiche Befehle ergeben denselben Zustand, auch nach Speichern und Laden", (
   expect(a.frieden.length).toBeGreaterThan(0);
   expect(kopie(a).frieden).toEqual(a.frieden);
 });
+it("ein Staat ohne Städte kämpft weiter, ohne dass die Partie stehen bleibt", () => {
+  const { z } = partie([]);
+  // Reichlich Reserve und Gerät, damit die KI aufstellen will, aber keine einzige eigene Stadt mehr
+  for (const o of karte.staaten.keys())
+    if (o === U) for (let i = 0; i < karte.n; i++) if (z.besitz[i] === U && (karte.bev[i] as number) > 0) z.besitz[i] = R;
+  const s = z.staaten[U];
+  if (!s) throw new Error("Ukraine fehlt");
+  s.reserve = 1e6;
+  expect(() => lauf(z, 24 * 3)).not.toThrow();
+  expect(ausgeglichen(z)).toBe(true);
+});

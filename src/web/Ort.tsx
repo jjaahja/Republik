@@ -5,7 +5,7 @@ import { HUB, JET } from "../sim/zustand.ts";
 import { T } from "../sim/sichtfelder.ts";
 import { Beziehung } from "./Aussen.tsx";
 import { dollar, menschen, zahl } from "./format.ts";
-import { besitzVon, FEIND, FREUND, gemeldet, nameVon, wo } from "./lage.ts";
+import { besitzVon, FEIND, FREUND, gemeldet, nameVon, rechtVon, wo } from "./lage.ts";
 import { batterien, maschinen, ZIELARTEN, zielartenVon } from "./luftlage.ts";
 import { eigeneFlotten, klassenText, schiffe, summe } from "./seelage.ts";
 import type { Steuerung } from "./steuerung.ts";
@@ -19,7 +19,7 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
   const st = k.staaten[nr];
   const re = k.regionen[k.region[i] as number];
   if (!st || !re) return null;
-  const recht = k.staaten[re.staat];
+  const recht = k.staaten[rechtVon(k, a, i)];
   const fuehrt = a.spieler.filter((s) => s.staat === st.id);
   const meiner = a.ich.staat === st.id;
   const amEnde = a.welt.kapituliert.includes(nr);
@@ -96,7 +96,7 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
         <h3>{re.name}</h3>
         {recht && recht !== st && (
           <p className="hinweiszeile">
-            Völkerrechtlich: {recht.name}. Tatsächliche Kontrolle: {st.name}.{k.kontrolle[i] === nr && " Die Linie ist geschätzt."}
+            Rechtmäßig: {recht.name}. Besetzt von: {st.name}.{k.kontrolle[i] === nr && " Die Linie ist geschätzt."}
           </p>
         )}
         <dl className="werte">

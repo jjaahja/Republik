@@ -1,5 +1,6 @@
 /** Gemeinsame Typen der Tafeln: was offen ist, was gerade auf der Karte gewählt wird, was Tafeln auslösen dürfen. */
 import type { Karte } from "../shared/karte.ts";
+import type { Vertrag } from "../shared/vertrag.ts";
 import type { Ansicht } from "../sim/index.ts";
 import { T } from "../sim/sichtfelder.ts";
 
@@ -24,6 +25,8 @@ export type Tafel =
   | { art: "flotte"; ids: number[] }
   | { art: "ruestung" }
   | { art: "aussen" }
+  /** Friedensvertrag: Entwurf an diesen Staat, oder mit `angebot` das vorliegende Angebot */
+  | { art: "frieden"; mit: number; v: Vertrag; angebot?: number }
   | { art: "meldungen" };
 /** Der nächste Fingertipp auf die Karte beantwortet diese Frage. Danach erscheint wieder die offene Tafel. */
 export type Modus =
@@ -41,6 +44,8 @@ export type Modus =
   /** Batterien verlegen (stellung) oder aus dem Lager aufstellen (typ: 0 mittel, 1 weit) */
   | { art: "abwehr"; stellung: number; typ: number; zahl: number }
   | { art: "schlagziel" }
+  /** Regionen für den offenen Friedensvertrag */
+  | { art: "regionen" }
   /** Seezone für diese Flotten */
   | { art: "seezone"; ids: number[]; auftrag: number }
   | { art: "hafen"; ids: number[] };

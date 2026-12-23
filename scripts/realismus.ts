@@ -1,4 +1,4 @@
-/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 14] */
+/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 15] */
 import { spiel as grund } from "../spiel.config.ts";
 import heere from "../src/shared/streitkraefte.json" with { type: "json" };
 import { breite, laenge } from "../src/shared/karte.ts";
@@ -510,10 +510,55 @@ for (const seed of dran(14) ? saaten : []) {
         `         ${abgeschnitten ? "ohne" : "mit "} Handel, Tag ${t / 24}: Saldo Russland ${gewinn(z, vorher, R)}, Mangel an Öl ${Math.round(100 * st.mangel[0])} %, an Chips ${Math.round(100 * st.mangel[2])} %, Rüstung ${ruestungProTag(new Lage(sim.rahmen, z), U).toFixed(0)}`,
       );
     }
+    ergebnis = z;
     return gewinn(z, vorher, R);
   };
+  let ergebnis: Zustand | null = null;
   const mit = krieg(false);
+  const nachher = (s: number) => spiel.rueckhalt.startKrieg - ((ergebnis as Zustand | null)?.staaten[s]?.rueckhalt ?? 0);
+  zeige("Rückhalt der Ukraine sinkt in einem Jahr um", nachher(U), 5, 25, " Punkte");
+  zeige("Rückhalt Russlands sinkt weniger", nachher(R), 0, nachher(U), " Punkte");
   zeige("Zellen, die Russland zusätzlich gewinnt, wenn die Ukraine keinen Handel hat", krieg(true) - mit, 15, 100000);
+}
+
+if (dran(15)) {
+  console.log(`\n15. Viele Kriege der KI, 360 Tage, ${saaten.length} Startwerte`);
+  const zahl = { sieg: 0, vertrag: 0, ruhe: 0, offen: 0 };
+  const dauer: number[] = [];
+  const land = [0, 0, 0];
+  for (const seed of saaten) {
+    const sim = erstelleSim({ ...spiel, ki: { ...spiel.ki, faengtKriegeAn: true, kriegslust: 0.002 } }, k, basis);
+    const z = sim.neueWelt({ seed });
+    let vorher = z.kriege;
+    let kap = z.staaten.map((s) => s.kapituliert);
+    for (let t = 1; t <= 360 * 24; t++) {
+      sim.tick(z);
+      for (const w of vorher) {
+        if (z.kriege.some((x) => x.id === w.id)) continue;
+        const f = z.frieden.find((x) => x.stunde >= z.stunde - 1 && [x.a, x.b].includes(w.angreifer) && [x.a, x.b].includes(w.verteidiger));
+        const sieg = [w.angreifer, w.verteidiger].some((s) => z.staaten[s]?.kapituliert && !kap[s]);
+        zahl[f ? "vertrag" : sieg ? "sieg" : "ruhe"]++;
+        if (f) land[f.vertrag.land] = (land[f.vertrag.land] as number) + 1;
+        dauer.push((z.stunde - w.seit) / 24);
+        const name = (s: number) => k.staaten[s]?.name;
+        if (process.env.MEHR) {
+          const r = [w.angreifer, w.verteidiger].map((s) => Math.round(z.staaten[s]?.rueckhalt ?? 0));
+          console.log(
+            `         Tag ${Math.round(z.stunde / 24)}: ${name(w.angreifer)} gegen ${name(w.verteidiger)}, ${Math.round((z.stunde - w.seit) / 24)} Tage, ${f ? `Vertrag ${JSON.stringify(f.vertrag)} von ${name(f.a)}, Zellen ${f.zellen}` : sieg ? "Sieg" : "Waffenruhe"}, Rückhalt ${r}`,
+          );
+        }
+      }
+      vorher = z.kriege.slice();
+      if (t % 24 === 0) kap = z.staaten.map((s) => s.kapituliert);
+    }
+    zahl.offen += z.kriege.length;
+  }
+  const ende = zahl.sieg + zahl.vertrag + zahl.ruhe;
+  console.log(
+    `         ${ende} Kriege beendet, ${zahl.offen} laufen noch. ${zahl.sieg} Siege, ${zahl.vertrag} Verträge, ${zahl.ruhe} Waffenruhen. Im Mittel ${Math.round(dauer.reduce((a, x) => a + x, 0) / Math.max(1, dauer.length))} Tage. Land in Verträgen: ${land[0]} zurück, ${land[1]} behalten, ${land[2]} offen`,
+  );
+  zeige("Ende durch Kapitulation", (100 * zahl.sieg) / Math.max(1, ende), 15, 40, " %");
+  zeige("Ende durch Vertrag oder Waffenruhe", (100 * (zahl.vertrag + zahl.ruhe)) / Math.max(1, ende), 50, 100, " %");
 }
 
 console.log(daneben ? `\n${daneben} Werte liegen außerhalb der Bänder.` : "\nAlle Werte liegen in den Bändern.");

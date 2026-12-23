@@ -62,6 +62,8 @@ export const spiel = {
     /** Je Haltung vorsichtig, normal, entschlossen */
     mindestVerhaeltnis: [1.5, 1.05, 0.7], //    geschätzte Übermacht, ab der angegriffen wird, erlaubt 0 bis 10 [sofort]
     mindestOrga: [0.75, 0.55, 0.35], //         Kampffähigkeit, ab der angegriffen wird, erlaubt 0 bis 1 [sofort]
+    angriffVorrat: 0.25, //             mit weniger Vorrat greift eine Brigade nur bei erdrückender Übermacht an, erlaubt 0 bis 1 [sofort]
+    knappFaktor: 3, //                  das Vielfache der sonst nötigen Übermacht, erlaubt 1 bis 100 [sofort]
   },
 
   angriff: {
@@ -412,13 +414,13 @@ export const spiel = {
     ruheMindestens: 90, //              kürzeste Friedenspflicht in Tagen, erlaubt 0 bis 3000 [sofort]
     ruheHoechstens: 3650, //            längste Friedenspflicht, erlaubt 1 bis 10000 [sofort]
     regionenHoechstens: 40, //          so viele Regionen lassen sich einzeln regeln, erlaubt 1 bis 200 [sofort]
-    // So wägt die KI ab, in Punkten. 100 Punkte sind die ganze Wirtschaft des eigenen Landes.
+    // So wägt die KI ab, in Punkten. 100 Punkte sind die ganze Wirtschaft des kleineren der beiden Staaten.
     grundwunsch: 2, //                  so viel ist ihr Frieden immer wert, erlaubt 0 bis 100 [sofort]
     muedigkeit: 25, //                  dazu je nach fehlendem Rückhalt, erlaubt 0 bis 200 [sofort]
     lage: 8, //                         mehr, wenn sie zurückweicht, weniger, wenn sie vorrückt, erlaubt 0 bis 200 [sofort]
-    anspruch: 0.2, //                   Wert eines verlorenen, aber noch beanspruchten Gebiets, erlaubt 0 bis 1 [sofort]
+    anspruch: 0.35, //                  Wert eines verlorenen, aber noch beanspruchten Gebiets, erlaubt 0 bis 1 [sofort]
     titel: 0.4, //                      Mehrwert, wenn besetztes Land rechtmäßig wird, erlaubt 0 bis 1 [sofort]
-    reparationen: 10, //                Punkte für ein Jahr lang die ganze Rüstung, erlaubt 0 bis 200 [sofort]
+    reparationen: 25, //                Punkte für ein Jahr lang die ganze Rüstung, erlaubt 0 bis 200 [sofort]
     neutralitaet: 3, //                 so ungern gibt sie ihre Bündnisse auf, erlaubt 0 bis 100 [sofort]
   },
 

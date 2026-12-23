@@ -378,7 +378,7 @@ function greifeAn(l: Lage, a: Armee, br: Brigade[], feld: Angriffsfeld) {
   const mindest = c.armee.mindestOrga[a.haltung] as number;
   for (const b of br) {
     const laeuft = b.weg.length > 0 && l.darf(a.staat, b.weg[0] as number) === FEIND;
-    if (b.lage === RUECKZUG || (b.weg.length > 0 && !laeuft) || b.vorrat < 0.25) continue;
+    if (b.lage === RUECKZUG || (b.weg.length > 0 && !laeuft)) continue;
     if (b.orga < (laeuft ? mindest * 0.6 : mindest)) {
       if (laeuft) setzeWeg(b, []);
       continue;
@@ -423,6 +423,7 @@ function greifeAn(l: Lage, a: Armee, br: Brigade[], feld: Angriffsfeld) {
     if (ab === 0 && fesselt) continue;
     if (ab === 0) los = [(kraft.find((x) => x[1].weg[0] === m) ?? kraft[0])?.[1] as Brigade];
     else {
+      let knapp = false;
       const breit = (c.kampf.frontbreite + c.kampf.frontbreiteWeitere * (von.length - 1)) * (c.kampf.platz[g] as number);
       let voll = 0;
       let an = 0;
@@ -433,8 +434,10 @@ function greifeAn(l: Lage, a: Armee, br: Brigade[], feld: Angriffsfeld) {
         an += x * bonus * grenze((breit - voll) / w, 0, 1);
         voll += w;
         los.push(b);
+        if (b.vorrat < c.armee.angriffVorrat) knapp = true;
       }
-      if (an / ab < verhaeltnis) {
+      // Ohne Nachschub greift nur an, wer erdrückend überlegen ist
+      if (an / ab < verhaeltnis * (knapp ? c.armee.knappFaktor : 1)) {
         for (const b of los) if (b.weg[0] === m) setzeWeg(b, []);
         los = [];
       }

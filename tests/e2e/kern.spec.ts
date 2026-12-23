@@ -503,7 +503,12 @@ test("Sanktionen verhängen und Waffen liefern", async () => {
     anna.getByRole("button", { name: "Menge wählen" }).or(anna.getByRole("combobox", { name: "Waffen liefern" })),
   ).not.toHaveCount(0);
   await tafel(anna, "Außenpolitik");
+  await anna.getByRole("radio", { name: "Verträge", exact: true }).click();
   await expect(anna.getByRole("complementary", { name: "Außenpolitik" })).toContainText("Von uns keine Technik für");
+  await expect(anna.getByRole("complementary", { name: "Außenpolitik" })).toContainText("Nato");
+  await passt(anna);
+  await bild(anna, "12-vertraege");
+  await anna.getByRole("radio", { name: "Lage", exact: true }).click();
   await tafel(anna, "Rüstung");
   await anna.getByRole("radio", { name: "Wirtschaft", exact: true }).click();
   await expect(anna.getByRole("complementary", { name: "Rüstung" })).toContainText("an Brasilien");
@@ -525,6 +530,74 @@ test("Waffenruhe anbieten und annehmen", async () => {
   await expect(anna.locator(".berichte li").first()).toBeVisible();
   await passt(anna);
   await bild(anna, "14-meldungen");
+  await knopf(anna, "Schließen").click();
+});
+
+test("Besatzung, Friedensvertrag mit Gegenangebot, Allianz", async () => {
+  await tafel(anna, "Außenpolitik");
+  await anna.getByRole("radio", { name: "Besatzung", exact: true }).click();
+  const aussen = anna.getByRole("complementary", { name: "Außenpolitik" });
+  await expect(aussen).toContainText("Republik Moldau");
+  await expect(aussen).toContainText("Soldaten je 1.000 Einwohner");
+  await anna.getByRole("radio", { name: "Selbstverwaltung" }).click();
+  await expect(anna.getByRole("radio", { name: "Selbstverwaltung" })).toHaveAttribute("aria-checked", "true");
+  await passt(anna);
+  await bild(anna, "14-besatzung");
+  await knopf(anna, "Schließen").click();
+
+  // Aus der Waffenruhe heraus: Vertrag mit einzelner Region und Reparationen
+  await suche(anna, "moldau");
+  await knopf(anna, "Friedensvertrag aushandeln").click();
+  const vertrag = anna.getByRole("complementary", { name: "Friedensvertrag" });
+  await vertrag.getByRole("radio", { name: "Zurückgeben" }).click();
+  await expect(vertrag).toContainText("Wir räumen");
+  await knopf(anna, "Regionen auf der Karte wählen").click();
+  await expect(anna.getByRole("status").filter({ hasText: "Tippe auf Regionen" })).toBeVisible();
+  await suche(anna, "iasi");
+  await knopf(anna, "Fertig").click();
+  await expect(vertrag).toContainText("geht an Republik Moldau");
+  await vertrag.getByRole("radiogroup", { name: "Wer liefert" }).getByRole("radio", { name: "Republik Moldau" }).click();
+  await vertrag.getByRole("slider", { name: "Anteil der Rüstung" }).fill("15");
+  await passt(anna);
+  await bild(anna, "14-frieden");
+  await knopf(anna, "Vertrag anbieten").click();
+
+  await tafel(ben, "Außenpolitik");
+  await knopf(ben, "Bedingungen ansehen").click();
+  const angebot = ben.getByRole("complementary", { name: "Friedensvertrag" });
+  await expect(angebot).toContainText("15 % seiner Rüstung");
+  await passt(ben);
+  await bild(ben, "14-friedensangebot");
+  await knopf(ben, "Gegenangebot").click();
+  await angebot.getByRole("radiogroup", { name: "Wer liefert" }).getByRole("radio", { name: "Niemand" }).click();
+  await knopf(ben, "Vertrag anbieten").click();
+  await tafel(anna, "Außenpolitik");
+  await anna.getByRole("radio", { name: "Lage", exact: true }).click();
+  await knopf(anna, "Bedingungen ansehen").click();
+  await expect(vertrag).not.toContainText("Rüstung");
+  await knopf(anna, "Annehmen").click();
+  await anna.getByRole("radio", { name: "Verträge", exact: true }).click();
+  await expect(aussen).toContainText("Geschlossene Friedensverträge");
+
+  // Moldau gründet eine Allianz und lädt Rumänien ein. Der Name bleibt Text.
+  await tafel(ben, "Außenpolitik");
+  await ben.getByRole("radio", { name: "Verträge", exact: true }).click();
+  await knopf(ben, "Allianz gründen").click();
+  await ben.getByLabel("Name der Allianz").fill("<b>Donaubund</b>");
+  await knopf(ben, "Gründen").click();
+  const bund = ben.locator("details").filter({ hasText: "<b>Donaubund</b>" });
+  await bund.getByRole("combobox", { name: "Einladen" }).selectOption({ label: "Rumänien" });
+  await knopf(ben, "Einladung schicken").click();
+  await passt(ben);
+  await bild(ben, "14-allianz");
+  await anna.getByRole("radio", { name: "Lage", exact: true }).click();
+  await knopf(anna, "Annehmen").click();
+  // Abgestimmt wird in der Spielzeit, und die läuft nur, wenn beide wollen
+  await anna.getByRole("radio", { name: /^Stufe 4/ }).dispatchEvent("click");
+  await tempo(ben, 4);
+  await tempo(anna, 0);
+  await anna.getByRole("radio", { name: "Verträge", exact: true }).click();
+  await expect(anna.locator("details").filter({ hasText: "<b>Donaubund</b>" })).toContainText("wir und 1");
   await knopf(anna, "Schließen").click();
 });
 

@@ -4,6 +4,7 @@ import { spiel } from "../../spiel.config.ts";
 import type { Vorrat } from "../sim/index.ts";
 import { GUETER } from "../sim/zustand.ts";
 import { dollar, prozent, zahl } from "./format.ts";
+import { Rueckhalt } from "./Aussen.tsx";
 import { Forschung, Wirtschaft } from "./Industrie.tsx";
 import type { Steuerung } from "./steuerung.ts";
 import { Balken, Knopf, Kopf, Schalter, Wahl, Wert } from "./teile.tsx";
@@ -52,7 +53,10 @@ export function Ruestung({ s }: { s: Steuerung }) {
         setze={setzeTeil}
       />
       {teil === "wirtschaft" ? (
-        <Wirtschaft s={s} />
+        <>
+          <Rueckhalt s={s} />
+          <Wirtschaft s={s} />
+        </>
       ) : teil === "forschung" ? (
         <Forschung s={s} />
       ) : (
