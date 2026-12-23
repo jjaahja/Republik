@@ -285,7 +285,7 @@ export function Einstellungen(p: {
           verändert.
         </p>
         <ul className="quellen">
-          <li>Grenzen, Orte, Verkehrswege, Relief: Natural Earth</li>
+          <li>Grenzen, Orte, Verkehrswege: Natural Earth</li>
           <li>Bevölkerung: Kontur, CC BY 4.0</li>
           <li>
             Bodenbedeckung: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover

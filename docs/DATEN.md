@@ -6,16 +6,16 @@
 
 | Inhalt | Quelle | Lizenz |
 | --- | --- | --- |
-| Grenzen, Bezirke, Orte, Straßen, Schienen, Flüsse, Häfen, Flughäfen, Relief | [Natural Earth](https://github.com/nvkelso/natural-earth-vector) | gemeinfrei |
+| Grenzen, Bezirke, Orte, Straßen, Schienen, Flüsse, Häfen, Flughäfen | [Natural Earth](https://github.com/nvkelso/natural-earth-vector) | gemeinfrei |
 | Einwohner je Zelle, Stand November 2023 | [Kontur Population](https://data.humdata.org/dataset/kontur-population-dataset-22km), H3-Auflösung 4 | CC BY |
 | Bodenbedeckung 2021 | [ESA WorldCover](https://github.com/awslabs/open-data-registry/blob/main/datasets/esa-worldcover-vito.yaml) | CC BY 4.0 |
-| Höhen | [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) von Mapzen | eigene Namensnennung je Quelle |
+| Höhen, Meerestiefen, daraus Schattierung und Meeresboden | [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) von Mapzen | eigene Namensnennung je Quelle |
 | Einwohner je Staat | [Weltbank SP.POP.TOTL](https://github.com/datasets/population) | CC BY 4.0 |
 | Wirtschaftsleistung je Staat | [Weltbank NY.GDP.MKTP.CD](https://github.com/datasets/gdp) | CC BY 4.0 |
 
 ## Ergebnis
 
-78.172 Landzellen (H3, Auflösung 4, im Mittel rund 1.770 km²), 1.695 Regionen, 195 Staaten, 1.234 Orte. Die Zelldaten sind 2,4 MB groß, die Bilder bis zu 2,9 MB. Handys laden kleinere Bilder. Der Browser speichert alles zwischen.
+78.172 Landzellen (H3, Auflösung 4, im Mittel rund 1.770 km²), 1.695 Regionen, 195 Staaten, 1.234 Orte. Die Zelldaten sind 2,4 MB groß, die Bilder bis zu 2,1 MB. Handys laden kleinere Bilder. Der Browser speichert alles zwischen.
 
 ## Eigene Schätzungen und Entscheidungen
 

@@ -1,15 +1,14 @@
 .bildrate {
   position: fixed;
   z-index: 2;
-  top: calc(68px + env(safe-area-inset-top, 0px));
-  right: 10px;
+  top: calc(72px + env(safe-area-inset-top, 0px));
+  right: 12px;
   padding: 5px 10px;
   border-radius: 8px;
-  background: #1b2830;
-  color: #fff;
+  background: rgb(11 40 54 / 0.86);
+  color: #e9f3f4;
   font:
-    600 13px / 1.3 "Libre Franklin Variable",
-    "Libre Franklin",
+    600 13px / 1.3 "Archivo Variable",
     sans-serif;
   font-variant-numeric: tabular-nums;
   pointer-events: none;

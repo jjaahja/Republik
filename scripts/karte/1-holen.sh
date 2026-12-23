@@ -1,5 +1,5 @@
 #!/bin/sh
-# Lädt die offenen Rohdaten nach .daten/ (rund 370 MB). Vorhandene Dateien bleiben. Lizenzen: docs/DATEN.md
+# Lädt die offenen Rohdaten nach .daten/ (rund 250 MB). Vorhandene Dateien bleiben. Lizenzen: docs/DATEN.md
 set -e
 cd "$(dirname "$0")/../.."
 mkdir -p .daten
@@ -12,6 +12,11 @@ done
 hol pop.csv https://raw.githubusercontent.com/datasets/population/main/data/population.csv
 hol gdp.csv https://raw.githubusercontent.com/datasets/gdp/main/data/gdp.csv
 hol pop.gpkg.gz https://geodata-eu-central-1-kontur-public.s3.amazonaws.com/kontur_datasets/kontur_population_20231101_r4.gpkg.gz
-hol ne2.zip https://naturalearth.s3.amazonaws.com/10m_raster/NE2_LR_LC_SR_W_DR.zip
 [ -s pop.gpkg ] || gunzip -kf pop.gpkg.gz
-[ -s NE2_LR_LC_SR_W_DR.tif ] || unzip -oq ne2.zip NE2_LR_LC_SR_W_DR.tif
+# Höhen und Meerestiefen für Schattierung und Meeresboden, 1.024 Kacheln
+mkdir -p hoehe
+: > hoehe/liste
+for x in $(seq 0 31); do for y in $(seq 0 31); do
+  [ -s "hoehe/5-$x-$y.png" ] || printf 'url=https://elevation-tiles-prod.s3.amazonaws.com/terrarium/5/%s/%s.png\noutput=hoehe/5-%s-%s.png\n' "$x" "$y" "$x" "$y" >> hoehe/liste
+done; done
+[ ! -s hoehe/liste ] || curl -sSf --retry 3 -Z --parallel-max 24 -K hoehe/liste

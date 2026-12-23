@@ -3,9 +3,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   Camera,
-  CustomBlending,
   DataTexture,
-  DstColorFactor,
   GLSL3,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
@@ -25,20 +23,24 @@ import {
   Vector3,
   Vector4,
   WebGLRenderer,
-  ZeroFactor,
 } from "three";
 import { breite, GELAENDE, KEIN_NACHBAR, type Karte, laenge } from "../../shared/karte.ts";
 import type { Weltdaten } from "./laden.ts";
 import {
   DICHTE,
   dichteStufe,
+  EIGEN,
   farbeVon,
   GELAENDEFARBE,
   glaetteEcken,
   grenzen,
   grenzsaum,
   punkt,
+  NACHTLAND,
   type Rgb,
+  type Schriftzug,
+  SCHRIFTPROBE,
+  schriftzug,
   type Strecken,
   staatsfarben,
   umriss,
@@ -51,7 +53,15 @@ const ERDRADIUS = 6371;
 const RAD = Math.PI / 180;
 const OEFFNUNG = Math.tan(15 * RAD);
 const NAEHE = 0.035;
-const TINTE = new Vector4(0.13, 0.17, 0.2, 0.9);
+const LEER = new Vector4(0, 0, 0, 0);
+/** Linienfarben je Ansicht: Regionsgrenze, Staatsgrenze */
+const TAG = [new Vector4(1, 1, 1, 0.42), new Vector4(0.05, 0.17, 0.23, 0.86)];
+const NACHT = [new Vector4(0.72, 0.88, 0.92, 0.13), new Vector4(0.72, 0.88, 0.92, 0.55)];
+const LANDSCHRIFT = '600 semi-expanded SIZEpx "Archivo Variable", sans-serif';
+const ORTSCHRIFT = '"Archivo Variable", sans-serif';
+export const SCHRIFTEN = [LANDSCHRIFT.replace("SIZE", "16"), `600 12px ${ORTSCHRIFT}`];
+const NACHTS: Ebene[] = ["menschen", "verkehr"];
+const START = { b: 47, l: 14, h: 2.2 };
 const grenze = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 const weich = (a: number, b: number, x: number) => {
   const t = grenze((x - a) / (b - a), 0, 1);
@@ -86,11 +96,19 @@ export class Globus {
   private palette: Rgb[];
   /** Zellen im Hauptgebiet eines Staats, also ohne Übersee. Bestimmt die Größe des Namens. */
   private flaeche: number[];
+  private zuege: (Schriftzug | null)[];
+  /** Große Staaten zuerst, sie bekommen ihren Namen vor den kleinen */
+  private staatenreihe: number[];
+  private eigen: string | null = null;
+  private gewaehlt = -1;
+  private angekommen = false;
+  private sonne = new Vector3();
+  private nacht = { value: 0 };
   private gitter = new Map<number, number[]>();
   private ebene: Ebene = "staaten";
   private fuehrung = new Map<string, string>();
 
-  private blick: Blick = { b: 47, l: 14, h: 2.2 };
+  private blick: Blick = { b: 18, l: -42, h: 99 };
   private kamera = new Vector3();
   private rechts = new Vector3();
   private oben = new Vector3();
@@ -129,7 +147,14 @@ export class Globus {
       t.needsUpdate = true;
       return t;
     };
-    const gemeinsam = { kamera: { value: this.kamera }, land: { value: textur(d.land, RedFormat) }, bild: { value: this.bild } };
+    const gemeinsam = {
+      kamera: { value: this.kamera },
+      sonne: { value: this.sonne },
+      nacht: this.nacht,
+      land: { value: textur(d.land, RedFormat) },
+      relief: { value: textur(d.relief, RedFormat) },
+      bild: { value: this.bild },
+    };
     const material = (s: { vertexShader: string; fragmentShader: string }, uniforms: Record<string, { value: unknown }>) =>
       new RawShaderMaterial({
         ...s,
@@ -154,7 +179,6 @@ export class Globus {
       oeffnung: { value: new Vector2() },
       schub: { value: new Vector2() },
       abstandQ: { value: 0 },
-      relief: { value: textur(d.relief, RGBAFormat) },
     });
     const voll = new BufferGeometry();
     voll.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -188,21 +212,24 @@ export class Globus {
     this.farben = tafelTextur();
     this.streifen = tafelTextur();
     this.zellen = material(ZELLEN, { farben: { value: this.farben }, streifen: { value: this.streifen }, punkt: { value: 1 } });
-    this.zellen.blending = CustomBlending;
-    this.zellen.blendSrc = DstColorFactor;
-    this.zellen.blendDst = ZeroFactor;
     dazu(g, this.zellen, 1);
 
-    const stift = (stifte: Vector4[], nurLand: number) =>
+    const stift = (stifte: Vector4[], nurLand: number, schein = [0, 0, 0, 0]) =>
       material(LINIEN, {
         groesse: { value: new Vector2() },
         breite: { value: [0, 0, 0, 0] },
-        stifte: { value: [0, 1, 2, 3].map((i) => stifte[i] ?? TINTE) },
+        stifte: { value: [0, 1, 2, 3].map((i) => stifte[i] ?? LEER) },
+        schein: { value: schein },
         nurLand: { value: nurLand },
       });
-    this.wege = stift([new Vector4(0.55, 0.45, 0.38, 0.75), new Vector4(0.78, 0.2, 0.12, 0.95), new Vector4(0.12, 0.2, 0.3, 0.95)], 0);
-    this.grenzlinien = stift([new Vector4(0.2, 0.25, 0.28, 0.38), new Vector4(0.2, 0.16, 0.17, 0.85)], 1);
-    this.auswahlLinien = stift([new Vector4(0.13, 0.17, 0.2, 1), new Vector4(0.78, 0.17, 0.1, 1), new Vector4(0.78, 0.17, 0.1, 1)], 0);
+    this.wege = stift([new Vector4(0.4, 0.58, 0.62, 0.7), new Vector4(1, 0.74, 0.36, 1), new Vector4(0.9, 0.97, 0.98, 0.9)], 0);
+    this.grenzlinien = stift(TAG, 1);
+    // Auswahl: dunkler Schein, darauf weiß der Staat, weiß die Region, blau die Zelle
+    this.auswahlLinien = stift(
+      [new Vector4(0.02, 0.1, 0.15, 0.75), new Vector4(1, 1, 1, 1), new Vector4(1, 1, 1, 0.9), new Vector4(0.5, 0.88, 1, 1)],
+      0,
+      [1, 0, 0, 0],
+    );
     dazu(this.streckenNetz(grenzen(k, k.kontrolle, this.ecken)), this.grenzlinien, 3);
 
     for (let i = 0; i < k.n; i++) {
@@ -211,13 +238,23 @@ export class Globus {
       if (e) e.push(i);
       else this.gitter.set(f, [i]);
     }
-    this.flaeche = k.staaten.map((s) => this.hauptgebiet(this.zelleBei(...s.mitte) ?? s.haupt));
+    const gebiete = k.staaten.map((s) => this.hauptgebiet(this.zelleBei(...s.mitte) ?? s.haupt));
+    this.flaeche = gebiete.map((g) => g.length);
+    this.schrift.font = LANDSCHRIFT.replace("SIZE", String(SCHRIFTPROBE));
+    const breiten = new Map<string, number>();
+    const messe = (z: string) => {
+      const b = breiten.get(z) ?? this.schrift.measureText(z).width;
+      breiten.set(z, b);
+      return b;
+    };
+    this.staatenreihe = k.staaten.map((_, i) => i).sort((a, b) => (this.flaeche[b] ?? 0) - (this.flaeche[a] ?? 0));
+    this.zuege = k.staaten.map((s, i) => schriftzug(k, gebiete[i] ?? [], s.name, messe));
     this.faerbe();
     this.bediene();
   }
 
-  private hauptgebiet(start: number): number {
-    if (start < 0) return 1;
+  private hauptgebiet(start: number): number[] {
+    if (start < 0) return [];
     const k = this.karte;
     const da = new Set([start]);
     for (const i of da)
@@ -225,7 +262,7 @@ export class Globus {
         const n = k.nachbarn[i * 6 + e] as number;
         if (n !== KEIN_NACHBAR && k.kontrolle[n] === k.kontrolle[start]) da.add(n);
       }
-    return da.size;
+    return [...da];
   }
   private streckenNetz(s: Strecken): InstancedBufferGeometry {
     const g = new InstancedBufferGeometry();
@@ -250,6 +287,12 @@ export class Globus {
     this.fuehrung = f;
     this.male();
   }
+  /** Kürzel des eigenen Staats, er wird blau */
+  setzeEigen(id: string | null) {
+    if (id === this.eigen) return;
+    this.eigen = id;
+    this.faerbe();
+  }
   private faerbe() {
     const k = this.karte;
     const f = this.farben.image.data as Uint8Array;
@@ -257,6 +300,15 @@ export class Globus {
     const gelaende = GELAENDE.map((g) => farbeVon(GELAENDEFARBE[g.id] ?? "#ffffff"));
     const dichte = DICHTE.map((x) => farbeVon(x.farbe));
     const alle = k.n + k.randZelle.length;
+    const eigen = k.staaten.findIndex((x) => x.id === this.eigen);
+    const nachts = NACHTS.includes(this.ebene);
+    const misch = (a: Rgb, b: Rgb, t: number) => a.map((x, i) => x + ((b[i] as number) - x) * t) as Rgb;
+    // Ist ein Staat gewählt, tritt der Rest der Welt zurück
+    const ton = this.palette.map((p, i) => {
+      const c = i === eigen ? EIGEN : p;
+      if (this.ebene === "verkehr") return misch(NACHTLAND, c, i === eigen ? 0.3 : 0.1);
+      return this.gewaehlt < 0 || i === this.gewaehlt ? c : misch(c, [38, 66, 76], 0.42);
+    });
     s.fill(0);
     for (let i = 0; i < alle; i++) {
       const z = i < k.n ? i : (k.randZelle[i - k.n] as number);
@@ -266,16 +318,19 @@ export class Globus {
           ? gelaende[k.gelaende[z] as number]
           : this.ebene === "menschen"
             ? dichte[dichteStufe(k.bev[z] as number)]
-            : this.palette[st];
-      f.set([...(c as Rgb), this.ebene === "verkehr" ? 110 : 255], i * 4);
+            : ton[st];
+      f.set([...(c as Rgb), 255], i * 4);
       const recht = k.regionen[k.region[z] as number]?.staat;
-      if (this.ebene === "staaten" && recht !== undefined && recht !== st) s.set([...(this.palette[recht] as Rgb), 255], i * 4);
+      if (this.ebene === "staaten" && recht !== undefined && recht !== st) s.set([...(ton[recht] as Rgb), 255], i * 4);
     }
+    this.nacht.value = nachts ? 1 : 0;
+    const stifte = this.grenzlinien.uniforms.stifte;
+    if (stifte) stifte.value = [...(nachts ? NACHT : TAG), LEER, LEER];
     this.farben.needsUpdate = true;
     this.streifen.needsUpdate = true;
     const st = this.staerke.array as Uint8Array;
-    if (this.ebene === "staaten" || this.ebene === "verkehr") st.set(this.saum);
-    else st.fill(this.ebene === "gelaende" ? 235 : 255);
+    if (this.ebene === "staaten" && this.gewaehlt < 0) st.set(this.saum);
+    else st.fill(this.ebene === "gelaende" ? 245 : 255);
     this.staerke.needsUpdate = true;
     if (this.ebene === "verkehr" && !this.wegeNetz) {
       this.wegeNetz = new Mesh(this.streckenNetz(verkehr(k)), this.wege);
@@ -287,6 +342,9 @@ export class Globus {
     this.male();
   }
   zeigeAuswahl(zelle: number | null) {
+    const vorher = this.gewaehlt;
+    this.gewaehlt = zelle === null ? -1 : (this.karte.kontrolle[zelle] as number);
+    if (vorher !== this.gewaehlt) this.faerbe();
     if (this.auswahlNetz) {
       this.szene.remove(this.auswahlNetz);
       this.auswahlNetz.geometry.dispose();
@@ -304,8 +362,9 @@ export class Globus {
       }
       const l = [
         umriss(k, (i) => k.kontrolle[i] === st, inStaat, 0, this.ecken),
-        umriss(k, (i) => k.region[i] === re, inRegion, 1, this.ecken),
-        umriss(k, () => false, [zelle], 2, this.ecken, true),
+        umriss(k, (i) => k.kontrolle[i] === st, inStaat, 1, this.ecken),
+        umriss(k, (i) => k.region[i] === re, inRegion, 2, this.ecken),
+        umriss(k, () => false, [zelle], 3, this.ecken, true),
       ];
       const n = l.reduce((a, x) => a + x.n, 0);
       const s: Strecken = { von: new Int16Array(n * 3), nach: new Int16Array(n * 3), art: new Uint8Array(n), n };
@@ -337,6 +396,11 @@ export class Globus {
     t.height = Math.round(h * this.dichte);
     this.schubPx = { x: links / 2, y: -unten / 2 };
     this.blick.h = grenze(this.blick.h, NAEHE, this.weiteste());
+    // Einmalig beim Öffnen: aus dem All heran nach Europa
+    if (!this.angekommen) {
+      this.angekommen = true;
+      this.fliege(START.b, START.l, START.h, 2200);
+    }
     this.male();
   }
   /** Höhe, bei der die ganze Kugel bequem ins Bild passt */
@@ -355,6 +419,7 @@ export class Globus {
     this.vorn.copy(zur).negate();
     this.oben.copy(t).multiplyScalar(Math.sin(n)).addScaledVector(nord, Math.cos(n));
     this.rechts.crossVectors(this.vorn, this.oben);
+    this.sonne.copy(t).addScaledVector(this.rechts, -0.62).addScaledVector(this.oben, 0.55).normalize();
     const ox = (OEFFNUNG * this.b) / this.hoehe;
     const sx = (this.schubPx.x * 2) / this.b;
     const sy = (-this.schubPx.y * 2) / this.hoehe;
@@ -404,7 +469,7 @@ export class Globus {
         }
     return best;
   }
-  fliege(b: number, l: number, h?: number) {
+  fliege(b: number, l: number, h?: number, dauer = 900) {
     const nach = {
       b: grenze(b, -85, 85),
       l: this.blick.l + rundum(l - this.blick.l),
@@ -414,7 +479,7 @@ export class Globus {
     if (this.ruhig) {
       this.blick = nach;
       this.flug = null;
-    } else this.flug = { von: { ...this.blick }, nach, t0: performance.now(), dauer: 900 };
+    } else this.flug = { von: { ...this.blick }, nach, t0: performance.now(), dauer };
     this.male();
   }
   fliegeZuZelle(i: number, h = 0.35) {
@@ -585,14 +650,20 @@ export class Globus {
       if (u.breite) u.breite.value = b.map((x) => x * d);
     };
     const nah = weich(0.05, 0.35, km);
-    setze(this.grenzlinien, [nah * 1.2, 0.7 + 1.5 * weich(0.03, 0.3, km), 0, 0]);
-    setze(this.wege, [1.2 * weich(0.2, 0.6, km), 0.6 + 1.7 * weich(0.06, 0.6, km), 0.35 + 1.15 * weich(0.06, 0.6, km), 0]);
-    setze(this.auswahlLinien, [2.6, 1 + 1.6 * nah, 2.2 * weich(0.12, 0.3, km), 0]);
+    setze(this.grenzlinien, [nah * 1.1, 0.6 + 1.1 * weich(0.03, 0.35, km), 0, 0]);
+    setze(this.wege, [1.1 * weich(0.12, 0.5, km), 0.6 + 1.6 * weich(0.06, 0.6, km), 0.3 + 1.0 * weich(0.06, 0.6, km), 0]);
+    setze(this.auswahlLinien, [9 + 7 * nah, 2.2, 0.8 + 0.6 * nah, 2 * weich(0.12, 0.3, km)]);
     const punktgroesse = this.zellen.uniforms.punkt;
     if (punktgroesse) punktgroesse.value = d;
     this.r.render(this.szene, this.leer);
     this.beschrifte(km);
   };
+  /** 1: Man schaut senkrecht auf den Ort, 0: Er liegt genau am Rand der Kugel */
+  private aufsicht(p: Rgb): number {
+    const c = this.kamera;
+    const s = p[0] * c.x + p[1] * c.y + p[2] * c.z;
+    return (s - 1) / Math.sqrt(c.lengthSq() - 2 * s + 1);
+  }
   private aufBild(p: Rgb): { x: number; y: number } | null {
     const c = this.kamera;
     if (p[0] * c.x + p[1] * c.y + p[2] * c.z < 1.02) return null;
@@ -602,76 +673,107 @@ export class Globus {
     const y = (0.5 - v.y / v.w / 2) * this.hoehe;
     return x < -80 || y < -40 || x > this.b + 80 || y > this.hoehe + 40 ? null : { x, y };
   }
-  /** Namen von wichtig nach unwichtig. Was sich mit einem wichtigeren Namen überschneidet, bleibt weg. */
+  /** Ländernamen laufen durch ihr Land, Orte und Schilder weichen einander aus. */
   private beschrifte(km: number) {
     const s = this.schrift;
     const k = this.karte;
-    s.setTransform(this.dichte, 0, 0, this.dichte, 0, 0);
+    const d = this.dichte;
+    const nachts = this.nacht.value > 0;
+    s.setTransform(d, 0, 0, d, 0, 0);
     s.clearRect(0, 0, this.b, this.hoehe);
     s.lineJoin = "round";
     s.textBaseline = "middle";
-    const belegt: [number, number, number, number][] = [];
-    const frei = (x: number, y: number, b: number, h: number) => {
-      const r: [number, number, number, number] = [x - 3, y - h / 2 - 2, x + b + 3, y + h / 2 + 2];
-      if (belegt.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) return false;
-      belegt.push(r);
-      return true;
-    };
-    const text = (t: string, x: number, y: number, farbe: string) => {
-      s.strokeStyle = "rgb(255 255 255 / 0.82)";
-      s.lineWidth = 3.2;
-      s.strokeText(t, x, y);
-      s.fillStyle = farbe;
-      s.fillText(t, x, y);
-    };
-    const reihe = this.staatenreihe ?? k.staaten.map((_, i) => i).sort((a, b) => (this.flaeche[b] ?? 0) - (this.flaeche[a] ?? 0));
-    this.staatenreihe = reihe;
     s.textAlign = "center";
-    for (const pass of [true, false])
-      for (const i of reihe) {
-        const st = k.staaten[i];
-        if (!st) continue;
-        const chef = this.fuehrung.get(st.id);
-        if (!!chef !== pass) continue;
-        const weite = Math.sqrt((this.flaeche[i] ?? 1) * 1770) * km;
-        if (weite < (chef ? 8 : 26)) continue;
-        const p = this.aufBild(punkt(st.mitte[0], st.mitte[1]));
-        if (!p) continue;
-        const g = grenze(weite * 0.115, 11, 23);
-        s.font = `650 ${g.toFixed(1)}px "Besley Variable", Georgia, serif`;
-        const b = s.measureText(st.name).width;
-        if (b > weite * 1.5 && !chef) continue;
-        if (!frei(p.x - b / 2, p.y + (chef ? 7 : 0), b, g * 1.1 + (chef ? 16 : 0))) continue;
-        text(st.name, p.x, p.y, "#1c2830");
-        if (chef) {
-          s.font = '650 12px "Libre Franklin Variable", sans-serif';
-          text(chef, p.x, p.y + g * 0.6 + 8, "#b3260f");
-        }
+    const belegt: [number, number, number, number][] = [];
+    const frei = (r: [number, number, number, number]) => !belegt.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
+    const schilder: [string, boolean, number, number][] = [];
+    for (const i of this.staatenreihe) {
+      const zug = this.zuege[i];
+      const st = k.staaten[i];
+      if (!zug || !st) continue;
+      const m = this.aufBild(zug.mitte);
+      const n = m && this.aufBild(zug.neben);
+      if (!m || !n) continue;
+      const echt = zug.hoch * (Math.hypot(n.x - m.x, n.y - m.y) / 0.01);
+      // Etwas zu kleine Namen dürfen über ihr Land hinausragen, wenn dort Platz ist
+      const px = echt > 5.8 ? Math.max(9.5, echt) : echt;
+      const mal = px / echt;
+      const sicht = (echt > 5.8 ? 1 : 0) * weich(0.12, 0.42, this.aufsicht(zug.mitte)) * (1 - 0.82 * weich(38, 95, px));
+      const chef = this.fuehrung.get(st.id);
+      if (chef) schilder.push([chef, st.id === this.eigen, m.x, m.y + (sicht > 0.1 ? Math.min(px, 60) * 0.75 + 13 : 0)]);
+      if (sicht < 0.05 || px > 220) continue;
+      s.font = LANDSCHRIFT.replace("SIZE", px.toFixed(1));
+      s.fillStyle = nachts ? "#dcedf0" : i === this.gewaehlt || this.gewaehlt < 0 ? "#0b2a39" : "#e3eef0";
+      s.globalAlpha = sicht * (nachts ? 0.72 : 0.84);
+      const stellen: [string, number, number, number, number, number][] = [];
+      let passt = true;
+      for (const z of zug.buchstaben) {
+        const a = this.aufBild(z.p);
+        const e = a && this.aufBild(z.q);
+        if (!a || !e) continue;
+        const p = { x: m.x + (a.x - m.x) * mal, y: m.y + (a.y - m.y) * mal };
+        const q = { x: p.x + (e.x - a.x) * mal, y: p.y + (e.y - a.y) * mal };
+        const l = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+        const cos = ((q.x - p.x) / l) * d;
+        const sin = ((q.y - p.y) / l) * d;
+        // Zum Rand der Kugel hin werden die Buchstaben mit der Fläche schmaler
+        const eng = Math.min(1, l / (px / 2));
+        if (!frei([p.x - px * 0.4, p.y - px * 0.42, p.x + px * 0.4, p.y + px * 0.42])) passt = false;
+        stellen.push([z.z, cos, sin, eng, p.x, p.y]);
       }
+      if (!passt) continue;
+      for (const [z, cos, sin, eng, x, y] of stellen) {
+        s.setTransform(cos * eng, sin * eng, -sin, cos, x * d, y * d);
+        s.fillText(z, 0, px * 0.04);
+        if (px < 60) belegt.push([x - px * 0.4, y - px * 0.42, x + px * 0.4, y + px * 0.42]);
+      }
+    }
+    s.globalAlpha = 1;
+    s.setTransform(d, 0, 0, d, 0, 0);
+    s.font = `650 12px ${ORTSCHRIFT}`;
+    for (const [name, ich, x, y] of schilder) {
+      const b = s.measureText(name).width + 18;
+      belegt.push([x - b / 2, y - 11, x + b / 2, y + 11]);
+      s.fillStyle = ich ? "#80e0ff" : "#f3f8f8";
+      s.beginPath();
+      s.roundRect(x - b / 2, y - 11, b, 22, 11);
+      s.fill();
+      s.fillStyle = "#0b2a39";
+      s.fillText(name, x, y + 1);
+    }
     if (km < 0.09) return;
     s.textAlign = "left";
     const ab = km > 0.9 ? 0 : km > 0.45 ? 1e6 : km > 0.2 ? 3e6 : 9e6;
     let gezeigt = 0;
+    const tinte = nachts ? "#f2f8f9" : "#0b2a39";
+    const hof = nachts ? "rgb(10 34 46 / 0.75)" : "rgb(255 255 255 / 0.7)";
     for (const o of k.orte) {
       if (o.bev < ab && !(o.haupt && km > 0.2)) continue;
-      const p = this.aufBild(punkt(o.b, o.l));
+      const ort = punkt(o.b, o.l);
+      const p = this.aufsicht(ort) > 0.25 && this.aufBild(ort);
       if (!p) continue;
-      s.font = `${o.haupt ? 650 : 500} 12px "Libre Franklin Variable", sans-serif`;
+      s.font = `${o.haupt ? 650 : 500} 12px ${ORTSCHRIFT}`;
       const b = s.measureText(o.name).width;
-      if (!frei(p.x - 4, p.y, b + 12, 13)) continue;
-      s.fillStyle = "#1c2830";
-      s.strokeStyle = "#fff";
-      s.lineWidth = 1.5;
+      // Rechts vom Punkt, sonst links davon
+      const seiten = [p.x + 8, p.x - 8 - b];
+      const x = seiten.find((x) => frei([Math.min(x, p.x) - 5, p.y - 8, Math.max(x + b, p.x) + 5, p.y + 8]));
+      if (x === undefined) continue;
+      belegt.push([Math.min(x, p.x) - 5, p.y - 8, Math.max(x + b, p.x) + 5, p.y + 8]);
       s.beginPath();
-      if (o.haupt) s.rect(p.x - 3.2, p.y - 3.2, 6.4, 6.4);
-      else s.arc(p.x, p.y, 2.7, 0, 7);
+      s.arc(p.x, p.y, o.haupt ? 3.6 : 2.6, 0, 7);
+      s.fillStyle = o.haupt ? "#ffffff" : tinte;
+      s.strokeStyle = o.haupt ? "#0b2a39" : hof;
+      s.lineWidth = o.haupt ? 2.4 : 1.4;
       s.stroke();
       s.fill();
-      text(o.name, p.x + 7, p.y + 0.5, "#1c2830");
+      s.strokeStyle = hof;
+      s.lineWidth = 3;
+      s.strokeText(o.name, x, p.y + 1);
+      s.fillStyle = tinte;
+      s.fillText(o.name, x, p.y + 1);
       if (++gezeigt > 60) break;
     }
   }
-  private staatenreihe: number[] | null = null;
 
   stopp() {
     this.weg.abort();

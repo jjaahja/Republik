@@ -13,7 +13,7 @@ Das Repository heißt noch „Republik“, nach dem Vorgängerprojekt. Dessen le
 
 ## Arbeitsregeln
 
-- Nur die nächste offene Phase bauen: kurz planen, bauen, testen, Ergebnis zeigen, anhalten.
+- Die Phasen nacheinander bauen, ohne auf eine Freigabe zu warten: kurz planen, bauen, testen, sichern, Ergebnis zeigen, weiter. Nie zwei Phasen vermischen.
 - Keine Attrappen. Was sichtbar ist, funktioniert. Was später kommt, bleibt unsichtbar.
 - Kleine Entscheidungen selbst treffen und in `docs/KONZEPT.md`, Teil C, notieren. Nur fragen, wenn etwas Geld kostet, Daten löscht oder das Spielprinzip ändert.
 - Cloudflare-APIs, Limits und Preise in der aktuellen Doku prüfen, nicht aus dem Gedächtnis. Ist `developers.cloudflare.com` gesperrt: `cloudflare/cloudflare-docs` von GitHub lesen.
@@ -60,5 +60,5 @@ npm run test:worker  Durable Object im echten Workers-Laufzeitsystem
 npm run test:e2e     Build und Browsertests bei 360 und 1280 px
 npm run belastung    3.000 Brigaden, Grenze 25 ms pro Tick
 npm run probe        Soloversion als statische Seite nach dist-probe/
-npm run karte        Karte neu bauen, lädt rund 370 MB Rohdaten nach .daten/
+npm run karte        Karte neu bauen, lädt rund 250 MB Rohdaten nach .daten/
 ```

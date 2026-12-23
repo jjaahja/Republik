@@ -192,8 +192,9 @@ function Drin({ l, a }: { l: Lage; a: Ansicht }) {
           ebene={ebene}
           zelle={zelle}
           fuehrung={fuehrung}
+          eigen={a.ich.staat}
           ruhig={ruhig}
-          links={offen && breit ? 376 : 0}
+          links={offen && breit ? 384 : 0}
           unten={offen && !breit ? Math.round(innerHeight * 0.46) : 0}
           tippe={setzeZelle}
           fertig={setzeDa}
@@ -201,30 +202,32 @@ function Drin({ l, a }: { l: Lage; a: Ansicht }) {
       </Suspense>
       <header className="kopf">
         <Uhr l={l} />
-        {mein && (
-          <button type="button" className="mein" onClick={() => geheZu({ art: "staat", nr: staatNr(mein.id) })}>
-            {mein.name}
-          </button>
-        )}
-        <nav aria-label="Menü">
-          <button type="button" className="rund" aria-label="Suche" disabled={!da} onClick={() => setzeFenster("suche")}>
-            <Zeichen n="suche" />
-          </button>
-          {!PROBE && (
-            <button
-              type="button"
-              className="rund"
-              aria-label={neu ? "Leute, neue Nachricht" : "Leute"}
-              onClick={() => setzeFenster("leute")}
-            >
-              <Zeichen n="leute" />
-              {neu && <b />}
+        <div className="leiste">
+          {mein && (
+            <button type="button" className="mein" onClick={() => geheZu({ art: "staat", nr: staatNr(mein.id) })}>
+              {mein.name}
             </button>
           )}
-          <button type="button" className="rund" aria-label="Einstellungen" onClick={() => setzeFenster("einstellungen")}>
-            <Zeichen n="regler" />
-          </button>
-        </nav>
+          <nav aria-label="Menü">
+            <button type="button" className="rund" aria-label="Suche" disabled={!da} onClick={() => setzeFenster("suche")}>
+              <Zeichen n="suche" />
+            </button>
+            {!PROBE && (
+              <button
+                type="button"
+                className="rund"
+                aria-label={neu ? "Leute, neue Nachricht" : "Leute"}
+                onClick={() => setzeFenster("leute")}
+              >
+                <Zeichen n="leute" />
+                {neu && <b />}
+              </button>
+            )}
+            <button type="button" className="rund" aria-label="Einstellungen" onClick={() => setzeFenster("einstellungen")}>
+              <Zeichen n="regler" />
+            </button>
+          </nav>
+        </div>
       </header>
       <Meldungen l={l} />
       {da && !mein && zelle === null && <p className="aufforderung">Tippe auf deinen Staat</p>}

@@ -19,8 +19,6 @@
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
-    "@fontsource-variable/besley": "^5.3.1",
-    "@fontsource-variable/libre-franklin": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.188.0",
@@ -31,6 +29,7 @@
     "@cloudflare/vite-plugin": "^1.72.3",
     "@cloudflare/vitest-plugin": "^1.13.2",
     "@cloudflare/workers-types": "^5.20261217.1",
+    "@fontsource-variable/archivo": "5.3.1",
     "@playwright/test": "1.63.0",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^22.20.8",

@@ -1,20 +1,24 @@
 :root {
-  --tinte: #1b2830;
-  --tinte2: #50606a;
-  --blatt: #fff;
-  --blatt2: #edf2f3;
-  --linie: #d2dcdf;
-  --rahmen: #7b8b94;
-  --himmel: #dfe8e9;
-  --signal: #b3260f;
-  --fokus: #1767b8;
-  --titel: "Besley Variable", Rockwell, Georgia, serif;
-  --text: "Libre Franklin Variable", "Segoe UI", sans-serif;
-  --schatten: 0 1px 3px rgb(27 40 48 / 0.2), 0 8px 24px rgb(27 40 48 / 0.16);
+  /* Tiefsee, Gischt, Papier: das Bedienfeld schwimmt als dunkles Glas über der hellen Karte */
+  --tinte: #e9f3f4;
+  --tinte2: #9dbac2;
+  --blatt: #0e2f3e;
+  --blatt2: #1a4152;
+  --glas: rgb(11 40 54 / 0.86);
+  --linie: rgb(157 208 220 / 0.18);
+  --rahmen: #6d909b;
+  --himmel: #061a26;
+  --eigen: #66cdf5;
+  --auf-hell: #0b2a39;
+  --signal: #ff9d84;
+  --warnung: #f6c667;
+  --fokus: #9be4ff;
+  --text: "Archivo Variable", "Segoe UI", sans-serif;
+  --schatten: 0 0 0 1px rgb(157 208 220 / 0.14), 0 14px 36px rgb(2 14 21 / 0.42);
   --aus: cubic-bezier(0.2, 0.8, 0.2, 1);
   --oben: env(safe-area-inset-top);
   --unten: env(safe-area-inset-bottom);
-  color-scheme: light;
+  color-scheme: dark;
 }
 * {
   box-sizing: border-box;
@@ -35,18 +39,18 @@ body {
 h1,
 h2,
 h3 {
-  font-family: var(--titel);
+  font-stretch: 112%;
   line-height: 1.2;
   margin: 0;
   text-wrap: balance;
 }
 h1 {
   font-size: 2rem;
-  font-weight: 700;
+  font-weight: 620;
 }
 h2 {
-  font-size: 1.35rem;
-  font-weight: 700;
+  font-size: 1.4rem;
+  font-weight: 620;
 }
 h3 {
   font-size: 1.05rem;
@@ -97,7 +101,8 @@ dd {
 .hinweiszeile {
   padding: 9px 12px;
   border-radius: 6px;
-  background: #fbeed0;
+  background: rgb(246 198 103 / 0.14);
+  color: #ffe3ad;
   font-size: 0.93rem;
 }
 
@@ -146,10 +151,10 @@ progress {
   border: 0;
   border-radius: 3px;
   overflow: hidden;
-  background: #c4d1d5;
+  background: rgb(157 208 220 / 0.22);
 }
 progress::-webkit-progress-bar {
-  background: #c4d1d5;
+  background: rgb(157 208 220 / 0.22);
 }
 progress::-webkit-progress-value {
   background: var(--tinte);
@@ -163,22 +168,44 @@ progress::-moz-progress-bar {
 .kopf {
   position: absolute;
   z-index: 3;
-  inset: 0 0 auto;
+  inset: calc(8px + var(--oben)) max(8px, env(safe-area-inset-right)) auto max(8px, env(safe-area-inset-left));
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.uhr,
+.leiste,
+.ebenen,
+.legende,
+.zoom,
+.aufforderung {
+  background: var(--glas);
+  border-radius: 14px;
+  box-shadow: var(--schatten);
+}
+.leiste {
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 4px;
-  min-height: calc(56px + var(--oben));
-  padding: var(--oben) max(6px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
-  background: var(--blatt);
-  box-shadow: 0 1px 0 var(--linie);
+  padding: 0 2px;
+  pointer-events: auto;
 }
 .uhr {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 14px;
   line-height: 1.25;
   white-space: nowrap;
 }
 .uhr strong {
   display: block;
-  font: 700 1rem / 1.2 var(--titel);
+  font-weight: 620;
+  line-height: 1.2;
 }
 .uhr .lang {
   display: none;
@@ -190,13 +217,12 @@ progress::-moz-progress-bar {
 .mein {
   min-width: 0;
   min-height: 44px;
-  margin-left: auto;
-  padding: 0 8px;
+  padding: 0 4px 0 12px;
   border: 0;
   background: none;
-  color: var(--signal);
+  color: var(--eigen);
   font-size: 0.88rem;
-  font-weight: 650;
+  font-weight: 620;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -204,9 +230,6 @@ progress::-moz-progress-bar {
 .kopf nav {
   flex: none;
   display: flex;
-}
-.uhr + nav {
-  margin-left: auto;
 }
 .kopf nav b {
   position: absolute;
@@ -216,7 +239,7 @@ progress::-moz-progress-bar {
   height: 11px;
   border: 2px solid var(--blatt);
   border-radius: 50%;
-  background: var(--signal);
+  background: var(--eigen);
 }
 .meldungen {
   position: absolute;
@@ -232,16 +255,15 @@ progress::-moz-progress-bar {
   padding: 9px 16px;
   border-radius: 8px;
   background: var(--tinte);
-  color: #fff;
+  color: var(--auf-hell);
   box-shadow: var(--schatten);
   pointer-events: auto;
 }
 .meldungen .schlecht {
-  background: var(--signal);
+  background: #ffb7a4;
 }
 .meldungen .stoerung {
-  background: #fbeed0;
-  color: var(--tinte);
+  background: var(--warnung);
 }
 .meldung {
   animation: herein 0.25s var(--aus);
@@ -255,14 +277,12 @@ progress::-moz-progress-bar {
 .aufforderung {
   position: absolute;
   z-index: 1;
-  top: calc(68px + var(--oben));
+  top: calc(66px + var(--oben));
   left: 50%;
   translate: -50% 0;
   padding: 8px 16px;
-  border-radius: 10px;
-  background: var(--blatt);
   white-space: nowrap;
-  font: 650 1rem / 1.3 var(--titel);
+  font-weight: 560;
   pointer-events: none;
 }
 
@@ -282,32 +302,27 @@ progress::-moz-progress-bar {
 .ebenen {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--blatt);
-  box-shadow: var(--schatten);
+  padding: 4px;
 }
 .ebenen button {
   min-height: 44px;
   padding: 0 4px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 10px;
   background: none;
   font-size: 0.9rem;
   font-weight: 550;
 }
 .ebenen button[aria-checked="true"] {
   background: var(--tinte);
-  color: #fff;
+  color: var(--auf-hell);
 }
 .legende {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
   justify-self: start;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: rgb(255 255 255 / 0.9);
+  padding: 7px 12px;
   font-size: 0.8rem;
 }
 .legende strong {
@@ -320,26 +335,27 @@ progress::-moz-progress-bar {
   gap: 6px;
 }
 .legende i {
+  box-shadow: 0 0 0 1px rgb(233 243 244 / 0.35);
   width: 13px;
   height: 13px;
-  border: 1px solid rgb(27 40 48 / 0.35);
   border-radius: 3px;
 }
 .legende .schraffur {
-  background: repeating-linear-gradient(-45deg, #a7b7e2 0 3px, #f0cf7a 3px 6px);
+  background: repeating-linear-gradient(-45deg, #d9b98a 0 3px, #8fa88f 3px 6px);
 }
 .legende .weg {
+  box-shadow: none;
   width: 18px;
   height: 0;
   border: 0;
-  border-top: 2px solid #8c7361;
+  border-top: 2px solid #6f9aa4;
   border-radius: 0;
 }
 .legende .weg.fern {
-  border-top: 3px solid #c7331f;
+  border-top: 3px solid #ffbd5c;
 }
 .legende .weg.schiene {
-  border-color: #1f334d;
+  border-color: #e8f7fa;
 }
 .zoom {
   position: absolute;
@@ -347,9 +363,6 @@ progress::-moz-progress-bar {
   right: 16px;
   bottom: 16px;
   display: grid;
-  border-radius: 10px;
-  background: var(--blatt);
-  box-shadow: var(--schatten);
 }
 
 /* ---------- Auskunft ---------- */
@@ -365,7 +378,7 @@ progress::-moz-progress-bar {
   gap: 14px;
   padding: 0 16px calc(20px + var(--unten));
   background: var(--blatt);
-  border-radius: 14px 14px 0 0;
+  border-radius: 18px 18px 0 0;
   box-shadow: var(--schatten);
 }
 .auskunft > * {
@@ -416,18 +429,30 @@ section {
   color: var(--tinte2);
 }
 @media (max-width: 899px) {
+  .leiste {
+    padding: 0;
+  }
+  .leiste .rund {
+    width: 42px;
+  }
+  .mein {
+    padding: 0 2px 0 10px;
+  }
   .verdeckt {
     display: none;
   }
 }
 @media (min-width: 900px) {
   .kopf {
-    padding-left: 20px;
-    gap: 12px;
+    inset: 12px 12px auto;
+  }
+  .leiste {
+    padding: 0 4px;
   }
   .uhr {
-    display: flex;
-    align-items: baseline;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
     gap: 10px;
   }
   .uhr strong {
@@ -460,15 +485,16 @@ section {
     width: 440px;
   }
   .auskunft {
-    inset: 56px auto 0 0;
-    width: 376px;
+    inset: 72px auto auto 12px;
+    width: 372px;
     height: auto;
-    border-radius: 0;
-    padding: 6px 24px 28px;
+    max-height: calc(100% - 84px);
+    border-radius: 18px;
+    padding: 6px 22px 24px;
   }
   .auskunft ~ .unten,
   .unten.verdeckt {
-    left: calc(50% + 188px);
+    left: calc(50% + 192px);
   }
 }
 
@@ -476,9 +502,9 @@ section {
 .knopf {
   min-height: 44px;
   padding: 9px 16px;
-  border-radius: 7px;
-  border: 1.5px solid var(--tinte);
-  background: var(--blatt);
+  border-radius: 11px;
+  border: 1.5px solid var(--rahmen);
+  background: transparent;
   font-weight: 600;
   line-height: 1.25;
   transition: background 0.15s;
@@ -489,8 +515,9 @@ section {
   background: var(--blatt2);
 }
 .knopf.haupt:not(:disabled) {
-  background: var(--tinte);
-  color: #fff;
+  border-color: var(--eigen);
+  background: var(--eigen);
+  color: var(--auf-hell);
 }
 .knopf.leise:not(:disabled) {
   border-color: transparent;
@@ -517,7 +544,7 @@ section > .knopf {
     background: var(--blatt2);
   }
   .knopf.haupt:hover:not(:disabled) {
-    background: #33434d;
+    background: #8fdcfa;
   }
 }
 .rund {
@@ -570,11 +597,11 @@ section > .knopf {
   min-width: 0;
   border: 1.5px solid var(--rahmen);
   border-radius: 7px;
-  background: #fff;
+  background: #0a2532;
   padding: 0 12px;
 }
 input::placeholder {
-  color: #63727b;
+  color: #8aa8b1;
 }
 .regler {
   display: flex;
@@ -613,11 +640,11 @@ input::placeholder {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #fff;
+  background: #f2fafb;
   transition: transform 0.2s var(--aus);
 }
 .schalter[aria-checked="true"] i {
-  background: var(--tinte);
+  background: var(--eigen);
 }
 .schalter[aria-checked="true"] i::after {
   transform: translateX(20px);
@@ -631,7 +658,7 @@ input::placeholder {
   margin: auto 0 0;
   padding: 0;
   border: 0;
-  border-radius: 14px 14px 0 0;
+  border-radius: 18px 18px 0 0;
   background: var(--blatt);
   color: inherit;
   box-shadow: var(--schatten);
@@ -641,7 +668,7 @@ input::placeholder {
   display: flex;
 }
 .blatt::backdrop {
-  background: rgb(27 40 48 / 0.35);
+  background: rgb(3 16 24 / 0.6);
 }
 .blattinhalt {
   flex: 1;
@@ -676,7 +703,7 @@ input::placeholder {
     width: 480px;
     max-height: min(760px, calc(100% - 80px));
     margin: auto;
-    border-radius: 14px;
+    border-radius: 18px;
   }
   .blattinhalt {
     padding-inline: 24px;
@@ -736,8 +763,8 @@ input::placeholder {
   border-radius: 50%;
 }
 .leute i.da {
-  border-color: #1f8a5b;
-  background: #1f8a5b;
+  border-color: #5fd6a0;
+  background: #5fd6a0;
 }
 .zeilen {
   max-height: 260px;

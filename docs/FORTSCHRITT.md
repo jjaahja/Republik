@@ -1,8 +1,8 @@
 # Fortschritt
 
-**Jetzt: Phase 0 ist gebaut und getestet. Phase 1 wartet auf dein Okay.** Es ist nichts deployt.
+**Jetzt: Phase 1 ist in Arbeit.** Es ist nichts deployt.
 
-Es wird immer nur die nächste offene Phase gebaut: kurz planen, bauen, testen, zeigen, anhalten.
+Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
 | Phase | Inhalt | Fertig, wenn | Stand |
 | --- | --- | --- | --- |
@@ -20,6 +20,7 @@ Es wird immer nur die nächste offene Phase gebaut: kurz planen, bauen, testen, 
 - [x] Karte aus offenen Daten: 78.172 Zellen, 1.695 Regionen, 195 Staaten
 - [x] 3D-Globus mit vier Ebenen (Staaten, Gelände, Menschen, Verkehr), Suche, Auskunft, Staat wählen, Chat
 - [x] Belastungsprobe: 3.000 Brigaden im Mittel 5 ms, 99 % der Ticks unter 10 ms, höchstens 23 ms. Mit 10.000 Brigaden im Mittel 8 ms
+- [x] Neue Gestaltung der Karte: eigenes Relief mit Meeresboden, Erdtöne, gebogene Ländernamen, Nachtansichten
 - [x] Tests: 11 für Regeln und Karte, 13 für den Server, 9 Browserschritte je Bildschirmgröße
 
 **Gefundene Fehler:**
@@ -38,4 +39,4 @@ Es wird immer nur die nächste offene Phase gebaut: kurz planen, bauen, testen, 
 ## Verlauf
 
 - **22.12.2026:** Vorgängerprojekt „Die Republik“ gebaut und verworfen. Plan für „Weltlage“ freigegeben.
-- **23.12.2026:** Phase 0 gebaut. Soloversion zum Ausprobieren als private Seite angelegt.
+- **23.12.2026:** Phase 0 gebaut. Soloversion zum Ausprobieren als private Seite angelegt. Karte neu gestaltet. Freigabe, alle weiteren Phasen am Stück zu bauen.

@@ -92,4 +92,8 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W7 | Krim und besetzte Gebiete: rechtlich Ukraine, Kontrolle Russland, schraffiert | Anspruch und Kontrolle sind getrennte Größen |
 | W8 | Rechenkern in TypeScript, kein WebAssembly | Die Belastungsprobe lässt genug Reserve |
 | W9 | Farben zeigen keine Bündnisse, nur Nachbarn unterscheidbar | Bündnisse kommen in Phase 1, vorher wäre es Dekoration mit falscher Aussage |
+| W11 | Eigener Staat blau, alle anderen in gedeckten Erdtönen. Dunkles Bedienfeld über heller Karte, „Menschen“ und „Verkehr“ als Nachtansicht | Blau steht auf Lagekarten für eigene Kräfte und fällt so sofort auf |
+| W12 | Schattierung und Meeresboden aus Höhendaten selbst gerechnet statt fertigem Rasterbild | Schärfer, kleiner, Farben frei wählbar |
+| W13 | Ländernamen laufen gebogen durch ihr Land | Lesbar in jeder Größe ohne Kästen über der Karte |
+| W14 | Phasen werden ohne Zwischenfreigabe nacheinander gebaut (Wunsch vom 23.12.2026) | Nach jeder Phase: testen, sichern, zeigen, weiterbauen. Deployment braucht weiter Zustimmung |
 | W10 | Regionswirtschaft nach Einwohneranteil | Einfach und offen als Schätzung gekennzeichnet, genauer in Phase 4 |

@@ -143,8 +143,10 @@ export function verkehr(k: Karte): Strecken {
 // ---------- Farben ----------
 
 const hex = (h: string): Rgb => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16)) as Rgb;
-/** Klassische Atlasfarben. Nachbarstaaten bekommen nie dieselbe. */
-const ATLAS = ["#e9a3a0", "#f0cf7a", "#a9cf8e", "#a7b7e2", "#eab183", "#8fcfc0", "#cda6d6", "#d3d27c"].map(hex);
+/** Ruhige Erdtöne. Blau fehlt mit Absicht, es gehört dem eigenen Staat. Nachbarn bekommen nie dieselbe Farbe. */
+const ATLAS = ["#d9b98a", "#c98f7c", "#a9b98c", "#b79ab4", "#d6cba0", "#8fa88f", "#cfa7a2", "#a89a86"].map(hex);
+/** Eigene Kräfte sind auf Lagekarten blau */
+export const EIGEN = hex("#4fb9ea");
 export function staatsfarben(k: Karte): Rgb[] {
   const nb = k.staaten.map(() => new Set<number>());
   const zahl = new Array<number>(k.staaten.length).fill(0);
@@ -170,25 +172,26 @@ export function staatsfarben(k: Karte): Rgb[] {
   return wahl.map((w) => ATLAS[w] as Rgb);
 }
 export const GELAENDEFARBE: Record<string, string> = {
-  flachland: "#dbe3a4",
-  huegel: "#d3b483",
-  gebirge: "#a3806b",
-  wald: "#7fae78",
-  stadt: "#cf5b4a",
-  wueste: "#f3dc9b",
-  sumpf: "#7fb7ae",
-  tundra: "#c3c6b4",
-  eis: "#eef6fa",
+  flachland: "#c9cf96",
+  huegel: "#c2a877",
+  gebirge: "#94796a",
+  wald: "#5f9270",
+  stadt: "#d9614c",
+  wueste: "#ecd3a0",
+  sumpf: "#5fa39c",
+  tundra: "#b4bcae",
+  eis: "#f1f7f9",
 };
-/** Einwohner je Zelle, eine Farbe von hell nach dunkel. Eine Zelle misst rund 1.770 km². */
+/** Einwohner je Zelle als Stadtlichter: je dichter, desto heller. Eine Zelle misst rund 1.770 km². */
 export const DICHTE: { ab: number; farbe: string; text: string }[] = [
-  { ab: 0, farbe: "#f7f6f2", text: "unter 1" },
-  { ab: 1, farbe: "#eedfe6", text: "1 bis 10" },
-  { ab: 10, farbe: "#dcb7c9", text: "10 bis 50" },
-  { ab: 50, farbe: "#c086a5", text: "50 bis 200" },
-  { ab: 200, farbe: "#97507a", text: "200 bis 1.000" },
-  { ab: 1000, farbe: "#5e2350", text: "über 1.000" },
+  { ab: 0, farbe: "#1c3a46", text: "unter 1" },
+  { ab: 1, farbe: "#364a49", text: "1 bis 10" },
+  { ab: 10, farbe: "#6b6047", text: "10 bis 50" },
+  { ab: 50, farbe: "#ac8044", text: "50 bis 200" },
+  { ab: 200, farbe: "#ecb455", text: "200 bis 1.000" },
+  { ab: 1000, farbe: "#fff3cf", text: "über 1.000" },
 ];
+export const NACHTLAND = hex("#21404c");
 export const ZELLE_KM2 = 1770;
 export const dichteStufe = (menschen: number) => {
   const d = menschen / ZELLE_KM2;
@@ -222,7 +225,7 @@ export function grenzsaum(k: Karte, kontrolle: Uint8Array): Uint8Array {
       }
     rand = neu;
   }
-  const kraft = (d: number) => 0.62 + 0.38 * Math.exp(-d / 1.6);
+  const kraft = (d: number) => 0.72 + 0.28 * Math.exp(-d / 1.8);
   const summe = new Float32Array(k.ecken.length / 3);
   const zahl = new Uint8Array(k.ecken.length / 3);
   for (let i = 0; i < k.n; i++)
@@ -239,4 +242,131 @@ export function grenzsaum(k: Karte, kontrolle: Uint8Array): Uint8Array {
       255 * mittel(k.randEcken[i] as number, kraft(abstand[k.randZelle[Math.floor(i / 6)] as number] as number)),
     );
   return r;
+}
+
+// ---------- Ländernamen ----------
+
+/** Ein Name, der gebogen durch sein Land läuft. Alle Maße in Erdradien. */
+export interface Schriftzug {
+  /** Höhe der Schrift */
+  hoch: number;
+  mitte: Rgb;
+  /** Kleines Stück neben der Mitte in Schreibrichtung, misst den Maßstab */
+  neben: Rgb;
+  /** Je Buchstabe Ort und ein Punkt etwas weiter in Schreibrichtung */
+  buchstaben: { z: string; p: Rgb; q: Rgb }[];
+}
+const ZELLFLAECHE = ZELLE_KM2 / 6371 ** 2;
+export const SCHRIFTPROBE = 100;
+/**
+ * Legt einen Namen in die Form seines Lands: Hauptachse der Zellen als Richtung, eine Parabel als Biegung,
+ * die Dicke des Lands als Schriftgröße. `messe` liefert die Breite eines Buchstabens bei 100 Punkt.
+ */
+export function schriftzug(k: Karte, zellen: number[], name: string, messe: (z: string) => number): Schriftzug | null {
+  if (!zellen.length) return null;
+  const orte = zellen.map((i) => punkt(breite(k, i), laenge(k, i)));
+  const c = [0, 1, 2].map((a) => orte.reduce((s, p) => s + (p[a] as number), 0)) as Rgb;
+  const lc = Math.hypot(...c);
+  for (let a = 0; a < 3; a++) c[a] = (c[a] as number) / lc;
+  const le = Math.hypot(c[2], c[0]) || 1;
+  const ost: Rgb = [c[2] / le, 0, -c[0] / le];
+  const nord: Rgb = [c[1] * ost[2], c[2] * ost[0] - c[0] * ost[2], -c[1] * ost[0]];
+  const mal = (a: Rgb, b: Rgb) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const xy = orte.map((p) => {
+    const t = Math.max(0.2, mal(p, c));
+    return [mal(p, ost) / t, mal(p, nord) / t] as const;
+  });
+  let xx = 0;
+  let yy = 0;
+  let xyS = 0;
+  for (const [x, y] of xy) {
+    xx += x * x;
+    yy += y * y;
+    xyS += x * y;
+  }
+  // Rundliche Länder bleiben waagerecht, längliche geben die Richtung vor
+  const gestreckt = Math.hypot(xx - yy, 2 * xyS) / (xx + yy + 1e-12);
+  const w = Math.max(-1.25, Math.min(1.25, 0.5 * Math.atan2(2 * xyS, xx - yy) * Math.min(1, Math.max(0, (gestreckt - 0.15) / 0.3))));
+  const cos = Math.cos(w);
+  const sin = Math.sin(w);
+  const uv = xy.map(([x, y]) => [x * cos + y * sin, y * cos - x * sin] as const).sort((a, b) => a[0] - b[0]);
+  const n = uv.length;
+  const halbe = Math.sqrt(ZELLFLAECHE) / 2;
+  const u0 = (uv[Math.floor(n * 0.04)]?.[0] ?? 0) - halbe;
+  const u1 = (uv[Math.min(n - 1, Math.floor(n * 0.96))]?.[0] ?? 0) + halbe;
+  const um = (u0 + u1) / 2;
+  const lang = (u1 - u0) * 0.88;
+  // Ausgleichsparabel v = a + b t + c t², t ab der Mitte
+  const S = [0, 0, 0, 0, 0];
+  const T = [0, 0, 0];
+  for (const [u, v] of uv) {
+    const t = (u - um) / lang;
+    for (let i = 0; i < 5; i++) S[i] = (S[i] as number) + t ** i;
+    for (let i = 0; i < 3; i++) T[i] = (T[i] as number) + v * t ** i;
+  }
+  const [s0, s1, s2, s3, s4] = S as [number, number, number, number, number];
+  const [t0, t1, t2] = T as [number, number, number];
+  const det = s0 * (s2 * s4 - s3 * s3) - s1 * (s1 * s4 - s3 * s2) + s2 * (s1 * s3 - s2 * s2);
+  let a = t0 / s0;
+  let b = 0;
+  let q = 0;
+  if (n > 12 && Math.abs(det) > 1e-9) {
+    a = (t0 * (s2 * s4 - s3 * s3) - s1 * (t1 * s4 - s3 * t2) + s2 * (t1 * s3 - s2 * t2)) / det;
+    b = (s0 * (t1 * s4 - s3 * t2) - t0 * (s1 * s4 - s3 * s2) + s2 * (s1 * t2 - t1 * s2)) / det;
+    q = (s0 * (s2 * t2 - t1 * s3) - s1 * (s1 * t2 - t1 * s2) + t0 * (s1 * s3 - s2 * s2)) / det;
+    const biegung = Math.max(-0.38, Math.min(0.38, q / lang)) * lang;
+    a += (q - biegung) / 12;
+    q = biegung;
+    b = Math.max(-0.3, Math.min(0.3, b / lang)) * lang;
+  }
+  // Dicke quer zur Schrift: Fläche je Abschnitt, das dünne Drittel zählt
+  const faecher = new Array<number>(9).fill(0);
+  for (const [u] of uv) {
+    const f = Math.floor(((u - um) / lang + 0.5) * 9);
+    if (f >= 0 && f < 9) faecher[f] = (faecher[f] as number) + 1;
+  }
+  const dick = ((faecher.sort((x, y) => x - y)[3] as number) * ZELLFLAECHE) / (lang / 9);
+
+  const gross = name.toLocaleUpperCase("de");
+  const woerter = gross.split(" ");
+  let zeilen = [gross];
+  let hoch = 0;
+  const breit = (t: string) => [...t].reduce((s, z) => s + messe(z) / SCHRIFTPROBE + 0.06, 0);
+  for (let m = 1; m < 2 ** (woerter.length - 1) + 1 && woerter.length < 7; m++) {
+    const v: string[] = [woerter[0] as string];
+    for (let i = 1; i < woerter.length; i++)
+      if ((m - 1) & (1 << (i - 1))) v.push(woerter[i] as string);
+      else v[v.length - 1] += ` ${woerter[i]}`;
+    if (v.length > 3) continue;
+    const h = Math.min(lang / Math.max(...v.map(breit)), (Math.max(dick, halbe * 1.6) * 0.62) / (v.length * 1.15), 0.075);
+    if (h > hoch * 1.12) {
+      hoch = h;
+      zeilen = v;
+    }
+  }
+  const aufKugel = (t: number, quer: number): Rgb => {
+    const u = um + t * lang;
+    const v = a + b * t + q * t * t + quer;
+    const x = u * cos - v * sin;
+    const y = u * sin + v * cos;
+    const p = [0, 1, 2].map((i) => (c[i] as number) + (ost[i] as number) * x + (nord[i] as number) * y) as Rgb;
+    const l = Math.hypot(...p);
+    return [p[0] / l, p[1] / l, p[2] / l];
+  };
+  const buchstaben: Schriftzug["buchstaben"] = [];
+  zeilen.forEach((zeile, nr) => {
+    const l = [...zeile];
+    const w = l.map((z) => (messe(z) / SCHRIFTPROBE) * hoch);
+    const summe = w.reduce((x, y) => x + y, 0);
+    // Sperren, bis der Name das Land füllt, aber nie so weit, dass er auseinanderfällt
+    const luft = Math.max(0.04 * hoch, Math.min(0.75 * hoch, (lang * 0.92 - summe) / Math.max(1, l.length - 1)));
+    let t = -(summe + luft * (l.length - 1)) / 2;
+    const quer = ((zeilen.length - 1) / 2 - nr) * hoch * 1.2;
+    l.forEach((z, i) => {
+      const m = (t + (w[i] as number) / 2) / lang;
+      if (z !== " ") buchstaben.push({ z, p: aufKugel(m, quer), q: aufKugel(m + hoch / lang / 2, quer) });
+      t += (w[i] as number) + luft;
+    });
+  });
+  return { hoch, mitte: aufKugel(0, 0), neben: aufKugel(0.01 / lang, 0), buchstaben };
 }

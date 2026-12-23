@@ -1,7 +1,7 @@
 /** Leinwand des Globus. Three.js und Kartendaten kommen erst hier dazu, damit die Anmeldung sofort da ist. */
 import { useEffect, useRef, useState } from "react";
 import type { Karte } from "../shared/karte.ts";
-import { type Ebene, Globus } from "./globus/globus.ts";
+import { type Ebene, Globus, SCHRIFTEN } from "./globus/globus.ts";
 import { ladeWelt } from "./globus/laden.ts";
 import { Knopf } from "./teile.tsx";
 
@@ -9,6 +9,7 @@ export default function GlobusBild(p: {
   ebene: Ebene;
   zelle: number | null;
   fuehrung: Map<string, string>;
+  eigen: string | null;
   ruhig: boolean;
   links: number;
   unten: number;
@@ -37,11 +38,12 @@ export default function GlobusBild(p: {
       setzeFehler("webgl");
       return;
     }
-    Promise.all([ladeWelt(r.capabilities.maxTextureSize, setzeAnteil), document.fonts.load('650 16px "Besley Variable"')]).then(
+    Promise.all([ladeWelt(r.capabilities.maxTextureSize, setzeAnteil), ...SCHRIFTEN.map((x) => document.fonts.load(x))]).then(
       ([d]) => {
         if (aus) return;
         const neu = new Globus(l, t, r, d, (z) => jetzt.current.tippe(z));
         g = neu;
+        neu.ruhig = jetzt.current.ruhig;
         o = new ResizeObserver(() => neu.groesse(l.clientWidth, l.clientHeight, jetzt.current.links, jetzt.current.unten));
         o.observe(l);
         neu.groesse(l.clientWidth, l.clientHeight, jetzt.current.links, jetzt.current.unten);
@@ -65,6 +67,7 @@ export default function GlobusBild(p: {
   useEffect(() => void globus?.setzeEbene(p.ebene), [globus, p.ebene]);
   useEffect(() => void globus?.zeigeAuswahl(p.zelle), [globus, p.zelle]);
   useEffect(() => void globus?.setzeFuehrung(p.fuehrung), [globus, p.fuehrung]);
+  useEffect(() => void globus?.setzeEigen(p.eigen), [globus, p.eigen]);
   useEffect(() => {
     if (globus) globus.ruhig = p.ruhig;
   }, [globus, p.ruhig]);
