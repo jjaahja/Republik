@@ -13,6 +13,10 @@ export interface Streitkraft {
    * Frontdrohnen
    */
   luft: [number, number, number, number, number, number, number, number, number];
+  /** Flugzeugträger, große Kampfschiffe, Korvetten und Boote, U-Boote, Landungsschiffe, Seedrohnen, Seezielraketen */
+  see: [number, number, number, number, number, number, number];
+  /** Anteil von Rüstung und Versorgung, der an Einfuhr über See hängt, in Prozent */
+  einfuhr: number;
   /** Soldaten aller Teilstreitkräfte laut Weltbank */
   soldaten: number;
   /** Jahr des Weltbankwerts oder null, wenn geschätzt */

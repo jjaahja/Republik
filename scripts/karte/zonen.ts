@@ -17,18 +17,20 @@ const ort = new URL("../../public/karte/", import.meta.url);
 const roh = gunzipSync(readFileSync(new URL("zellen.dat", ort)));
 const w = JSON.parse(readFileSync(new URL("welt.json", ort), "utf8")) as WeltDatei;
 const { zone: _alt, ...ohne } = w.lage;
+// Die Seezonen stehen dahinter und kommen mit seezonen.ts neu
 const ende = Math.max(
-  ...FELDER.filter(([f]) => f !== "zone").map(
+  ...FELDER.filter(([f]) => f !== "zone" && f !== "seezone").map(
     ([f, Art]) => ohne[f as keyof typeof ohne][0] + ohne[f as keyof typeof ohne][1] * Art.BYTES_PER_ELEMENT,
   ),
 );
 const anfang = Math.ceil(ende / 4) * 4;
-const puffer = new ArrayBuffer(anfang + w.n * 2);
+const puffer = new ArrayBuffer(anfang + w.n * 3);
 new Uint8Array(puffer).set(roh.subarray(0, ende));
 w.lage.zone = [anfang, w.n];
-w.version = 2;
+w.lage.seezone = [anfang + w.n * 2, w.n];
+w.version = 3;
 // oeffneKarte rechnet die Unterschiede in der Datei aus, darum auf einer Kopie
-const k = oeffneKarte({ ...w, zonen: [] }, puffer.slice(0));
+const k = oeffneKarte({ ...w, zonen: [], seezonen: [], engen: [] }, puffer.slice(0));
 
 type P = [number, number, number];
 const punkt = (b: number, l: number): P => {

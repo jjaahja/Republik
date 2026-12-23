@@ -1,10 +1,11 @@
 /**
- * Baut src/shared/streitkraefte.json: Landstreitkräfte je Staat zum 1. Januar 2026.
+ * Baut src/shared/streitkraefte.json: Heer, Luftwaffe und Flotte je Staat zum 1. Januar 2026.
  *
  * Soldaten und Militärausgaben: Weltbank, letzter verfügbarer Wert. Alles andere ist eigene Schätzung aus allgemein
  * bekannten Größenordnungen, nicht aus einer Militärdatenbank abgeschrieben. Die Unsicherheit steht dabei.
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import { KEIN_NACHBAR, KEINE_SEE } from "../../src/shared/karte.ts";
 import type { Streitkraft } from "../../src/shared/streitkraefte.ts";
 import { DATEN } from "./gemeinsam.ts";
 import { leseKarte } from "./lesen.ts";
@@ -221,6 +222,103 @@ const LUFT: Record<string, Luft> = {
   NZL: [0, 0, 3, 0, 0, 0, 0, 0, 0],
 };
 
+/**
+ * Flotte: Flugzeugträger, große Kampfschiffe (Kreuzer, Zerstörer, Fregatten), Korvetten und bewaffnete Boote, U-Boote ohne Atomwaffen,
+ * Landungsschiffe, Seedrohnen, Seezielraketen für Schiffe, Küste und Flugzeuge. Zuletzt der Anteil von Rüstung und Versorgung, der an
+ * Einfuhr über See hängt, in Prozent. Eigene Schätzung wie oben. Raketen und Einfuhranteil sind die unsichersten Werte des Spiels.
+ */
+type See = [number, number, number, number, number, number, number, number];
+const SEE: Record<string, See> = {
+  USA: [11, 105, 25, 53, 32, 150, 5000, 12],
+  CHN: [3, 105, 130, 56, 60, 200, 5500, 25],
+  RUS: [0, 32, 85, 48, 20, 150, 1400, 12],
+  UKR: [0, 0, 8, 0, 0, 200, 150, 35],
+  IND: [2, 27, 45, 17, 8, 20, 600, 25],
+  PAK: [0, 11, 14, 8, 0, 20, 250, 35],
+  PRK: [0, 3, 180, 60, 60, 30, 400, 10],
+  KOR: [0, 26, 60, 21, 8, 30, 1200, 50],
+  JPN: [2, 48, 10, 23, 4, 10, 1000, 55],
+  TWN: [0, 26, 42, 4, 9, 50, 1100, 60],
+  VNM: [0, 4, 30, 6, 6, 0, 250, 35],
+  THA: [0, 7, 20, 0, 3, 0, 80, 30],
+  MMR: [0, 5, 25, 2, 4, 0, 60, 20],
+  IDN: [0, 9, 60, 4, 22, 0, 150, 30],
+  PHL: [0, 4, 25, 0, 6, 10, 80, 45],
+  MYS: [0, 6, 22, 2, 1, 0, 70, 35],
+  SGP: [0, 6, 14, 4, 4, 20, 150, 60],
+  AUS: [0, 10, 12, 6, 3, 20, 250, 30],
+  NZL: [0, 2, 6, 0, 1, 0, 10, 40],
+  BGD: [0, 5, 25, 2, 6, 0, 80, 35],
+  LKA: [0, 0, 30, 0, 1, 0, 10, 50],
+  KHM: [0, 0, 8, 0, 0, 0, 0, 25],
+  IRN: [0, 4, 120, 22, 12, 300, 1200, 30],
+  IRQ: [0, 0, 18, 0, 0, 0, 0, 40],
+  ISR: [0, 0, 22, 5, 2, 30, 250, 45],
+  SAU: [0, 8, 28, 0, 0, 10, 250, 40],
+  ARE: [0, 1, 26, 0, 3, 20, 120, 45],
+  OMN: [0, 3, 14, 0, 2, 0, 60, 40],
+  KWT: [0, 0, 16, 0, 0, 0, 40, 55],
+  QAT: [0, 4, 14, 0, 1, 0, 100, 55],
+  BHR: [0, 2, 12, 0, 0, 0, 40, 55],
+  JOR: [0, 0, 6, 0, 0, 0, 0, 30],
+  LBN: [0, 0, 8, 0, 0, 0, 0, 50],
+  SYR: [0, 0, 6, 0, 0, 0, 10, 30],
+  EGY: [0, 13, 45, 8, 5, 10, 300, 35],
+  YEM: [0, 0, 10, 0, 0, 120, 200, 55],
+  TUR: [0, 17, 32, 13, 5, 150, 500, 30],
+  GBR: [2, 14, 18, 6, 3, 20, 250, 35],
+  FRA: [1, 16, 16, 5, 3, 20, 350, 20],
+  DEU: [0, 11, 5, 6, 0, 10, 150, 20],
+  ITA: [2, 17, 12, 8, 3, 10, 250, 25],
+  ESP: [1, 11, 12, 2, 2, 0, 150, 25],
+  POL: [0, 2, 5, 1, 5, 10, 120, 15],
+  ROU: [0, 3, 7, 0, 0, 20, 60, 15],
+  GRC: [0, 13, 28, 10, 5, 10, 250, 40],
+  BGR: [0, 3, 6, 0, 0, 0, 30, 20],
+  SWE: [0, 0, 9, 4, 0, 20, 150, 25],
+  FIN: [0, 0, 12, 0, 0, 10, 150, 35],
+  NOR: [0, 4, 8, 6, 0, 20, 150, 25],
+  DNK: [0, 5, 6, 0, 0, 10, 80, 25],
+  NLD: [0, 6, 4, 3, 2, 10, 100, 25],
+  BEL: [0, 2, 2, 0, 0, 0, 20, 25],
+  PRT: [0, 5, 8, 2, 0, 5, 30, 25],
+  IRL: [0, 0, 6, 0, 0, 0, 0, 45],
+  EST: [0, 0, 2, 0, 0, 10, 25, 25],
+  LVA: [0, 0, 5, 0, 0, 5, 10, 20],
+  LTU: [0, 0, 4, 0, 0, 5, 10, 20],
+  HRV: [0, 0, 5, 0, 0, 0, 40, 25],
+  GEO: [0, 0, 6, 0, 0, 0, 0, 25],
+  AZE: [0, 1, 14, 2, 4, 10, 40, 5],
+  KAZ: [0, 0, 12, 0, 0, 0, 10, 3],
+  TKM: [0, 0, 8, 0, 0, 0, 20, 5],
+  DZA: [0, 8, 22, 6, 3, 0, 200, 40],
+  MAR: [0, 6, 18, 0, 1, 0, 60, 35],
+  TUN: [0, 0, 14, 0, 0, 0, 20, 35],
+  LBY: [0, 1, 8, 0, 1, 10, 10, 45],
+  ERI: [0, 0, 8, 0, 1, 0, 5, 40],
+  SDN: [0, 0, 6, 0, 0, 0, 0, 35],
+  KEN: [0, 0, 6, 0, 0, 0, 0, 30],
+  NGA: [0, 1, 25, 0, 2, 0, 10, 30],
+  ZAF: [0, 4, 4, 3, 0, 0, 30, 25],
+  AGO: [0, 0, 14, 0, 1, 0, 0, 30],
+  COD: [0, 0, 4, 0, 0, 0, 0, 20],
+  CAN: [0, 12, 12, 4, 0, 10, 120, 10],
+  MEX: [0, 1, 40, 0, 4, 0, 10, 15],
+  BRA: [0, 7, 20, 4, 3, 0, 80, 18],
+  ARG: [0, 6, 14, 2, 0, 0, 60, 20],
+  CHL: [0, 8, 14, 4, 4, 0, 100, 35],
+  COL: [0, 4, 14, 4, 3, 0, 50, 25],
+  VEN: [0, 2, 12, 1, 4, 5, 60, 40],
+  PER: [0, 7, 10, 6, 5, 0, 80, 30],
+  ECU: [0, 2, 9, 2, 1, 0, 30, 30],
+  URY: [0, 1, 4, 0, 0, 0, 0, 30],
+  CUB: [0, 0, 8, 1, 0, 0, 20, 55],
+  // Inseln und Stadtstaaten leben fast ganz von der See
+  ISL: [0, 0, 3, 0, 0, 0, 0, 60],
+  MLT: [0, 0, 4, 0, 0, 0, 0, 70],
+  CYP: [0, 0, 6, 0, 0, 0, 40, 60],
+};
+
 /** Weltbank-CSV mit Anführungszeichen und Zeilenumbrüchen in der Kopfzeile */
 function csv(t: string): string[][] {
   const r: string[][] = [[]];
@@ -250,7 +348,18 @@ const etatSpalte = spalte("average_value_Military expenditure (% of GDP)");
 if (soldatenSpalte < 0 || etatSpalte < 0) throw new Error("Spalten der Weltbank nicht gefunden");
 
 const aus: Record<string, Streitkraft> = {};
-for (const s of leseKarte().staaten) {
+const karte = leseKarte();
+const amMeer = new Set<number>();
+const landgrenze = new Set<number>();
+for (let i = 0; i < karte.n; i++) {
+  const s = karte.kontrolle[i] as number;
+  if (karte.seezone[i] !== KEINE_SEE && (karte.anlagen[i] as number) & 1) amMeer.add(s);
+  for (let k = 0; k < 6; k++) {
+    const m = karte.nachbarn[i * 6 + k] as number;
+    if (m !== KEIN_NACHBAR && karte.kontrolle[m] !== s) landgrenze.add(s);
+  }
+}
+for (const [nr, s] of karte.staaten.entries()) {
   const soldaten = letzter(s.id, soldatenSpalte);
   const anteil = letzter(s.id, etatSpalte);
   const e = SCHAETZUNG[s.id];
@@ -260,6 +369,10 @@ for (const s of leseKarte().staaten) {
   const etat = e?.[4]?.etat ?? anteil?.[1] ?? 1.5;
   // Ohne eigene Zeile: etwas Flugabwehr bei der Truppe, sonst nichts
   const f: Luft = LUFT[s.id] ?? [0, 0, brigaden[0] + brigaden[1] + brigaden[2], 0, 0, 0, 0, 0, 0];
+  // Ohne eigene Zeile: ein paar Boote je nach Größe. Inseln hängen stärker an der See als Staaten mit Landgrenze.
+  const see: See = !amMeer.has(nr)
+    ? [0, 0, 0, 0, 0, 0, 0, 0]
+    : (SEE[s.id] ?? [0, 0, Math.min(12, 1 + Math.round(n / 4000)), 0, 0, 0, 0, landgrenze.has(nr) ? 30 : 60]);
   const reich = s.bev ? (s.bip * 1e6) / s.bev : 0;
   aus[s.id] = {
     brigaden,
@@ -267,6 +380,8 @@ for (const s of leseKarte().staaten) {
     etat: Math.round((s.bip * etat) / 100),
     granaten: (e?.[4]?.granaten ?? Math.round((brigaden[0] * 5 + brigaden[1] * 9 + brigaden[2] * 11) * 1.2)) * 1000,
     luft: [...f.slice(0, 8), (f[8] as number) * 1000] as Streitkraft["luft"],
+    see: see.slice(0, 7) as Streitkraft["see"],
+    einfuhr: see[7],
     soldaten: n,
     stand: soldaten?.[0] ?? null,
     unsicher: e?.[4]?.unsicher ?? (e ? 30 : 60),

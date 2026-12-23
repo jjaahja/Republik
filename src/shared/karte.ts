@@ -35,6 +35,25 @@ export interface Zone {
   /** Zelle in der Mitte */
   mitte: number;
 }
+/** Seezone: Teil eines Meeres, benannt nach ihm und einem Ort in der Nähe */
+export interface Seezone {
+  name: string;
+  /** Breite und Länge der Mitte */
+  mitte: [number, number];
+  /** Fläche in tausend Quadratkilometern */
+  gross: number;
+  /** Nachbarzonen: Nummer, Seeweg in Kilometern von Mitte zu Mitte, Nummer der Engstelle oder -1 */
+  wege: [number, number, number][];
+}
+/** Engstelle zwischen zwei Seezonen. Wer ein Ufer beherrscht, kann sie sperren. */
+export interface Enge {
+  name: string;
+  kanal: boolean;
+  ort: [number, number];
+  /** Landzellen an den Ufern */
+  ufer: number[];
+}
+export const KEINE_SEE = 255;
 export const GELAENDE = [
   { id: "flachland", name: "Flachland" },
   { id: "huegel", name: "Hügelland" },
@@ -73,6 +92,8 @@ export const FELDER = [
   ["anlagen", Uint8Array],
   /** Nummer der Luftzone in `zonen` */
   ["zone", Uint16Array],
+  /** Nummer der Seezone für Küsten und Häfen, sonst KEINE_SEE */
+  ["seezone", Uint8Array],
 ] as const;
 type Feld = (typeof FELDER)[number];
 export type Zellen = { [F in Feld as F[0]]: InstanceType<F[1]> };
@@ -86,6 +107,8 @@ export interface WeltDatei {
   regionen: Region[];
   orte: Ort[];
   zonen: Zone[];
+  seezonen: Seezone[];
+  engen: Enge[];
 }
 export interface Karte extends Zellen {
   n: number;
@@ -93,14 +116,16 @@ export interface Karte extends Zellen {
   regionen: Region[];
   orte: Ort[];
   zonen: Zone[];
+  seezonen: Seezone[];
+  engen: Enge[];
 }
 /** Legt Ansichten auf den ausgepackten Puffer. Nur einmal je Puffer aufrufen. */
 export function oeffneKarte(w: WeltDatei, puffer: ArrayBuffer): Karte {
-  if (w.version !== 2) throw new Error(`Unbekannte Kartenversion ${w.version}`);
+  if (w.version !== 3) throw new Error(`Unbekannte Kartenversion ${w.version}`);
   const z = Object.fromEntries(FELDER.map(([name, Art]) => [name, new Art(puffer, ...w.lage[name])])) as unknown as Zellen;
   // Diese beiden stehen als Unterschied zum Wert sechs Stellen davor in der Datei
   for (const f of [z.zellEcken, z.nachbarn]) for (let i = 6; i < f.length; i++) f[i] = (f[i] as number) + (f[i - 6] as number);
-  return { ...z, n: w.n, staaten: w.staaten, regionen: w.regionen, orte: w.orte, zonen: w.zonen };
+  return { ...z, n: w.n, staaten: w.staaten, regionen: w.regionen, orte: w.orte, zonen: w.zonen, seezonen: w.seezonen, engen: w.engen };
 }
 export const breite = (k: Karte, i: number) => ((k.breite[i] as number) / 32767) * 90;
 export const laenge = (k: Karte, i: number) => ((k.laenge[i] as number) / 32767) * 180;
