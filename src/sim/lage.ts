@@ -1,0 +1,358 @@
+/**
+ * Abgeleitete Übersicht über einen Spielstand: Wer steht wo, wer ist wem Feind, was ist ein Staat wert.
+ * Alles hier lässt sich jederzeit neu aus dem Zustand berechnen und wird nie gespeichert.
+ */
+import type { SpielConfig } from "../../spiel.config.ts";
+import { KEIN_NACHBAR, type Karte } from "../shared/karte.ts";
+import type { Streitkraft } from "../shared/streitkraefte.ts";
+import { Netz } from "./netz.ts";
+import {
+  AUF_SEE,
+  type Armee,
+  type Bataillone,
+  type Brigade,
+  FZG,
+  GES,
+  GRA,
+  leer,
+  type Material,
+  type Meldung,
+  PZ,
+  type StaatLage,
+  type Zustand,
+} from "./zustand.ts";
+
+/** Zugang eines Staats zum Gebiet eines anderen */
+export const GESPERRT = 0;
+export const OFFEN = 1;
+export const FEIND = 2;
+
+/** Was über alle Spielstände gleich bleibt */
+export interface Rahmen {
+  c: SpielConfig;
+  k: Karte;
+  netz: Netz;
+  heere: Record<string, Streitkraft>;
+  /** Kürzel zu Nummer */
+  nr: Map<string, number>;
+  /** Wirtschaftsleistung je Zelle in Millionen US-Dollar */
+  wert: Float64Array;
+  startWert: Float64Array;
+  startBev: Float64Array;
+}
+export function baueRahmen(c: SpielConfig, k: Karte, heere: Record<string, Streitkraft>): Rahmen {
+  const S = k.staaten.length;
+  const wert = new Float64Array(k.n);
+  const startWert = new Float64Array(S);
+  const startBev = new Float64Array(S);
+  for (let i = 0; i < k.n; i++) {
+    const r = k.regionen[k.region[i] as number];
+    if (r && r.bev > 0) wert[i] = (r.bip * (k.bev[i] as number)) / r.bev;
+    const s = k.kontrolle[i] as number;
+    startWert[s] = (startWert[s] as number) + (wert[i] as number);
+    startBev[s] = (startBev[s] as number) + (k.bev[i] as number);
+  }
+  return { c, k, netz: new Netz(k, c), heere, nr: new Map(k.staaten.map((s, i) => [s.id, i])), wert, startWert, startBev };
+}
+
+export class Lage {
+  readonly r: Rahmen;
+  readonly z: Zustand;
+  readonly S: number;
+  /** Zugang[a * S + b]: was Staat a im Gebiet von b darf */
+  readonly zugang: Uint8Array;
+  /** 1, wenn beide im selben Krieg auf einer Seite stehen oder einen Pakt haben */
+  readonly freund: Uint8Array;
+  readonly imKrieg: Uint8Array;
+  /** Verkettete Liste der Brigaden je Zelle, Nummern in z.brigaden */
+  readonly kopf: Int32Array;
+  naechste: Int32Array;
+  readonly armeen = new Map<number, Armee>();
+  readonly jeStaat: Brigade[][];
+  readonly jeArmee = new Map<number, Brigade[]>();
+  /** In dieser Spielstunde vernichtet oder aufgelöst */
+  readonly tot = new Set<Brigade>();
+  private fronten: number[] | null = null;
+  private maske: Uint8Array | null = null;
+  private zahlen: { bev: Float64Array; wert: Float64Array; zellen: Int32Array } | null = null;
+
+  constructor(r: Rahmen, z: Zustand) {
+    this.r = r;
+    this.z = z;
+    const S = (this.S = r.k.staaten.length);
+    this.zugang = new Uint8Array(S * S);
+    this.freund = new Uint8Array(S * S);
+    this.imKrieg = new Uint8Array(S);
+    this.beziehungen();
+    this.kopf = new Int32Array(r.k.n).fill(-1);
+    this.naechste = new Int32Array(z.brigaden.length + 64).fill(-1);
+    this.jeStaat = Array.from({ length: S }, () => []);
+    for (const a of z.armeen) {
+      this.armeen.set(a.id, a);
+      this.jeArmee.set(a.id, []);
+    }
+    for (let i = z.brigaden.length - 1; i >= 0; i--) {
+      const b = z.brigaden[i] as Brigade;
+      if (b.lage !== AUF_SEE) {
+        this.naechste[i] = this.kopf[b.ort] as number;
+        this.kopf[b.ort] = i;
+      }
+    }
+    for (const b of z.brigaden) {
+      this.jeStaat[b.staat]?.push(b);
+      this.jeArmee.get(b.armee)?.push(b);
+    }
+  }
+  /** Nach jeder Änderung an Kriegen, Pakten oder Durchmarsch neu aufrufen */
+  beziehungen() {
+    const { S, zugang, freund, z, imKrieg } = this;
+    zugang.fill(GESPERRT);
+    freund.fill(0);
+    imKrieg.fill(0);
+    for (let i = 0; i < S; i++) zugang[i * S + i] = freund[i * S + i] = 1;
+    for (const [von, an] of z.durchmarsch) zugang[an * S + von] = OFFEN;
+    const nah = (a: number, b: number) => {
+      zugang[a * S + b] = zugang[b * S + a] = OFFEN;
+      freund[a * S + b] = freund[b * S + a] = 1;
+    };
+    for (const [a, b] of z.pakte) nah(a, b);
+    for (const w of z.kriege) {
+      for (const l of [w.a, w.b])
+        for (const x of l) {
+          imKrieg[x] = 1;
+          for (const y of l) if (x < y) nah(x, y);
+        }
+    }
+    for (const w of z.kriege)
+      for (const x of w.a)
+        for (const y of w.b) {
+          zugang[x * S + y] = zugang[y * S + x] = FEIND;
+          freund[x * S + y] = freund[y * S + x] = 0;
+        }
+  }
+  darf(staat: number, zelle: number): number {
+    return this.zugang[staat * this.S + (this.z.besitz[zelle] as number)] as number;
+  }
+  verfeindet(a: number, b: number): boolean {
+    return this.zugang[a * this.S + b] === FEIND;
+  }
+  staat(i: number): StaatLage {
+    return this.z.staaten[i] as StaatLage;
+  }
+  name(i: number): string {
+    return this.r.k.staaten[i]?.name ?? "?";
+  }
+  guete(staat: number): number {
+    return this.r.heere[this.r.k.staaten[staat]?.id ?? ""]?.guete ?? 40;
+  }
+  /** Brigaden in einer Zelle in fester Reihenfolge */
+  *in(zelle: number): Generator<Brigade> {
+    for (let i = this.kopf[zelle] as number; i >= 0; i = this.naechste[i] as number) yield this.z.brigaden[i] as Brigade;
+  }
+  /** Steht hier ein Feind von `staat`? */
+  feindIn(staat: number, zelle: number): boolean {
+    for (let i = this.kopf[zelle] as number; i >= 0; i = this.naechste[i] as number)
+      if (this.zugang[staat * this.S + (this.z.brigaden[i] as Brigade).staat] === FEIND) return true;
+    return false;
+  }
+  versetze(nr: number, nach: number) {
+    const b = this.z.brigaden[nr] as Brigade;
+    this.nimm(nr);
+    b.ort = nach;
+    this.naechste[nr] = this.kopf[nach] as number;
+    this.kopf[nach] = nr;
+  }
+  /** Brigade verlässt die Karte, etwa auf ein Schiff */
+  nimm(nr: number) {
+    const b = this.z.brigaden[nr] as Brigade;
+    if (this.kopf[b.ort] === nr) this.kopf[b.ort] = this.naechste[nr] as number;
+    else
+      for (let i = this.kopf[b.ort] as number; i >= 0; i = this.naechste[i] as number)
+        if (this.naechste[i] === nr) {
+          this.naechste[i] = this.naechste[nr] as number;
+          break;
+        }
+    this.naechste[nr] = -1;
+  }
+  /** Alle Zellen, neben denen Feindesland liegt. Gilt für die laufende Spielstunde. */
+  frontzellen(): number[] {
+    if (this.fronten) return this.fronten;
+    const l: number[] = [];
+    const { nachbarn: nb, n } = this.r.k;
+    const { besitz } = this.z;
+    const { S, zugang, imKrieg } = this;
+    for (let i = 0; i < n; i++) {
+      const s = besitz[i] as number;
+      if (!imKrieg[s]) continue;
+      for (let e = i * 6; e < i * 6 + 6; e++) {
+        const m = nb[e] as number;
+        if (m !== KEIN_NACHBAR && zugang[s * S + (besitz[m] as number)] === FEIND) {
+          l.push(i);
+          break;
+        }
+      }
+    }
+    return (this.fronten = l);
+  }
+  /** 1 für jede Zelle aus `frontzellen` */
+  frontmaske(): Uint8Array {
+    if (this.maske) return this.maske;
+    const m = new Uint8Array(this.r.k.n);
+    for (const i of this.frontzellen()) m[i] = 1;
+    return (this.maske = m);
+  }
+  frontVeraltet() {
+    this.fronten = null;
+    this.maske = null;
+    this.zahlen = null;
+  }
+  /** Einwohner, Wirtschaftsleistung und Zellen, die jeder Staat gerade beherrscht */
+  zaehlung() {
+    if (this.zahlen) return this.zahlen;
+    const { k, wert: w } = this.r;
+    const bev = new Float64Array(this.S);
+    const wert = new Float64Array(this.S);
+    const zellen = new Int32Array(this.S);
+    for (let i = 0; i < k.n; i++) {
+      const s = this.z.besitz[i] as number;
+      bev[s] = (bev[s] as number) + (k.bev[i] as number);
+      wert[s] = (wert[s] as number) + (w[i] as number);
+      zellen[s] = (zellen[s] as number) + 1;
+    }
+    return (this.zahlen = { bev, wert, zellen });
+  }
+  melde(staat: number, art: Meldung["art"], text: string, zelle = -1) {
+    const m = this.staat(staat).meldungen;
+    m.push({ id: ++this.z.zaehler, stunde: this.z.stunde, art, text, zelle });
+    const zuviel = m.length - this.r.c.grenzen.meldungenJeStaat;
+    if (zuviel > 0) m.splice(0, zuviel);
+  }
+  /** Brigade geht verloren. Aus der Liste fällt sie am Ende der Spielstunde. */
+  vernichte(nr: number) {
+    const b = this.z.brigaden[nr] as Brigade;
+    if (this.tot.has(b)) return;
+    const s = this.staat(b.staat);
+    for (let i = 0; i < 5; i++) s.bilanz.verloren[i] = (s.bilanz.verloren[i] as number) + (b.mat[i] as number);
+    s.gefallen += b.menschen;
+    if (b.lage !== AUF_SEE) this.nimm(nr);
+    b.mat = leer();
+    b.menschen = 0;
+    b.weg = [];
+    this.tot.add(b);
+  }
+  /** Neue Brigade ohne Leute und Gerät. Ersatz füllt sie auf. */
+  gruende(staat: number, vorlage: number, armee: number, ort: number, bereit: number): Brigade {
+    const b: Brigade = {
+      id: ++this.z.zaehler,
+      staat,
+      armee,
+      vorlage,
+      ort,
+      posten: -1,
+      weg: [],
+      fort: 0,
+      menschen: 0,
+      mat: leer(),
+      orga: 0.5,
+      grab: 0,
+      vorrat: 1,
+      versorgt: 1,
+      bereit,
+      lage: 0,
+      hand: 0,
+      kampf: -1,
+    };
+    const nr = this.z.brigaden.push(b) - 1;
+    if (nr >= this.naechste.length) {
+      const mehr = new Int32Array(this.naechste.length * 2 + 64).fill(-1);
+      mehr.set(this.naechste);
+      this.naechste = mehr;
+    }
+    this.naechste[nr] = this.kopf[ort] as number;
+    this.kopf[ort] = nr;
+    this.jeStaat[staat]?.push(b);
+    this.jeArmee.get(armee)?.push(b);
+    return b;
+  }
+  raeumeAuf() {
+    if (this.tot.size) this.z.brigaden = this.z.brigaden.filter((b) => !this.tot.has(b));
+  }
+  /** Zellen, die `staat` betreten darf und neben denen Land von `gegner` liegt (-1 = irgendein Feind) */
+  front(staat: number, gegner: number): number[] {
+    const { nachbarn: nb, n } = this.r.k;
+    const { besitz } = this.z;
+    if (gegner < 0 || this.verfeindet(staat, gegner))
+      return this.frontzellen().filter((i) => {
+        if (this.darf(staat, i) !== OFFEN) return false;
+        for (let e = i * 6; e < i * 6 + 6; e++) {
+          const m = nb[e] as number;
+          if (m === KEIN_NACHBAR) continue;
+          const x = besitz[m] as number;
+          if (gegner < 0 ? this.verfeindet(staat, x) : x === gegner) return true;
+        }
+        return false;
+      });
+    const l: number[] = [];
+    for (let i = 0; i < n; i++) {
+      if (besitz[i] !== staat) continue;
+      for (let e = i * 6; e < i * 6 + 6; e++) {
+        const m = nb[e] as number;
+        if (m !== KEIN_NACHBAR && besitz[m] === gegner) {
+          l.push(i);
+          break;
+        }
+      }
+    }
+    return l;
+  }
+}
+
+/** Sollstärke einer Vorlage: Soldaten und Material */
+export function soll(c: SpielConfig, bat: Bataillone): { menschen: number; mat: Material; tonnen: number; breite: number } {
+  const b = c.bataillone;
+  const summe = (w: readonly number[]) => bat.reduce((a, x, i) => a + x * (w[i] as number), 0);
+  const menschen = b.stabMenschen + summe(b.menschen);
+  const ges = summe(b.geschuetze);
+  return {
+    menschen,
+    mat: [menschen, summe(b.fahrzeuge), summe(b.panzer), ges, ges * c.kampf.granatenJeGeschuetz],
+    tonnen: summe(b.tonnen),
+    breite: Math.max(1, summe(b.breite)),
+  };
+}
+export type Soll = ReturnType<typeof soll>;
+
+export interface Feuer {
+  weich: number;
+  hart: number;
+}
+/** Feuerkraft einer Brigade gegen Menschen und gegen Fahrzeuge, vor allen Zuschlägen */
+export function feuer(c: SpielConfig, b: Brigade, granatenAnteil: number): Feuer {
+  const k = c.kampf;
+  const f = (i: 0 | 1) =>
+    b.menschen * (k.feuerMensch[i] as number) +
+    b.mat[FZG] * (k.feuerFahrzeug[i] as number) +
+    b.mat[PZ] * (k.feuerPanzer[i] as number) +
+    b.mat[GES] * (k.feuerGeschuetz[i] as number) * granatenAnteil;
+  return { weich: f(0), hart: f(1) };
+}
+/** Wie sehr eine Brigade aus gepanzerten Zielen besteht, 0 bis 1 */
+export const haerte = (b: Brigade) => {
+  const f = b.mat[FZG] + b.mat[PZ];
+  return f / (f + b.menschen / 25 + 1);
+};
+/** Zuschläge, die für Angriff und Abwehr gleich gelten */
+export function zustand(l: Lage, b: Brigade): number {
+  const k = l.r.c.kampf;
+  return (
+    (k.erschoepftAnteil + (1 - k.erschoepftAnteil) * b.vorrat) *
+    (1 - k.orgaWirkung + k.orgaWirkung * b.orga) *
+    Math.max(0.1, 1 + (k.gueteAnteil * (l.guete(b.staat) - 50)) / 100)
+  );
+}
+/** Grobe Kampfkraft für Vergleiche und Schätzungen */
+export function kampfkraft(l: Lage, b: Brigade): number {
+  const g = b.mat[GES] ? Math.min(1, b.mat[GRA] / (b.mat[GES] * 20)) : 0;
+  const f = feuer(l.r.c, b, g);
+  return (f.weich * 0.85 + f.hart * 0.15) * zustand(l, b);
+}

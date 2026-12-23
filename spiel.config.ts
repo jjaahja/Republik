@@ -13,17 +13,195 @@
 export const spiel = {
   zeit: {
     start: "2026-01-01", //             Erster Spieltag, Format JJJJ-MM-TT [neue Partie]
-    spieltageProStunde: 1, //           1 = eine echte Stunde ist ein Spieltag, erlaubt 0.1 bis 24 [sofort]
-    nachholStundenProPaket: 500, //     nach einem Ausfall so viele Spielstunden am Stück, erlaubt 1 bis 5000 [sofort]
+    spieltageProStunde: 1, //           Dauerwelt: 1 = eine echte Stunde ist ein Spieltag, erlaubt 0.1 bis 24 [sofort]
+    nachholStundenProPaket: 200, //     nach einem Ausfall so viele Spielstunden am Stück, erlaubt 1 bis 5000 [sofort]
+    dauerweltTage: 1344, //             Laufzeit in Spieltagen, danach zählt die Wertung, erlaubt 30 bis 10000 [neue Partie]
+    abendTage: 365, //                  Laufzeit eines Spielabends in Spieltagen, erlaubt 10 bis 5000 [neue Partie]
+    abendStundenProSekunde: 1, //       Starttempo am Spielabend, erlaubt 0.25 bis 6 [neue Partie]
+    abendSichernSekunden: 20, //        so oft wird am Spielabend der ganze Stand gesichert, erlaubt 5 bis 300 [sofort]
   },
 
   staaten: {
     spielerJeStaat: 1, //               so viele dürfen sich einen Staat teilen, erlaubt 1 bis 10 [sofort]
   },
 
+  /** Was ein Bataillon mitbringt. Reihenfolge überall: Infanterie, mechanisiert, Panzer, Artillerie, Aufklärung */
+  bataillone: {
+    menschen: [700, 700, 450, 450, 300], //     Soldaten je Bataillon, erlaubt 100 bis 2000 [sofort]
+    fahrzeuge: [0, 45, 10, 0, 12], //           Schützen- und Transportpanzer, erlaubt 0 bis 200 [sofort]
+    panzer: [0, 0, 31, 0, 0], //                Kampfpanzer, erlaubt 0 bis 100 [sofort]
+    geschuetze: [0, 0, 0, 18, 0], //            Rohr- und Raketenartillerie, erlaubt 0 bis 100 [sofort]
+    tonnen: [15, 45, 70, 25, 15], //            Treibstoff und Verpflegung je Tag, erlaubt 0 bis 500 [sofort]
+    breite: [2, 2, 2, 1, 1], //                 Platzbedarf an der Front, erlaubt 0 bis 10 [sofort]
+    stabMenschen: 600, //                       Stab, Pioniere, Versorger je Brigade, erlaubt 0 bis 3000 [sofort]
+    hoechstens: 10, //                          Bataillone je Brigade, erlaubt 3 bis 20 [sofort]
+    leicht: [4, 0, 0, 1, 1], //                 Startvorlage „Leichte Brigade“, erlaubt 0 bis 10 [neue Partie]
+    mechanisiert: [0, 3, 1, 1, 1], //           Startvorlage „Mechanisierte Brigade“, erlaubt 0 bis 10 [neue Partie]
+    gepanzert: [0, 2, 2, 1, 1], //              Startvorlage „Panzerbrigade“, erlaubt 0 bis 10 [neue Partie]
+  },
+
+  armee: {
+    brigadenJeArmee: 16, //             so groß sind Armeen beim Start höchstens, erlaubt 2 bis 60 [neue Partie]
+    planStunden: 96, //                 Vorbereitung bis zum vollen Planungsbonus, erlaubt 1 bis 1000 [sofort]
+    planVerfallJeStunde: 0.008, //      so schnell verbraucht ein Angriff den Bonus, erlaubt 0 bis 1 [sofort]
+    planBonus: 0.5, //                  0.5 = 50 % mehr Wirkung bei voller Vorbereitung, erlaubt 0 bis 2 [sofort]
+    zellenJeBrigade: 0.7, //            so viele Frontzellen hält eine Armee je Brigade höchstens, erlaubt 0.1 bis 1 [sofort]
+    bauStart: 80, //                    ausgebaute Stellungen an alten Fronten beim Start, erlaubt 0 bis 100 [neue Partie]
+    bauTiefeStart: 4, //                so viele Zellen tief, erlaubt 0 bis 20 [neue Partie]
+    bauJeTag: 2, //                     so schnell baut stehende Truppe Stellungen aus, erlaubt 0 bis 100 [sofort]
+    bauSofort: 0.7, //                  so viel davon schützt auch gerade Angekommene, erlaubt 0 bis 1 [sofort]
+    bauErobert: 0.3, //                 so viel davon nützt dem Eroberer, erlaubt 0 bis 1 [sofort]
+    besetzenStunden: 12, //             bis Truppen vorhandene Stellungen bezogen haben, erlaubt 1 bis 500 [sofort]
+    abloesenUnter: 0.4, //              mit weniger Kampffähigkeit geht eine Brigade hinter die Front, erlaubt 0 bis 1 [sofort]
+    brigadenJeZelle: 5, //              so viele stellt ein General höchstens in eine Zelle, erlaubt 1 bis 50 [sofort]
+    brigadenJeZelleAngriff: 9, //       im Angriff, erlaubt 1 bis 50 [sofort]
+    befehlAlleStunden: 4, //            so oft ordnet ein General im Krieg seine Brigaden neu, erlaubt 1 bis 24 [sofort]
+    kmVonFrontAnker: 250, //            so weit vom Ankerpunkt gehört eine Frontzelle noch zur Armee, erlaubt 50 bis 5000 [sofort]
+    schwerpunkt: 3, //                  Bündelung vor dem Angriffsziel, 0 = gleichmäßig verteilt, erlaubt 0 bis 20 [sofort]
+    /** Je Haltung vorsichtig, normal, entschlossen */
+    mindestVerhaeltnis: [1.5, 1.05, 0.7], //    geschätzte Übermacht, ab der angegriffen wird, erlaubt 0 bis 10 [sofort]
+    mindestOrga: [0.75, 0.55, 0.35], //         Kampffähigkeit, ab der angegriffen wird, erlaubt 0 bis 1 [sofort]
+  },
+
+  bewegung: {
+    kmJeStundeStrasse: 8, //            Marsch auf der Straße im Tagesschnitt, erlaubt 1 bis 40 [sofort]
+    fernFaktor: 1.4, //                 Fernstraße gegenüber Straße, erlaubt 0.5 bis 5 [sofort]
+    bahnFaktor: 2.5, //                 Bahn gegenüber Straße, nur im eigenen Hinterland, erlaubt 0.5 bis 10 [sofort]
+    querfeldein: 0.4, //                ohne Straße, erlaubt 0.05 bis 1 [sofort]
+    feindesland: 0.3, //                Vormarsch durch unverteidigtes Feindgebiet, erlaubt 0.05 bis 1 [sofort]
+    feindNaehe: 1, //                   je Feindbrigade neben einer Lücke dauert der Vorstoß so viel länger (bis vier), erlaubt 0 bis 20 [sofort]
+    flussStunden: 6, //                 Aufenthalt an einem großen Fluss, erlaubt 0 bis 100 [sofort]
+    /** Tempo im Gelände: Flachland, Hügel, Gebirge, Wald, Großstadt, Wüste, Sumpf, Tundra, Eis */
+    gelaende: [1, 0.75, 0.4, 0.65, 0.7, 0.85, 0.4, 0.6, 0.3], // erlaubt 0.05 bis 1 [sofort]
+    seeKmJeStunde: 30, //               Schiffstransport, erlaubt 5 bis 100 [sofort]
+    seeLadenStunden: 72, //             Ein- und Ausladen zusammen, erlaubt 0 bis 500 [sofort]
+    seeBrigadenGrund: 2, //             so viele Brigaden kann jeder Staat gleichzeitig verschiffen, erlaubt 0 bis 100 [sofort]
+    seeBrigadenJeBillion: 0.5, //       zusätzlich je Billion US-Dollar Wirtschaftsleistung, erlaubt 0 bis 20 [sofort]
+  },
+
+  kampf: {
+    /** Wirkung je Stück gegen weiche Ziele (Menschen) und harte Ziele (Fahrzeuge) */
+    feuerMensch: [0.002, 0.0006], //    erlaubt 0 bis 1 [sofort]
+    feuerFahrzeug: [0.03, 0.02], //     erlaubt 0 bis 1 [sofort]
+    feuerPanzer: [0.05, 0.09], //       erlaubt 0 bis 1 [sofort]
+    feuerGeschuetz: [0.25, 0.06], //    nur mit Granaten, erlaubt 0 bis 5 [sofort]
+    verlustMenschen: 0.65, //           Gefallene und Verwundete je Stunde und Feuereinheit, erlaubt 0 bis 5 [sofort]
+    verlustFahrzeuge: 0.012, //         verlorene Fahrzeuge je Stunde und Feuereinheit, erlaubt 0 bis 1 [sofort]
+    verlustGeschuetze: 0.0012, //       durch Gegenfeuer je Stunde und feindlichem Geschütz, erlaubt 0 bis 1 [sofort]
+    angreiferOffen: 1, //             so viel verlustreicher ist der Angriff, erlaubt 0.5 bis 10 [sofort]
+    deckungEingegraben: 0.5, //         Anteil der Verluste, den volle Stellungen verhindern, erlaubt 0 bis 0.95 [sofort]
+    orgaJeStunde: 0.013, //             Verlust an Kampffähigkeit bei gleicher Stärke, erlaubt 0 bis 0.5 [sofort]
+    orgaAngriff: 0.012, //               kostet jede Angriffsstunde zusätzlich, auch bei Erfolg, erlaubt 0 bis 0.5 [sofort]
+    orgaErholung: 0.004, //             je Stunde Ruhe bei voller Versorgung, erlaubt 0 bis 0.5 [sofort]
+    rueckzugOrga: 0.1, //               darunter weicht eine Brigade, erlaubt 0 bis 0.9 [sofort]
+    eingrabenStunden: 120, //           bis zur vollen Stellung, erlaubt 1 bis 2000 [sofort]
+    eingrabenBonus: 1.2, //             volle Stellung: 1.2 = 120 % mehr Abwehr, erlaubt 0 bis 5 [sofort]
+    frontbreite: 36, //                 Platz für Angreifer aus einer Richtung, erlaubt 4 bis 200 [sofort]
+    frontbreiteWeitere: 4, //          je weiterer Richtung, erlaubt 0 bis 200 [sofort]
+    flussAngriff: 0.7, //               Angriff über einen großen Fluss, erlaubt 0.1 bis 1 [sofort]
+    gueteAnteil: 0.8, //                so stark zählt die Güte der Truppe, erlaubt 0 bis 2 [sofort]
+    /** Abwehrvorteil im Gelände, gleiche Reihenfolge wie oben */
+    gelaende: [1, 1.2, 1.6, 1.3, 1.8, 1, 1.3, 1.05, 1.3], // erlaubt 0.5 bis 5 [sofort]
+    /** Nutzbare Frontbreite im Gelände */
+    platz: [1, 0.85, 0.5, 0.75, 0.7, 1, 0.6, 0.9, 0.6], // erlaubt 0.1 bis 2 [sofort]
+    granatenKampf: 1.2, //              Schuss je Geschütz und Stunde im Gefecht, erlaubt 0 bis 50 [sofort]
+    granatenStellung: 0.15, //          Schuss je Geschütz und Stunde an ruhiger Front, erlaubt 0 bis 50 [sofort]
+    verlustJeGranate: 0.035, //          Verluste je Schuss an ruhiger Front, Drohnen und Stoßtrupps eingerechnet, erlaubt 0 bis 1 [sofort]
+    granatenJeGeschuetz: 120, //        Vorrat bei der Truppe, erlaubt 1 bis 1000 [sofort]
+    erschoepftAnteil: 0.35, //          Wirkung ohne Nachschub, erlaubt 0 bis 1 [sofort]
+    orgaWirkung: 0.4, //                so stark drückt schwindende Kampffähigkeit die Wirkung, erlaubt 0 bis 1 [sofort]
+    grabVerlustAngriff: 0.03, //        so viel Stellung geht je Angriffsstunde verloren, erlaubt 0 bis 1 [sofort]
+    rueckzugVerlust: 0.03, //           Gerät, das beim Rückzug liegen bleibt, erlaubt 0 bis 1 [sofort]
+    aufDerFlucht: 0.5, //               Abwehr einer weichenden Brigade, erlaubt 0 bis 1 [sofort]
+    kapitulationAnteil: 0.6, //         verliert ein Staat Hauptstadt und diesen Teil der Einwohner, gibt er auf, erlaubt 0.1 bis 1 [sofort]
+  },
+
+  nachschub: {
+    alleStunden: 6, //                  so oft wird Nachschub verteilt, erlaubt 1 bis 24 [sofort]
+    tonnenJeGranate: 0.05, //           erlaubt 0 bis 1 [sofort]
+    kampfFaktor: 2, //                  Mehrbedarf im Gefecht, erlaubt 1 bis 10 [sofort]
+    bahnTonnen: 12000, //               Kapazität je Zelle und Tag, erlaubt 0 bis 200000 [sofort]
+    fernTonnen: 5000, //                erlaubt 0 bis 200000 [sofort]
+    strasseTonnen: 1800, //             erlaubt 0 bis 200000 [sofort]
+    querfeldeinTonnen: 250, //          erlaubt 0 bis 200000 [sofort]
+    kesselZellen: 80, //                abgeschnittene Gebiete bis zu dieser Größe bekommen keinen Nachschub, erlaubt 0 bis 2000 [sofort]
+    reichweite: 40, //                  Wegstunden ab Depot, bei denen noch ein Drittel ankommt, erlaubt 5 bis 500 [sofort]
+    depotAb: 300000, //                 Städte ab so vielen Einwohnern sind Depots, erlaubt 10000 bis 10000000 [sofort]
+    auffuellenJeTag: 1, //              so schnell füllen sich Vorräte bei voller Versorgung, erlaubt 0.05 bis 10 [sofort]
+    vorratTage: 5, //                   so lange hält eine abgeschnittene Brigade durch, erlaubt 1 bis 60 [sofort]
+  },
+
+  aufklaerung: {
+    grund: 1, //                        Sichtweite jeder Brigade in Zellen zu 45 km, erlaubt 0 bis 5 [sofort]
+    mitAufklaerern: 2, //               Sichtweite mit Aufklärungsbataillon, erlaubt 0 bis 6 [sofort]
+    fehlerNah: 0.1, //                  Schätzfehler direkt vor der Front, erlaubt 0 bis 1 [sofort]
+    fehlerFern: 0.4, //                 Schätzfehler am Rand der Sicht, erlaubt 0 bis 1 [sofort]
+    behalten: 240, //                   so viele Stunden bleiben alte Sichtungen auf der Karte, erlaubt 0 bis 5000 [sofort]
+    lageBonus: 0.15, //                 Wirkung mit guter gegen ohne Aufklärung, erlaubt 0 bis 1 [sofort]
+  },
+
+  ruestung: {
+    landanteil: 0.2, //                 Teil des Militäretats für Heeresmaterial, erlaubt 0 bis 1 [sofort]
+    friedensanteil: 0.15, //            davon im Frieden ausgelastet, erlaubt 0 bis 1 [sofort]
+    kriegswirtschaftTage: 365, //       bis zur vollen Auslastung im Krieg, erlaubt 1 bis 3000 [sofort]
+    /** Kosten je Stück in Millionen US-Dollar: Ausrüstung je Soldat, Fahrzeug, Panzer, Geschütz, Granate */
+    kosten: [0.012, 2.5, 5, 3, 0.005], // erlaubt 0.0001 bis 1000 [sofort]
+    startLinien: [15, 25, 15, 15, 30], // Aufteilung der Rüstung in Prozent, erlaubt 0 bis 100 [neue Partie]
+    anlaufTage: 120, //                 bis eine neue Linie voll läuft, erlaubt 1 bis 1000 [sofort]
+    kaufkraftBezug: 50000, //           Wirtschaftsleistung je Kopf in US-Dollar ohne Preisvorteil, erlaubt 1000 bis 500000 [sofort]
+    kaufkraftHoechstens: 5, //          so viel günstiger wird es höchstens, erlaubt 1 bis 50 [sofort]
+    kaufkraft: 0.45, //                 so viel günstiger bauen ärmere Staaten, 0 = gar nicht, erlaubt 0 bis 1 [sofort]
+    startLager: 0.2, //                 Gerät im Depot beim Start, Anteil am Bestand der Truppe, erlaubt 0 bis 5 [neue Partie]
+  },
+
+  menschen: {
+    /** Aushebung je Million Einwohner und Tag: Freiwillige, begrenzt, Wehrpflicht, alles */
+    aushebung: [1, 8, 24, 60], //       erlaubt 0 bis 1000 [sofort]
+    /** So viel Rüstung kostet die Stufe */
+    aushebungKostet: [0, 0.03, 0.1, 0.25], // erlaubt 0 bis 1 [sofort]
+    ausbildungTage: 60, //              Rekruten bis zur Truppe, erlaubt 1 bis 1000 [sofort]
+    brigadeTage: 90, //                 Aufstellung einer neuen Brigade, erlaubt 1 bis 1000 [sofort]
+    startReserve: 0.15, //              ausgebildete Reserve beim Start, Anteil an der Truppe, erlaubt 0 bis 5 [neue Partie]
+    inAufstellung: 0.25, //             höchstens so viele Brigaden gleichzeitig im Aufbau, Anteil am Bestand, erlaubt 0 bis 5 [sofort]
+    auffrischenProTag: 0.05, //         höchstens so viel Ersatz am Tag, Anteil am Soll, erlaubt 0 bis 1 [sofort]
+  },
+
+  diplomatie: {
+    vorlaufStunden: 72, //              von der Kriegserklärung bis zum Krieg, erlaubt 0 bis 1000 [sofort]
+    kuendigungStunden: 240, //          so lange gilt ein gekündigtes Bündnis weiter, erlaubt 0 bis 5000 [sofort]
+    angebotStunden: 240, //             danach verfällt ein Angebot, erlaubt 1 bis 5000 [sofort]
+    rueckkehrStunden: 240, //           Heimweg von Truppen, die nach einer Waffenruhe im Ausland stehen, erlaubt 1 bis 5000 [sofort]
+    ruheTage: 90, //                    nach einer Waffenruhe kein neuer Krieg, erlaubt 0 bis 3000 [sofort]
+  },
+
+  ki: {
+    faengtKriegeAn: false, //           true = die KI erklärt auch von sich aus Krieg [sofort]
+    kriegslust: 0.002, //               Wahrscheinlichkeit je Staat und Tag, wenn erlaubt, erlaubt 0 bis 1 [sofort]
+    angriffAb: 1.25, //                 geschätzte Übermacht für einen Großangriff, erlaubt 0.5 bis 10 [sofort]
+    eiferAngreifer: 0.6, //            wer den Krieg begann, greift schon bei diesem Teil davon an, erlaubt 0.1 bis 2 [sofort]
+    hilfsanteil: 0.35, //               Teil der Truppen für Verbündete, erlaubt 0 bis 1 [sofort]
+    verschiebenAmTag: 6, //             so viele Brigaden schickt sie täglich in bedrohte Abschnitte, erlaubt 0 bis 50 [sofort]
+    gegnerJeGrundlast: 8000, //         so viele gesichtete Feinde wiegen so viel wie eine Zelle Front, erlaubt 100 bis 1000000 [sofort]
+    frontanteil: 0.95, //               höchstens so viel der Truppe steht an der Front, erlaubt 0.1 bis 1 [sofort]
+    brigadenJeFrontzelle: 3, //         so dicht will sie eine Front besetzen, erlaubt 0.2 bis 20 [sofort]
+    pausenOrga: 0.5, //                 unter dieser mittleren Kampffähigkeit bricht sie Angriffe ab, erlaubt 0 bis 1 [sofort]
+    friedenswille: 0.004, //            tägliche Wahrscheinlichkeit, bei festgefahrener Front Waffenruhe anzubieten, erlaubt 0 bis 1 [sofort]
+    bewegungFest: 0.15, //              so viele Zellen am Tag gelten noch als festgefahren, erlaubt 0 bis 100 [sofort]
+    paktBereitschaft: 0.25, //          Anteil der Staaten, die auch ohne gemeinsame Verbündete einen Pakt schließen, erlaubt 0 bis 1 [sofort]
+    friedenAbTagen: 60, //              vorher nimmt sie keine Waffenruhe an, erlaubt 0 bis 3000 [sofort]
+  },
+
+  wertung: {
+    verlustGewicht: 40, //              so stark drücken eigene Verluste die Punkte, erlaubt 0 bis 1000 [sofort]
+  },
+
   grenzen: {
     aktionenProSekunde: 5, //           je Spieler, erlaubt 1 bis 50 [sofort]
     aktionenStoss: 20, //               kurzzeitig erlaubt, erlaubt 1 bis 200 [sofort]
+    brigadenJeStaat: 400, //            erlaubt 10 bis 2000 [sofort]
+    armeenJeStaat: 40, //               erlaubt 1 bis 200 [sofort]
+    vorlagenJeStaat: 12, //             erlaubt 3 bis 50 [sofort]
+    meldungenJeStaat: 60, //            erlaubt 5 bis 500 [sofort]
     chatZeichen: 400, //                erlaubt 20 bis 2000 [sofort]
     chatBehalten: 300, //               Nachrichten im Verlauf, erlaubt 20 bis 5000 [sofort]
     hoechstensSpieler: 60, //           erlaubt 1 bis 200 [sofort]

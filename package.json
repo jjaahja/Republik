@@ -14,7 +14,8 @@
     "test:worker": "vitest run --config vitest.worker.config.ts",
     "test:e2e": "npm run build && playwright test --trace off",
     "belastung": "node scripts/belastung.ts",
-    "karte": "scripts/karte/1-holen.sh && node scripts/karte/2-rechnen.ts && node scripts/karte/3-bauen.ts && node scripts/karte/4-bilder.ts",
+    "realismus": "node scripts/realismus.ts",
+    "karte": "scripts/karte/1-holen.sh && node scripts/karte/2-rechnen.ts && node scripts/karte/3-bauen.ts && node scripts/karte/4-bilder.ts && node scripts/karte/streitkraefte.ts",
     "pruefen": "npm run typen && npm run lint && npm test && npm run test:worker",
     "deploy": "npm run build && wrangler deploy"
   },

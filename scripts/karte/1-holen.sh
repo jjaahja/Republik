@@ -11,6 +11,7 @@ for f in admin_1_states_provinces roads railroads ports airports populated_place
 done
 hol pop.csv https://raw.githubusercontent.com/datasets/population/main/data/population.csv
 hol gdp.csv https://raw.githubusercontent.com/datasets/gdp/main/data/gdp.csv
+hol weltbank-staat.csv https://raw.githubusercontent.com/light-and-salt/World-Bank-Data-by-Indicators/master/public-sector/public-sector.csv
 hol pop.gpkg.gz https://geodata-eu-central-1-kontur-public.s3.amazonaws.com/kontur_datasets/kontur_population_20231101_r4.gpkg.gz
 [ -s pop.gpkg ] || gunzip -kf pop.gpkg.gz
 # Höhen und Meerestiefen für Schattierung und Meeresboden, 1.024 Kacheln

@@ -1,0 +1,434 @@
+/**
+ * Die KI führt jeden Staat ohne Mensch. Sie kennt nur, was auch ein Mensch sähe: eigene Truppen und die Sichtungen ihrer Aufklärung.
+ * Den Alltag der Front erledigt derselbe General wie bei Menschen, hier fallen nur die großen Entscheidungen.
+ */
+import { KEIN_NACHBAR } from "../shared/karte.ts";
+import { r4, streu, zufall } from "./basis.ts";
+import { ANGEBOT, aufstellbar, stelleAuf, vonHand } from "./befehle.ts";
+import { kriegGegen, paktVon, partner, pruefeKriegsgrund, ruheBis, schliesse, verkuende } from "./diplomatie.ts";
+import { heimat } from "./front.ts";
+import { FEIND, type Lage, OFFEN, soll } from "./lage.ts";
+import { sollVon } from "./nachschub.ts";
+import { setzeLinien } from "./ruestung.ts";
+import { type Armee, AUF_SEE, type Brigade, GES, GRA, type Krieg, leer, type Material } from "./zustand.ts";
+
+/** Einmal am Spieltag je Staat */
+export function denke(l: Lage, s: number) {
+  const st = l.staat(s);
+  if (st.kapituliert) return;
+  const mensch = vonHand(l, s);
+  if (!mensch || st.stab) stab(l, s, mensch);
+  if (mensch) return;
+  aussenpolitik(l, s);
+  const bedroher = l.z.ultimaten.filter((u) => u.an === s).map((u) => u.von);
+  if (l.imKrieg[s]) fuehreKrieg(l, s);
+  else if (bedroher.length) wehreAb(l, s, bedroher[0] as number);
+  else heimwaerts(l, s);
+}
+
+/** Rüstung, Aushebung und neue Verbände. Bei Menschen nur, wenn sie das dem Stab überlassen. */
+function stab(l: Lage, s: number, mensch: boolean) {
+  const { c } = l.r;
+  const st = l.staat(s);
+  const krieg = l.imKrieg[s] === 1;
+  const tag = Math.floor(l.z.stunde / 24);
+  const br = (l.jeStaat[s] ?? []).filter((b) => !l.tot.has(b));
+  if (!br.length && !krieg) return;
+  let fehltMenschen = 0;
+  if (krieg || (tag + s) % 30 === 0) {
+    const fehlt = leer();
+    const will = leer();
+    let menschen = 0;
+    for (const b of br) {
+      const w = sollVon(l, b);
+      menschen += w.menschen;
+      fehltMenschen += Math.max(0, w.menschen - b.menschen);
+      for (let i = 0; i < 5; i++) {
+        fehlt[i] = (fehlt[i] as number) + Math.max(0, (w.mat[i] as number) - (b.mat[i] as number));
+        will[i] = (will[i] as number) + (w.mat[i] as number);
+      }
+    }
+    if (krieg) st.aushebung = fehltMenschen > st.reserve + menschen * 0.25 ? 3 : fehltMenschen > st.reserve ? 2 : 1;
+    else st.aushebung = 0;
+    if ((tag + s) % 7 === 0) {
+      // Bestellt wird, was in den nächsten Monaten fehlt: Lücken der Truppe, eine Reserve im Lager und der Verbrauch an Granaten
+      const linien = leer();
+      const schuss = krieg ? (will[GES] as number) * c.kampf.granatenStellung * 24 * 1.5 : 0;
+      for (let i = 0; i < 5; i++) {
+        const reserve = (will[i] as number) * c.ruestung.startLager;
+        const lang = i === GRA ? schuss * 45 : 0;
+        const luecke = (fehlt[i] as number) + Math.max(0, reserve + lang - (st.lager[i] as number));
+        linien[i] = (luecke + (i === GRA ? schuss * 60 : reserve * 0.05)) * (c.ruestung.kosten[i] as number);
+      }
+      const summe = linien.reduce((a, x) => a + x, 0);
+      if (summe > 0) {
+        const neu = linien.map((x) => Math.round((x / summe) * 100)) as Material;
+        const alt = st.linien.reduce((a, x) => a + x, 0) || 1;
+        if (neu.some((x, i) => Math.abs(x - ((st.linien[i] as number) / alt) * 100) > 8)) setzeLinien(l, s, neu);
+      }
+    }
+  }
+  if (!krieg || mensch) return;
+  // Neue Verbände, wenn Reserve und Gerät über den Ersatz hinaus reichen
+  let frei = aufstellbar(l, s);
+  let reserve = st.reserve - fehltMenschen;
+  const lager = [...st.lager];
+  for (const v of [...st.vorlagen].reverse()) {
+    if (frei <= 0) break;
+    const w = soll(c, v.bat);
+    if (reserve < w.menschen * 1.5) continue;
+    if (![1, 2, 3].every((i) => (lager[i] as number) >= (w.mat[i] as number) * 1.2)) continue;
+    const armee = kleinsteArmee(l, s);
+    stelleAuf(l, s, v.id, armee?.id ?? 0, 1);
+    reserve -= w.menschen;
+    frei--;
+  }
+}
+function kleinsteArmee(l: Lage, s: number): Armee | undefined {
+  let best: Armee | undefined;
+  for (const a of l.z.armeen)
+    if (a.staat === s && (!best || (l.jeArmee.get(a.id)?.length ?? 0) < (l.jeArmee.get(best.id)?.length ?? 0))) best = a;
+  return best;
+}
+
+const eigeneArmeen = (l: Lage, s: number) => l.z.armeen.filter((a) => a.staat === s && (l.jeArmee.get(a.id)?.length ?? 0) > 0);
+
+/** Kein Krieg: Truppen vom fremden oder ehemaligen Frontgebiet zurück in die Heimat */
+function heimwaerts(l: Lage, s: number) {
+  for (const a of eigeneArmeen(l, s)) {
+    if (a.auftrag !== "reserve" && a.gegner < 0) Object.assign(a, { auftrag: "reserve", ziel: -1, los: false, plan: 0 });
+    if (a.auftrag === "reserve" && l.z.besitz[a.anker] !== s) {
+      const h = heimat(l, s, l.r.k.staaten[s]?.haupt ?? a.anker);
+      if (h >= 0) a.anker = h;
+    }
+  }
+}
+/** Ein Ultimatum läuft: Truppen an die Grenze */
+function wehreAb(l: Lage, s: number, gegen: number) {
+  const f = l.front(s, gegen);
+  if (!f.length) return;
+  besetze(l, s, f, gegen);
+}
+
+/** Verteilt Armeen auf eine Front. Wer schon richtig steht, bleibt. */
+function besetze(l: Lage, s: number, front: number[], gegner: number, anteil = l.r.c.ki.frontanteil): Armee[] {
+  const { c, netz } = l.r;
+  const alle = eigeneArmeen(l, s);
+  const zahl = alle.reduce((a, x) => a + (l.jeArmee.get(x.id)?.length ?? 0), 0);
+  const will = Math.min(zahl * anteil, front.length * c.ki.brigadenJeFrontzelle);
+  const weit = c.armee.kmVonFrontAnker;
+  const steht: Armee[] = [];
+  let da = 0;
+  for (const a of alle) {
+    if (a.auftrag !== "front" || (a.gegner >= 0 && a.gegner !== gegner && !l.verfeindet(s, a.gegner))) continue;
+    if (!front.some((i) => netz.km(i, a.anker) < weit * 1.5)) continue;
+    a.gegner = gegner;
+    steht.push(a);
+    da += l.jeArmee.get(a.id)?.length ?? 0;
+  }
+  const feinde = new Map<number, number>();
+  for (const [i, x] of Object.entries(l.staat(s).sichtungen)) feinde.set(Number(i), x[3]);
+  const nb = l.r.k.nachbarn;
+  const drohung = (i: number) => {
+    let n = 0;
+    for (let e = i * 6; e < i * 6 + 6; e++) if (nb[e] !== KEIN_NACHBAR) n += feinde.get(nb[e] as number) ?? 0;
+    return 1 + n / 10000;
+  };
+  const reserve = alle
+    .filter((a) => !steht.includes(a))
+    .sort((x, y) => netz.km(x.anker, front[0] as number) - netz.km(y.anker, front[0] as number) || x.id - y.id);
+  while (da < will && reserve.length) {
+    const a = reserve.shift() as Armee;
+    let best = front[0] as number;
+    let not = -1;
+    for (const i of front) {
+      let d = 800;
+      for (const x of steht) d = Math.min(d, netz.km(i, x.anker));
+      const w = (d + 20) * drohung(i);
+      if (w > not) {
+        not = w;
+        best = i;
+      }
+    }
+    Object.assign(a, { auftrag: "front", gegner, anker: best, ziel: -1, los: false, plan: 0 });
+    steht.push(a);
+    da += l.jeArmee.get(a.id)?.length ?? 0;
+  }
+  return steht;
+}
+
+function fuehreKrieg(l: Lage, s: number) {
+  const { c } = l.r;
+  const alle = l.front(s, -1);
+  const eigene = alle.filter((i) => l.z.besitz[i] === s);
+  if (!alle.length) return heimwaerts(l, s);
+  const an = eigene.length ? besetze(l, s, eigene, -1) : besetze(l, s, alle, -1, c.ki.hilfsanteil);
+  if (eigene.length) {
+    richteAus(l, eigene, an);
+    gleicheAus(l, s, eigene, an);
+  }
+  for (const a of an) entscheide(l, a);
+}
+
+/** Rückt die Ankerpunkte so, dass jeder Teil der Front eine Armee in der Nähe hat. Wer angreift, bleibt bei seiner Stoßrichtung. */
+function richteAus(l: Lage, front: number[], an: Armee[]) {
+  if (!an.length) return;
+  const { netz } = l.r;
+  const summe = an.map(() => [0, 0, 0] as [number, number, number]);
+  const weit = an.map(() => [0, -1] as [number, number]);
+  for (const i of front) {
+    let best = 0;
+    let min = Infinity;
+    an.forEach((a, j) => {
+      const km = netz.km(i, a.anker);
+      if (km < min) {
+        min = km;
+        best = j;
+      }
+    });
+    const s = summe[best] as [number, number, number];
+    s[0] += netz.x[i] as number;
+    s[1] += netz.y[i] as number;
+    s[2] += netz.z[i] as number;
+    const w = weit[best] as [number, number];
+    if (min > w[0]) weit[best] = [min, i];
+  }
+  an.forEach((a, j) => {
+    if (a.los || a.plan > 0.5) return;
+    const [x, y, z] = summe[j] as [number, number, number];
+    if (!x && !y && !z) {
+      // Doppelt besetzt: dorthin, wo die nächste Armee am weitesten weg ist
+      const luecke = weit.reduce((p, q) => (q[0] > p[0] ? q : p));
+      if (luecke[1] >= 0 && luecke[0] > l.r.c.armee.kmVonFrontAnker / 2) a.anker = luecke[1];
+      return;
+    }
+    let best = a.anker;
+    let max = -Infinity;
+    for (const i of front) {
+      const d = x * (netz.x[i] as number) + y * (netz.y[i] as number) + z * (netz.z[i] as number);
+      if (d > max) {
+        max = d;
+        best = i;
+      }
+    }
+    a.anker = best;
+  });
+}
+
+/**
+ * Jeder Armee stehen so viele Brigaden zu, wie es ihrem Teil der Front entspricht: je Zelle eine Grundlast,
+ * dazu was die Aufklärung davor meldet. Wer zu viele hat, gibt täglich einige ab.
+ */
+function gleicheAus(l: Lage, s: number, front: number[], an: Armee[]) {
+  const { c, netz, k } = l.r;
+  if (an.length < 2) return;
+  const { sichtungen } = l.staat(s);
+  const gewicht = an.map(() => 0);
+  let summe = 0;
+  for (const i of front) {
+    let nah = 0;
+    let min = Infinity;
+    an.forEach((a, j) => {
+      const km = netz.km(i, a.anker);
+      if (km < min) {
+        min = km;
+        nah = j;
+      }
+    });
+    let sie = 0;
+    for (let e = i * 6; e < i * 6 + 6; e++) {
+      const x = sichtungen[k.nachbarn[e] as number];
+      if (x && l.verfeindet(s, x[1])) sie += x[3];
+    }
+    const w = 1 + sie / c.ki.gegnerJeGrundlast;
+    gewicht[nah] = (gewicht[nah] as number) + w;
+    summe += w;
+  }
+  const zahl = an.map((a) => l.jeArmee.get(a.id)?.length ?? 0);
+  const alle = zahl.reduce((x, y) => x + y, 0);
+  const plus = an.map((_, j) => (zahl[j] as number) - (alle * (gewicht[j] as number)) / summe);
+  let von = 0;
+  let nach = 0;
+  for (let j = 1; j < an.length; j++) {
+    if ((plus[j] as number) > (plus[von] as number)) von = j;
+    if ((plus[j] as number) < (plus[nach] as number)) nach = j;
+  }
+  const n = Math.min(c.ki.verschiebenAmTag, Math.floor(plus[von] as number), Math.floor(-(plus[nach] as number)));
+  const gibt = an[von] as Armee;
+  const nimmt = an[nach] as Armee;
+  if (n < 1 || gibt.los) return;
+  const br = l.jeArmee.get(gibt.id) ?? [];
+  const weg = br
+    .filter((b) => b.lage !== AUF_SEE && b.bereit <= l.z.stunde && b.orga > 0.5 && !l.tot.has(b))
+    .sort((x, y) => netz.km(x.ort, nimmt.anker) - netz.km(y.ort, nimmt.anker) || x.id - y.id)
+    .slice(0, n);
+  for (const b of weg) Object.assign(b, { armee: nimmt.id, posten: -1 });
+  l.jeArmee.set(
+    gibt.id,
+    br.filter((b) => !weg.includes(b)),
+  );
+  l.jeArmee.get(nimmt.id)?.push(...weg);
+}
+
+/** Angreifen, halten oder abbrechen? */
+function entscheide(l: Lage, a: Armee) {
+  const { c, netz, k } = l.r;
+  const br = (l.jeArmee.get(a.id) ?? []).filter((b) => b.lage !== AUF_SEE && b.menschen > 0 && b.bereit <= l.z.stunde && !l.tot.has(b));
+  if (br.length < 3) return;
+  let orga = 0;
+  let wir = 0;
+  let vorne = 0;
+  for (const b of br) {
+    orga += b.orga / br.length;
+    if (netz.km(b.ort, a.anker) <= c.armee.kmVonFrontAnker * 1.2) vorne++;
+  }
+  for (const b of l.jeStaat[a.staat] ?? []) {
+    if (b.lage === AUF_SEE || l.tot.has(b) || netz.km(b.ort, a.anker) > c.armee.kmVonFrontAnker) continue;
+    wir += b.menschen * (0.5 + 0.5 * b.vorrat) * (1 + (b.mat[2] + b.mat[1] / 3) / 100);
+  }
+  if (a.los) {
+    if (orga < c.ki.pausenOrga || vorne < br.length / 3) Object.assign(a, { los: false, plan: 0 });
+    return;
+  }
+  if (vorne < br.length * 0.6) return;
+  // Nur was die Aufklärung meldet, nie der wahre Bestand
+  const { sichtungen } = l.staat(a.staat);
+  let sie = 0;
+  let guete = 0;
+  let felder = 0;
+  for (const [i, x] of Object.entries(sichtungen)) {
+    if (!l.verfeindet(a.staat, x[1]) || netz.km(Number(i), a.anker) > c.armee.kmVonFrontAnker) continue;
+    sie += x[3];
+    guete += l.guete(x[1]) * x[3];
+    felder++;
+  }
+  const g = sie ? guete / sie : 50;
+  const q =
+    (wir * (1 + (c.kampf.gueteAnteil * (l.guete(a.staat) - 50)) / 100)) /
+    Math.max(4000, sie * 1.15 * (1 + (c.kampf.gueteAnteil * (g - 50)) / 100));
+  const begann = l.z.kriege.some((w) => w.a.includes(a.staat));
+  const ab = c.ki.angriffAb * (begann ? c.ki.eiferAngreifer : 1);
+  if (q < ab || orga < 0.8) {
+    if (q < ab * 0.8 && a.ziel >= 0) Object.assign(a, { ziel: -1, plan: 0 });
+    return;
+  }
+  if (a.ziel >= 0 && l.darf(a.staat, a.ziel) === FEIND) {
+    if (a.plan >= (felder ? 0.9 : 0.3)) a.los = true;
+    return;
+  }
+  // Ziel: die lohnendste Stadt in Reichweite, Hauptstädte zählen mehrfach
+  let best = -1;
+  let wert = 0;
+  for (const d of netz.depots) {
+    if (l.darf(a.staat, d) !== FEIND) continue;
+    const km = netz.km(d, a.anker);
+    if (km > 900) continue;
+    const herr = l.z.besitz[d] as number;
+    const w = ((k.bev[d] as number) * (k.staaten[herr]?.haupt === d ? 4 : 1) + 2e5) / (80 + km) ** 1.5;
+    if (w > wert) {
+      wert = w;
+      best = d;
+    }
+  }
+  if (best < 0)
+    best =
+      l.z.kriege
+        .flatMap((w) => [...w.a, ...w.b])
+        .filter((x) => l.verfeindet(a.staat, x))
+        .map((x) => k.staaten[x]?.haupt ?? -1)
+        .find((h) => h >= 0 && l.darf(a.staat, h) === FEIND) ?? -1;
+  a.ziel = best;
+  a.plan = 0;
+  a.haltung = 1;
+}
+
+/** Steht der Staat in diesem Krieg schlechter da als am Anfang? Anteil der verbliebenen Einwohner. */
+const rest = (l: Lage, s: number) => (l.zaehlung().bev[s] as number) / Math.max(1, l.r.startBev[s] as number);
+
+function willFrieden(l: Lage, s: number, w: Krieg): boolean {
+  const { c } = l.r;
+  const anfang = l.z.ende - (l.z.art === "dauerwelt" ? c.zeit.dauerweltTage : c.zeit.abendTage) * 24;
+  if (l.z.stunde - Math.max(w.seit, anfang) < c.ki.friedenAbTagen * 24) return false;
+  const r = rest(l, s);
+  // Wer verliert, will Frieden. Wer vorrückt, nicht. Dazwischen entscheidet, ob sich die Front noch bewegt.
+  if (r < 0.9) return true;
+  if (r > 1.05) return w.bewegung < c.ki.bewegungFest / 3;
+  return w.bewegung < c.ki.bewegungFest;
+}
+
+function aussenpolitik(l: Lage, s: number) {
+  const { z } = l;
+  const { c } = l.r;
+  for (const g of z.angebote.filter((x) => x.an === s)) {
+    let ja = false;
+    if (g.art === "waffenruhe") {
+      const w = kriegGegen(l, g.von, s);
+      ja = w !== undefined && willFrieden(l, s, w);
+    } else {
+      const feindschaft = z.ultimaten.some((u) => (u.von === g.von && u.an === s) || (u.von === s && u.an === g.von));
+      const p = new Set(partner(l, s));
+      const gemeinsam = partner(l, g.von).some((x) => p.has(x));
+      const gegenFreund = z.kriege.some((w) => [w.a, w.b].some((x, i) => x.includes(g.von) && (i ? w.a : w.b).some((y) => p.has(y))));
+      const offen = streu(Math.min(s, g.von), Math.max(s, g.von), 7) < c.ki.paktBereitschaft;
+      // Ein Bündnis mit einem Staat im Krieg zieht niemand gern an sich
+      ja =
+        !feindschaft &&
+        !gegenFreund &&
+        (g.art === "pakt" ? (gemeinsam || offen) && !l.imKrieg[g.von] : gemeinsam || offen || !!paktVon(l, s, g.von));
+    }
+    if (ja) schliesse(l, g);
+    else {
+      z.angebote = z.angebote.filter((x) => x !== g);
+      l.melde(g.von, "diplomatie", `${l.name(s)} lehnt ab.`);
+    }
+  }
+  for (const w of z.kriege) {
+    const an = w.angreifer === s ? w.verteidiger : w.verteidiger === s ? w.angreifer : -1;
+    if (an < 0 || z.angebote.some((x) => x.art === "waffenruhe" && (x.von === s || x.an === s))) continue;
+    if (zufall(z) < c.ki.friedenswille && willFrieden(l, s, w)) {
+      z.angebote.push({ id: ++z.zaehler, art: "waffenruhe", von: s, an, bis: z.stunde + c.diplomatie.angebotStunden });
+      l.melde(an, "diplomatie", `${l.name(s)} ${ANGEBOT.waffenruhe}.`);
+    }
+  }
+  if (c.ki.faengtKriegeAn && !l.imKrieg[s] && zufall(z) < c.ki.kriegslust) beginneStreit(l, s);
+}
+/** Nur wenn in der Konfiguration erlaubt: ein schwächerer Nachbar ohne starke Freunde */
+function beginneStreit(l: Lage, s: number) {
+  const kraft = (x: number) => (l.jeStaat[x] ?? []).reduce((a, b: Brigade) => a + b.menschen, 0) * (0.4 + l.guete(x) / 100);
+  const wir = kraft(s);
+  const { nachbarn: nb, n } = l.r.k;
+  const nachbarn = new Set<number>();
+  for (let i = 0; i < n; i++)
+    if (l.z.besitz[i] === s)
+      for (let e = i * 6; e < i * 6 + 6; e++) if (nb[e] !== KEIN_NACHBAR) nachbarn.add(l.z.besitz[nb[e] as number] as number);
+  let best = -1;
+  let wert = 1.5;
+  for (const x of nachbarn) {
+    if (x === s || l.freund[s * l.S + x] || l.darf(s, l.r.k.staaten[x]?.haupt ?? 0) === OFFEN || ruheBis(l, s, x) > l.z.stunde) continue;
+    const sie = kraft(x) + partner(l, x).reduce((a, y) => a + kraft(y) * 0.6, 0);
+    const q = wir / Math.max(1, sie);
+    if (q > wert) {
+      wert = q;
+      best = x;
+    }
+  }
+  if (best < 0) return;
+  try {
+    pruefeKriegsgrund(l, s, best);
+  } catch {
+    return;
+  }
+  l.z.ultimaten.push({ von: s, an: best, ab: l.z.stunde + l.r.c.diplomatie.vorlaufStunden });
+  verkuende(l, `Ultimatum: ${l.name(s)} droht ${l.name(best)} mit Krieg.`, [s, best]);
+}
+/** Vorbereitung und Verbrauch des Planungsbonus, dazu erreichte Ziele. Stündlich für jede Armee. */
+export function plane(l: Lage, a: Armee) {
+  const { c, netz } = l.r;
+  if (a.ziel < 0) return;
+  if (l.darf(a.staat, a.ziel) === OFFEN) {
+    l.melde(a.staat, "kampf", `${a.name}: Angriffsziel ${netz.ortsname(a.ziel)} erreicht.`, a.ziel);
+    Object.assign(a, { ziel: -1, los: false, plan: 0 });
+    return;
+  }
+  a.plan = r4(a.los ? Math.max(0, a.plan - c.armee.planVerfallJeStunde) : Math.min(1, a.plan + 1 / c.armee.planStunden));
+}

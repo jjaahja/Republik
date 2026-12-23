@@ -234,6 +234,9 @@ zellen.forEach((z, i) => {
   }
 }
 
+// Zusammengelegt trägt die Region den Namen des Teils mit den meisten Einwohnern. Hier passt er nicht zur größten Stadt.
+for (const r of roh.values()) if (r.name === "Präfektur Saitama") r.name = "Großraum Tokio";
+
 // ---------- Straßen, Schienen, Flüsse, Häfen ----------
 
 const strasse = new Uint8Array(N);
