@@ -251,6 +251,24 @@ describe("Landung", () => {
     };
     expect(mittel(z)).toBeLessThan(mittel(frei) * 0.5);
   });
+  it("eine abgeriegelte Insel ohne Depot hungert, auch wenn ihr Hafen groß ist", () => {
+    const { z, J } = pazifik();
+    // Eine kleine Insel mit Hafen, auf der nur eine Brigade steht
+    const { landmasse, depots } = sim.rahmen.netz;
+    const mitDepot = new Set(depots.map((d) => landmasse[d]));
+    const insel = sim.rahmen.see.haefen.find((h) => !mitDepot.has(landmasse[h] as number)) as number;
+    z.besitz[insel] = J;
+    const b = heer(z, "JPN")[0] as Zustand["brigaden"][number];
+    Object.assign(b, { ort: insel, posten: -1, hand: 1, weg: [] });
+    const versorgt = (sperre: number) => {
+      z.see = Object.fromEntries(karte.seezonen.map((_, zone) => [zone, [[J, -sperre, sperre]]]));
+      versorge(lage(z), J);
+      return b.versorgt;
+    };
+    const frei = versorgt(0);
+    expect(frei).toBeGreaterThan(0.5);
+    expect(versorgt(94)).toBeLessThan(frei * 0.3);
+  });
   it("prüft Ziel und Weg, bevor sie etwas ändert", () => {
     const { z, j, a } = landung();
     const inland = [...z.besitz.keys()].find((i) => z.besitz[i] === nr("NZL") && karte.seezone[i] === KEINE_SEE) as number;

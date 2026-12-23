@@ -58,10 +58,14 @@ async function suche(p: Page, was: string) {
   await expect(p.getByRole("dialog")).toHaveCount(0);
 }
 /** Tafel über die Leiste öffnen. Am Handy verdeckt eine offene Tafel die Leiste. */
-async function tafel(p: Page, name: "Heer" | "Luft" | "Rüstung" | "Außenpolitik" | "Meldungen") {
+async function tafel(p: Page, name: "Heer" | "Luft" | "See" | "Rüstung" | "Außenpolitik" | "Meldungen") {
   const zu = p.getByRole("complementary").getByRole("button", { name: "Schließen" });
   if (await zu.count()) await zu.click();
-  await p.getByRole("navigation", { name: "Führung" }).getByRole("button", { name }).click();
+  // Am Handy teilen sich Luft und See einen Eintrag, umgeschaltet wird in der Tafel
+  const schmal = (p.viewportSize()?.width ?? 0) < 900;
+  const eintrag = schmal && (name === "Luft" || name === "See") ? "Luft und See" : name;
+  await p.getByRole("navigation", { name: "Führung" }).getByRole("button", { name: eintrag }).click();
+  if (schmal && name === "See") await p.getByRole("complementary").getByRole("radio", { name: "See", exact: true }).click();
   await expect(p.getByRole("complementary", { name })).toBeVisible();
 }
 /** Zum Befehlen hält Anna an: Die Grafik läuft hier in Software und lässt bei vollem Tempo kaum Zeit für Klicks. */
@@ -71,10 +75,15 @@ const tempo = async (p: Page, stufe: 0 | 4) => {
   await expect(p.locator(".uhr")).toContainText(stufe ? " Uhr" : "angehalten");
 };
 const ebene = async (p: Page, name: string) => {
-  const r = p.getByRole("radio", { name, exact: true });
+  const r = p.getByRole("radiogroup", { name: "Kartenebene" }).getByRole("radio", { name, exact: true });
   if (!(await r.isVisible())) await knopf(p, "Karte").click();
   await r.click();
 };
+/** Diese Ebene ist auf der Karte zu sehen. Am Handy verdeckt die Tafel die Auswahl. */
+const zeigt = (p: Page, name: string) =>
+  expect(
+    p.getByRole("radiogroup", { name: "Kartenebene", includeHidden: true }).getByRole("radio", { name, exact: true, includeHidden: true }),
+  ).toHaveAttribute("aria-checked", "true");
 const auskunft = (p: Page) => p.getByRole("complementary", { name: "Auskunft" });
 
 test.beforeAll(async ({ browser }) => {
@@ -358,7 +367,7 @@ test("Luftwaffe führen und einen Fernschlag planen", async () => {
   await tafel(anna, "Luft");
   const luft = anna.getByRole("complementary", { name: "Luft" });
   await expect(luft).toContainText("Kampfflugzeuge");
-  await expect(anna.getByRole("radio", { name: "Luft", exact: true, includeHidden: true })).toHaveAttribute("aria-checked", "true");
+  await zeigt(anna, "Luft");
   await passt(anna);
   await bild(anna, "11-luft");
   // Alle Kampfflugzeuge mit derselben Aufgabe führen: erst ein Auftrag über Moldau, dann ein Umzug
@@ -404,6 +413,41 @@ test("Luftwaffe führen und einen Fernschlag planen", async () => {
   await passt(anna);
   await bild(anna, "11-schlag");
   await knopf(anna, "Schließen").click();
+});
+
+test("Flotte zur Blockade schicken", async () => {
+  await tafel(anna, "See");
+  const see = anna.getByRole("complementary", { name: "See", exact: true });
+  await expect(see).toContainText("Seehandel");
+  await expect(see).toContainText("Kampfschiffe");
+  await zeigt(anna, "See");
+  await passt(anna);
+  await bild(anna, "11-see");
+  await see
+    .locator("section")
+    .filter({ has: anna.getByRole("heading", { name: "Flotten" }) })
+    .locator(".armeen button")
+    .first()
+    .click();
+  const flotte = anna.getByRole("complementary", { name: "Flotte" });
+  await expect(flotte).toContainText("Heimathafen");
+  await passt(anna);
+  await flotte.getByRole("button", { name: "Blockade" }).click();
+  await expect(anna.getByRole("status").filter({ hasText: "Tippe auf das Meer" })).toBeVisible();
+  await suche(anna, "schwarzes meer");
+  await expect(flotte).toContainText(/Blockade/);
+  await expect(flotte).toContainText("von dir");
+  await expect(knopf(anna, "An den Stab")).toBeVisible();
+  await bild(anna, "11-flotte");
+  // Das Meer selbst führt zur Seezone mit allem, was dort fährt
+  await knopf(anna, "Schließen").click();
+  await suche(anna, "schwarzes meer");
+  const zone = anna.getByRole("complementary", { name: "Seezone" });
+  await expect(zone).toContainText("Unser Handel hier");
+  await passt(anna);
+  await bild(anna, "11-seezone");
+  await knopf(anna, "Schließen").click();
+  await ebene(anna, "Staaten");
 });
 
 test("Rüstung umstellen und Vorlage anlegen", async () => {
@@ -520,6 +564,38 @@ test("Daneben läuft eine Dauerwelt", async () => {
   await expect(anna.locator(".partien li")).toHaveCount(2);
   await anna.locator(".partien button").filter({ hasText: "Freitagabend" }).click();
   await expect(anna.locator(".mein")).toHaveText("Rumänien", { timeout: 30_000 });
+});
+
+test("Landung vom Meer planen", async () => {
+  // In der angehaltenen Dauerwelt mit einem Staat, der Landungsschiffe hat
+  await knopf(anna, "Einstellungen").click();
+  await knopf(anna, "Zu meinen Partien").click();
+  await anna.locator(".partien button").filter({ hasText: "Nebenher" }).click();
+  await bereit(anna);
+  await suche(anna, "türkei");
+  await knopf(anna, "Diesen Staat führen").click();
+  await expect(anna.locator(".mein")).toHaveText("Türkei");
+  await suche(anna, "georgien");
+  await knopf(anna, "Krieg erklären").click();
+  await knopf(anna, "Ja, Ultimatum stellen").click();
+  await expect(auskunft(anna)).toContainText("Unser Ultimatum läuft");
+  await tafel(anna, "Heer");
+  await anna.locator(".armeen button").first().click();
+  await knopf(anna, /^(Landung planen|Angriff planen)$/).click();
+  const plan = anna.getByRole("complementary", { name: "Angriffsplan" });
+  await expect(plan).toContainText("Landung vom Meer");
+  await passt(anna);
+  await plan.locator(".treffer button").first().click();
+  await expect(anna.locator(".zielkarte")).toContainText("Fahrt ab");
+  await passt(anna);
+  await bild(anna, "18-landeziel");
+  await knopf(anna, "Hier landen").click();
+  await expect(plan).toContainText("Landung und Etappen");
+  await expect(plan.locator(".etappen li")).toHaveCount(1);
+  await passt(anna);
+  await bild(anna, "18-landeplan");
+  await knopf(anna, "Landung streichen").click();
+  await expect(plan).toContainText("vom Meer aus landet");
 });
 
 test("keine Fehler in der Konsole", () => {
