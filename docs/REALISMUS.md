@@ -114,6 +114,34 @@ Britischer Verband mit zwei kleinen Trägern, rund 25 Kampfschiffen und zwei Bri
 
 Die Quote abgefangener Seezielraketen ist nirgends belastbar veröffentlicht. Sie ist im Spiel eine Schätzung. Einsatzbereit war 2024 nur etwa die Hälfte der amerikanischen Landungsschiffe [28], darum liegt auch im Spiel immer ein Teil jeder Flotte im Dock.
 
+## 12. Schläge auf Raffinerien: Russland 2025
+
+Festgelegt am 23.12.2026, bevor die Industrie gebaut war. Gilt auch für die Abschnitte 13 bis 15.
+
+| Größe | Vorbild | Zielband |
+|---|---|---|
+| Ausgefallene Kapazität nach 90 Tagen Schlägen | 10 bis 20 %, höchstens 38 % der Anlagen getroffen [29][30][31] | 8 bis 38 % |
+| Rückgang der Kraftstoffmenge | nur 3 bis 6 %, weil Anlagen in Reserve einsprangen [29] | höchstens 20 % und immer kleiner als der Ausfall |
+
+## 13. Technische Sanktionen: Russland ab 2022
+
+| Größe | Vorbild | Zielband |
+|---|---|---|
+| Einfuhr von Chips, gemessen am Bedarf, nach 180 Tagen | erst rund die Hälfte, dann über Dritte erholt. Militärische Bauteile minus 9 %, Güter mit doppeltem Zweck minus 29 % [32][33] | 50 bis 95 % |
+
+## 14. Schläge auf Kraftwerke: Ukraine 2024
+
+| Größe | Vorbild | Zielband |
+|---|---|---|
+| Ausgefallene Leistung nach 180 Tagen gezielter Schläge | mehr als 9 GW allein 2024, je nach Zählung ein Viertel bis drei Viertel der Leistung von vor dem Krieg [34][35] | 20 bis 75 % |
+| Rückgang der Rüstung | keine belastbare Zahl. Betriebe haben eigene Generatoren | kleiner als der Stromausfall |
+
+## 15. Instandsetzung
+
+| Größe | Vorbild | Zielband |
+|---|---|---|
+| Beschädigtes Gerät, das zurückkehrt | nirgends belastbar veröffentlicht. Russland ersetzte 2024 rund 1.500 Panzer im Jahr, überwiegend aufgearbeitet statt neu gebaut [36][37] | keine Bandbreite, nur Regeltest: Werkstätten geben mehr zurück als sie verschrotten |
+
 ## Ergebnis
 
 Stand Phase 3, je Szenario drei Startwerte. Nachmessen: `npm run realismus -- 3`.
@@ -170,5 +198,14 @@ Die Abweichung aus Phase 1, dass beide Seiten in der Ukraine gleich viel verlier
 26. [Imperial War Museums, kurze Geschichte des Falklandkriegs](https://www.iwm.org.uk/history/a-short-history-of-the-falklands-conflict)
 27. [Yahoo News zur Jagd auf den argentinischen Träger](https://news.yahoo.com/high-seas-chase-south-atlantic-223100517.html)
 28. [GAO, Bericht 25-106728 zu Landungsschiffen, Dezember 2024](https://www.gao.gov/products/GAO-25-106728)
+29. [Kyiv Post zu den Folgen der Schläge auf Raffinerien, 2025](https://www.kyivpost.com/amp/post/64235)
+30. [Carnegie zu Schäden an russischen Raffinerien, Oktober 2025](https://carnegieendowment.org/russia-eurasia/politika/2025/10/russia-refinery-damages?lang=en)
+31. [Atlantic Council, Februar 2025](https://www.atlanticcouncil.org/blogs/ukrainealert/ukrainian-drones-reportedly-knock-out-10-percent-of-russian-refining-capacity/)
+32. [Re: Russia zu Sanktionen und Einfuhren](https://re-russia.net/en/review/317/)
+33. [Bericht der Gruppe Yermak-McFaul](https://s3.documentcloud.org/documents/23866800/iermak-makfol.pdf)
+34. [Internationale Energieagentur zur Energiesicherheit der Ukraine](https://www.iea.org/reports/ukraines-energy-security/a-pre-winter-assessment)
+35. [Kyiv Post zur Stromerzeugung 2024](https://www.kyivpost.com/post/35398)
+36. [Re: Russia zu Panzerbeständen](https://re-russia.net/en/analytics/0234/)
+37. [Yahoo News zum ISW-Bericht, Februar 2025](https://www.yahoo.com/news/russia-replenished-tanks-lost-2024-030022774.html)
 
 Ausgewertet wurden Zusammenfassungen der Suchmaschine, nicht jeder Artikel im Volltext.

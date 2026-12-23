@@ -102,6 +102,16 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 | 20 Staaten im Krieg | 24,6 ms | **33,6 ms** |
 | 50 Staaten im Krieg (34 Kriege) | **30,1 ms** | **44,3 ms** |
 
+## Phase 4: Bauplan
+
+Ziel: Ein langer Krieg wird an der Industrie entschieden.
+
+1. [x] Bandbreiten mit Quellen (`REALISMUS.md`, Abschnitte 12 bis 15), Rohstoffdaten je Staat
+2. [ ] Simulation in `src/sim/industrie.ts`: Öl, Stahl, Chips und Strom, Handel und Schleichhandel, Sanktionen, vier Stufen der Mobilmachung, Forschung in sechs Feldern, Werkstätten für beschädigtes Gerät, Waffenlieferungen, Kraftwerke und Raffinerien als Ziele. `SCHEMA` 7 mit Migration
+3. [ ] KI, Kalibrierung, Rechenzeit. Die Szenarien 1 bis 10 bleiben, wo sie sind
+4. [ ] Sicht und Oberfläche
+5. [ ] Abschluss: alle Prüfungen, Doku, Apps, Probierseite
+
 ## Offen
 
 - **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die beim Ziehen der Karte die Bildrate anzeigt.
