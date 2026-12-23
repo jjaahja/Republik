@@ -5,11 +5,13 @@ export interface ServerStand {
   bau: string;
   admin: boolean;
   pausiert: boolean;
-  /** Die Welt holt nach einem Ausfall Zeit nach. */
+  /** Die Partie holt nach einem Ausfall Zeit nach. */
   aufholen: boolean;
   online: string[];
-  /** Serveruhr in echter Zeit minus Spielzeit */
-  versatz: number;
+  /** Echte Millisekunden je Spielstunde */
+  msProStunde: number;
+  /** Echte Millisekunden bis zur nächsten Spielstunde, beim Absenden gemessen */
+  bisNaechste: number;
 }
 export interface ChatZeile {
   id: number;
@@ -20,30 +22,22 @@ export interface ChatZeile {
   text: string;
 }
 export type Ausgang =
-  | { t: "stand"; voll: boolean; uhr: number; server: ServerStand; d: Partial<Ansicht> }
+  | { t: "stand"; voll: boolean; server: ServerStand; d: Partial<Ansicht> }
   | { t: "antwort"; id: string; ok: boolean; text: string | null }
-  | { t: "chat"; voll: boolean; zeilen: ChatZeile[] }
-  | { t: "kosten"; art: string; anzahl: number; kosten: number; technik: number; dauer: number }
-  | { t: "raus"; grund: string };
+  | { t: "chat"; voll: boolean; zeilen: ChatZeile[] };
 
 export interface StatusAntwort {
   bau: string;
-  welt: boolean;
+  partie: boolean;
   spieler: { id: string; name: string; admin: boolean } | null;
-  land: string;
-  waehrung: string;
-  /** Taler */
-  startkapital: number;
-  erbeZusatz: number;
-  oekonomFehler: number;
 }
 export interface AdminStatus {
   einladung: string;
   pausiert: boolean;
+  /** Spieltage je echter Stunde */
   tempo: number;
   tempoStandard: number;
-  tick: number;
-  rueckstandTicks: number;
+  rueckstandStunden: number;
   zustandKb: number;
   dbKb: number;
   zeilenHeute: number;
@@ -51,5 +45,4 @@ export interface AdminStatus {
   zeilenWarnung: boolean;
   letzterFehler: string | null;
   sicherungen: { tag: string; kb: number }[];
-  spieler: { id: string; name: string; firma: string | null; zuletztAktiv: number; online: boolean }[];
 }

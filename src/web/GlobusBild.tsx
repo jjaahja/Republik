@@ -1,0 +1,109 @@
+/** Leinwand des Globus. Three.js und Kartendaten kommen erst hier dazu, damit die Anmeldung sofort da ist. */
+import { useEffect, useRef, useState } from "react";
+import type { Karte } from "../shared/karte.ts";
+import { type Ebene, Globus } from "./globus/globus.ts";
+import { ladeWelt } from "./globus/laden.ts";
+import { Knopf } from "./teile.tsx";
+
+export default function GlobusBild(p: {
+  ebene: Ebene;
+  zelle: number | null;
+  fuehrung: Map<string, string>;
+  ruhig: boolean;
+  links: number;
+  unten: number;
+  tippe: (zelle: number | null) => void;
+  fertig: (g: { globus: Globus; karte: Karte } | null) => void;
+}) {
+  const leinwand = useRef<HTMLCanvasElement>(null);
+  const tafel = useRef<HTMLCanvasElement>(null);
+  const jetzt = useRef(p);
+  jetzt.current = p;
+  const [globus, setze] = useState<Globus | null>(null);
+  const [anteil, setzeAnteil] = useState(0);
+  const [fehler, setzeFehler] = useState<"" | "netz" | "webgl">("");
+
+  useEffect(() => {
+    const l = leinwand.current;
+    const t = tafel.current;
+    if (!l || !t) return;
+    let aus = false;
+    let g: Globus | null = null;
+    let o: ResizeObserver | null = null;
+    let r: ReturnType<typeof Globus.neuerRenderer>;
+    try {
+      r = Globus.neuerRenderer(l);
+    } catch {
+      setzeFehler("webgl");
+      return;
+    }
+    Promise.all([ladeWelt(r.capabilities.maxTextureSize, setzeAnteil), document.fonts.load('650 16px "Besley Variable"')]).then(
+      ([d]) => {
+        if (aus) return;
+        const neu = new Globus(l, t, r, d, (z) => jetzt.current.tippe(z));
+        g = neu;
+        o = new ResizeObserver(() => neu.groesse(l.clientWidth, l.clientHeight, jetzt.current.links, jetzt.current.unten));
+        o.observe(l);
+        neu.groesse(l.clientWidth, l.clientHeight, jetzt.current.links, jetzt.current.unten);
+        setze(neu);
+        jetzt.current.fertig({ globus: neu, karte: d.karte });
+      },
+      (e) => {
+        console.error(e);
+        if (!aus) setzeFehler("netz");
+      },
+    );
+    return () => {
+      aus = true;
+      o?.disconnect();
+      jetzt.current.fertig(null);
+      if (g) g.stopp();
+      else r.dispose();
+    };
+  }, []);
+
+  useEffect(() => void globus?.setzeEbene(p.ebene), [globus, p.ebene]);
+  useEffect(() => void globus?.zeigeAuswahl(p.zelle), [globus, p.zelle]);
+  useEffect(() => void globus?.setzeFuehrung(p.fuehrung), [globus, p.fuehrung]);
+  useEffect(() => {
+    if (globus) globus.ruhig = p.ruhig;
+  }, [globus, p.ruhig]);
+  useEffect(() => {
+    const l = leinwand.current;
+    if (globus && l) globus.groesse(l.clientWidth, l.clientHeight, p.links, p.unten);
+  }, [globus, p.links, p.unten]);
+
+  return (
+    <div className="globus">
+      {/* biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: Die Karte hat eigene Tastenbefehle, dafür gibt es die Rolle „application“ */}
+      <canvas
+        ref={leinwand}
+        tabIndex={0}
+        role="application"
+        aria-label="Weltkarte. Pfeiltasten drehen, Plus und Minus zoomen, Eingabe wählt den Ort in der Mitte. Alle Staaten stehen auch in der Suche."
+      />
+      {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: Nur Beschriftung, nicht fokussierbar */}
+      <canvas ref={tafel} className="tafel" aria-hidden="true" />
+      {!globus && !fehler && (
+        <div className="laedt" role="status">
+          <p>Karte wird geladen</p>
+          <progress max={1} value={anteil} aria-label="Fortschritt" />
+        </div>
+      )}
+      {fehler && (
+        <div className="laedt" role="alert">
+          <p>
+            {fehler === "webgl"
+              ? "Dieses Gerät kann den Globus nicht anzeigen, weil WebGL 2 fehlt."
+              : "Die Karte konnte nicht geladen werden."}
+          </p>
+          {fehler === "netz" && (
+            <Knopf art="haupt" tu={() => location.reload()}>
+              Noch einmal versuchen
+            </Knopf>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

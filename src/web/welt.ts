@@ -16,18 +16,12 @@ export interface Lage {
   raus: boolean;
   neueVersion: boolean;
 }
-export interface Kosten {
-  kosten: number;
-  technik: number;
-  dauer: number;
-}
-
 const zufallsId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
 class Welt {
   lage: Lage = { a: null, server: null, verbindung: "verbindet", chat: [], hinweis: null, raus: false, neueVersion: false };
-  /** Serveruhr minus Browseruhr */
-  private uhrfehler = 0;
+  /** Browserzeit, zu der die nächste Spielstunde beginnt */
+  private naechste = 0;
   private hoerer = new Set<() => void>();
   private ws: WebSocket | null = null;
   private versuch = 0;
@@ -36,7 +30,6 @@ class Welt {
   private letztesZeichen = 0;
   private aktiv = false;
   private offen = new Map<string, { roh: string; fertig: (r: { ok: boolean; text: string | null }) => void }>();
-  private kostenHoerer = new Map<string, (k: Kosten) => void>();
   private hinweisNr = 0;
 
   abonniere = (f: () => void) => {
@@ -47,16 +40,13 @@ class Welt {
     this.lage = { ...this.lage, ...teil };
     for (const h of this.hoerer) h();
   }
-  /** Jetzige Spielzeit in Millisekunden. */
-  jetzt() {
-    if (this.lage.server?.pausiert) return this.lage.a?.zeit.jetzt ?? 0;
-    return Date.now() + this.uhrfehler;
-  }
-  /** Vergangene Spielmonate seit dem letzten Serverstand, für das Hochrechnen im Browser. */
-  monateSeit() {
-    const z = this.lage.a?.zeit;
-    if (!z || this.lage.verbindung !== "offen") return 0;
-    return Math.max(0, Math.min(z.tickMs * 1.5, this.jetzt() - z.jetzt)) * z.monateProMs;
+  /** Spielzeit als Datum. Zwischen zwei Serverständen läuft die Uhr im Browser weiter, höchstens bis zur nächsten Stunde. */
+  spielzeit(): Date {
+    const { a, server } = this.lage;
+    if (!a || !server) return new Date(0);
+    const rest = server.pausiert ? server.bisNaechste : Math.max(0, this.naechste - Date.now());
+    const anteil = 1 - Math.min(1, rest / server.msProStunde);
+    return new Date(Date.parse(`${a.zeit.start}T00:00Z`) + (a.zeit.stunde + anteil * 0.999) * 3_600_000);
   }
 
   start() {
@@ -133,8 +123,8 @@ class Welt {
   private empfange(n: Ausgang) {
     switch (n.t) {
       case "stand": {
-        this.uhrfehler = n.uhr - Date.now();
         if (!n.voll && !this.lage.a) return;
+        this.naechste = Date.now() + n.server.bisNaechste;
         const a = (n.voll ? n.d : { ...this.lage.a, ...n.d }) as Ansicht;
         this.setze({ a, server: n.server, verbindung: "offen", neueVersion: n.server.bau !== __BAU__ });
         break;
@@ -149,11 +139,6 @@ class Welt {
         if (!n.ok) this.hinweis(n.text ?? "Das hat nicht geklappt.", false);
         break;
       }
-      case "kosten":
-        this.kostenHoerer.get(`${n.art}${n.anzahl}`)?.(n);
-        break;
-      case "raus":
-        this.setze({ raus: true });
     }
   }
   hinweis(text: string, gut = true) {
@@ -178,12 +163,6 @@ class Welt {
     return r;
   }
   schreibe = (an: string | null, text: string) => this.schicke({ t: "chat", an, text });
-  frageKosten(art: "maschine" | "anlage" | "lager", anzahl: number, f: (k: Kosten) => void) {
-    const k = `${art}${anzahl}`;
-    this.kostenHoerer.set(k, f);
-    if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ t: "kosten", art, anzahl }));
-    return () => this.kostenHoerer.delete(k);
-  }
 }
 export const welt = new Welt();
 export const useLage = () => useSyncExternalStore(welt.abonniere, () => welt.lage);

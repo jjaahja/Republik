@@ -1,4 +1,4 @@
-# Kopieren nach .dev.vars (wird nicht eingecheckt). Damit legst du lokal eine Welt an.
+# Kopieren nach .dev.vars (wird nicht eingecheckt). Damit legst du lokal eine Partie an.
 # Live: npx wrangler secret put EINRICHTUNGSSCHLUESSEL
 EINRICHTUNGSSCHLUESSEL="bitte-einen-langen-zufaelligen-wert"
 RECHTSRAUM="lokal"

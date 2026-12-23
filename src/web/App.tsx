@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { StatusAntwort } from "../shared/nachrichten.ts";
-import { Anmeldung } from "./ansichten/Anmeldung.tsx";
+import { Anmeldung } from "./Anmeldung.tsx";
 import { Spiel } from "./Spiel.tsx";
 import { Knopf } from "./teile.tsx";
 import { useLage, welt } from "./welt.ts";
@@ -31,7 +31,7 @@ export function App() {
     return (
       <main className="warten">
         <h1>Keine Verbindung</h1>
-        <p>Die Republik ist gerade nicht erreichbar. Deine Welt läuft trotzdem weiter.</p>
+        <p>Der Server ist gerade nicht erreichbar. Deine Partie läuft dort weiter.</p>
         <Knopf art="haupt" tu={lade}>
           Noch einmal versuchen
         </Knopf>

@@ -1,42 +1,41 @@
 # Fortschritt
 
-**Jetzt: Phase 1 ist geplant, noch nicht gebaut. Wartet auf Okay zum Plan.**
+**Jetzt: Phase 0 ist gebaut und getestet. Phase 1 wartet auf dein Okay.** Es ist nichts deployt.
 
-Es wird immer nur die nächste offene Phase gebaut: kurz planen, bauen, testen, zeigen, anhalten. Jede Phase endet spielbar, getestet und mit kurzer Anleitung zum Ausprobieren. Neue Systeme erscheinen in der laufenden Welt als Ereignis, zum Beispiel „Die Börse eröffnet“.
+Es wird immer nur die nächste offene Phase gebaut: kurz planen, bauen, testen, zeigen, anhalten.
 
-| Phase                       | Inhalt                                                                                                                                                                                                                                       | Stand   |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| 1. Kern                     | Eine Welt, Beitritt per Link, Firma in vier Branchen, simulierte Kunden, Arbeitsmarkt, Handel und Chat zwischen Spielern, KI-Firmen, Live-Aktualisierung, Offline-Fortschritt, erste 15 Minuten. Test mit fünf Freunden, bevor es weitergeht | geplant |
-| 2. Kapital                  | Banken, Kredite, Aktien, Börse, Auktionen, Übernahmen, Insolvenz, Zentralbank                                                                                                                                                                | offen   |
-| 3. Politik                  | Politischer Einstieg, Bevölkerungsgruppen mit Gedächtnis, Parteien, Wahlen, Parlament, Gesetze aus Vorlagen, Haushalt, Ämter                                                                                                                 | offen   |
-| 4. Verträge und Information | Vertragsbaukasten, freie Organisationen, unsichere Daten, Zeitungen, Recherche, Leaks                                                                                                                                                        | offen   |
-| 5. Ausland                  | Karte, KI-Länder, Handel, Wechselkurse, Diplomatie, Spionage, Auswandern, mehrere Spielerländer                                                                                                                                              | offen   |
-| 6. Offene Welt              | Gesetzesbaukasten, Verfassungen, Umsturz, Abspaltung, freie Aktionen, KI-Spielleiter, Prozesse, Wettmärkte                                                                                                                                   | offen   |
-| 7. Generationen             | Alter, Familie, Erbschaft, Epochen, eigene Währungen, Chronik                                                                                                                                                                                | offen   |
+| Phase | Inhalt | Fertig, wenn | Stand |
+| --- | --- | --- | --- |
+| **0. Umbau und Karte** | Republik entfernen, neues Konzept, Datenbau, Globus mit Staaten und Zellen | Karte läuft flüssig bei 360 und 1280 px, 3.000 Brigaden unter 25 ms pro Tick | gebaut, siehe „Offen“ |
+| 1. Landkrieg | Brigaden, Fronten und Pläne, Kampf, Nachschub, einfache Aufklärung und Rüstung, KI, Kriegserklärung, Bündnis, Waffenstillstand, beide Spielarten | Fünf Freunde spielen einen Abend und starten eine Dauerwelt | offen |
+| 2. Luft und Fernwaffen | Luftzonen, Luftabwehr, Raketen, Drohnen, elektronische Kampfführung, Handy- und PC-Apps | Sättigungsangriffe und Luftüberlegenheit wirken wie in den Vergleichsfällen | offen |
+| 3. See | Flotten, U-Boote, Blockaden, Landungen, Seehandel | Blockade trifft die Versorgung messbar | offen |
+| 4. Industrie | Rohstoffe, Chips, Energie, Handel, Sanktionen, Mobilmachung, Forschung, Instandsetzung | Langer Krieg wird an der Industrie entschieden | offen |
+| 5. Politik | Allianzen mit Beistandspflicht, Verhandlungen, Friedensschluss, Rückhalt, Besatzung und Widerstand | Partien enden durch Verträge, nicht nur durch Eroberung | offen |
+| 6. Eskalation | Cyber, Satelliten, Geheimdienste, Abschreckung mit Atomwaffen | Zufälliger Atomkrieg der KI ist im Dauertest ausgeschlossen | offen |
 
-## Phase 1: Schritte
+## Phase 0: Ergebnis
 
-- [ ] 1. Grundgerüst: TypeScript, Vite, Worker, Tests, Lint, `spiel.config.ts` mit Prüfung
-- [ ] 2. Simulation `src/sim`: Konten, Nachfrage, Produktion, Arbeitsmarkt, KI-Firmen, Geldregel, Kalibrierung
-- [ ] 3. Bots und Langzeittests mit Verlaufsgrafiken
-- [ ] 4. Durable Object: Journal, Zustand, Terminwarteschlange, Nachholen, Sicherung, Migrationen
-- [ ] 5. Zugang, WebSocket, Sichtrechte, Rate-Limits, Admin-Seite
-- [ ] 6. Oberfläche: Startansicht, Firma, Markt, Handel, Chat, erste 15 Minuten
-- [ ] 7. Abnahme und Anleitung, danach Deploy nur nach Zustimmung
+- [x] Republik entfernt, Zugang, Journal, Sicherungen und Mehrspieler übernommen
+- [x] Karte aus offenen Daten: 78.172 Zellen, 1.695 Regionen, 195 Staaten
+- [x] 3D-Globus mit vier Ebenen (Staaten, Gelände, Menschen, Verkehr), Suche, Auskunft, Staat wählen, Chat
+- [x] Belastungsprobe: 3.000 Brigaden im Mittel 5 ms, 99 % der Ticks unter 10 ms, höchstens 23 ms. Mit 10.000 Brigaden im Mittel 8 ms
+- [x] Tests: 11 für Regeln und Karte, 13 für den Server, 9 Browserschritte je Bildschirmgröße
 
-## Abnahme jeder Phase
+**Gefundene Fehler:**
 
-- [ ] Typprüfung, Lint und alle Tests laufen fehlerfrei
-- [ ] **Konfiguration:** Alle Spielzahlen der Phase stehen in `spiel.config.ts`. Geänderte Werte wirken ohne weitere Codeänderung, ungültige werden mit klarer Meldung abgelehnt
-- [ ] **Geldtest:** Die Bilanz geht nach jedem Tick exakt auf
-- [ ] **Langzeittest:** 100 Spieltage (E5: 28.800 Ticks) mit 5, 20 und 50 Bots ohne Absturz, ungültige Zahlen, dauerhafte Hyperinflation oder Alleinherrscher. Verläufe von Preisen, Beschäftigung, Vermögensverteilung und Insolvenzen zeigen
-- [ ] **Balancetest:** Ein Bot mit zehnfacher Aktivität schneidet im Schnitt höchstens doppelt so gut ab. Politischer und wirtschaftlicher Einstieg sind ähnlich erfolgreich (ab Phase 3)
-- [ ] **Mehrspielertest:** 50 gleichzeitige WebSocket-Verbindungen lokal, mit Abbruch, Wiederverbindung und Neustart des Durable Objects
-- [ ] **Sichtrechte:** Automatischer Test, dass geheime Daten bei keinem Unbefugten ankommen
-- [ ] **Oberfläche:** Kernablauf mit Playwright bei 360 px und 1280 px prüfen, Screenshots ansehen und Fehler beheben
-- [ ] Ehrlich berichten, was nicht funktioniert oder nicht getestet wurde
+- Alter Hänger im Browsertest: Nicht der Einladungslink war schuld, sondern der Chat. `scrollTo` liefert in neuen Chrome-Versionen ein Promise, React hielt es für eine Aufräumfunktion und die Seite stürzte bei der nächsten Nachricht ab. In der alten Fassung stand an derselben Stelle `scrollIntoView`.
+- Die Krim zählte bei den Einwohnern Russlands und der Ukraine doppelt.
+
+## Offen
+
+- **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Gemessen ist der Skriptanteil: rund 2 ms je Bild bei vierfach gebremstem Prozessor. Bitte auf einem Handy ausprobieren.
+- Belastungsprobe lief nicht auf Cloudflare, und ihre Regeln sind vereinfacht.
+- Umstrittene Gebiete außer der Ukraine sind nicht einzeln geprüft (`DATEN.md`).
+- Kein Test mit 50 gleichzeitigen Verbindungen. Der kommt mit Phase 1.
+- Safari und Firefox sind nicht getestet.
 
 ## Verlauf
 
-- **22.12.2026:** Konzept, Kostenrechnung und Plan für Phase 1 angelegt. Formeln in einem Wegwerf-Prototyp geprüft, Ergebnisse und offene Punkte in KONZEPT.md, B9.
-- **22.12.2026:** Plan geändert: zentrale Konfigurationsdatei `spiel.config.ts` (KONZEPT.md, B10).
+- **22.12.2026:** Vorgängerprojekt „Die Republik“ gebaut und verworfen. Plan für „Weltlage“ freigegeben.
+- **23.12.2026:** Phase 0 gebaut.

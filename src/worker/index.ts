@@ -1,6 +1,6 @@
-import { Welt } from "./welt-do.ts";
+import { Partie } from "./partie.ts";
 
-export { Welt };
+export { Partie };
 
 const KOPF = {
   "content-type": "application/json; charset=utf-8",
@@ -26,9 +26,8 @@ export default {
     const angemeldet = /(?:^|;\s*)__Host-sitzung=[\w-]{43}/.test(req.headers.get("cookie") ?? "");
     if (ws && !angemeldet) return antwort({ fehler: "Nicht angemeldet." }, 401);
 
-    const welten = env.WELT as unknown as DurableObjectNamespace<Welt>;
-    const raum = (env.RECHTSRAUM as string) === "lokal" ? welten : welten.jurisdiction("eu");
-    const welt = raum.getByName("haupt");
-    return welt.fetch(req);
+    const partien = env.PARTIE as unknown as DurableObjectNamespace<Partie>;
+    const raum = (env.RECHTSRAUM as string) === "lokal" ? partien : partien.jurisdiction("eu");
+    return raum.getByName("haupt").fetch(req);
   },
 } satisfies ExportedHandler<Env>;

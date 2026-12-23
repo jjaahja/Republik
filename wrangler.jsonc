@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "die-republik",
+  "name": "weltlage",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
@@ -10,9 +10,9 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  "durable_objects": { "bindings": [{ "name": "WELT", "class_name": "Welt" }] },
+  "durable_objects": { "bindings": [{ "name": "PARTIE", "class_name": "Partie" }] },
   // Ersetzt "migrations" mit new_sqlite_classes, siehe KONZEPT.md, E1
-  "exports": { "Welt": { "type": "durable-object", "storage": "sqlite" } },
+  "exports": { "Partie": { "type": "durable-object", "storage": "sqlite" } },
   // Daten in der EU halten (KONZEPT.md, E4). Lokal gibt es keine Rechtsräume, dort steht in .dev.vars "lokal".
   "vars": { "RECHTSRAUM": "eu" },
   "secrets": { "required": ["EINRICHTUNGSSCHLUESSEL"] }

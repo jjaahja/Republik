@@ -1,0 +1,38 @@
+# Kartendaten
+
+`npm run karte` baut aus offenen Rohdaten die Dateien in `public/karte/` und `src/shared/staaten.json`. Die Namensnennung steht im Spiel unter Einstellungen, „Quellen der Karte“, und muss dort bleiben.
+
+## Quellen
+
+| Inhalt | Quelle | Lizenz |
+| --- | --- | --- |
+| Grenzen, Bezirke, Orte, Straßen, Schienen, Flüsse, Häfen, Flughäfen, Relief | [Natural Earth](https://github.com/nvkelso/natural-earth-vector) | gemeinfrei |
+| Einwohner je Zelle, Stand November 2023 | [Kontur Population](https://data.humdata.org/dataset/kontur-population-dataset-22km), H3-Auflösung 4 | CC BY |
+| Bodenbedeckung 2021 | [ESA WorldCover](https://github.com/awslabs/open-data-registry/blob/main/datasets/esa-worldcover-vito.yaml) | CC BY 4.0 |
+| Höhen | [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) von Mapzen | eigene Namensnennung je Quelle |
+| Einwohner je Staat | [Weltbank SP.POP.TOTL](https://github.com/datasets/population) | CC BY 4.0 |
+| Wirtschaftsleistung je Staat | [Weltbank NY.GDP.MKTP.CD](https://github.com/datasets/gdp) | CC BY 4.0 |
+
+## Ergebnis
+
+78.172 Landzellen (H3, Auflösung 4, im Mittel rund 1.770 km²), 1.695 Regionen, 195 Staaten, 1.234 Orte. Die Zelldaten sind 2,4 MB groß, die Bilder bis zu 2,9 MB. Handys laden kleinere Bilder. Der Browser speichert alles zwischen.
+
+## Eigene Schätzungen und Entscheidungen
+
+Alle stehen in `scripts/karte/lage-2026.ts`:
+
+- **Front in der Ukraine:** Umriss von Hand geschätzt, 71 Zellen unter russischer Kontrolle. Eine Zelle ist rund 45 km breit, genauer ist die Linie nicht. Sie wurde nicht gegen eine Lagekarte vom 1. Januar 2026 geprüft.
+- **Krim:** rechtlich Ukraine, kontrolliert von Russland. Die Rohdaten zählen sie zu Russland.
+- **Wirtschaftsleistung** von Taiwan, Nordkorea und Somaliland: gerundet geschätzt, weil die Weltbank nichts liefert.
+- **Wirtschaft je Region:** Anteil an den Einwohnern des Staats. Reiche und arme Regionen unterscheiden sich dadurch noch nicht.
+- **Zwergstaaten** sind dem Nachbarn zugeordnet: Vatikan und San Marino zu Italien, Monaco zu Frankreich, Liechtenstein zur Schweiz. Überseegebiete gehören zum Mutterland.
+
+## Bekannte Schwächen
+
+- Andere Gebiete mit umstrittener oder geteilter Kontrolle folgen Natural Earth und sind nicht einzeln geprüft, etwa Syrien, Jemen, Libyen, Sudan, Myanmar, Gaza und der Osten des Kongo. Vor Phase 1 braucht jedes davon eine eigene Entscheidung.
+- 4,0 Millionen der rund 8 Milliarden Einwohner aus den Rohdaten liegen in Zellen, die keinem Land zugeordnet wurden, meist an Küsten und auf Inseln. Die Summe je Staat wird danach auf die Zahl der Weltbank gebracht.
+- 18 Zellen haben keine Angabe zur Bodenbedeckung, 12 keine zur Höhe.
+- Straßen und Schienen von Natural Earth sind in Europa und Nordamerika vollständiger als anderswo. Fernstraßen fehlen teils auch in Europa.
+- Regionsnamen stehen in manchen Ländern noch in der Landessprache.
+- Kontur mischt Daten bis 2023 mit Schätzungen. Fluchtbewegungen seither sind nicht abgebildet.
+- Seezonen gibt es noch nicht. Sie kommen mit Phase 3.

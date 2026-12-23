@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const wurzel = fileURLToPath(new URL("..", import.meta.url));
 const port = Number(process.argv[2]);
 if (!Number.isInteger(port)) throw new Error("Aufruf: node scripts/testserver.ts <port> [--neu]");
-const config = `${wurzel}dist/die_republik/wrangler.json`;
+const config = `${wurzel}dist/weltlage/wrangler.json`;
 if (!existsSync(config)) throw new Error("Es fehlt der Build. Erst „npm run build“ ausführen.");
 const speicher = `${wurzel}.wrangler/test-${port}`;
 if (process.argv.includes("--neu")) rmSync(speicher, { recursive: true, force: true });

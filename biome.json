@@ -4,6 +4,8 @@
     "includes": [
       "**",
       "!dist",
+      "!.daten",
+      "!test-results",
       "!node_modules",
       "!.wrangler",
       "!worker-configuration.d.ts",

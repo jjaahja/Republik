@@ -16,7 +16,7 @@ export const einladungslink = (code: string) => `${location.origin}/#einladung=$
 export async function teile(text: string): Promise<"geteilt" | "kopiert" | "nichts"> {
   try {
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-      await navigator.share({ title: "Die Republik", url: text });
+      await navigator.share({ title: "Weltlage", url: text });
       return "geteilt";
     }
     await navigator.clipboard.writeText(text);
