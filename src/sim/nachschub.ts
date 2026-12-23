@@ -84,10 +84,11 @@ export function versorge(l: Lage, staat: number) {
       netz.depots.filter((d) => l.darf(staat, d) === OFFEN),
     );
     // Brückenköpfe leben von dem, was über den Strand oder einen eroberten Hafen kommt
-    const strand = new Map<number, number>();
+    /** Umschlag in Tonnen und der Teil, der die Fahrt übersteht */
+    const strand = new Map<number, [number, number]>();
     const landeAus = (i: number) => {
       const hafen = (k.anlagen[i] as number) & 1 ? 1 - (l.z.schaeden[i]?.[Z_HAFEN] ?? 0) / 100 : 0;
-      strand.set(i, Math.max(c.see.strandTonnen, c.see.hafenTonnen * hafen) * seeanteil(l, staat, k.seezone[i] as number));
+      strand.set(i, [Math.max(c.see.strandTonnen, c.see.hafenTonnen * hafen), seeanteil(l, staat, k.seezone[i] as number)]);
     };
     for (const [s, i] of l.z.koepfe) if (l.freund[staat * l.S + s] && l.darf(staat, i) === OFFEN && !quellen.includes(i)) landeAus(i);
     const reihe: number[] = [];
@@ -129,8 +130,11 @@ export function versorge(l: Lage, staat: number) {
       const hier = Math.min(1, ((netz.tonnen[i] as number) * strecke) / Math.max(1, bedarf[i] as number));
       const ueberSee = strand.get(i);
       if (d) anteil[i] = Math.min(anteil[netz.vorgaenger(i)] as number, hier);
-      else if (ueberSee !== undefined) anteil[i] = Math.min(1, ueberSee / Math.max(1, bedarf[i] as number));
-      else anteil[i] = kaputt ? 1 - (kaputt[Z_DEPOT] as number) / 100 : 1;
+      else if (ueberSee !== undefined) {
+        // Gegen Verluste schickt der Nachschub mehr los als nötig, aber nicht beliebig viel mehr
+        const [tonnen, an] = ueberSee;
+        anteil[i] = Math.min(1, an * Math.min(c.see.mehrFracht, tonnen / Math.max(1, bedarf[i] as number)));
+      } else anteil[i] = kaputt ? 1 - (kaputt[Z_DEPOT] as number) / 100 : 1;
     }
     const einfuhr = 1 - c.see.versorgungAnteil * einfuhrausfall(l, staat);
     for (const b of br) {

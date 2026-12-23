@@ -15,6 +15,7 @@ const GRUPPEN: readonly (readonly [string, readonly number[]])[] = [
   ["Luftwaffe", [5, 6]],
   ["Luftabwehr", [7, 8, 9, 10, 11, 12]],
   ["Fernwaffen", [13, 14, 15]],
+  ["Marine", [17, 18, 19, 20, 21, 22, 23, 24]],
 ];
 const eine = (x: number) => (x >= 10 ? zahl(x) : x.toLocaleString("de-DE", { maximumFractionDigits: x >= 1 ? 1 : 2 }));
 

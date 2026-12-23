@@ -599,6 +599,11 @@ section {
   font-weight: 560;
   line-height: 1.35;
 }
+h4 {
+  margin: 6px 0 0;
+  font-size: 0.95rem;
+  font-weight: 620;
+}
 meter {
   display: block;
   width: 100%;

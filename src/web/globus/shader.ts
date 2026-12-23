@@ -37,8 +37,33 @@ void main() { p = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
 uniform vec3 rechts, oben, vorn;
 uniform vec2 oeffnung, schub;
 uniform float abstandQ;
+/** Nummer der Seezone je Bildpunkt, dazu Farbe und Stärke je Zone. see: 1, solange die Ebene „See“ offen ist */
+uniform sampler2D seezonen, seefarben;
+uniform float see;
 in vec2 p;
 out vec4 farbe;
+int zoneAn(ivec2 i, ivec2 g) { return int(texelFetch(seezonen, ivec2((i.x + g.x) % g.x, clamp(i.y, 0, g.y - 1)), 0).r * 255.0 + 0.5); }
+/** Färbt das Meer nach Seezonen. Zwischen vier Bildpunkten wird gemischt, sonst wären die Grenzen Treppen. */
+vec3 faerbeSee(vec3 c, vec2 uv, vec2 dx, vec2 dy) {
+  ivec2 g = textureSize(seezonen, 0);
+  vec2 o = uv * vec2(g) - 0.5;
+  ivec2 i = ivec2(floor(o));
+  vec2 f = fract(o);
+  int z[4] = int[4](zoneAn(i, g), zoneAn(i + ivec2(1, 0), g), zoneAn(i + ivec2(0, 1), g), zoneAn(i + ivec2(1, 1), g));
+  float w[4] = float[4]((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
+  float haupt = 0.0;
+  int welche = 0;
+  for (int a = 0; a < 4; a++) {
+    float n = 0.0;
+    for (int b = 0; b < 4; b++) if (z[b] == z[a]) n += w[b];
+    if (n > haupt) { haupt = n; welche = z[a]; }
+  }
+  vec4 ton = texelFetch(seefarben, ivec2(welche, 0), 0);
+  c = mix(c, ton.rgb, ton.a);
+  // Grenze: so viele Bildschirmpunkte bis zum Wechsel der Zone
+  float rand = (haupt - 0.5) / max(max(length(dx * vec2(g)), length(dy * vec2(g))), 1e-5);
+  return mix(c, vec3(0.72, 0.88, 0.92), 0.42 * (1.0 - smoothstep(0.3, 1.3, rand)));
+}
 vec3 wasser(float v) {
   vec3 c = mix(vec3(0.030, 0.125, 0.185), vec3(0.055, 0.225, 0.300), smoothstep(0.12, 0.36, v));
   c = mix(c, vec3(0.130, 0.405, 0.475), smoothstep(0.34, 0.60, v));
@@ -63,6 +88,7 @@ void main() {
   float v = probe(relief, uv, dx, dy).r;
   float l = probe(land, uv, dx, dy).r;
   vec3 meer = wasser(v) * mix(1.0, 0.58, nacht);
+  if (see > 0.5 && l < 0.65) meer = faerbeSee(meer, uv, dx, dy);
   // Weicher Glanz der Sonne auf dem Wasser
   meer += vec3(0.16, 0.24, 0.26) * pow(max(dot(reflect(blick, ort), sonne), 0.0), 9.0) * mix(0.5, 0.15, nacht);
   vec3 grund = schattiere(mix(vec3(0.86, 0.90, 0.90), vec3(0.13, 0.24, 0.29), nacht), v);

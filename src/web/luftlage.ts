@@ -15,6 +15,7 @@ import {
   Z_BAHN,
   Z_DEPOT,
   Z_FLUGPLATZ,
+  Z_HAFEN,
   Z_RUESTUNG,
 } from "../sim/zustand.ts";
 import { bahn, type Kreis, type Luftbild, OHNE, type Platz } from "./globus/luftbild.ts";
@@ -35,13 +36,14 @@ export const AUFTRAEGE = [
   [SCHLAEGE, "Schläge", "Sie greifen Depots, Bahn und Flugplätze hinter der Front an."],
   [SCHUTZ, "Schutz", "Sie fangen Drohnen und Marschflugkörper über der Zone ab und verwehren dem Gegner den Himmel."],
 ] as const;
-export const ZIELARTEN = ["Depot", "Bahn", "Flugplatz", "Rüstungsbetriebe", "Luftabwehr"] as const;
+export const ZIELARTEN = ["Depot", "Bahn", "Flugplatz", "Rüstungsbetriebe", "Luftabwehr", "Hafen"] as const;
 export const ZIELTEXT = [
   "Weniger Nachschub für alle Truppen, die von hier leben. Ein Teil des Lagers verbrennt.",
   "Weniger Nachschub über diese Strecke. Ist schnell geflickt.",
   "Weniger Einsätze von hier. Abgestellte Flugzeuge gehen verloren.",
   "Weniger Rüstung. Die Reparatur dauert lange.",
   "Zerstört Batterien und öffnet den Himmel.",
+  "Trifft Kriegsschiffe am Kai und in der Werft. Über den Hafen kommen weniger Handel und Nachschub.",
 ] as const;
 export const WAFFEN = ["Angriffsdrohnen", "Marschflugkörper", "Ballistische Raketen"] as const;
 export const maschinen = (art: number, n: number) =>
@@ -87,11 +89,11 @@ export function naechster(k: Karte, zelle: number, orte: Iterable<number>, km = 
   }
   return best;
 }
-/** Feindliche Städte, Flughäfen und entdeckte Stellungen */
+/** Feindliche Städte, Flughäfen, Häfen und entdeckte Stellungen */
 export function* zielorte({ k, a, seiten }: S): Generator<number> {
   const feind = (i: number) => seiten[besitzVon(k, a, i)] === FEIND;
   for (const i of depotsVon(k)) if (feind(i)) yield i;
-  for (let i = 0; i < k.n; i++) if ((k.anlagen[i] as number) & 2 && feind(i)) yield i;
+  for (let i = 0; i < k.n; i++) if ((k.anlagen[i] as number) & 3 && feind(i)) yield i;
   for (const x of Object.values(a.fremdeLuft)) if (x[4] + x[5] > 0 && feind(x[0])) yield x[0];
 }
 /** Nächster eigener Ort, von dem aus Fernwaffen starten, und die Entfernung. Dieselbe Regel wie in der Simulation. */
@@ -120,6 +122,7 @@ export function zielartenVon({ k, a, seiten }: S, zelle: number): number[] {
   if (k.schiene[zelle]) l.push(Z_BAHN);
   if ((k.anlagen[zelle] as number) & 2) l.push(Z_FLUGPLATZ);
   if (depot) l.push(Z_RUESTUNG);
+  if ((k.anlagen[zelle] as number) & 1) l.push(Z_HAFEN);
   if (Object.values(a.fremdeLuft).some((x) => x[0] === zelle && x[4] + x[5] > 0 && seiten[x[1]] === FEIND)) l.push(Z_ABWEHR);
   return l;
 }

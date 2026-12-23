@@ -1,7 +1,7 @@
 /** Rahmen: Globus im Hintergrund, Kopfzeile, Tafeln, Ebenen, Fenster. */
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Karte } from "../shared/karte.ts";
-import { GELAENDE } from "../shared/karte.ts";
+import { GELAENDE, KEINE_SEE } from "../shared/karte.ts";
 import type { Ansicht } from "../sim/index.ts";
 import { T } from "../sim/sichtfelder.ts";
 import { Plan, Zielkarte } from "./Angriff.tsx";
@@ -15,6 +15,8 @@ import { GUT, SCHLECHT } from "./globus/zeichen.ts";
 import { Armee, Gruppe, Heer } from "./Heer.tsx";
 import { Batterie, GeschwaderTafel, Luft, Schlagplan, Zone } from "./Luft.tsx";
 import { flugplaetzeVon, luftbildVon, naechster, radius, zielorte } from "./luftlage.ts";
+import { FlottenTafel, See, SeezoneTafel } from "./See.tsx";
+import { haefenVon, seebildVon } from "./seelage.ts";
 import {
   abschnitteVon,
   besitzVon,
@@ -34,7 +36,7 @@ import {
 } from "./lage.ts";
 import { Ort } from "./Ort.tsx";
 import { Ruestung } from "./Ruestung.tsx";
-import { armeenIm, brigadenIm, inDerLuft, type Modus, type Steuerung, type Tafel } from "./steuerung.ts";
+import { armeenIm, brigadenIm, ebeneVon, type Modus, type Steuerung, type Tafel } from "./steuerung.ts";
 import { Tempo } from "./Tempo.tsx";
 import { PROBE, Zeichen } from "./teile.tsx";
 import { Auswahl } from "./Verband.tsx";
@@ -44,6 +46,7 @@ const GlobusBild = lazy(() => import("./GlobusBild.tsx"));
 const EBENEN: [Ebene, string][] = [
   ["staaten", "Staaten"],
   ["luft", "Luft"],
+  ["see", "See"],
   ["nachschub", "Nachschub"],
   ["gelaende", "Gelände"],
   ["menschen", "Menschen"],
@@ -52,6 +55,7 @@ const EBENEN: [Ebene, string][] = [
 const TAFELN = [
   ["heer", "Heer"],
   ["luft", "Luft"],
+  ["see", "See"],
   ["ruestung", "Rüstung"],
   ["aussen", "Außenpolitik"],
   ["meldungen", "Meldungen"],
@@ -69,6 +73,10 @@ function frageText(m: Modus): string {
     case "abschnitt":
       return m.von === null ? "Tippe auf den Anfang des Abschnitts an der Front" : "Tippe jetzt auf das Ende des Abschnitts";
     case "ziel":
+      if (m.see)
+        return m.vorschau === null
+          ? "Tippe auf die feindliche Küste, an der sie landen sollen"
+          : "Hier landen oder eine andere Küste antippen";
       return m.vorschau === null ? "Tippe auf das Angriffsziel" : "Übernehmen oder ein anderes Ziel antippen";
     case "marsch":
       return m.dann ? "Tippe die nächsten Wegpunkte an" : "Tippe auf das Ziel. Feindliches Gebiet heißt Angriff.";
@@ -82,6 +90,10 @@ function frageText(m: Modus): string {
       return `Tippe auf den Ort, den ${m.zahl === 1 ? "die Batterie" : `die ${m.zahl} Batterien`} schützen ${m.zahl === 1 ? "soll" : "sollen"}`;
     case "schlagziel":
       return "Tippe auf ein Ziel im Feindesland. Städte und Flughäfen lohnen sich.";
+    case "seezone":
+      return "Tippe auf das Meer, in dem sie den Auftrag ausführen sollen";
+    case "hafen":
+      return "Tippe auf einen Hafen in eigener oder verbündeter Hand";
     case "waehlen":
       return `Verbände antippen oder mit einem Finger einrahmen. Gewählt: ${m.ids.length}`;
   }
@@ -96,6 +108,8 @@ const TITEL: Record<string, string> = {
   geschwader: "Geschwader",
   batterie: "Luftabwehr",
   schlag: "Fernschlag",
+  seezone: "Seezone",
+  flotte: "Flotte",
   plan: "Angriffsplan",
 };
 const hexVon = (c: readonly number[]) => `rgb(${c.join(" ")})`;
@@ -187,6 +201,32 @@ function Legende({ ebene, seiten, krieg }: { ebene: Ebene; seiten: Uint8Array | 
         : ebene === "nachschub"
           ? VERSORGUNG.map((d) => [d.farbe, d.text])
           : [];
+  if (ebene === "see")
+    return (
+      <p className="legende">
+        <strong>Wem gehört die See? 100 heißt ganz uns, -100 ganz dem Gegner.</strong>
+        {(
+          [
+            ["#55a9d4", "wir"],
+            ["#5f747c", "umkämpft"],
+            ["#d8705a", "Gegner"],
+          ] as const
+        ).map(([f, n]) => (
+          <span key={n}>
+            <i style={{ background: f }} /> {n}
+          </span>
+        ))}
+        <span>
+          <i className="weg" style={{ borderColor: "#a9ecd2" }} /> unser Handel
+        </span>
+        <span>
+          <i className="weg" style={{ borderColor: "#ff8f75" }} /> aufgehalten
+        </span>
+        <span>
+          <i className="rund-zeichen" style={{ background: "#d23b2f" }} /> Engstelle gesperrt
+        </span>
+      </p>
+    );
   if (ebene === "luft")
     return (
       <p className="legende">
@@ -278,8 +318,9 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
   const [fenster, setzeFenster] = useState<"suche" | "leute" | "einstellungen" | null>(null);
   const [da, setzeDa] = useState<{ globus: Globus; karte: Karte } | null>(null);
   const zu = useCallback(() => setzeFenster(null), []);
-  // Tafeln zum Luftkrieg bringen ihre Karte mit. Befehle an Bodentruppen brauchen die Truppen darauf.
-  const ebene: Ebene = inDerLuft(tafel, modus) ? "luft" : ebeneWahl === "luft" && modus ? "staaten" : ebeneWahl;
+  // Tafeln zum Luft- und Seekrieg bringen ihre Karte mit. Befehle an Bodentruppen brauchen die Truppen darauf.
+  const eigene = ebeneVon(tafel, modus);
+  const ebene: Ebene = eigene ?? ((ebeneWahl === "luft" || ebeneWahl === "see") && modus ? "staaten" : ebeneWahl);
   const k = da?.karte;
 
   const namen = a.spieler
@@ -329,9 +370,17 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
     return luftbildVon(k, { geschwader, stellungen, fremdeLuft, schlaege, himmel, einschlaege, zeit }, seiten, zone, kreis);
   }, [k, seiten, tafel, modus, geschwader, stellungen, fremdeLuft, schlaege, himmel, einschlaege, zeit]);
 
+  const { see: seelage, flotten, fremdeFlotten, meer, versenkungen } = a;
+  const see = useMemo(() => {
+    if (!k || !seiten || !seelage) return null;
+    const ids = modus?.art === "seezone" || modus?.art === "hafen" ? modus.ids : !modus && tafel?.art === "flotte" ? tafel.ids : [];
+    const zone = modus ? -1 : tafel?.art === "seezone" ? tafel.zone : ids.length === 1 ? (flotten[ids[0] as number]?.zone ?? -1) : -1;
+    return seebildVon(k, { see: seelage, flotten, fremdeFlotten, meer, versenkungen, zeit }, seiten, zone, ids);
+  }, [k, seiten, tafel, modus, seelage, flotten, fremdeFlotten, meer, versenkungen, zeit]);
+
   const ichNr = k ? staatNr(k, a.ich.staat) : -1;
   const mein = k?.staaten[ichNr];
-  if (!mein && (ebeneWahl === "nachschub" || ebeneWahl === "luft")) setzeEbene("staaten");
+  if (!mein && (ebeneWahl === "nachschub" || ebeneWahl === "luft" || ebeneWahl === "see")) setzeEbene("staaten");
   if (!mein && tafel && tafel.art !== "ort" && tafel.art !== "aussen") setzeTafel(null);
 
   // Beim ersten Öffnen zum eigenen Staat, sonst nach Europa
@@ -368,6 +417,14 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
     const feind = seiten[besitzVon(k, a, zelle)] === FEIND;
     const text = `${feind ? "Angriff auf" : "Unterwegs nach"} ${wo(k, zelle)}.`;
     return (await welt.tu({ typ: "brigade.marsch", brigaden: ids, ziel: zelle, ...(dann ? { dann } : {}) }, text)).ok;
+  };
+  const zeigeSee = (zone: number) => {
+    const z = k?.seezonen[zone];
+    if (z) da?.globus.fliege(...z.mitte, Math.min(1.2, 0.25 + Math.sqrt(z.gross) * 0.009));
+  };
+  const schickeFlotten = async (ids: number[], auftrag: number, zone: number) => {
+    if (zone < 0) welt.hinweis("Tippe auf das Meer oder auf einen Ort an der Küste.", false);
+    else if ((await welt.tu({ typ: "see.auftrag", flotten: ids.slice(0, 200), auftrag, zone })).ok) setzeModus(null);
   };
   const antworte = async (zelle: number) => {
     if (!modus || !k || !seiten) return;
@@ -429,6 +486,16 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
         ).ok;
         break;
       }
+      case "seezone": {
+        const zone = k.seezone[zelle] as number;
+        await schickeFlotten(modus.ids, modus.auftrag, zone === KEINE_SEE ? -1 : zone);
+        return;
+      }
+      case "hafen": {
+        const hafen = naechster(k, zelle, haefenVon({ k, a, seiten }, true));
+        ok = (await welt.tu({ typ: "see.verlegen", flotten: modus.ids.slice(0, 200), hafen })).ok;
+        break;
+      }
       case "schlagziel":
         // Bahnlinien trifft man genau, Städte und Flughäfen dürfen etwas daneben liegen
         oeffne({ art: "schlag", zelle: naechster(k, zelle, zielorte({ k, a, seiten }), 40) });
@@ -459,7 +526,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
     }
     if (ok) setzeModus(null);
   };
-  const tippe = ({ zelle, marke, gefecht, platz, dazu }: Tipp) => {
+  const tippe = ({ zelle, marke, gefecht, platz, schiffe, seezone, dazu }: Tipp) => {
     setzeEbenenAuf(false);
     const unsere = marke?.seite === ICH ? marke.ids : [];
     if (modus?.art === "waehlen") {
@@ -472,10 +539,23 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
       setzeModus({ art: "waehlen", ids: [...da] });
       return;
     }
+    if (modus?.art === "seezone") {
+      void schickeFlotten(modus.ids, modus.auftrag, schiffe?.zone ?? seezone);
+      return;
+    }
     if (modus) {
       // Zeichen stehen auf kleinem Maßstab neben ihrer Zelle: Gemeint ist, was sie zeigen
-      const ziel = "armeen" in modus && modus.art !== "ziel" ? zelle : (gefecht ?? marke?.zelle ?? platz?.zelle ?? zelle);
+      const ziel =
+        "armeen" in modus && modus.art !== "ziel"
+          ? zelle
+          : (gefecht ?? marke?.zelle ?? platz?.zelle ?? (schiffe && schiffe.hafen >= 0 ? schiffe.hafen : zelle));
       if (ziel !== null) void antworte(ziel);
+      return;
+    }
+    if (ebene === "see") {
+      const zone = schiffe?.zone ?? seezone;
+      if (schiffe?.ids.length) oeffne({ art: "flotte", ids: schiffe.ids });
+      else oeffne(zone < 0 || !mein ? null : { art: "seezone", zone });
       return;
     }
     if (ebene === "luft" && k) {
@@ -518,6 +598,13 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
   const geheZu = (z: Ziel) => {
     if (!da) return;
     zu();
+    if (z.art === "see") {
+      zeigeSee(z.nr);
+      if (modus?.art === "seezone") void schickeFlotten(modus.ids, modus.auftrag, z.nr);
+      else if (modus) welt.hinweis("Gesucht ist ein Ort an Land.", false);
+      else if (mein) oeffne({ art: "seezone", zone: z.nr });
+      return;
+    }
     let zelle: number | null;
     if (z.art === "staat") {
       da.globus.fliegeZuStaat(z.nr);
@@ -543,7 +630,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
   }
   const neu = letzte > gesehen.current;
   const s: Steuerung | null =
-    k && seiten ? { k, a, seiten, oeffne, frage: setzeModus, zeige, zeigeStaat: (nr) => geheZu({ art: "staat", nr }) } : null;
+    k && seiten ? { k, a, seiten, oeffne, frage: setzeModus, zeige, zeigeStaat: (nr) => geheZu({ art: "staat", nr }), zeigeSee } : null;
   // Beim Zielen gehört der Bildschirm der Karte
   const offen = !!tafel && !!s && !modus;
   const inhalt = (x: Steuerung, t: Tafel): ReactNode => {
@@ -572,6 +659,12 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
         return <Batterie key={t.id} s={x} id={t.id} />;
       case "schlag":
         return <Schlagplan key={t.zelle} s={x} zelle={t.zelle} />;
+      case "see":
+        return <See s={x} />;
+      case "seezone":
+        return <SeezoneTafel key={t.zone} s={x} zone={t.zone} />;
+      case "flotte":
+        return <FlottenTafel key={t.ids.join()} s={x} ids={t.ids} />;
       case "ruestung":
         return <Ruestung s={x} />;
       case "aussen":
@@ -601,6 +694,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
           rahmen={modus?.art === "waehlen"}
           versorgung={versorgung}
           luft={luft}
+          see={see}
           ruhig={ruhig}
           links={offen && breit ? 384 : 0}
           unten={offen && !breit ? Math.round(innerHeight * 0.46) : 0}
@@ -655,7 +749,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
         <div className={`ebenenblock${ebenenAuf ? " auf" : ""}`} id="ebenen">
           <Legende ebene={ebene} seiten={seiten} krieg={!!seiten?.includes(FEIND)} />
           <div className="ebenen" role="radiogroup" aria-label="Kartenebene">
-            {EBENEN.filter(([x]) => mein || (x !== "nachschub" && x !== "luft")).map(([x, n]) => (
+            {EBENEN.filter(([x]) => mein || !["nachschub", "luft", "see"].includes(x)).map(([x, n]) => (
               // biome-ignore lint/a11y/useSemanticElements: Knöpfe mit Radiorolle, damit sie sich wie eine Leiste gestalten lassen
               <button
                 key={x}
@@ -664,7 +758,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
                 aria-checked={x === ebene}
                 onClick={() => {
                   setzeEbene(x);
-                  if (x !== "luft" && inDerLuft(tafel, modus)) oeffne(null);
+                  if (eigene && x !== eigene) oeffne(null);
                 }}
               >
                 {n}
@@ -685,18 +779,22 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
           Karte
         </button>
         {TAFELN.filter(([x]) => mein || x === "aussen").map(([x, n]) => {
+          // Am Handy ist kein Platz für zwei Einträge, dort schaltet die Tafel zwischen Luft und See um
+          if (x === "see" && !breit) return null;
+          const beide = x === "luft" && !breit;
+          const hier = !modus && (eigene === x || (beide && eigene === "see"));
           const zahl = x === "meldungen" ? ungelesen : x === "aussen" ? angebote : 0;
           return (
             <button
               key={x}
               type="button"
-              aria-pressed={tafel?.art === x || (x === "luft" && inDerLuft(tafel, null))}
-              aria-label={zahl ? `${n}, ${zahl} neu` : n}
+              aria-pressed={tafel?.art === x || hier}
+              aria-label={beide ? "Luft und See" : zahl ? `${n}, ${zahl} neu` : n}
               onClick={() => oeffne(tafel?.art === x ? null : { art: x })}
             >
               <Zeichen n={x} />
               <span className="lang">{n}</span>
-              <span className="kurz">{x === "aussen" ? "Außen" : x === "meldungen" ? "Neues" : n}</span>
+              <span className="kurz">{x === "aussen" ? "Außen" : x === "meldungen" ? "Neues" : beide ? "Luft, See" : n}</span>
               {zahl > 0 && <b className="ziffern">{zahl > 99 ? "99+" : zahl}</b>}
             </button>
           );
@@ -723,6 +821,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
           s={s}
           armeen={modus.armeen}
           zelle={modus.vorschau}
+          see={!!modus.see}
           fertig={(voll) => setzeModus(voll ? null : { ...modus, vorschau: null })}
         />
       )}

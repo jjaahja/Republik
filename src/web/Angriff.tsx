@@ -1,15 +1,16 @@
 /** Angriffe planen und führen: Etappen, Art, Zeitplan, Feuer. Für eine Armee, mehrere oder eine ganze Armeegruppe. */
 import { useMemo, useState } from "react";
 import { spiel } from "../../spiel.config.ts";
-import { GELAENDE } from "../shared/karte.ts";
+import { GELAENDE, KEINE_SEE } from "../shared/karte.ts";
 import type { ArmeeSicht } from "../sim/index.ts";
 import { armeeWerte, besitzVon, FEIND, FREUND, ICH, kmZwischen, lohnendeZiele, nameVon, wo, zielbild, zieleVon } from "./lage.ts";
 import { zahl } from "./format.ts";
+import { fahrzeit, landeziele, landungsbild, seename, seeText } from "./seelage.ts";
 import type { Steuerung } from "./steuerung.ts";
 import { Auswahlfeld, Balken, Knopf, Kopf, Schalter, Wahl, Zaehler, Zeichen } from "./teile.tsx";
 import { welt } from "./welt.ts";
 
-const [AUSGEWOGEN, DURCHBRUCH, BREIT, FESSELN] = [0, 1, 2, 3];
+const [AUSGEWOGEN, DURCHBRUCH, BREIT, FESSELN, LANDUNG] = [0, 1, 2, 3, 4];
 const [SOFORT, NACH_STUNDEN, NACH_VORBEREITUNG, NACH_ARMEE] = [0, 1, 2, 3];
 const ARTEN = [
   [AUSGEWOGEN, "Ausgewogen"],
@@ -31,7 +32,8 @@ const HALTUNGSTEXT = [
 
 type Paar = readonly [number, ArmeeSicht];
 /** Kann diese Armee losschlagen, sobald man es ihr sagt? Dieselbe Regel wie in der Simulation. */
-export const hatPlan = (x: ArmeeSicht) => x.auftrag === "front" && (x.ziel >= 0 || x.art === FESSELN);
+export const landet = (x: ArmeeSicht) => x.art === LANDUNG && x.auftrag === "reserve" && x.ziel >= 0;
+export const hatPlan = (x: ArmeeSicht) => landet(x) || (x.auftrag === "front" && (x.ziel >= 0 || x.art === FESSELN));
 const laeuft = (x: ArmeeSicht) => x.los || x.pause || x.ab >= 0;
 const std = (n: number) =>
   n < 2 ? "einer Stunde" : n < 48 ? `${n} Stunden` : `${Math.floor(n / 24)} Tagen${n % 24 > 1 ? ` und ${n % 24} Stunden` : ""}`;
@@ -40,11 +42,16 @@ const std = (n: number) =>
 export function auftrag({ k, a, seiten }: Steuerung, x: ArmeeSicht): string {
   const gegen = x.gegner < 0 ? "" : ` gegen ${nameVon(k, x.gegner)}`;
   const jetzt = a.zeit.stunde;
-  if (x.auftrag === "reserve") return `In Reserve bei ${wo(k, x.anker)}`;
+  if (x.auftrag === "reserve" && !landet(x)) return `In Reserve bei ${wo(k, x.anker)}`;
   if (x.auftrag === "linie") return `Hält eine Linie ${x.abstand} Zellen hinter der Front${gegen}`;
   if (x.auftrag === "flanke") return `Deckt die Flanken von ${a.armeen[x.folgt]?.name ?? "niemandem"}`;
   if (!hatPlan(x)) return `Hält die Front${gegen} bei ${wo(k, x.anker)}`;
-  const ziel = x.art === FESSELN && x.ziel < 0 ? `fesselt den Gegner bei ${wo(k, x.anker)}` : wo(k, x.ziel);
+  const ziel =
+    x.art === FESSELN && x.ziel < 0
+      ? `fesselt den Gegner bei ${wo(k, x.anker)}`
+      : landet(x)
+        ? `Landung bei ${wo(k, x.ziel)} ab ${wo(k, x.anker)}`
+        : wo(k, x.ziel);
   const gesamt = x.erreicht + zieleVon(x).length;
   const etappe = gesamt > 1 ? `, Etappe ${x.erreicht + 1} von ${gesamt}` : "";
   if (x.pause) return `Sammelt sich, dann weiter: ${ziel}${etappe}`;
@@ -108,7 +115,8 @@ export function Plan({ s, armeen }: { s: Steuerung; armeen: number[] }) {
     else if (g && alle.every(([, x]) => x.gruppe === g)) s.oeffne({ art: "gruppe", id: g });
     else s.oeffne({ art: "heer" });
   };
-  const hinten = l.filter(([, x]) => x.auftrag !== "front").map(([n]) => n);
+  const plant = (x: ArmeeSicht) => x.auftrag === "front" || landet(x);
+  const hinten = l.filter(([, x]) => !plant(x)).map(([n]) => n);
   return (
     <>
       <Kopf titel="Angriffsplan" zu={() => s.oeffne(null)} zurueck={zurueck} />
@@ -146,15 +154,56 @@ export function Plan({ s, armeen }: { s: Steuerung; armeen: number[] }) {
         <section>
           <p className="hinweiszeile">
             {hinten.length === l.length
-              ? "Angreifen kann nur, wer an der Front steht."
+              ? "Angreifen kann, wer an der Front steht oder vom Meer aus landet."
               : `${hinten.length} davon stehen nicht an der Front.`}
           </p>
-          <Knopf tu={() => s.frage({ art: "front", armeen: hinten })}>An die Front</Knopf>
+          <div className="reihe">
+            <Knopf tu={() => s.frage({ art: "front", armeen: hinten })}>An die Front</Knopf>
+          </div>
         </section>
       )}
-      {l.length > hinten.length && <Entwurf key={wahl} s={s} l={l.filter(([, x]) => x.auftrag === "front")} alle={alle} />}
+      {l.length > hinten.length && <Entwurf key={wahl} s={s} l={l.filter(([, x]) => plant(x))} alle={alle} />}
+      {l.length > 0 && !l.some(([, x]) => landet(x)) && <Landeziele key={`l${wahl}`} s={s} ids={l.map(([n]) => n)} />}
       <Start s={s} armeen={alle.map(([n]) => n)} />
     </>
+  );
+}
+
+/** Vom Meer aus angreifen: Küste wählen. Erscheint nur, wenn es Landungsschiffe gibt. */
+function Landeziele({ s, ids }: { s: Steuerung; ids: number[] }) {
+  const { k, a, seiten } = s;
+  const lander = Object.values(a.flotten).reduce((n, f) => n + f.schiffe[4] + f.dock[4], 0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: nur neu suchen, wenn sich Besitz, Kriege oder Engstellen ändern
+  const ziele = useMemo(() => (lander ? landeziele(s) : []), [k, a.besitz, seiten, a.see?.engen.join(), !!lander, a.welt.ultimaten]);
+  if (!lander || !a.see) return null;
+  return (
+    <section>
+      <h3>Landung vom Meer</h3>
+      <p className="leise">
+        Die Armee sammelt sich im Hafen, fährt über See und stürmt die Küste.{" "}
+        {a.see.platz ? "" : "Alle Landungsschiffe sind gerade belegt oder in der Werft. "}
+        {a.see.platz > 0 && `Je Welle setzen bis zu ${a.see.platz === 1 ? "eine Brigade" : `${a.see.platz} Brigaden`} über.`}
+      </p>
+      <Knopf tu={() => s.frage({ art: "ziel", armeen: ids, vorschau: null, see: true })}>Landung planen</Knopf>
+      {ziele.length > 0 && (
+        <ul className="treffer">
+          {ziele.map((x) => (
+            <li key={x.zelle}>
+              <button
+                type="button"
+                onClick={() => {
+                  s.zeige(x.zelle);
+                  s.frage({ art: "ziel", armeen: ids, vorschau: x.zelle, see: true });
+                }}
+              >
+                <strong>{wo(k, x.zelle)}</strong>
+                <span>{x.km ? `${fahrzeit(x.km)} über See` : "gleiche Seezone"}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -202,10 +251,11 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
     .map(([n, x]) => [Number(n), x.name] as const)
     .filter(([n]) => !ids.includes(n) && !andere.some((x) => x[0] === n));
   const partner = [...andere, ...sonst];
+  const vonSee = l.every(([, x]) => landet(x));
   return (
     <>
       <section>
-        <h3>{ziele.length > 1 ? "Etappen" : "Ziel"}</h3>
+        <h3>{vonSee ? "Landung und Etappen" : ziele.length > 1 ? "Etappen" : "Ziel"}</h3>
         {!einig && <p className="leise">Diese Armeen haben verschiedene Ziele. Ein neues Ziel hängt sich bei allen hinten an.</p>}
         {einig && !ziele.length && (
           <p className="leise">
@@ -218,9 +268,12 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
               <li key={z}>
                 <button type="button" className="textknopf" onClick={() => s.zeige(z)}>
                   <strong>{wo(k, z)}</strong>
-                  <span>{zahl(kmZwischen(k, ziele[i - 1] ?? erste.anker, z))} km Luftlinie</span>
+                  <span>
+                    {vonSee && !i ? `Landung ab ${wo(k, erste.anker)}, ` : ""}
+                    {zahl(kmZwischen(k, ziele[i - 1] ?? erste.anker, z))} km Luftlinie
+                  </span>
                 </button>
-                {i > 0 && (
+                {i > (vonSee ? 1 : 0) && (
                   <button
                     type="button"
                     className="rund"
@@ -268,27 +321,41 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
           </>
         )}
       </section>
-      <section>
-        <h3>Abschnitt</h3>
-        <Wahl
-          name="Breite des Abschnitts"
-          wert={gezogen ? -1 : abschnitt}
-          werte={[
-            [0, "Schmal"],
-            [1, "Mittel"],
-            [2, "Breite Front"],
-          ]}
-          setze={(x) => setze({ abschnitt: x })}
-        />
-        <Knopf tu={() => s.frage({ art: "abschnitt", armeen: ids, von: null })}>
-          {gezogen ? "Neu ziehen" : "Selbst auf der Karte ziehen"}
-        </Knopf>
-        {gezogen && <p className="leise">Selbst gezogen. Der Abschnitt wandert mit der Front, eine Breite oben hebt ihn auf.</p>}
-      </section>
+      {!vonSee && (
+        <section>
+          <h3>Abschnitt</h3>
+          <Wahl
+            name="Breite des Abschnitts"
+            wert={gezogen ? -1 : abschnitt}
+            werte={[
+              [0, "Schmal"],
+              [1, "Mittel"],
+              [2, "Breite Front"],
+            ]}
+            setze={(x) => setze({ abschnitt: x })}
+          />
+          <Knopf tu={() => s.frage({ art: "abschnitt", armeen: ids, von: null })}>
+            {gezogen ? "Neu ziehen" : "Selbst auf der Karte ziehen"}
+          </Knopf>
+          {gezogen && <p className="leise">Selbst gezogen. Der Abschnitt wandert mit der Front, eine Breite oben hebt ihn auf.</p>}
+        </section>
+      )}
       <section>
         <h3>Art des Angriffs</h3>
-        <Wahl name="Art des Angriffs" wert={art} werte={ARTEN} setze={(x) => setze({ art: x })} />
-        {art >= 0 && <p className="leise">{ARTTEXT[art]}</p>}
+        {vonSee ? (
+          <>
+            <p className="leise">
+              Landung vom Meer. Die erste Etappe ist der Strand oder Hafen, von dort geht es an Land weiter. Flotten mit dem Auftrag
+              „Landung decken“ und die Seeherrschaft davor entscheiden, wie viel die Truppe durchbringt.
+            </p>
+            <Knopf tu={() => setzeZiele(l, () => [])}>Landung streichen</Knopf>
+          </>
+        ) : (
+          <>
+            <Wahl name="Art des Angriffs" wert={art} werte={ARTEN} setze={(x) => setze({ art: x })} />
+            {art >= 0 && <p className="leise">{ARTTEXT[art]}</p>}
+          </>
+        )}
         <Wahl
           name="Haltung im Angriff"
           wert={haltung}
@@ -400,11 +467,14 @@ export function Zielkarte({
   s,
   armeen,
   zelle,
+  see,
   fertig,
 }: {
   s: Steuerung;
   armeen: number[];
   zelle: number;
+  /** Erstes Ziel einer Landung */
+  see: boolean;
   fertig: (voll: boolean) => void;
 }) {
   const { k, a, seiten } = s;
@@ -415,7 +485,14 @@ export function Zielkarte({
   const wem = besitzVon(k, a, zelle);
   // biome-ignore lint/correctness/useExhaustiveDependencies: Das Bild ändert sich nur mit Ziel, Besitz und Sichtungen
   const b = useMemo(() => (von < 0 ? null : zielbild(k, a, seiten, von, zelle)), [k, a.besitz, a.fremde, seiten, von, zelle]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: siehe oben
+  const kueste = useMemo(
+    () => landungsbild(s, zelle, erste?.anker ?? zelle),
+    [k, a.besitz, a.fremde, seiten, zelle, erste?.anker, a.see?.engen.join()],
+  );
   if (!erste) return null;
+  const vonSee = see && !l.every(([, x]) => landet(x));
+  if (vonSee) return <Strandkarte s={s} armeen={l.map(([n]) => n)} zelle={zelle} b={kueste} fertig={fertig} />;
   const n = ziele.length + 1;
   const eigen = seiten[wem] === ICH || seiten[wem] === FREUND;
   const frei = seiten[wem] !== FEIND && l.every(([, x]) => x.gegner !== wem);
@@ -462,6 +539,69 @@ export function Zielkarte({
         }}
       >
         {n > 1 ? `Als ${n}. Etappe übernehmen` : "Als Ziel übernehmen"}
+      </Knopf>
+    </div>
+  );
+}
+/** Küste über dem Globus, bevor die Landung in den Plan kommt */
+function Strandkarte(p: {
+  s: Steuerung;
+  armeen: number[];
+  zelle: number;
+  b: ReturnType<typeof landungsbild>;
+  fertig: (voll: boolean) => void;
+}) {
+  const { s, zelle, b } = p;
+  const { k, a, seiten } = s;
+  const wem = besitzVon(k, a, zelle);
+  const eigen = seiten[wem] === ICH || seiten[wem] === FREUND;
+  const krieg = seiten[wem] === FEIND || a.welt.ultimaten.some((u) => u.von === seiten.indexOf(ICH) && u.an === wem);
+  const land = k.seezone[zelle] === KEINE_SEE;
+  const vorteil = b ? a.meer[b.zone]?.[0] : undefined;
+  const fehler = eigen
+    ? "Diese Küste ist schon in eigener oder verbündeter Hand."
+    : !krieg
+      ? `Mit ${nameVon(k, wem)} herrscht kein Krieg.`
+      : land
+        ? "Landen könnt ihr nur an der Küste. Tippe auf einen Ort am Meer."
+        : b
+          ? ""
+          : "Von euren Häfen führt kein freier Seeweg dorthin.";
+  return (
+    <div className="zielkarte">
+      <p>
+        <strong>{wo(k, zelle)}</strong>
+        <span>
+          {nameVon(k, wem)}, {b?.amHafen ? "Hafen" : land ? "Binnenland" : "Strand"}
+        </span>
+      </p>
+      {fehler || !b ? (
+        <p className="fehler">{fehler}</p>
+      ) : (
+        <>
+          <p>
+            Rund {fahrzeit(b.km)} Fahrt ab {wo(k, b.hafen)}. {seename(k, b.zone)}: {vorteil === undefined ? "ruhig" : seeText(vorteil)}.
+          </p>
+          <p>
+            {b.brigaden
+              ? `Gesichtet: etwa ${zahl(b.brigaden)} ${b.brigaden === 1 ? "Brigade" : "Brigaden"} in der Nähe, ${zahl(b.soldaten)} Soldaten.`
+              : "In der Nähe ist kein Gegner gesichtet. Das heißt nicht, dass keiner da ist."}{" "}
+            {b.amHafen
+              ? "Über den Hafen kommt danach viel Nachschub."
+              : `Über den Strand kommen am Tag höchstens ${zahl(spiel.see.strandTonnen)} t Nachschub. Nehmt bald einen Hafen.`}
+          </p>
+        </>
+      )}
+      <Knopf
+        art="haupt"
+        voll
+        aus={!!fehler}
+        tu={async () => {
+          const text = "Landung geplant. Weitere Ziele an Land sind möglich.";
+          if ((await welt.tu({ typ: "plan.setzen", armeen: p.armeen, art: LANDUNG, ziele: [zelle] }, text)).ok) p.fertig(true);
+        }}
+      >
+        Hier landen
       </Knopf>
     </div>
   );

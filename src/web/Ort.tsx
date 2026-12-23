@@ -7,6 +7,7 @@ import { Beziehung } from "./Aussen.tsx";
 import { dollar, menschen, zahl } from "./format.ts";
 import { besitzVon, FEIND, FREUND, gemeldet, nameVon, wo } from "./lage.ts";
 import { batterien, maschinen, ZIELARTEN, zielartenVon } from "./luftlage.ts";
+import { eigeneFlotten, klassenText, schiffe, summe } from "./seelage.ts";
 import type { Steuerung } from "./steuerung.ts";
 import { Knopf, Kopf, Wert } from "./teile.tsx";
 import { welt } from "./welt.ts";
@@ -39,6 +40,8 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
   const flieger = Object.entries(a.geschwader).flatMap(([n, x]) => (x.ort === i ? [[Number(n), x] as const] : []));
   const wehr = Object.entries(a.stellungen).filter(([, x]) => x.ort === i);
   const fremdeLuft = Object.values(a.fremdeLuft).filter((x) => x[0] === i);
+  const flotten = eigeneFlotten(a).filter(([, f]) => f.hafen === i);
+  const fremdeSchiffe = Object.values(a.fremdeFlotten).filter((x) => x[1] === i);
   const schaden = (a.schaeden[i] ?? []).flatMap((x, art) => (x > 0 ? [`${ZIELARTEN[art]} ${x} %`] : []));
   const angreifbar = zielartenVon(s, i).length > 0;
   const armeen = [...new Set(hier.map(([, t]) => t[T.armee] as number))];
@@ -102,7 +105,7 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
       </section>
       <section>
         <h3>Diese Zelle</h3>
-        {hier.length + fremde.length + flieger.length + wehr.length + fremdeLuft.length > 0 && (
+        {hier.length + fremde.length + flieger.length + wehr.length + fremdeLuft.length + flotten.length + fremdeSchiffe.length > 0 && (
           <ul className="liste">
             {hier.length > 0 && (
               <li>
@@ -138,6 +141,29 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
                 <Knopf tu={() => s.oeffne({ art: "batterie", id: Number(wehr[0]?.[0]) })}>Führen</Knopf>
               </li>
             )}
+            {flotten.length > 0 && (
+              <li>
+                <div>
+                  <strong>{flotten.length === 1 ? flotten[0]?.[1].name : `Heimathafen von ${flotten.length} Flotten`}</strong>
+                  <span>
+                    {schiffe(flotten.reduce((m, [, f]) => m + (f.zone < 0 ? summe(f.schiffe) : 0) + summe(f.dock), 0))} hier, davon{" "}
+                    {flotten.reduce((m, [, f]) => m + summe(f.dock), 0)} in der Werft
+                  </span>
+                </div>
+                <Knopf tu={() => s.oeffne({ art: "flotte", ids: flotten.map(([n]) => n) })}>Führen</Knopf>
+              </li>
+            )}
+            {fremdeSchiffe.map(([, , staat, ...n]) => (
+              <li key={`see${staat}`}>
+                <div>
+                  <strong>{nameVon(k, staat)}: Kriegsschiffe</strong>
+                  <span>
+                    {seiten[staat] === FREUND ? "" : "etwa "}
+                    {klassenText(n)}
+                  </span>
+                </div>
+              </li>
+            ))}
             {fremdeLuft.map(([, staat, jets, hubs, m, w]) => (
               <li key={`luft${staat}`}>
                 <div>

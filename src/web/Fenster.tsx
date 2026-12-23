@@ -11,7 +11,7 @@ import { useLage, welt } from "./welt.ts";
 
 // ---------- Suche ----------
 
-export type Ziel = { art: "staat"; nr: number } | { art: "ort"; b: number; l: number };
+export type Ziel = { art: "staat"; nr: number } | { art: "ort"; b: number; l: number } | { art: "see"; nr: number };
 const einfach = (s: string) =>
   s
     .toLocaleLowerCase("de")
@@ -50,6 +50,9 @@ export function Suche({ karte, waehle, zu }: { karte: Karte; waehle: (z: Ziel) =
         rang: o.bev,
         ziel: { art: "ort", b: o.b, l: o.l },
       });
+    karte.seezonen.forEach((z, nr) => {
+      l.push({ name: z.name, zusatz: "Seezone", such: einfach(z.name), rang: z.gross, ziel: { art: "see", nr } });
+    });
     return l.sort((a, b) => b.rang - a.rang);
   }, [karte]);
   const q = einfach(text.trim());
@@ -69,8 +72,8 @@ export function Suche({ karte, waehle, zu }: { karte: Karte; waehle: (z: Ziel) =
       >
         <input
           type="search"
-          aria-label="Staat, Region oder Stadt"
-          placeholder="Staat, Region oder Stadt"
+          aria-label="Staat, Stadt oder Meer"
+          placeholder="Staat, Stadt oder Meer"
           value={text}
           onChange={(e) => setze(e.target.value)}
           autoComplete="off"

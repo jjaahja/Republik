@@ -24,7 +24,7 @@ import {
   Vector4,
   WebGLRenderer,
 } from "three";
-import { breite, GELAENDE, KEIN_NACHBAR, type Karte, laenge } from "../../shared/karte.ts";
+import { breite, GELAENDE, KEIN_NACHBAR, KEINE_SEE, type Karte, laenge } from "../../shared/karte.ts";
 import type { Weltdaten } from "./laden.ts";
 import {
   DICHTE,
@@ -62,6 +62,20 @@ import {
   zeichnePlatz,
 } from "./luftbild.ts";
 import { breiteVon, gruppiere, HOCH, type Marke, type Pfeil, type Trupp, zeichne, zeichnePfeil } from "./marken.ts";
+import {
+  RUHIG,
+  type Seebild,
+  type SchiffeDa,
+  SCHIFFHOCH,
+  stelleSchiffe,
+  type Versenkt,
+  zeichneEnge,
+  zeichneHandel,
+  zeichneKopf,
+  zeichneKurs,
+  zeichneSchiffe,
+  zeichneVersenkt,
+} from "./seebild.ts";
 import { KUGEL, LINIEN, ZELLEN } from "./shader.ts";
 import {
   type Gefechtsgruppe,
@@ -76,8 +90,8 @@ import {
   zeichneWeg,
 } from "./zeichen.ts";
 
-export type Ebene = "staaten" | "luft" | "nachschub" | "gelaende" | "menschen" | "verkehr";
-export type { Gefechtszeichen, Luftbild, Marke, Pfeil, Trupp, Wechsel, Weg };
+export type Ebene = "staaten" | "luft" | "see" | "nachschub" | "gelaende" | "menschen" | "verkehr";
+export type { Gefechtszeichen, Luftbild, Marke, Pfeil, Seebild, Trupp, Wechsel, Weg };
 /** Was unter Finger oder Mauszeiger liegt */
 export interface Tipp {
   zelle: number | null;
@@ -86,6 +100,10 @@ export interface Tipp {
   gefecht: number | null;
   /** Flugplatz, nur auf der Ebene „Luft“ */
   platz: PlatzDa | null;
+  /** Schiffe auf See oder im Hafen, nur auf der Ebene „See“ */
+  schiffe: SchiffeDa | null;
+  /** Seezone unter dem Finger, an Land die vor dieser Küste, sonst -1 */
+  seezone: number;
   /** Mit Umschalt- oder Steuerungstaste */
   dazu: boolean;
 }
@@ -108,7 +126,7 @@ const NACHT = [new Vector4(0.72, 0.88, 0.92, 0.13), new Vector4(0.72, 0.88, 0.92
 const LANDSCHRIFT = '600 semi-expanded SIZEpx "Archivo Variable", sans-serif';
 const ORTSCHRIFT = '"Archivo Variable", sans-serif';
 export const SCHRIFTEN = [LANDSCHRIFT.replace("SIZE", "16"), `600 12px ${ORTSCHRIFT}`];
-const NACHTS: Ebene[] = ["luft", "menschen", "verkehr", "nachschub"];
+const NACHTS: Ebene[] = ["luft", "see", "menschen", "verkehr", "nachschub"];
 const WEGE: Ebene[] = ["verkehr", "nachschub"];
 /** So oft werden Farbsaum und Ländernamen nach Besitzwechseln höchstens nachgezogen */
 const NACHZUG_MS = 6000;
@@ -116,6 +134,8 @@ const NACHZUG_MS = 6000;
 const LUFTSCHLECHT = farbeVon("#d8705a");
 const LUFTMITTE = farbeVon("#5f747c");
 const LUFTGUT = farbeVon("#55a9d4");
+/** Ebenen mit eigenen Zeichen statt der Truppen */
+const OHNE_HEER: Ebene[] = ["luft", "see"];
 const START = { b: 47, l: 14, h: 2.2 };
 /** Buchstabenbreiten für Ländernamen, einmal gemessen */
 function messeMit(s: CanvasRenderingContext2D) {
@@ -138,6 +158,19 @@ const weich = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 const rundum = (l: number) => ((((l + 180) % 360) + 360) % 360) - 180;
+
+/** Holt die Nummern aus dem Bild, weil die Grafikkarte sie nicht zurückgibt */
+function liesSeezonen(bild: ImageBitmap) {
+  const l = document.createElement("canvas");
+  l.width = bild.width;
+  l.height = bild.height;
+  const s = l.getContext("2d", { willReadFrequently: true, colorSpace: "srgb" }) as CanvasRenderingContext2D;
+  s.drawImage(bild, 0, 0);
+  const { data } = s.getImageData(0, 0, bild.width, bild.height);
+  const zone = new Uint8Array(bild.width * bild.height);
+  for (let i = 0; i < zone.length; i++) zone[i] = data[i * 4] as number;
+  return { b: bild.width, h: bild.height, zone };
+}
 
 interface Blick {
   b: number;
@@ -206,6 +239,13 @@ export class Globus {
   private ebene: Ebene = "staaten";
   private luft: Luftbild | null = null;
   private plaetzeDa: PlatzDa[] = [];
+  private see: Seebild | null = null;
+  private schiffeDa: SchiffeDa[] = [];
+  private versenkt: (Versenkt & { p: Rgb })[] = [];
+  private seefarben: DataTexture;
+  private seeAn = { value: 0 };
+  /** Seezone plus 1 je Bildpunkt, zum Antippen */
+  private seebild: { b: number; h: number; zone: Uint8Array };
   private fuehrung = new Map<string, string>();
 
   private blick: Blick = { b: 18, l: -42, h: 99 };
@@ -273,7 +313,18 @@ export class Globus {
       return netz;
     };
 
+    this.seefarben = new DataTexture(new Uint8Array(256 * 4), 256, 1, RGBAFormat);
+    this.seefarben.minFilter = this.seefarben.magFilter = NearestFilter;
+    this.seefarben.needsUpdate = true;
+    const seezonen = new Texture(d.seezonen, undefined, undefined, undefined, NearestFilter, NearestFilter, RedFormat);
+    seezonen.flipY = false;
+    seezonen.generateMipmaps = false;
+    seezonen.needsUpdate = true;
+    this.seebild = liesSeezonen(d.seezonen);
     this.kugel = material(KUGEL, {
+      seezonen: { value: seezonen },
+      seefarben: { value: this.seefarben },
+      see: this.seeAn,
       rechts: { value: this.rechts },
       oben: { value: this.oben },
       vorn: { value: this.vorn },
@@ -498,6 +549,47 @@ export class Globus {
     if (this.ebene === "luft" && (vorher?.zone !== l?.zone || !l || l.himmel.some((x, i) => x !== vorher?.himmel[i]))) this.faerbe();
     else this.male();
   }
+  setzeSee(x: Seebild | null) {
+    this.see = x;
+    this.versenkt = (x?.versenkt ?? []).map((v, i) => ({ ...v, p: this.inZone(v.zone, i) }));
+    if (this.ebene === "see") this.faerbeSee();
+    this.male();
+  }
+  /** Seezone an einem Ort, -1 ohne */
+  seezoneBei(b: number, l: number): number {
+    const s = this.seebild;
+    const x = grenze(Math.floor(((rundum(l) + 180) / 360) * s.b), 0, s.b - 1);
+    const y = grenze(Math.floor(((90 - b) / 180) * s.h), 0, s.h - 1);
+    return (s.zone[y * s.b + x] as number) - 1;
+  }
+  /** Ein Punkt neben der Mitte einer Seezone, der noch in ihr liegt */
+  private inZone(zone: number, nr: number): Rgb {
+    const z = this.karte.seezonen[zone];
+    if (!z) return punkt(0, 0);
+    const [b, l] = z.mitte;
+    const weit = Math.sqrt(z.gross * 1000) / 111;
+    for (let i = 0; i < 12; i++) {
+      const w = (nr * 5 + i) * 2.4;
+      const d = weit * (0.3 - i * 0.02);
+      const p = [b + Math.sin(w) * d, l + (Math.cos(w) * d) / Math.max(0.2, Math.cos(b * RAD))] as const;
+      if (Math.abs(p[0]) < 88 && this.seezoneBei(...p) === zone) return punkt(...p);
+    }
+    return punkt(b, l);
+  }
+  /** Meer je Zone: blau, wo wir es beherrschen, rot, wo der Gegner. Ruhige Zonen behalten ihr Wasser. */
+  private faerbeSee() {
+    const f = this.seefarben.image.data as Uint8Array;
+    f.fill(0);
+    this.karte.seezonen.forEach((_, i) => {
+      const x = this.see?.lage[i] ?? RUHIG;
+      const da = i === this.see?.zone;
+      const misch = (a: Rgb, b: Rgb, t: number) => a.map((y, j) => y + ((b[j] as number) - y) * t) as Rgb;
+      const c = x === RUHIG ? ([150, 190, 200] as Rgb) : misch(LUFTMITTE, x > 0 ? LUFTGUT : LUFTSCHLECHT, Math.abs(x) / 100);
+      const an = x === RUHIG ? (da ? 0.3 : 0) : da ? 0.85 : 0.66;
+      f.set([...(da ? misch(c, [255, 255, 255], 0.12) : c), Math.round(an * 255)], (i + 1) * 4);
+    });
+    this.seefarben.needsUpdate = true;
+  }
   /** Blau, wo der Himmel uns gehört, rot, wo dem Gegner. Zonengrenzen als hellere Zellen. */
   private luftfarbe(z: number, ton: Rgb): Rgb {
     const k = this.karte;
@@ -527,7 +619,7 @@ export class Globus {
     // Ist ein Staat gewählt, tritt der Rest der Welt zurück
     const ton = this.palette.map((p, i) => {
       const c = this.seiten[i] ? (seite[this.seiten[i] as number] as Rgb) : p;
-      if (WEGE.includes(this.ebene) || this.ebene === "luft")
+      if (WEGE.includes(this.ebene) || OHNE_HEER.includes(this.ebene))
         return misch(NACHTLAND, c, this.ebene === "nachschub" ? 0.04 : this.seiten[i] ? 0.3 : 0.1);
       return this.gewaehlt < 0 || i === this.gewaehlt ? c : misch(c, [38, 66, 76], 0.42);
     });
@@ -551,6 +643,8 @@ export class Globus {
       if (this.ebene === "staaten" && recht !== undefined && recht !== st) s.set([...(ton[recht] as Rgb), 255], i * 4);
     }
     this.nacht.value = nachts ? 1 : 0;
+    this.seeAn.value = this.ebene === "see" ? 1 : 0;
+    if (this.ebene === "see") this.faerbeSee();
     const stifte = this.grenzlinien.uniforms.stifte;
     if (stifte) stifte.value = [...(nachts ? NACHT : TAG), LEER, LEER];
     this.farben.needsUpdate = true;
@@ -725,8 +819,13 @@ export class Globus {
   }
   private unter(x: number, y: number, luft: number, dazu: boolean): Tipp {
     const t = this.treffer(x, y);
+    const zelle = t && this.zelleBei(t.b, t.l);
+    const kueste = zelle === null ? KEINE_SEE : (this.karte.seezone[zelle] as number);
+    const schiffe = this.schiffeDa.findLast((z) => Math.abs(z.x - x) <= z.b / 2 + luft && Math.abs(z.y - y) <= SCHIFFHOCH / 2 + luft / 2);
     return {
-      zelle: t && this.zelleBei(t.b, t.l),
+      zelle,
+      schiffe: schiffe ?? null,
+      seezone: zelle === null ? (t ? this.seezoneBei(t.b, t.l) : -1) : kueste === KEINE_SEE ? -1 : kueste,
       marke: this.markeBei(x, y, luft),
       gefecht: this.gefechtBei(x, y, luft / 2),
       platz: this.platzBei(x, y, luft),
@@ -1044,6 +1143,11 @@ export class Globus {
       s.fillText(name, x, y + 1);
     }
     for (const z of this.plaetzeDa) belegt.push([z.x - z.b / 2 - 2, z.y - PLATZHOCH / 2 - 2, z.x + z.b / 2 + 2, z.y + PLATZHOCH / 2 + 2]);
+    for (const z of this.schiffeDa) belegt.push([z.x - z.b / 2 - 2, z.y - SCHIFFHOCH / 2 - 2, z.x + z.b / 2 + 2, z.y + SCHIFFHOCH / 2 + 2]);
+    if (this.ebene === "see") {
+      this.zeichneSee(km, belegt, frei);
+      return;
+    }
     const inLuft = this.ebene === "luft";
     if (inLuft) this.zeichneLuft(km);
     if (km >= 0.09) this.beschrifteOrte(km, belegt, frei);
@@ -1103,6 +1207,46 @@ export class Globus {
       zeichneHimmel(s, o.x, o.y + (eng ? 27 : 0), wert, i === l.zone);
     });
   }
+  private zeichneSee(km: number, belegt: [number, number, number, number][], frei: (r: [number, number, number, number]) => boolean) {
+    const s = this.schrift;
+    const k = this.karte;
+    const x = this.see;
+    if (!x) {
+      if (km >= 0.09) this.beschrifteOrte(km, belegt, frei);
+      return;
+    }
+    if (km > 0.02) for (const w of x.wege) zeichneHandel(s, w, w.punkte.map(this.sicher));
+    if (x.kurs.length > 1) zeichneKurs(s, x.kurs.map(this.sicher));
+    if (km > 0.05)
+      for (const v of this.versenkt) {
+        const o = this.aufsicht(v.p) > 0.12 && this.aufBild(v.p);
+        if (o) zeichneVersenkt(s, v, o.x, o.y, km > 0.35 ? 7 : km > 0.12 ? 5.5 : 4);
+      }
+    for (const e of x.engen) {
+      const o = (km > 0.04 || e.stand) && this.aufsicht(e.p) > 0.12 && this.aufBild(e.p);
+      if (!o) continue;
+      const mitName = km > 0.16;
+      zeichneEnge(s, e, o.x, o.y, mitName);
+      belegt.push([o.x - 9, o.y - 9, o.x + (mitName ? 14 + e.name.length * 6.6 : 9), o.y + 9]);
+    }
+    if (km > 0.05)
+      k.seezonen.forEach((z, i) => {
+        const wert = x.lage[i] ?? RUHIG;
+        if (wert === RUHIG) return;
+        const o = this.sicher(punkt(...z.mitte));
+        if (!o) return;
+        // Über den Schiffen dieser Zone, nicht dahinter
+        zeichneHimmel(s, o.x, o.y - 26, wert, i === x.zone);
+        belegt.push([o.x - 22, o.y - 38, o.x + 22, o.y - 14]);
+      });
+    if (km >= 0.09) this.beschrifteOrte(km, belegt, frei);
+    if (km > 0.05)
+      for (const p of x.koepfe) {
+        const o = this.aufsicht(p) > 0.12 && this.aufBild(p);
+        if (o) zeichneKopf(s, o.x, o.y);
+      }
+    for (const z of this.schiffeDa) zeichneSchiffe(s, z, z.hafen < 0 && z.zone === x.zone);
+  }
   private zeichneSchlaege(km: number) {
     const s = this.schrift;
     if (!this.luft || km < 0.03) return;
@@ -1127,7 +1271,13 @@ export class Globus {
     this.aufBildschirm = [];
     this.gefechteDa = [];
     this.plaetzeDa = [];
-    // Auf der Ebene „Luft“ stehen Flugplätze statt der Truppen
+    this.schiffeDa = [];
+    // Auf den Ebenen „Luft“ und „See“ stehen Flugplätze und Flotten statt der Truppen
+    if (this.ebene === "see") {
+      if (km > 0.03 && this.see)
+        this.schiffeDa = stelleSchiffe(this.see.schiffe, (p) => (this.aufsicht(p) > 0.12 ? this.aufBild(p) : null));
+      return;
+    }
     if (this.ebene === "luft") {
       if (km > 0.03 && this.luft) this.plaetzeDa = stelle(this.luft.plaetze, (p) => (this.aufsicht(p) > 0.12 ? this.aufBild(p) : null));
       return;

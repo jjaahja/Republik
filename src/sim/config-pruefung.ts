@@ -259,6 +259,7 @@ const schema = v.strictObject({
     landungStunden: g(1, 500),
     strandTonnen: z(0, 100000),
     hafenTonnen: z(0, 200000),
+    mehrFracht: z(1, 20),
     meldenStunden: g(0, 5000),
   }),
   nachschub: v.strictObject({

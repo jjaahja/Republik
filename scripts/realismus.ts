@@ -364,7 +364,8 @@ for (const seed of dran(10) ? saaten : []) {
       guete: 30,
       brigaden: [3, 0, 0],
       luft: [120, 20, 20, 0, 0, 0, 0, 0, 0],
-      see: [1, 7, 4, 2, 1, 0, 30],
+      // Die meisten Schiffe versenkten Bomben. Die Simulation kennt über See nur Raketen, deshalb zählen Bombenladungen hier mit.
+      see: [1, 7, 4, 2, 1, 0, 80],
     },
   });
   const z = sim.neueWelt({ seed });

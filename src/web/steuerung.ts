@@ -19,6 +19,9 @@ export type Tafel =
   | { art: "batterie"; id: number }
   /** Fernschlag auf einen Ort planen */
   | { art: "schlag"; zelle: number }
+  | { art: "see" }
+  | { art: "seezone"; zone: number }
+  | { art: "flotte"; ids: number[] }
   | { art: "ruestung" }
   | { art: "aussen" }
   | { art: "meldungen" };
@@ -27,7 +30,8 @@ export type Modus =
   | { art: "front" | "linie" | "reserve"; armeen: number[] }
   /** Zwei Tipper: Anfang und Ende eines Frontabschnitts */
   | { art: "abschnitt"; armeen: number[]; von: number | null }
-  | { art: "ziel"; armeen: number[]; vorschau: number | null }
+  /** see: Das Ziel ist eine Küste, gelandet wird vom Meer aus */
+  | { art: "ziel"; armeen: number[]; vorschau: number | null; see?: boolean }
   | { art: "marsch"; brigaden: number[]; dann: boolean }
   | { art: "stuetzen"; brigaden: number[] }
   | { art: "waehlen"; ids: number[] }
@@ -36,13 +40,18 @@ export type Modus =
   | { art: "flugplatz"; ids: number[] }
   /** Batterien verlegen (stellung) oder aus dem Lager aufstellen (typ: 0 mittel, 1 weit) */
   | { art: "abwehr"; stellung: number; typ: number; zahl: number }
-  | { art: "schlagziel" };
+  | { art: "schlagziel" }
+  /** Seezone für diese Flotten */
+  | { art: "seezone"; ids: number[]; auftrag: number }
+  | { art: "hafen"; ids: number[] };
 
-/** Tafeln und Fragen, zu denen die Ebene „Luft“ gehört */
-export const inDerLuft = (tafel: Tafel | null, modus: Modus | null) =>
-  modus
-    ? modus.art === "luftzone" || modus.art === "flugplatz" || modus.art === "abwehr" || modus.art === "schlagziel"
-    : tafel?.art === "luft" || tafel?.art === "zone" || tafel?.art === "geschwader" || tafel?.art === "batterie" || tafel?.art === "schlag";
+const LUFT = ["luftzone", "flugplatz", "abwehr", "schlagziel", "luft", "zone", "geschwader", "batterie", "schlag"];
+const SEE = ["seezone", "hafen", "see", "flotte"];
+/** Tafeln und Fragen zum Luft- und Seekrieg bringen ihre Ebene mit. Eine Frage auf der Karte geht vor. */
+export function ebeneVon(tafel: Tafel | null, modus: Modus | null): "luft" | "see" | null {
+  const art = (modus ?? tafel)?.art ?? "";
+  return LUFT.includes(art) ? "luft" : SEE.includes(art) ? "see" : null;
+}
 
 export interface Steuerung {
   k: Karte;
@@ -54,6 +63,7 @@ export interface Steuerung {
   /** Karte zu einer Zelle bewegen */
   zeige: (zelle: number, hoehe?: number) => void;
   zeigeStaat: (staat: number) => void;
+  zeigeSee: (zone: number) => void;
 }
 /** Eigene Armeen, um die es gerade geht */
 export function armeenIm(tafel: Tafel | null, modus: Modus | null, a: Pick<Ansicht, "armeen">): number[] {

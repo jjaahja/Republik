@@ -1,5 +1,5 @@
 /** Tafeln für den Krieg in der Luft: Überblick, Luftzone, Geschwader, Batterien, Fernschlag. */
-import { type ReactNode, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { spiel } from "../../spiel.config.ts";
 import {
   AB_MITTEL,
@@ -39,7 +39,8 @@ import {
   zielartenVon,
 } from "./luftlage.ts";
 import type { Steuerung } from "./steuerung.ts";
-import { Auswahlfeld, Balken, Knopf, Kopf, Schalter, Wahl, Wert, Zaehler } from "./teile.tsx";
+import { LuftOderSee } from "./See.tsx";
+import { Auswahlfeld, Balken, Himmel, Knopf, Kopf, Schalter, Wahl, Wert, Zaehler, Zeile } from "./teile.tsx";
 import { welt } from "./welt.ts";
 
 const heute = (n: number) => (n >= 10 ? zahl(n) : n.toLocaleString("de-DE", { maximumFractionDigits: n >= 1 ? 1 : 2 }));
@@ -47,27 +48,6 @@ const auftragName = (n: number) => AUFTRAEGE.find((x) => x[0] === n)?.[1] ?? "";
 const zurLuft = (s: Steuerung) => () => s.oeffne({ art: "luft" });
 const stunden = (n: number) => (n === 1 ? "1 Stunde" : `${n} Stunden`);
 
-/** Himmel über einer Zone als Balken: links der Gegner, rechts wir */
-function Himmel({ wert }: { wert: number }) {
-  return (
-    <span className="himmel" aria-hidden="true">
-      <i
-        style={wert >= 0 ? { left: "50%", width: `${wert / 2}%` } : { right: "50%", width: `${-wert / 2}%`, background: "var(--signal)" }}
-      />
-    </span>
-  );
-}
-function Zeile({ tu, titel, text, neben }: { tu: () => void; titel: ReactNode; text: ReactNode; neben?: ReactNode }) {
-  return (
-    <li>
-      <button type="button" onClick={tu}>
-        <strong>{titel}</strong>
-        <span>{neben}</span>
-        <em>{text}</em>
-      </button>
-    </li>
-  );
-}
 /** Was ein Geschwader gerade tut */
 function lage(s: Steuerung, g: Geschwader): string {
   const zone = s.k.zonen[g.zone]?.name;
@@ -105,6 +85,7 @@ export function Luft({ s }: { s: Steuerung }) {
   return (
     <>
       <Kopf titel="Luft" zu={() => s.oeffne(null)} />
+      <LuftOderSee s={s} jetzt="luft" />
       <Schalter
         an={luft.luftstab}
         setze={(an) => welt.tu({ typ: "luft.stab", was: "luft", an })}

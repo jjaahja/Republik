@@ -5,6 +5,8 @@ export interface Weltdaten {
   karte: Karte;
   relief: ImageBitmap;
   land: ImageBitmap;
+  /** Nummer der Seezone plus 1 je Bildpunkt, 0 ohne Zone */
+  seezonen: ImageBitmap;
 }
 async function hole(name: string): Promise<Response> {
   const r = await fetch(`${import.meta.env.BASE_URL}karte/${name}`);
@@ -39,9 +41,14 @@ export async function ladeWelt(groesste: number, melde: (anteil: number) => void
   let fertig = 0;
   const z = <T>(p: Promise<T>) =>
     p.then((x) => {
-      melde(++fertig / 3);
+      melde(++fertig / 4);
       return x;
     });
-  const [karte, relief, land] = await Promise.all([z(ladeZellen()), z(bild(`relief-${art}.webp`)), z(bild(`land-${art}.png`))]);
-  return { karte, relief, land };
+  const [karte, relief, land, seezonen] = await Promise.all([
+    z(ladeZellen()),
+    z(bild(`relief-${art}.webp`)),
+    z(bild(`land-${art}.png`)),
+    z(bild("seezonen.png")),
+  ]);
+  return { karte, relief, land, seezonen };
 }

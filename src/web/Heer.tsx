@@ -4,11 +4,11 @@ import { spiel } from "../../spiel.config.ts";
 import type { ArmeeSicht, Bataillone, Vorlage } from "../sim/index.ts";
 import { soll } from "../sim/lage.ts";
 import { G, T } from "../sim/sichtfelder.ts";
-import { auftrag, hatPlan, Start } from "./Angriff.tsx";
+import { auftrag, hatPlan, landet, Start } from "./Angriff.tsx";
 import { zahl } from "./format.ts";
 import { type ArmeeWerte, armeeWerte, bilanzVon, FEIND, wo } from "./lage.ts";
 import type { Steuerung } from "./steuerung.ts";
-import { Auswahlfeld, Balken, Bestaetigen, Knopf, Kopf, Wert, Zaehler, Zeichen } from "./teile.tsx";
+import { Auswahlfeld, Balken, Bestaetigen, Knopf, Kopf, Umbenennen, Wert, Zaehler } from "./teile.tsx";
 import { armeeListe, Brigadenliste, brigaden } from "./Verband.tsx";
 import { welt } from "./welt.ts";
 
@@ -290,25 +290,6 @@ export function Gruppe({ s, id }: { s: Steuerung; id: number }) {
     </>
   );
 }
-function Umbenennen(p: { was: string; name: string; tu: (name: string) => Promise<{ ok: boolean }> }) {
-  const [neu, setze] = useState<string | null>(null);
-  if (neu === null) return <Knopf tu={() => setze(p.name)}>Umbenennen</Knopf>;
-  return (
-    <form
-      className="schreiben"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        if ((await p.tu(neu)).ok) setze(null);
-      }}
-    >
-      <input aria-label={`Name der ${p.was}`} value={neu} maxLength={24} onChange={(e) => setze(e.target.value)} />
-      <button type="submit" className="rund" aria-label="Namen speichern">
-        <Zeichen n="haken" />
-      </button>
-    </form>
-  );
-}
-
 function Aufstellen({ s, imAufbau }: { s: Steuerung; imAufbau: number }) {
   const h = s.a.heer as NonNullable<Steuerung["a"]["heer"]>;
   const [vorlage, setzeVorlage] = useState(h.vorlagen[0]?.id ?? 0);
@@ -529,6 +510,7 @@ function Befehle({ s, id, x }: { s: Steuerung; id: number; x: ArmeeSicht }) {
   const { a, seiten } = s;
   const plan = hatPlan(x);
   const front = x.auftrag === "front";
+  const lander = Object.values(a.flotten).some((f) => f.schiffe[4] + f.dock[4] > 0);
   const vorne = Object.entries(a.armeen).flatMap(([n, y]) =>
     y.auftrag === "front" && Number(n) !== id ? [[Number(n), y.name] as const] : [],
   );
@@ -556,9 +538,14 @@ function Befehle({ s, id, x }: { s: Steuerung; id: number; x: ArmeeSicht }) {
             <Knopf tu={() => s.frage({ art: "abschnitt", armeen: [id], von: null })}>Front ziehen</Knopf>
           </>
         ) : (
-          <Knopf art="haupt" tu={() => s.frage({ art: "front", armeen: [id] })}>
-            An die Front
-          </Knopf>
+          <>
+            {(landet(x) || lander) && (
+              <Knopf tu={() => s.oeffne({ art: "plan", armeen: [id] })}>{landet(x) ? "Plan ändern" : "Landung planen"}</Knopf>
+            )}
+            <Knopf art={landet(x) ? "neben" : "haupt"} tu={() => s.frage({ art: "front", armeen: [id] })}>
+              An die Front
+            </Knopf>
+          </>
         )}
         {x.auftrag !== "linie" && <Knopf tu={() => s.frage({ art: "linie", armeen: [id] })}>Rückfalllinie</Knopf>}
         {!x.los && (
