@@ -77,6 +77,15 @@ describe("Rohstoffe", () => {
   });
 });
 
+it("die Tafel zeigt von der ersten Stunde an, was gedeckt ist: Russland fehlen Chips, Öl hat es reichlich", () => {
+  const { z, r } = front();
+  const i = sim.viewFor(z, r).industrie;
+  expect(i?.eigen[OEL]).toBeGreaterThan(150);
+  expect(i?.eigen[CHIPS]).toBeLessThan(25);
+  expect(i?.zufuhr[OEL]).toBe(100);
+  expect(i?.zufuhr[CHIPS]).toBeLessThan(90);
+});
+
 describe("Handel und Sanktionen", () => {
   it("technische Sanktionen treffen nur Chips, ein Abbruch alles", () => {
     const { z, ids } = partie(["USA", "TUR"]);

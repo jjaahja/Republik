@@ -31,6 +31,7 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
     ...da(k.schiene[i] as number, "Schiene"),
     ...da((k.anlagen[i] as number) & 1, "Hafen"),
     ...da((k.anlagen[i] as number) & 2, "Flughafen"),
+    ...(a.welt.raffinerien.includes(i) ? ["Raffinerie"] : []),
     ...da(k.fluss[i] as number, "großer Fluss"),
   ];
   const hauptstadt = k.orte.find((o) => o.haupt && naheBei(k, o, st.haupt));

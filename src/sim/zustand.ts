@@ -58,6 +58,8 @@ export const SEEDROHNE = 22;
 export const SEERAKETE = 23;
 export const BORDRAKETE = 24;
 export const N_GUT = 25;
+/** Schiffe wechseln nicht über das Lager den Besitzer */
+export const lieferbar = (gut: number) => gut >= 0 && gut < N_GUT && (gut < TRAEGER || gut > LANDER);
 type N = number;
 export type Vorrat = [N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N];
 export const nichts = (): Vorrat => new Array(N_GUT).fill(0) as Vorrat;

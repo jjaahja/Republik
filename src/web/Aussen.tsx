@@ -2,6 +2,7 @@
 import { spiel } from "../../spiel.config.ts";
 import type { Angebot, Krieg } from "../sim/index.ts";
 import { datumKurz } from "./format.ts";
+import { Handel } from "./Industrie.tsx";
 import { FEIND, FREUND, nameVon, staatNr } from "./lage.ts";
 import type { Steuerung } from "./steuerung.ts";
 import { Bestaetigen, Knopf, Kopf } from "./teile.tsx";
@@ -120,6 +121,7 @@ export function Aussen({ s }: { s: Steuerung }) {
           </ul>
         </section>
       )}
+      <Sanktionen s={s} ich={ich} />
       {vonUns.length > 0 && (
         <section>
           <h3>Unsere Angebote</h3>
@@ -140,6 +142,30 @@ export function Aussen({ s }: { s: Steuerung }) {
       )}
       <Wertung s={s} />
     </>
+  );
+}
+function Sanktionen({ s, ich }: { s: Steuerung; ich: number }) {
+  const l = s.a.welt.sanktionen;
+  const zeile = (titel: string, x: number[]) =>
+    x.length > 0 && (
+      <details className="waren">
+        <summary>
+          {titel} <strong className="ziffern">{x.length}</strong>
+        </summary>
+        <Reihe s={s} l={x.sort((p, q) => nameVon(s.k, p).localeCompare(nameVon(s.k, q), "de"))} />
+      </details>
+    );
+  const wir = (wie: number) => l.filter((x) => x[0] === ich && x[2] === wie).map((x) => x[1]);
+  const uns = (wie: number) => l.filter((x) => x[1] === ich && x[2] === wie).map((x) => x[0]);
+  if (ich < 0 || !l.some((x) => x[0] === ich || x[1] === ich)) return null;
+  return (
+    <section>
+      <h3>Sanktionen</h3>
+      {zeile("Wir handeln nicht mit", wir(2))}
+      {zeile("Von uns keine Technik für", wir(1))}
+      {zeile("Mit uns handeln nicht", uns(2))}
+      {zeile("Keine Technik für uns von", uns(1))}
+    </section>
   );
 }
 function AngebotZeile({ s, g }: { s: Steuerung; g: Angebot }) {
@@ -247,61 +273,64 @@ export function Beziehung({ s, nr }: { s: Steuerung; nr: number }) {
   const helfer = [...paktMit(nr)].filter((x) => x !== ich && !unsere.has(x) && !a.welt.kapituliert.includes(x));
   const mache = (art: Angebot["art"], text: string) => welt.tu({ typ: "angebot.machen", art, an: nr }, text);
   return (
-    <section>
-      <h3>Beziehung</h3>
-      <p className={seiten[nr] === FEIND ? "feindlich" : ""}>
-        {krieg
-          ? "Wir sind im Krieg."
-          : pakt
-            ? pakt[2]
-              ? `Bündnis gekündigt, es gilt noch ${tage(pakt[2] - jetzt)}.`
-              : "Wir sind verbündet und stehen einander bei."
-            : seiten[nr] === FREUND
-              ? "Wir kämpfen auf derselben Seite."
-              : ultimatum
-                ? `Unser Ultimatum läuft: Krieg in ${ultimatum.ab - jetzt} Stunden.`
-                : ruhe && ruhe[2] > jetzt
-                  ? `Waffenruhe, noch ${tage(ruhe[2] - jetzt)}.`
-                  : "Kein Vertrag."}
-      </p>
-      <div className="reihe">
-        {krieg &&
-          [krieg.angreifer, krieg.verteidiger].includes(ich) &&
-          [krieg.angreifer, krieg.verteidiger].includes(nr) &&
-          !angeboten("waffenruhe") && <Knopf tu={() => mache("waffenruhe", "Waffenruhe angeboten.")}>Waffenruhe anbieten</Knopf>}
-        {!krieg && !pakt && !angeboten("pakt") && <Knopf tu={() => mache("pakt", "Bündnis angeboten.")}>Bündnis anbieten</Knopf>}
-        {!krieg && !pakt && seiten[nr] !== FREUND && !a.durchmarsch.wir.includes(nr) && !angeboten("durchmarsch") && (
-          <Knopf tu={() => mache("durchmarsch", "Um Durchmarsch gebeten.")}>Um Durchmarsch bitten</Knopf>
-        )}
-        {ultimatum && <Knopf tu={() => welt.tu({ typ: "krieg.absagen", an: nr })}>Ultimatum zurücknehmen</Knopf>}
-        {pakt && !pakt[2] && (
-          <Bestaetigen
-            knopf="Bündnis kündigen"
-            frage={`Es gilt dann noch ${tage(spiel.diplomatie.kuendigungStunden)}. Erst danach wäre ein Krieg möglich.`}
-            tu={() => welt.tu({ typ: "pakt.kuendigen", mit: nr })}
-          />
-        )}
-        {!krieg && !pakt && seiten[nr] !== FREUND && !ultimatum && !(ruhe && ruhe[2] > jetzt) && (
-          <Bestaetigen
-            knopf="Krieg erklären"
-            frage={`Der Krieg beginnt nach ${spiel.diplomatie.vorlaufStunden} Spielstunden, ${name} ist gewarnt. ${
-              helfer.length
-                ? `Beistand für ${name} leisten: ${
-                    helfer.length > 6
-                      ? `${helfer
-                          .slice(0, 5)
-                          .map((x) => nameVon(k, x))
-                          .join(", ")} und ${helfer.length - 5} weitere`
-                      : helfer.map((x) => nameVon(k, x)).join(", ")
-                  }.`
-                : `${name} hat keine Verbündeten.`
-            }`}
-            ja="Ja, Ultimatum stellen"
-            tu={() => welt.tu({ typ: "krieg.erklaeren", an: nr })}
-          />
-        )}
-      </div>
-    </section>
+    <>
+      <section>
+        <h3>Beziehung</h3>
+        <p className={seiten[nr] === FEIND ? "feindlich" : ""}>
+          {krieg
+            ? "Wir sind im Krieg."
+            : pakt
+              ? pakt[2]
+                ? `Bündnis gekündigt, es gilt noch ${tage(pakt[2] - jetzt)}.`
+                : "Wir sind verbündet und stehen einander bei."
+              : seiten[nr] === FREUND
+                ? "Wir kämpfen auf derselben Seite."
+                : ultimatum
+                  ? `Unser Ultimatum läuft: Krieg in ${ultimatum.ab - jetzt} Stunden.`
+                  : ruhe && ruhe[2] > jetzt
+                    ? `Waffenruhe, noch ${tage(ruhe[2] - jetzt)}.`
+                    : "Kein Vertrag."}
+        </p>
+        <div className="reihe">
+          {krieg &&
+            [krieg.angreifer, krieg.verteidiger].includes(ich) &&
+            [krieg.angreifer, krieg.verteidiger].includes(nr) &&
+            !angeboten("waffenruhe") && <Knopf tu={() => mache("waffenruhe", "Waffenruhe angeboten.")}>Waffenruhe anbieten</Knopf>}
+          {!krieg && !pakt && !angeboten("pakt") && <Knopf tu={() => mache("pakt", "Bündnis angeboten.")}>Bündnis anbieten</Knopf>}
+          {!krieg && !pakt && seiten[nr] !== FREUND && !a.durchmarsch.wir.includes(nr) && !angeboten("durchmarsch") && (
+            <Knopf tu={() => mache("durchmarsch", "Um Durchmarsch gebeten.")}>Um Durchmarsch bitten</Knopf>
+          )}
+          {ultimatum && <Knopf tu={() => welt.tu({ typ: "krieg.absagen", an: nr })}>Ultimatum zurücknehmen</Knopf>}
+          {pakt && !pakt[2] && (
+            <Bestaetigen
+              knopf="Bündnis kündigen"
+              frage={`Es gilt dann noch ${tage(spiel.diplomatie.kuendigungStunden)}. Erst danach wäre ein Krieg möglich.`}
+              tu={() => welt.tu({ typ: "pakt.kuendigen", mit: nr })}
+            />
+          )}
+          {!krieg && !pakt && seiten[nr] !== FREUND && !ultimatum && !(ruhe && ruhe[2] > jetzt) && (
+            <Bestaetigen
+              knopf="Krieg erklären"
+              frage={`Der Krieg beginnt nach ${spiel.diplomatie.vorlaufStunden} Spielstunden, ${name} ist gewarnt. ${
+                helfer.length
+                  ? `Beistand für ${name} leisten: ${
+                      helfer.length > 6
+                        ? `${helfer
+                            .slice(0, 5)
+                            .map((x) => nameVon(k, x))
+                            .join(", ")} und ${helfer.length - 5} weitere`
+                        : helfer.map((x) => nameVon(k, x)).join(", ")
+                    }.`
+                  : `${name} hat keine Verbündeten.`
+              }`}
+              ja="Ja, Ultimatum stellen"
+              tu={() => welt.tu({ typ: "krieg.erklaeren", an: nr })}
+            />
+          )}
+        </div>
+      </section>
+      <Handel s={s} nr={nr} ich={ich} krieg={!!krieg} />
+    </>
   );
 }
 

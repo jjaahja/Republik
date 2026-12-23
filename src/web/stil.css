@@ -756,7 +756,7 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
 }
 .schieber {
   display: grid;
-  grid-template-columns: 6.6rem 1fr 3rem;
+  grid-template-columns: 6.6rem 1fr minmax(3rem, auto);
   align-items: center;
   gap: 10px;
 }
@@ -1705,4 +1705,14 @@ input::placeholder {
     width: 420px;
     translate: -50% 0;
   }
+}
+.stoff + .stoff {
+  margin-top: 10px;
+}
+.stoff .knapp {
+  color: var(--signal);
+  font-style: normal;
+}
+.stoff .balken {
+  grid-template-columns: 9.2rem 1fr 3.4rem;
 }

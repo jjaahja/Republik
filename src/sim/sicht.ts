@@ -61,14 +61,15 @@ export interface IndustrieSicht {
   mobil: number;
   leistung: number;
   verschleiss: number;
-  /** Öl, Stahl, Chips: Vorrat in Tagen, eigener Anteil am Bedarf, gedeckter Bedarf, fehlend, davon für Truppe und Rüstung */
+  /** Öl, Stahl, Chips. Vorrat in Tagen, der Rest in Prozent: eigener Anteil am Bedarf, gedeckter Bedarf, fehlend, davon für Truppe und Rüstung */
   vorrat: number[];
   eigen: number[];
   zufuhr: number[];
   mangel: number[];
   heer: number[];
-  /** Anteil des Fehlenden, den wir gerade einkaufen können */
+  /** So viel Prozent des Fehlenden, die wir gerade einkaufen können */
   kauf: number[];
+  /** Ausfall in Prozent */
   strom: number;
   raffinerien: number;
   werkstatt: number[];

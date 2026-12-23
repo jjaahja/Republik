@@ -8,6 +8,8 @@ export const STAHL = 1;
 export const CHIPS = 2;
 /** Einheit je Rohstoff */
 export const EINHEIT = ["Tausend Barrel am Tag", "Millionen Tonnen im Jahr", "Milliarden US-Dollar im Jahr"] as const;
+/** Forschungsfelder, Reihenfolge wie im Spielstand */
+export const FORSCHUNG = ["Fertigung", "Werkstoffe", "Instandsetzung", "Heerestechnik", "Luftabwehr", "Drohnentechnik"] as const;
 export type Dreier = [number, number, number];
 /** Verbrauch je Milliarde US-Dollar Wirtschaftsleistung, wenn nichts anderes bekannt ist */
 export const JE_MILLIARDE: Dreier = [0.95, 0.017, 0.0055];

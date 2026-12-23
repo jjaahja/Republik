@@ -461,6 +461,18 @@ test("Rüstung umstellen und Vorlage anlegen", async () => {
   await expect(knopf(anna, "Umstellen")).toHaveCount(0);
   await passt(anna);
   await bild(anna, "11-ruestung");
+  await anna.getByRole("radio", { name: "Wirtschaft", exact: true }).click();
+  await anna.getByRole("radio", { name: "Total" }).click();
+  await expect(anna.getByRole("radio", { name: "Total" })).toHaveAttribute("aria-checked", "true");
+  await expect(anna.getByRole("complementary", { name: "Rüstung" })).toContainText("Öl und Treibstoff");
+  await passt(anna);
+  await bild(anna, "11-wirtschaft");
+  await anna.getByRole("radio", { name: "Forschung", exact: true }).click();
+  await anna.getByRole("radio", { name: "Mittel" }).click();
+  await knopf(anna, "Hier forschen").first().click();
+  await expect(anna.getByRole("radio", { name: "Mittel" })).toHaveAttribute("aria-checked", "true");
+  await passt(anna);
+  await bild(anna, "11-forschung");
   await tafel(anna, "Heer");
   await knopf(anna, "Neue Vorlage").click();
   await anna.getByLabel("Name", { exact: true }).fill("Donaubrigade");
@@ -476,6 +488,26 @@ test("Rüstung umstellen und Vorlage anlegen", async () => {
   await passt(anna);
   await bild(anna, "12-nachschub");
   await ebene(anna, "Staaten");
+});
+
+test("Sanktionen verhängen und Waffen liefern", async () => {
+  await suche(anna, "Brasilien");
+  await auskunft(anna).getByRole("radio", { name: "Keine Technik" }).click();
+  await expect(auskunft(anna).getByRole("radio", { name: "Keine Technik" })).toHaveAttribute("aria-checked", "true");
+  await anna.getByRole("combobox", { name: "Waffen liefern" }).selectOption({ index: 1 });
+  await anna.getByRole("slider", { name: "Menge" }).press("End");
+  await passt(anna);
+  await bild(anna, "12-handel");
+  await anna.getByRole("button", { name: / liefern$/ }).click();
+  await expect(
+    anna.getByRole("button", { name: "Menge wählen" }).or(anna.getByRole("combobox", { name: "Waffen liefern" })),
+  ).not.toHaveCount(0);
+  await tafel(anna, "Außenpolitik");
+  await expect(anna.getByRole("complementary", { name: "Außenpolitik" })).toContainText("Von uns keine Technik für");
+  await tafel(anna, "Rüstung");
+  await anna.getByRole("radio", { name: "Wirtschaft", exact: true }).click();
+  await expect(anna.getByRole("complementary", { name: "Rüstung" })).toContainText("an Brasilien");
+  await knopf(anna, "Schließen").click();
 });
 
 test("Waffenruhe anbieten und annehmen", async () => {

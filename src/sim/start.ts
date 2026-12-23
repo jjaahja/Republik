@@ -4,7 +4,7 @@ import { stelleBereit } from "./seestab.ts";
 import { leeresMeer, seeVorgaben, stelleFlotteAuf } from "./seestart.ts";
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { BLOECKE, GRENZWACHT, KRIEGE, VERTRAEGE } from "../shared/politik.ts";
-import { foerdere, industrieVorgaben, startSanktionen } from "./industrie.ts";
+import { ersteZufuhr, foerdere, industrieVorgaben, startSanktionen } from "./industrie.ts";
 import { ordne } from "./front.ts";
 import { stab } from "./ki.ts";
 import { Lage, type Rahmen, soll } from "./lage.ts";
@@ -171,6 +171,7 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
   }
   // Erst wenn alle stehen, kennen die Generäle ihre Gegner. Zum Start stehen die Truppen schon auf ihren Posten.
   l = new Lage(r, z);
+  for (let s = 0; s < S; s++) ersteZufuhr(l, s);
   for (const a of z.armeen) {
     // Alle beginnen am selben Fleck, darum braucht es mehrere Durchgänge, bis jede Brigade einen Posten hat
     for (let i = 0; i < 6; i++) ordne(l, a);

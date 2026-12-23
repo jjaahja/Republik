@@ -1,9 +1,9 @@
 /** Industrie: Rohstoffe, Strom, Handel, Sanktionen, Mobilmachung, Forschung, Werkstätten und Waffenlieferungen. Einmal am Tag je Staat. */
-import { CHIPS, type Dreier, OEL, rohstoffe, SANKTIONEN, STAHL } from "../shared/rohstoffe.ts";
+import { CHIPS, type Dreier, FORSCHUNG, OEL, rohstoffe, SANKTIONEN, STAHL } from "../shared/rohstoffe.ts";
 import { ganz, grenze, r4, Spielfehler } from "./basis.ts";
 import type { Lage, Rahmen } from "./lage.ts";
 import { einfuhranteil } from "./seewege.ts";
-import { FZG, GUETER, N_GUT, type StaatLage, TRAEGER, LANDER, Z_RAFFINERIE, Z_STROM, type Zustand } from "./zustand.ts";
+import { FZG, GUETER, lieferbar, N_GUT, type StaatLage, Z_RAFFINERIE, Z_STROM, type Zustand } from "./zustand.ts";
 
 /** Forschungsfelder */
 export const FERTIGUNG = 0;
@@ -207,6 +207,24 @@ export function stoffbremse(l: Lage, s: number, gut: number): number {
   return (1 - (c.stahlAnteil[gut] as number) * heeresmangel(l, s, STAHL)) * (1 - (c.chipAnteil[gut] as number) * heeresmangel(l, s, CHIPS));
 }
 
+/** Woher der Bedarf an einem Rohstoff gedeckt wird, in Anteilen des üblichen Verbrauchs */
+function deckung(l: Lage, s: number, g: number, kauf: Dreier): { brauch: number; offen: number } {
+  const c = l.r.c.industrie;
+  const brauch = bedarf(l, s, g);
+  const eigen = (l.staat(s).foerderung[g] as number) / (fest(l.r).verbrauch[s]?.[g] as number);
+  // Ohne eigene Raffinerien muss die Einfuhr als fertiger Kraftstoff kommen
+  const verarbeitet = g === OEL ? 1 - (1 - c.kraftstoffEinfuhr) * nachReserve(raffinerieausfall(l, s), c.raffinerieReserve) : 1;
+  const fehlt = Math.max(0, brauch - eigen);
+  const offen = fehlt * (1 - (kauf[g] as number) * verarbeitet);
+  l.staat(s).zufuhr[g] = r4(1 - offen / brauch);
+  return { brauch, offen };
+}
+/** Beim Start, sobald die Förderung aller Staaten feststeht */
+export function ersteZufuhr(l: Lage, s: number) {
+  const kauf = einkauf(l, s, sperren(l, s));
+  for (let g = 0; g < 3; g++) deckung(l, s, g, kauf);
+}
+
 const NAME = ["Treibstoff", "Stahl", "Chips"] as const;
 /** Der tägliche Haushalt der Industrie */
 export function industrietag(l: Lage, s: number) {
@@ -215,21 +233,13 @@ export function industrietag(l: Lage, s: number) {
   const st = l.staat(s);
   foerdere(l, s);
   if (st.kapituliert) return;
-  const f = fest(l.r);
   const zu = sperren(l, s);
   const kauf = einkauf(l, s, zu);
   for (let g = 0; g < 3; g++) {
-    const brauch = bedarf(l, s, g);
-    const eigen = (st.foerderung[g] as number) / (f.verbrauch[s]?.[g] as number);
-    // Ohne eigene Raffinerien muss die Einfuhr als fertiger Kraftstoff kommen
-    const verarbeitet = g === OEL ? 1 - (1 - c.kraftstoffEinfuhr) * nachReserve(raffinerieausfall(l, s), c.raffinerieReserve) : 1;
-    const fehlt = Math.max(0, brauch - eigen);
-    const rein = fehlt * (kauf[g] as number) * verarbeitet;
-    const offen = fehlt - rein;
+    const { brauch, offen } = deckung(l, s, g, kauf);
     const lager = st.vorrat[g] as number;
     const aus = Math.min(lager, offen);
     const vorher = st.mangel[g] as number;
-    st.zufuhr[g] = r4(Math.min(1, (Math.min(brauch, eigen) + rein) / brauch));
     st.mangel[g] = r4((offen - aus) / brauch);
     const voll = c.vorratTage[g] as number;
     st.vorrat[g] = r4(offen > 0.01 ? lager - aus : Math.min(voll, lager + c.auffuellen));
@@ -289,12 +299,9 @@ function forsche(l: Lage, s: number) {
   // Mehr Stellen als sonst, weil ein Tag nur wenige Tausendstel bringt
   const neu = Math.round(Math.min(Math.floor(alt) + 1, alt + 1 / tage) * 1e6) / 1e6;
   stand[feld] = neu;
-  if (Math.floor(neu) > Math.floor(alt)) l.melde(s, "ruestung", `Forschung abgeschlossen: ${FELDER[feld]}, Stufe ${Math.floor(neu)}.`);
+  if (Math.floor(neu) > Math.floor(alt)) l.melde(s, "ruestung", `Forschung abgeschlossen: ${FORSCHUNG[feld]}, Stufe ${Math.floor(neu)}.`);
 }
-export const FELDER = ["Fertigung", "Werkstoffe", "Instandsetzung", "Heerestechnik", "Luftabwehr", "Drohnentechnik"] as const;
 
-/** Schiffe wechseln nicht über das Lager den Besitzer */
-export const lieferbar = (gut: number) => gut >= 0 && gut < N_GUT && (gut < TRAEGER || gut > LANDER);
 export function liefere(l: Lage, von: number, an: number, gut: number, zahl: number) {
   const { z } = l;
   const st = l.staat(von);

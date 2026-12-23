@@ -16,7 +16,9 @@ import {
   Z_DEPOT,
   Z_FLUGPLATZ,
   Z_HAFEN,
+  Z_RAFFINERIE,
   Z_RUESTUNG,
+  Z_STROM,
 } from "../sim/zustand.ts";
 import { bahn, type Kreis, type Luftbild, OHNE, type Platz } from "./globus/luftbild.ts";
 import { punkt } from "./globus/netz.ts";
@@ -36,7 +38,7 @@ export const AUFTRAEGE = [
   [SCHLAEGE, "Schläge", "Sie greifen Depots, Bahn und Flugplätze hinter der Front an."],
   [SCHUTZ, "Schutz", "Sie fangen Drohnen und Marschflugkörper über der Zone ab und verwehren dem Gegner den Himmel."],
 ] as const;
-export const ZIELARTEN = ["Depot", "Bahn", "Flugplatz", "Rüstungsbetriebe", "Luftabwehr", "Hafen"] as const;
+export const ZIELARTEN = ["Depot", "Bahn", "Flugplatz", "Rüstungsbetriebe", "Luftabwehr", "Hafen", "Kraftwerke", "Raffinerie"] as const;
 export const ZIELTEXT = [
   "Weniger Nachschub für alle Truppen, die von hier leben. Ein Teil des Lagers verbrennt.",
   "Weniger Nachschub über diese Strecke. Ist schnell geflickt.",
@@ -44,6 +46,8 @@ export const ZIELTEXT = [
   "Weniger Rüstung. Die Reparatur dauert lange.",
   "Zerstört Batterien und öffnet den Himmel.",
   "Trifft Kriegsschiffe am Kai und in der Werft. Über den Hafen kommen weniger Handel und Nachschub.",
+  "Weniger Strom für Betriebe im ganzen Land. Bis zu einem Viertel Ausfall gleicht die Reserve aus.",
+  "Weniger Treibstoff. Fehlt er, stockt der Nachschub und Flugzeuge bleiben am Boden.",
 ] as const;
 export const WAFFEN = ["Angriffsdrohnen", "Marschflugkörper", "Ballistische Raketen"] as const;
 export const maschinen = (art: number, n: number) =>
@@ -121,7 +125,8 @@ export function zielartenVon({ k, a, seiten }: S, zelle: number): number[] {
   if (depot) l.push(Z_DEPOT);
   if (k.schiene[zelle]) l.push(Z_BAHN);
   if ((k.anlagen[zelle] as number) & 2) l.push(Z_FLUGPLATZ);
-  if (depot) l.push(Z_RUESTUNG);
+  if (depot) l.push(Z_RUESTUNG, Z_STROM);
+  if (a.welt.raffinerien.includes(zelle)) l.push(Z_RAFFINERIE);
   if ((k.anlagen[zelle] as number) & 1) l.push(Z_HAFEN);
   if (Object.values(a.fremdeLuft).some((x) => x[0] === zelle && x[4] + x[5] > 0 && seiten[x[1]] === FEIND)) l.push(Z_ABWEHR);
   return l;
@@ -159,7 +164,9 @@ export function schlagziele(s: S): { zelle: number; art: number; km: number }[] 
     if (jets > 20 && (k.anlagen[ort] as number) & 2) nimm(ort, Z_FLUGPLATZ, jets * 25);
     else if (mittel + fern > 0) nimm(ort, Z_ABWEHR, (mittel + 2 * fern) * 200);
   }
-  for (const d of depotsVon(k)) if (seiten[besitzVon(k, a, d)] === FEIND) nimm(d, Z_DEPOT, Math.sqrt(k.bev[d] as number));
+  const raffinerien = new Set(a.welt.raffinerien);
+  for (const d of depotsVon(k))
+    if (seiten[besitzVon(k, a, d)] === FEIND) nimm(d, raffinerien.has(d) ? Z_RAFFINERIE : Z_DEPOT, Math.sqrt(k.bev[d] as number));
   return [...l.values()].sort((x, y) => y.wert - x.wert).slice(0, 6);
 }
 

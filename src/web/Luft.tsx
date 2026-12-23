@@ -16,6 +16,7 @@ import {
   UNTERSTUETZUNG,
   WEIT,
   Z_ABWEHR,
+  Z_RAFFINERIE,
 } from "../sim/zustand.ts";
 import { prozent, zahl } from "./format.ts";
 import { besitzVon, FEIND, nameVon, wo } from "./lage.ts";
@@ -641,7 +642,8 @@ export function Schlagplan({ s, zelle }: { s: Steuerung; zelle: number }) {
   const q = quoten(a.luft.fern);
   const alle = menge.reduce((x, y) => x + y, 0);
   const erfahren = menge.every((x, i) => !x || q[i] !== null);
-  const punkte = (f: (i: number) => number) => menge.reduce((x, y, i) => x + y * f(i) * (c.wirkung[i] as number), 0);
+  const wirkung = art === Z_RAFFINERIE ? c.wirkungRaffinerie : c.wirkung;
+  const punkte = (f: (i: number) => number) => menge.reduce((x, y, i) => x + y * f(i) * (wirkung[i] as number), 0);
   const voll = punkte(() => 1);
   const erwartet = punkte((i) => q[i] ?? 0);
   const schaden = art >= 0 && art !== Z_ABWEHR ? (a.schaeden[zelle]?.[art] ?? 0) : 0;
