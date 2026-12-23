@@ -6,16 +6,20 @@ import type { SpielConfig } from "../../spiel.config.ts";
 import { breite, KEIN_NACHBAR, type Karte, laenge } from "../shared/karte.ts";
 
 const ZELLE_KM = 42;
-/** Wegkosten sind ganze Zehntelstunden, höchstens so viele je Schritt */
+/** Wegkosten sind ganze Zehntelstunden, höchstens so viele je Schritt. Muss eine Zweierpotenz sein. */
 const FAECHER = 1024;
 
-/** Wo ein Wegfeld hindarf. Ohne `front` fährt keine Bahn. */
-export interface Gebiet {
-  /** Je Staat: 0 gesperrt */
-  recht: Uint8Array;
-  besitz: Uint8Array;
-  /** 1 je Zelle direkt an der Front */
-  front: Uint8Array | null;
+/** Wo ein Wegfeld hindarf, je Zelle: 0 gesperrt, 1 Straße, 2 auch Bahn */
+export type Gebiet = Uint8Array;
+/** Rechte je Staat (0 gesperrt). Ohne `front` (1 je Zelle direkt am Feind) fährt keine Bahn, sonst nur in Land, das noch seinem alten Staat gehört. */
+export function baueGebiet(k: Karte, recht: ArrayLike<number>, besitz: Uint8Array, front: Uint8Array | null): Gebiet {
+  const g = new Uint8Array(k.n);
+  const { kontrolle } = k;
+  for (let i = 0; i < k.n; i++) {
+    const s = besitz[i] as number;
+    if (recht[s]) g[i] = front !== null && front[i] === 0 && s === kontrolle[i] ? 2 : 1;
+  }
+  return g;
 }
 export interface Ende {
   ziele?: Iterable<number>;
@@ -48,7 +52,11 @@ export class Netz {
   private lauf: Uint32Array;
   private gesucht: Uint32Array;
   private laufNr = 0;
-  private fach: number[][] = Array.from({ length: FAECHER }, () => []);
+  /** Je Kostenfach eine Warteschlange als verkettete Liste. Jede Kante reiht eine Zelle höchstens einmal ein. */
+  private erster = new Int32Array(FAECHER);
+  private letzter = new Int32Array(FAECHER);
+  private eintrag: Uint32Array;
+  private danach: Int32Array;
 
   constructor(k: Karte, c: SpielConfig) {
     this.k = k;
@@ -89,6 +97,8 @@ export class Netz {
     this.eltern = new Uint32Array(n);
     this.lauf = new Uint32Array(n);
     this.gesucht = new Uint32Array(n);
+    this.eintrag = new Uint32Array(n * 7 + 1);
+    this.danach = new Int32Array(n * 7 + 1);
 
     // Orte den Zellen zuordnen, über ein grobes Gradnetz
     const raster = new Map<number, number[]>();
@@ -164,9 +174,7 @@ export class Netz {
    */
   feld(quellen: readonly number[], g: Gebiet, o: Ende, reihe: number[] | null = null): number {
     const nr = ++this.laufNr;
-    const { kosten, eltern, lauf, fach, nb, marsch, bahn, gesucht } = this;
-    const { recht, besitz, front } = g;
-    const { kontrolle } = this.k;
+    const { kosten, eltern, lauf, erster, letzter, eintrag, danach, nb, marsch, bahn, gesucht } = this;
     const { bis } = o;
     const hoechstens = o.hoechstens ?? Infinity;
     let fehlen = o.ziele ? 0 : -1;
@@ -175,20 +183,25 @@ export class Netz {
         gesucht[i] = nr;
         fehlen++;
       }
-    for (const f of fach) f.length = 0;
+    erster.fill(-1);
+    let platz = 0;
     let offen = 0;
     for (const q of quellen) {
       if (lauf[q] === nr) continue;
       lauf[q] = nr;
       kosten[q] = 0;
       eltern[q] = KEIN_NACHBAR;
-      (fach[0] as number[]).push(q);
+      eintrag[platz] = q;
+      danach[platz] = -1;
+      if (platz) danach[platz - 1] = platz;
+      else erster[0] = 0;
+      letzter[0] = platz++;
       offen++;
     }
     for (let d = 0; offen > 0; d++) {
-      const f = fach[d % FAECHER] as number[];
-      for (let j = 0; j < f.length; j++) {
-        const i = f[j] as number;
+      const f = d & (FAECHER - 1);
+      for (let j = erster[f] as number; j >= 0; j = danach[j] as number) {
+        const i = eintrag[j] as number;
         offen--;
         if (kosten[i] !== d) continue;
         if (reihe) reihe.push(i);
@@ -197,29 +210,33 @@ export class Netz {
           if (--fehlen === 0) return i;
         }
         if (d > hoechstens || bis?.(i)) return i;
-        const b = besitz[i] as number;
-        // Die Bahn fährt nicht durch besetztes Land und nicht bis an die Front
-        const zug = front !== null && recht[b] !== 0 && front[i] === 0 && b === kontrolle[i];
+        const zug = g[i] === 2;
         for (let e = i * 6; e < i * 6 + 6; e++) {
           const m = nb[e] as number;
           if (m === KEIN_NACHBAR) continue;
-          const bm = besitz[m] as number;
-          if (recht[bm] === 0) continue;
+          const gm = g[m];
+          // Jeder Schritt kostet mindestens eins: Was schon so nah liegt, wird nicht besser
+          if (gm === 0 || (lauf[m] === nr && (kosten[m] as number) <= d + 1)) continue;
           let x = marsch[e] as number;
-          if (zug) {
+          if (zug && gm === 2) {
             const schnell = bahn[e] as number;
-            if (schnell !== 0 && schnell < x && front[m] === 0 && bm === kontrolle[m]) x = schnell;
+            if (schnell !== 0 && schnell < x) x = schnell;
           }
           x += d;
           if (lauf[m] === nr && x >= (kosten[m] as number)) continue;
           lauf[m] = nr;
           kosten[m] = x;
           eltern[m] = i;
-          (fach[x % FAECHER] as number[]).push(m);
+          const y = x & (FAECHER - 1);
+          eintrag[platz] = m;
+          danach[platz] = -1;
+          if (erster[y] === -1) erster[y] = platz;
+          else danach[letzter[y] as number] = platz;
+          letzter[y] = platz++;
           offen++;
         }
       }
-      f.length = 0;
+      erster[f] = -1;
     }
     return -1;
   }

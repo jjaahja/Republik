@@ -3,7 +3,7 @@ import { frontlinie, naechste } from "../shared/abschnitt.ts";
 import { spiel } from "../../spiel.config.ts";
 import { breite, KEIN_NACHBAR, type Karte, laenge } from "../shared/karte.ts";
 import type { Ansicht, ArmeeSicht, Truppe } from "../sim/index.ts";
-import { Netz } from "../sim/netz.ts";
+import { baueGebiet, Netz } from "../sim/netz.ts";
 import { G, T } from "../sim/sichtfelder.ts";
 import type { Pfeil, Trupp } from "./globus/marken.ts";
 import { FEIND, FREUND, ICH, NEUTRAL, punkt, type Rgb, VERSORGUNG } from "./globus/netz.ts";
@@ -301,7 +301,7 @@ export function zielbild(k: Karte, a: Ansicht, seiten: Uint8Array, von: number, 
   const wem = besitz[ziel] as number;
   const recht = seiten.map((s, i) => (s || i === wem ? 1 : 0));
   for (const x of a.durchmarsch.wir) recht[x] = 1;
-  n.feld([ziel], { recht, besitz, front: null }, { ziele: [von] });
+  n.feld([ziel], baueGebiet(k, recht, besitz, null), { ziele: [von] });
   if (n.dauer(von) < 0) return null;
   const weg = [von, ...n.zurueck(von)];
   let km = 0;
@@ -383,7 +383,7 @@ export function versorgungVon(k: Karte, a: Pick<Ansicht, "besitz" | "durchmarsch
   const reihe: number[] = [];
   n.feld(
     n.depots.filter((d) => offen[besitz[d] as number]),
-    { recht: offen, besitz, front },
+    baueGebiet(k, offen, besitz, front),
     {},
     reihe,
   );

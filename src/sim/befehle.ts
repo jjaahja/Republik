@@ -336,7 +336,7 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
       zelle(l, a.ziel);
       const recht = l.darf(ich, a.ziel);
       if (!recht) throw new Spielfehler(`Das ist Gebiet von ${l.name(z.besitz[a.ziel] as number)}. Dort habt ihr kein Durchmarschrecht.`);
-      const gebiet = recht === FEIND ? { recht: l.rechte(ich), besitz: z.besitz, front: null } : marschrecht(l, ich);
+      const gebiet = recht === FEIND ? l.gebiet(ich, "angriff") : marschrecht(l, ich);
       // Angehängte Märsche beginnen dort, wo der bisherige Weg endet
       const ab = (b: Brigade) => (a.dann ? (b.weg.at(-1) ?? b.ort) : b.ort);
       netz.feld([a.ziel], gebiet, { ziele: br.map(ab) });

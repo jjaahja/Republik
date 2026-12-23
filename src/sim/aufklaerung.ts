@@ -4,6 +4,7 @@ import { streu } from "./basis.ts";
 import type { Lage } from "./lage.ts";
 import { AUF_SEE, type Brigade, FZG, PZ } from "./zustand.ts";
 
+let restfeld = new Int8Array(0);
 /** Entfernung zur nächsten eigenen Beobachtung je Zelle plus eins, 0 = nicht einsehbar */
 export function sichtfeld(l: Lage, staat: number): Uint8Array {
   const { k, c } = l.r;
@@ -11,7 +12,8 @@ export function sichtfeld(l: Lage, staat: number): Uint8Array {
   const f = new Uint8Array(k.n);
   const weit = c.aufklaerung;
   // Rest der Sichtweite je Zelle: In jeder Runde breiten sich die mit der größten Reichweite zuerst aus
-  const rest = new Int8Array(k.n).fill(-1);
+  if (restfeld.length !== k.n) restfeld = new Int8Array(k.n);
+  const rest = restfeld.fill(-1);
   let ring: number[] = [];
   const mitAufkl = new Map<number, boolean>();
   for (let s = 0; s < l.S; s++) {

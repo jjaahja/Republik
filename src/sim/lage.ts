@@ -5,7 +5,7 @@
 import type { SpielConfig } from "../../spiel.config.ts";
 import { KEIN_NACHBAR, type Karte } from "../shared/karte.ts";
 import type { Streitkraft } from "../shared/streitkraefte.ts";
-import { Netz } from "./netz.ts";
+import { baueGebiet, type Gebiet, Netz } from "./netz.ts";
 import {
   AUF_SEE,
   type Armee,
@@ -39,6 +39,29 @@ export interface Rahmen {
   wert: Float64Array;
   startWert: Float64Array;
   startBev: Float64Array;
+  /** Was die letzte Spielstunde über das Gebiet ausgerechnet hat, samt dem Stand, zu dem es gilt */
+  land: { land: Land; besitz: Uint8Array; zugang: Uint8Array } | null;
+}
+/** Wer wo marschieren darf: `marsch` offenes Land mit Bahn, `angriff` auch Feindesland, `gast` offenes Land, `daheim` nur eigenes */
+export type Gebietsart = "marsch" | "angriff" | "gast" | "daheim";
+/** Alles, was nur davon abhängt, wem welche Zelle gehört und wer wem Feind ist. Das ändert sich selten, darum gilt es über Ticks hinweg. */
+class Land {
+  fronten: number[] | null = null;
+  maske: Uint8Array | null = null;
+  wechsel: Record<string, number> | null = null;
+  frontVon = new Map<number, readonly number[]>();
+  zahlen: { bev: Float64Array; wert: Float64Array; zellen: Int32Array } | null = null;
+  gebiete = new Map<string, { staat: number; art: Gebietsart; g: Gebiet }>();
+}
+function gleich(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  // Vier Zellen auf einmal vergleichen
+  const vier = (a.byteOffset | b.byteOffset) & 3 ? 0 : a.length >> 2;
+  const x = new Uint32Array(a.buffer, vier ? a.byteOffset : 0, vier);
+  const y = new Uint32Array(b.buffer, vier ? b.byteOffset : 0, vier);
+  for (let i = 0; i < vier; i++) if (x[i] !== y[i]) return false;
+  for (let i = vier * 4; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 export function baueRahmen(c: SpielConfig, k: Karte, heere: Record<string, Streitkraft>): Rahmen {
   const S = k.staaten.length;
@@ -52,7 +75,7 @@ export function baueRahmen(c: SpielConfig, k: Karte, heere: Record<string, Strei
     startWert[s] = (startWert[s] as number) + (wert[i] as number);
     startBev[s] = (startBev[s] as number) + (k.bev[i] as number);
   }
-  return { c, k, netz: new Netz(k, c), heere, nr: new Map(k.staaten.map((s, i) => [s.id, i])), wert, startWert, startBev };
+  return { c, k, netz: new Netz(k, c), heere, nr: new Map(k.staaten.map((s, i) => [s.id, i])), wert, startWert, startBev, land: null };
 }
 
 export class Lage {
@@ -72,11 +95,7 @@ export class Lage {
   readonly jeArmee = new Map<number, Brigade[]>();
   /** In dieser Spielstunde vernichtet oder aufgelöst */
   readonly tot = new Set<Brigade>();
-  private fronten: number[] | null = null;
-  private maske: Uint8Array | null = null;
-  private wechsel: Record<string, number> | null = null;
-  private frontVon = new Map<number, readonly number[]>();
-  private zahlen: { bev: Float64Array; wert: Float64Array; zellen: Int32Array } | null = null;
+  private land = new Land();
 
   constructor(r: Rahmen, z: Zustand) {
     this.r = r;
@@ -86,6 +105,11 @@ export class Lage {
     this.freund = new Uint8Array(S * S);
     this.imKrieg = new Uint8Array(S);
     this.beziehungen();
+    const alt = r.land;
+    if (alt && gleich(alt.besitz, z.besitz) && gleich(alt.zugang, this.zugang)) {
+      this.land = alt.land;
+      r.land = null;
+    }
     this.kopf = new Int32Array(r.k.n).fill(-1);
     this.naechste = new Int32Array(z.brigaden.length + 64).fill(-1);
     this.jeStaat = Array.from({ length: S }, () => []);
@@ -108,7 +132,7 @@ export class Lage {
   /** Nach jeder Änderung an Kriegen, Pakten oder Durchmarsch neu aufrufen */
   beziehungen() {
     const { S, zugang, freund, z, imKrieg } = this;
-    this.frontVon.clear();
+    this.land = new Land();
     zugang.fill(GESPERRT);
     freund.fill(0);
     imKrieg.fill(0);
@@ -132,6 +156,10 @@ export class Lage {
           zugang[x * S + y] = zugang[y * S + x] = FEIND;
           freund[x * S + y] = freund[y * S + x] = 0;
         }
+  }
+  /** Hebt das Ausgerechnete für die nächste Spielstunde auf */
+  bewahre() {
+    this.r.land = { land: this.land, besitz: this.z.besitz.slice(), zugang: this.zugang.slice() };
   }
   darf(staat: number, zelle: number): number {
     return this.zugang[staat * this.S + (this.z.besitz[zelle] as number)] as number;
@@ -195,7 +223,7 @@ export class Lage {
   }
   /** 1 für jede Zelle, neben der Feindesland liegt */
   frontmaske(): Uint8Array {
-    if (this.maske) return this.maske;
+    if (this.land.maske) return this.land.maske;
     const { S, zugang, imKrieg } = this;
     const { besitz } = this.z;
     const { nachbarn: nb, n } = this.r.k;
@@ -214,53 +242,75 @@ export class Lage {
         }
       }
     }
-    return (this.maske = maske);
+    return (this.land.maske = maske);
   }
   /** Dieselben Zellen als Liste */
   frontzellen(): number[] {
-    if (this.fronten) return this.fronten;
+    if (this.land.fronten) return this.land.fronten;
     const l: number[] = [];
     const m = this.frontmaske();
     for (let i = 0; i < m.length; i++) if (m[i]) l.push(i);
-    return (this.fronten = l);
+    return (this.land.fronten = l);
   }
   /** Nach Änderungen an Kriegen oder großen Gebietswechseln */
   frontVeraltet() {
-    this.maske = null;
-    this.listenVeraltet();
+    this.land = new Land();
   }
-  private listenVeraltet() {
-    this.fronten = null;
-    this.zahlen = null;
-    this.wechsel = null;
-    this.frontVon.clear();
+  /** Marschgebiet eines Staats für die Wegsuche */
+  gebiet(staat: number, art: Gebietsart): Gebiet {
+    const { gebiete } = this.land;
+    const schluessel = art + staat;
+    let x = gebiete.get(schluessel);
+    if (!x) {
+      const { S } = this;
+      const recht = new Uint8Array(S);
+      for (let s = 0; s < S; s++) recht[s] = this.erlaubt(staat, art, s);
+      x = { staat, art, g: baueGebiet(this.r.k, recht, this.z.besitz, art === "marsch" ? this.frontmaske() : null) };
+      gebiete.set(schluessel, x);
+    }
+    return x.g;
+  }
+  private erlaubt(staat: number, art: Gebietsart, s: number): number {
+    const x = this.zugang[staat * this.S + s] as number;
+    return art === "daheim" ? (s === staat ? 1 : 0) : art === "angriff" ? (x ? 1 : 0) : x === OFFEN ? 1 : 0;
   }
   /** Alle Zellen, die jemand anderes beherrscht als zu Beginn. Für jeden Spieler gleich. */
   gewechselt(): Record<string, number> {
-    if (this.wechsel) return this.wechsel;
+    if (this.land.wechsel) return this.land.wechsel;
     const { kontrolle } = this.r.k;
     const { besitz } = this.z;
     const w: Record<string, number> = {};
     for (let i = 0; i < besitz.length; i++) if (besitz[i] !== kontrolle[i]) w[i] = besitz[i] as number;
-    return (this.wechsel = w);
+    return (this.land.wechsel = w);
   }
   /** Eine Zelle wechselt den Besitzer */
   erobere(i: number, neu: number) {
     this.z.besitz[i] = neu;
-    this.listenVeraltet();
-    if (!this.maske) return;
-    // Neue Maske: Wer die alte schon benutzt, rechnet mit dem Stand vom Beginn seines Schritts zu Ende
-    const maske = this.maske.slice();
-    maske[i] = this.istFront(i);
-    for (let e = i * 6; e < i * 6 + 6; e++) {
-      const m = this.r.k.nachbarn[e] as number;
-      if (m !== KEIN_NACHBAR) maske[m] = this.istFront(m);
+    const { land } = this;
+    if (this.r.land?.land === land) this.r.land = null;
+    land.fronten = land.zahlen = land.wechsel = null;
+    land.frontVon = new Map();
+    if (!land.maske) {
+      land.gebiete.clear();
+      return;
     }
-    this.maske = maske;
+    const { nachbarn, kontrolle } = this.r.k;
+    const { besitz } = this.z;
+    const ort = [i];
+    for (let e = i * 6; e < i * 6 + 6; e++) if (nachbarn[e] !== KEIN_NACHBAR) ort.push(nachbarn[e] as number);
+    // Neue Maske: Wer die alte schon benutzt, rechnet mit dem Stand vom Beginn seines Schritts zu Ende
+    const maske = land.maske.slice();
+    for (const m of ort) maske[m] = this.istFront(m);
+    land.maske = maske;
+    for (const { staat, art, g } of land.gebiete.values())
+      for (const m of ort) {
+        const s = besitz[m] as number;
+        g[m] = !this.erlaubt(staat, art, s) ? 0 : art === "marsch" && maske[m] === 0 && s === kontrolle[m] ? 2 : 1;
+      }
   }
   /** Einwohner, Wirtschaftsleistung und Zellen, die jeder Staat gerade beherrscht */
   zaehlung() {
-    if (this.zahlen) return this.zahlen;
+    if (this.land.zahlen) return this.land.zahlen;
     const { k, wert: w } = this.r;
     const { besitz } = this.z;
     const einwohner = k.bev;
@@ -273,7 +323,7 @@ export class Lage {
       wert[s] = (wert[s] as number) + (w[i] as number);
       zellen[s] = (zellen[s] as number) + 1;
     }
-    return (this.zahlen = { bev, wert, zellen });
+    return (this.land.zahlen = { bev, wert, zellen });
   }
   melde(staat: number, art: Meldung["art"], text: string, zelle = -1) {
     const m = this.staat(staat).meldungen;
@@ -335,10 +385,10 @@ export class Lage {
   /** Zellen, die `staat` betreten darf und neben denen Land von `gegner` liegt (-1 = irgendein Feind) */
   front(staat: number, gegner: number): readonly number[] {
     const schluessel = staat * 1000 + gegner + 1;
-    let f = this.frontVon.get(schluessel);
+    let f = this.land.frontVon.get(schluessel);
     if (!f) {
       f = this.sucheFront(staat, gegner);
-      this.frontVon.set(schluessel, f);
+      this.land.frontVon.set(schluessel, f);
     }
     return f;
   }

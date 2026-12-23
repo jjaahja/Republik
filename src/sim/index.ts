@@ -70,6 +70,7 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
       kapitulationen(l);
     }
     l.raeumeAuf();
+    l.bewahre();
     // Ohne Verluste stimmen alle Nummern noch, dann nutzt die Sicht dieselbe Übersicht weiter
     if (!l.tot.size) merk = { z, l };
   }

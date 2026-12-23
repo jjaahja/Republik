@@ -8,7 +8,7 @@ import { type Armee, AUF_SEE, type Brigade, BREIT, DURCHBRUCH, FESSELN, RUECKZUG
 
 /** Wo ein Staat marschieren darf. In besetztem Land und direkt an der Front fährt keine Bahn. */
 export function marschrecht(l: Lage, staat: number): Gebiet {
-  return { recht: l.rechte(staat).map((x) => (x === OFFEN ? 1 : 0)), besitz: l.z.besitz, front: l.frontmaske() };
+  return l.gebiet(staat, "marsch");
 }
 export function setzeWeg(b: Brigade, weg: number[]) {
   if (weg[0] !== b.weg[0]) b.fort = 0;
@@ -133,7 +133,7 @@ function teileAuf(zellen: readonly number[], zahl: number, gewicht: (i: number) 
 
 function zielfeld(l: Lage, a: Armee, zellen: number[]): Angriffsfeld {
   const { netz } = l.r;
-  netz.feld([a.ziel], { recht: l.rechte(a.staat), besitz: l.z.besitz, front: null }, { ziele: zellen, hoechstens: 6000 });
+  netz.feld([a.ziel], l.gebiet(a.staat, "angriff"), { ziele: zellen, hoechstens: 6000 });
   const dauer = new Map<number, number>();
   const weg = new Map<number, number[]>();
   const nb = l.r.k.nachbarn;
@@ -256,8 +256,7 @@ export function ordne(l: Lage, a: Armee) {
     const zellen: number[] = [];
     const brauche = Math.ceil(br.length / 2);
     const daheim = l.z.besitz[start] === a.staat;
-    const recht = l.rechte(a.staat).map((x, s) => (s === a.staat || (!daheim && x === OFFEN) ? 1 : 0));
-    netz.feld([start], { recht, besitz: l.z.besitz, front: null }, { bis: (i) => zellen.push(i) >= brauche });
+    netz.feld([start], l.gebiet(a.staat, daheim ? "daheim" : "gast"), { bis: (i) => zellen.push(i) >= brauche });
     posten = teileAuf(zellen, br.length, () => 1);
   }
   verteile(l, a.staat, vorn, posten);
