@@ -42,9 +42,13 @@ Alle stehen in `scripts/karte/lage-2026.ts`:
 
 **Seezonen** (169) entstehen aus den Meeresnamen von Natural Earth (`scripts/karte/seezonen.ts`), große Meere sind geteilt und nach einem Ort in der Nähe benannt. **Häfen** (948) kommen aus Natural Earth. Küstenstaaten ohne Eintrag bekommen ihre größte Küstenstadt. Namen: größte Stadt im Umkreis von 32 km, sonst der Hafen selbst.
 
+**Rohstoffe** stehen in `src/shared/rohstoffe.ts`: Herstellung und Verbrauch von Öl, Stahl und Chips für die wichtigsten Staaten, Stand etwa 2024. Es sind gerundete eigene Schätzungen aus allgemein bekannten Größenordnungen, keine übernommene Statistik. Wer dort fehlt, verbraucht nach seiner Wirtschaftsleistung und stellt nichts her. Am unsichersten sind Chips, weil Herstellung, Verpackung und Einbau oft in drei Ländern liegen. **Raffinerien** sind Spielgrößen: Ihre Zahl folgt der Ölmenge, ihre Orte sind große Städte. Vorräte in Tagen sind für alle Staaten gleich.
+
 ## Politische Ausgangslage
 
 `src/shared/politik.ts` enthält nur Verträge mit ausdrücklicher Beistandspflicht, dazu den Krieg zwischen Russland und der Ukraine und Truppen, die schon im Frieden an einer Grenze stehen. **Lücken:** Partnerschaften ohne Beistandspflicht, Garantien einzelner Staaten und Bürgerkriege fehlen. Milizen und nichtstaatliche Gruppen kommen nicht vor.
+
+**Sanktionen** (`src/shared/rohstoffe.ts`) sind stark vereinfacht: westliche Staaten gegen Russland, Belarus, Nordkorea und Iran sowie Technikbeschränkungen einzelner Staaten gegen China. Ausnahmen, Fristen und kleinere Regelwerke fehlen.
 
 ## Bekannte Schwächen
 

@@ -1,4 +1,4 @@
-/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 13] */
+/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 14] */
 import { spiel as grund } from "../spiel.config.ts";
 import heere from "../src/shared/streitkraefte.json" with { type: "json" };
 import { breite, laenge } from "../src/shared/karte.ts";
@@ -9,6 +9,7 @@ import { fest, raffinerieausfall, stromausfall, strommangel } from "../src/sim/i
 import { erstelleSim } from "../src/sim/index.ts";
 import { bewegeUndKaempfe } from "../src/sim/kampf.ts";
 import { Lage, soll } from "../src/sim/lage.ts";
+import { ruestungProTag } from "../src/sim/ruestung.ts";
 import { neueArmee } from "../src/sim/start.ts";
 import { type Material, type StaatLage, Z_RAFFINERIE, Z_STROM, type Zustand } from "../src/sim/zustand.ts";
 import { leseKarte } from "./karte/lesen.ts";
@@ -490,6 +491,29 @@ for (const seed of dran(13) ? saaten : []) {
   const mittel = (x: number[]) => (100 * x.reduce((a, y) => a + y, 0)) / x.length;
   zeige("Ausgefallene Leistung", mittel(aus), 20, 75, " %");
   zeige("Rückgang der Rüstung durch Strommangel, höchstens so viel wie der Ausfall", mittel(bremse), 0, mittel(aus), " %");
+}
+
+for (const seed of dran(14) ? saaten : []) {
+  console.log(`\n14. Langer Krieg, 360 Tage, mit und ohne Handel, Startwert ${seed}`);
+  const krieg = (abgeschnitten: boolean) => {
+    const sim = erstelleSim({ ...spiel, ki: { ...spiel.ki, friedenswille: 0 } }, k, basis);
+    const z = sim.neueWelt({ seed });
+    // Alle Welt bricht den Handel mit der Ukraine ab, an der Front ändert sich nichts
+    if (abgeschnitten)
+      z.sanktionen = [...z.sanktionen, ...k.staaten.flatMap((_, s): [number, number, number, number][] => (s === U ? [] : [[s, U, 2, 0]]))];
+    const vorher = z.besitz.slice();
+    for (let t = 1; t <= 360 * 24; t++) {
+      sim.tick(z);
+      if (t % (90 * 24)) continue;
+      const st = z.staaten[U] as StaatLage;
+      console.log(
+        `         ${abgeschnitten ? "ohne" : "mit "} Handel, Tag ${t / 24}: Saldo Russland ${gewinn(z, vorher, R)}, Mangel an Öl ${Math.round(100 * st.mangel[0])} %, an Chips ${Math.round(100 * st.mangel[2])} %, Rüstung ${ruestungProTag(new Lage(sim.rahmen, z), U).toFixed(0)}`,
+      );
+    }
+    return gewinn(z, vorher, R);
+  };
+  const mit = krieg(false);
+  zeige("Zellen, die Russland zusätzlich gewinnt, wenn die Ukraine keinen Handel hat", krieg(true) - mit, 15, 100000);
 }
 
 console.log(daneben ? `\n${daneben} Werte liegen außerhalb der Bänder.` : "\nAlle Werte liegen in den Bändern.");

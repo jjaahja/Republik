@@ -73,6 +73,10 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 
 **Vereinfacht auf See:** Bordabwehrraketen beschädigter Schiffe gehen verloren. U-Boote halten wenig Handel auf, solange sie Unbeteiligte verschonen. Häfen an Binnenseen sind keine Seehäfen. Minen, Atom-U-Boote mit Atomwaffen und Satelliten gibt es nicht.
 
+**Industrie:** Jeder Staat verbraucht Öl, Stahl und Chips und braucht Strom. Was er nicht selbst herstellt, kauft er bei Staaten ein, mit denen er weder Krieg noch Handelssperre hat und zu denen ein Weg offen ist. Fehlt etwas, leert sich erst der Vorrat, dann bremst der Mangel: Öl den Nachschub und den Flugbetrieb, Stahl und Chips die Rüstung je nach Gut. Vier Stufen der Mobilmachung tauschen Rüstung gegen Wirtschaft. Forschung in sechs Feldern kostet Rüstung und wirkt nach Monaten. Beschädigtes Gerät kommt in die Werkstatt. Kraftwerke und Raffinerien sind Ziele für Fernschläge.
+
+**Vereinfacht in der Industrie:** Eine Bezahlung gibt es nicht, nur Mengen. Was nicht gebaut werden kann, weil Rohstoff fehlt, ist verloren und wird nicht umgeplant. Die Standorte der Raffinerien sind Spielgrößen in großen Städten, keine echten Anlagen. Kriegsschiffe fahren auch ohne Treibstoff. Die KI verschickt keine Waffen.
+
 **Streitkräfte:** eigene Schätzungen aus frei zugänglichen Angaben, je Wert mit Quelle und Unsicherheit.
 
 ## B4. Technik
@@ -97,7 +101,7 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W7 | Krim und besetzte Gebiete: rechtlich Ukraine, Kontrolle Russland, schraffiert | Anspruch und Kontrolle sind getrennte Größen |
 | W8 | Rechenkern in TypeScript, kein WebAssembly | Einfacher zu prüfen. Reicht auch mit Luftkrieg bis etwa 20 Staaten im Krieg. Darüber liegen die langsamsten Ticks über 25 ms |
 | W9 | Sobald man einen Staat führt, zeigen Farben die Seiten: eigene blau, Verbündete türkis, Feinde rot | Löst die Regel aus Phase 0 ab, nach der Farben keine Bündnisse zeigten |
-| W10 | Regionswirtschaft nach Einwohneranteil | Einfach und offen als Schätzung gekennzeichnet, genauer in Phase 4 |
+| W10 | Regionswirtschaft nach Einwohneranteil | Einfach und offen als Schätzung gekennzeichnet, Rohstoffe gelten je Staat |
 | W11 | Eigener Staat blau, alle anderen in gedeckten Erdtönen. Dunkles Bedienfeld über heller Karte, „Menschen“ und „Verkehr“ als Nachtansicht | Blau steht auf Lagekarten für eigene Kräfte und fällt so sofort auf |
 | W12 | Schattierung und Meeresboden aus Höhendaten selbst gerechnet statt fertigem Rasterbild | Schärfer, kleiner, Farben frei wählbar |
 | W13 | Ländernamen laufen gebogen durch ihr Land | Lesbar in jeder Größe ohne Kästen über der Karte |
@@ -124,9 +128,19 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W34 | Fünf Schiffsklassen, eine Flotte führt alle gemeinsam. U-Boote bilden eigene Flotten | Überschaubar, und U-Boote brauchen eigene Regeln beim Entdecken |
 | W35 | Im Krieg sperrt ein Anrainer seine Engstelle für Gegner, abschaltbar. Am Bosporus bleiben Kriegsschiffe draußen, solange die Türkei unbeteiligt ist | Entspricht dem Vertrag von Montreux in einfacher Form |
 | W36 | Unbeteiligte Handelsschiffe werden nur auf ausdrücklichen Befehl beschossen | Das trifft alle, die dort fahren, und soll eine bewusste Entscheidung sein |
-| W37 | Seehandel ist ein Anteil in Prozent, keine Handelsflotte mit einzelnen Schiffen | Rohstoffe und Waren folgen in Phase 4 |
+| W37 | Seehandel ist ein Anteil in Prozent, keine Handelsflotte mit einzelnen Schiffen | Reicht, damit Blockaden Rüstung und Rohstoffe treffen |
 | W38 | Eine Landung ist eine Angriffsart im selben Plan wie an Land | Armeegruppen, Zeitplan und Luftunterstützung gelten ohne neue Bedienung. Nach dem Strand geht es an Land weiter |
 | W39 | Landungsschiffe zählen für den ganzen Staat, nicht je Flotte. Truppentransport zwischen eigenen Häfen braucht keine | Weniger Verwaltung. Die Reederei stellt gewöhnliche Schiffe |
 | W40 | Abgeriegelte Inseln bekommen höchstens so viel, wie durchkommt, mal `mehrFracht` | Vorher ernährte ein großer Hafen eine kleine Besatzung auch bei 94 % Verlust |
 | W41 | Am Handy teilen sich Luft und See einen Eintrag in der Leiste, umgeschaltet wird in der Tafel | Sieben Einträge passen bei 360 px nicht |
 | W42 | Häfen heißen nach der größten Stadt in der Nähe, sonst nach dem Hafen aus Natural Earth | Der Name der Region führte in die Irre |
+| W43 | Drei Rohstoffe (Öl, Stahl, Chips) und Strom, keine lange Liste | Diese vier entscheiden über Rüstung und Bewegung und bleiben überschaubar |
+| W44 | Einkauf ohne Geld: Es zählt, wer verkauft, wer sperrt und ob der Weg offen ist | Sanktionen und Blockaden wirken dadurch direkt und nachvollziehbar |
+| W45 | Ein Teil des Fehlenden kommt immer über Dritte ins Land (`schleichhandel`) | Sanktionen bremsen, sie schneiden nicht ab. So war es auch bei Russland ab 2022 |
+| W46 | Sanktionen in zwei Stufen: nur Technik oder ganzer Handel. Sie gelten in beide Richtungen und sind öffentlich | Mehr Stufen brächten nur Verwaltung |
+| W47 | Nur neue Sanktionen kosten Wirtschaftsleistung, die vom Spielbeginn nicht | Ihre Folgen stecken schon in den Ausgangszahlen |
+| W48 | Die Bevölkerung verzichtet zuerst, je nach Mobilmachung auf bis zu 40 % der Rohstoffe | Das Heer spürt Mangel erst danach. Höhere Stufen haben so einen zweiten Nutzen |
+| W49 | Treibstoff wird überwiegend fertig eingeführt (`kraftstoffEinfuhr`). Eigene Raffinerien zählen vor allem bei eigener Förderung | Sonst brach die ukrainische Front nach vier Monaten zusammen, weil ihre Raffinerien ausfielen |
+| W50 | Raffinerien haben eigene Trefferwirkung | Sie fallen schon nach wenigen Treffern aus, anders als Depots |
+| W51 | Waffenlieferungen gehen aus dem Lager, brauchen eine Woche und einen offenen Weg. Schiffe lassen sich nicht liefern | Die Bilanz beider Staaten bleibt exakt |
+| W52 | Rüstung, Wirtschaft und Forschung teilen sich eine Tafel | Die Leiste am Handy ist voll |

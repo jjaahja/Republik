@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Jetzt: Phase 4 (Industrie).** Phase 3 ist gebaut. Es ist nichts deployt.
+**Jetzt: Phase 5 (Politik).** Phase 4 ist gebaut. Es ist nichts deployt.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -10,7 +10,7 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 1. Landkrieg | Brigaden, Fronten und Pläne, Kampf, Nachschub, einfache Aufklärung und Rüstung, KI, Kriegserklärung, Bündnis, Waffenstillstand, beide Spielarten | Fünf Freunde spielen einen Abend und starten eine Dauerwelt | gebaut, noch nicht mit Freunden gespielt |
 | 2. Luft und Fernwaffen | Luftzonen, Luftabwehr, Raketen, Drohnen, elektronische Kampfführung, Handy- und PC-Apps | Sättigungsangriffe und Luftüberlegenheit wirken wie in den Vergleichsfällen | gebaut, Apps nicht auf echten Geräten getestet |
 | 3. See | Flotten, U-Boote, Blockaden, Landungen, Seehandel | Blockade trifft die Versorgung messbar | gebaut |
-| 4. Industrie | Rohstoffe, Chips, Energie, Handel, Sanktionen, Mobilmachung, Forschung, Instandsetzung | Langer Krieg wird an der Industrie entschieden | offen |
+| 4. Industrie | Rohstoffe, Chips, Energie, Handel, Sanktionen, Mobilmachung, Forschung, Instandsetzung | Langer Krieg wird an der Industrie entschieden | gebaut |
 | 5. Politik | Allianzen mit Beistandspflicht, Verhandlungen, Friedensschluss, Rückhalt, Besatzung und Widerstand | Partien enden durch Verträge, nicht nur durch Eroberung | offen |
 | 6. Eskalation | Cyber, Satelliten, Geheimdienste, Abschreckung mit Atomwaffen | Zufälliger Atomkrieg der KI ist im Dauertest ausgeschlossen | offen |
 
@@ -102,21 +102,34 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 | 20 Staaten im Krieg | 24,6 ms | **33,6 ms** |
 | 50 Staaten im Krieg (34 Kriege) | **30,1 ms** | **44,3 ms** |
 
-## Phase 4: Bauplan
+## Phase 4: Ergebnis
 
-Ziel: Ein langer Krieg wird an der Industrie entschieden.
+- [x] Öl, Stahl, Chips und Strom für alle 195 Staaten, mit Vorräten, Einkauf, Schleichhandel und Mangel
+- [x] Sanktionen in zwei Stufen, dazu die vom Spielbeginn. Die KI hilft damit angegriffenen Verbündeten
+- [x] Vier Stufen der Mobilmachung, Forschung in sechs Feldern, Werkstätten für beschädigtes Gerät
+- [x] Waffenlieferungen an andere Staaten mit exakter Bilanz auf beiden Seiten
+- [x] Kraftwerke und Raffinerien als Ziele für Fernschläge
+- [x] Tafel „Rüstung“ mit Produktion, Wirtschaft und Forschung, Handel in der Auskunft jedes Staats
+- [x] **Ziel erreicht:** Ein Jahr Krieg mit Handel bewegt die Front um 4 bis 5 Zellen. Ohne Handel fällt die ukrainische Rüstung auf rund ein Viertel und Russland gewinnt 72 bis 118 Zellen
+
+**Gefundene Fehler:** Die ukrainische Front brach zunächst nach vier Monaten zusammen, weil ausgefallene Raffinerien auch eingeführten Kraftstoff entwerteten. Japan konnte Waren über eine „Landgrenze“ mit Russland beziehen, weil zwei Zellen über die Meerenge aneinanderstoßen. Jetzt zählt nur ein Nachbar mit Straße oder Bahn.
+
+**Rechenzeit**, 99 % der Ticks, Störungen herausgerechnet: 5 Staaten 20,9 ms, 20 Staaten 27,9 bis **30,9 ms**, 50 Staaten **39,8 ms**. Der Stand vor Phase 4 lag mit 20 Staaten am selben Tag bei 27,2 bis 29,4 ms. Die Maschine war also langsamer als bei früheren Messungen, die Grenze von 25 ms ist mit 20 Staaten hier trotzdem nicht eingehalten.
+
+## Phase 4: Bauplan (erledigt)
 
 1. [x] Bandbreiten mit Quellen (`REALISMUS.md`, Abschnitte 12 bis 15), Rohstoffdaten je Staat
-2. [ ] Simulation in `src/sim/industrie.ts`: Öl, Stahl, Chips und Strom, Handel und Schleichhandel, Sanktionen, vier Stufen der Mobilmachung, Forschung in sechs Feldern, Werkstätten für beschädigtes Gerät, Waffenlieferungen, Kraftwerke und Raffinerien als Ziele. `SCHEMA` 7 mit Migration
-3. [ ] KI, Kalibrierung, Rechenzeit. Die Szenarien 1 bis 10 bleiben, wo sie sind
-4. [ ] Sicht und Oberfläche
-5. [ ] Abschluss: alle Prüfungen, Doku, Apps, Probierseite
+2. [x] Simulation in `src/sim/industrie.ts`: Öl, Stahl, Chips und Strom, Handel und Schleichhandel, Sanktionen, vier Stufen der Mobilmachung, Forschung in sechs Feldern, Werkstätten für beschädigtes Gerät, Waffenlieferungen, Kraftwerke und Raffinerien als Ziele. `SCHEMA` 7 mit Migration
+3. [x] KI, Kalibrierung, Rechenzeit
+4. [x] Sicht und Oberfläche
+5. [x] Abschluss: alle Prüfungen, Doku, Apps, Probierseite
 
 ## Offen
 
 - **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die beim Ziehen der Karte die Bildrate anzeigt.
 - **Rechenzeit auf Cloudflare** ist nicht gemessen. Das geht erst mit einem Deploy.
-- **Bergkarabach:** Im Vergleichsfall gewinnt Aserbaidschan kein Gelände, einmal von drei Läufen verliert Armenien zu wenig Gerät (`REALISMUS.md`).
+- **Bergkarabach:** Im Vergleichsfall gewinnt Aserbaidschan kein Gelände (`REALISMUS.md`).
+- **Vier Werte knapp neben dem Band** in einzelnen Läufen: ukrainische Verluste, Anteil der Frontdrohnen, zweimal ein russisches Schiff zu viel (`REALISMUS.md`).
 - **Sehr große Weltkriege** ab etwa 20 kriegführenden Staaten überschreiten in den langsamsten Ticks die 25 ms.
 - **Apps** liefen noch auf keinem echten Handy, keinem Windows- und keinem Mac-Rechner.
 - **Verluste im Stellungskrieg** liegen näher beieinander, als die meisten Schätzungen sagen.
@@ -132,3 +145,4 @@ Ziel: Ein langer Krieg wird an der Industrie entschieden.
 - **23.12.2026:** Phase 1 gebaut. Danach auf Wunsch den Landkrieg vertieft: Gefechtszeichen, Führung einzelner Brigaden, Armeegruppen, mehrstufige Angriffspläne, selbst gezogene Front.
 - **23.12.2026:** Phase 2 gebaut: Luftkrieg, Fernwaffen, Luftabwehr, Frontdrohnen, Apps.
 - **23.12.2026:** Phase 3 gebaut: Flotten, Blockade, Seehandel, Engstellen, Landungen.
+- **23.12.2026:** Phase 4 gebaut: Rohstoffe, Sanktionen, Mobilmachung, Forschung, Werkstätten, Waffenlieferungen.

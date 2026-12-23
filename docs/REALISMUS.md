@@ -142,25 +142,35 @@ Festgelegt am 23.12.2026, bevor die Industrie gebaut war. Gilt auch für die Abs
 |---|---|---|
 | Beschädigtes Gerät, das zurückkehrt | nirgends belastbar veröffentlicht. Russland ersetzte 2024 rund 1.500 Panzer im Jahr, überwiegend aufgearbeitet statt neu gebaut [36][37] | keine Bandbreite, nur Regeltest: Werkstätten geben mehr zurück als sie verschrotten |
 
+## 16. Langer Krieg
+
+Kein historisches Band, sondern die Probe auf das Ziel der Phase 4: Derselbe Krieg läuft ein Jahr lang einmal normal und einmal ohne jeden Handel der Ukraine. An der Front ändert sich nichts. Ohne Handel muss Russland mindestens 15 Zellen mehr gewinnen.
+
 ## Ergebnis
 
-Stand Phase 3, je Szenario drei Startwerte. Nachmessen: `npm run realismus -- 3`.
+Stand Phase 4, je Szenario drei Startwerte. Nachmessen: `npm run realismus -- 3`.
 
 | Szenario | Messung | Urteil |
 |---|---|---|
-| Stellungskrieg | Saldo der Front nach 180 Tagen 0 Zellen. Verluste 570 bis 950 (Russland) und 520 bis 780 (Ukraine) am Tag | im Band |
-| Abwehr | 72 bis 78 % der Drohnen, 64 bis 72 % der Marschflugkörper und 19 bis 21 % der ballistischen Raketen abgefangen. 110 bis 120 Drohnen und 10 bis 11 Raketen am Tag | im Band, bei Drohnen am unteren Rand |
-| Frontdrohnen | 33 bis 53 % der Verluste | im Band |
+| Stellungskrieg | Saldo der Front nach 180 Tagen 3 Zellen. Verluste 850 bis 1.300 (Russland) und 800 bis 1.040 (Ukraine) am Tag | im Band, **ukrainische Verluste einmal über 900** |
+| Abwehr | 71 bis 73 % der Drohnen, 62 bis 66 % der Marschflugkörper und 20 bis 22 % der ballistischen Raketen abgefangen. 110 bis 120 Drohnen und 10 bis 11 Raketen am Tag | im Band, bei Drohnen am unteren Rand |
+| Frontdrohnen | 24 bis 34 % der Verluste | zweimal im Band, **einmal knapp darunter** |
 | Bewegungskrieg | 65 bis 82 Zellen in 30 Tagen | im Band |
 | Einzelgefecht | 1 gegen 1 hält, 3 gegen 1 bricht nach 3,4 Tagen durch | im Band |
 | Golfkrieg | rund 24 % der Panzer und 39 % der Geschütze aus der Luft zerstört, 20 bis 24 eigene Maschinen verloren | im Band, Panzer am unteren Rand |
 | Leere Abwehr | Ohne Abfangraketen und Jäger kommt jede Rakete durch | erfüllt |
-| Bergkarabach | 184 bis 225 schwere Geräte verloren, rund 97 % davon durch Drohnen und Luft | zweimal im Band, einmal knapp darunter |
+| Bergkarabach | 230 bis 278 schwere Geräte verloren, rund 90 % davon durch Drohnen und Luft | im Band |
 | Bergkarabach, Gelände | **Aserbaidschan gewinnt nichts** | **außerhalb** |
-| Schwarzes Meer | 10 bis 15 russische Schiffe verloren, ukrainischer Seehandel bei 43 bis 56 % | im Band, Schiffe am oberen Rand |
-| Vollständige Blockade | Handel ab Tag 14 bei 8 bis 10 %, Rüstung sinkt um 11 bis 22 % | im Band |
+| Schwarzes Meer | 13 bis 16 russische Schiffe verloren, ukrainischer Seehandel bei 53 bis 56 % | Handel im Band, **Schiffe zweimal um eins über 15** |
+| Vollständige Blockade | Handel ab Tag 14 bei 8 bis 12 %, Rüstung sinkt um 12 bis 14 % | im Band |
 | Rotes Meer | Durchfahrten minus 78 bis 79 %, ägyptischer Seehandel minus 12 %, deutscher kaum betroffen | im Band, Durchfahrten am oberen Rand |
 | Falkland | 5 bis 7 britische Schiffe versenkt, Sieg 29 bis 58 Tage nach der Landung | im Band |
+| Raffinerien | 17 bis 22 % der Kapazität fallen aus, die Ölmenge sinkt um 3 bis 9 % | im Band |
+| Technische Sanktionen | Russland deckt 69 % seines Bedarfs an Chips (ein Startwert) | im Band |
+| Kraftwerke | 32 bis 43 % der Leistung fallen aus, die Rüstung sinkt dadurch um 8 bis 15 % | im Band |
+| Langer Krieg | Mit Handel gewinnt Russland in einem Jahr 4 bis 5 Zellen. Ohne Handel sinkt die ukrainische Rüstung auf ein Viertel und Russland gewinnt 72 bis 118 Zellen | erfüllt |
+
+**Zur Industrie:** Die Mengen in den Szenarien 11 und 13 sind gesetzt: 60 Drohnen am Tag gegen eine Raffinerie, 55 Drohnen und 5 Raketen gegen eine Stadt. Wirkung und Reparaturdauer wurden so eingestellt, dass die Bänder passen. Die Streuung zwischen den Startwerten ist groß.
 
 **Bekannte Abweichung:** Im Bergkarabach-Szenario zermürben die Drohnen den Verteidiger, aber der Durchbruch bleibt aus. Zwei Gründe: Das Szenario kämpft an der heutigen Grenze im Gebirge, nicht im Tiefland, in dem Aserbaidschan 2020 vorankam. Und die KI bündelt ihre Kräfte nicht an einer Stelle. Ein Versuch, sie das tun zu lassen, ließ die ukrainische Front brechen und wurde verworfen.
 

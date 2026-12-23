@@ -112,12 +112,12 @@ export function Wirtschaft({ s }: { s: Steuerung }) {
 
 const je = (x: number) => prozent(x);
 const WIRKUNG = [
-  `je Stufe ${je(c.fertigungJeStufe)} mehr Rüstung`,
-  `je Stufe ${je(c.werkstoffeSparen)} weniger Stahl und Chips`,
-  `je Stufe ${je(c.wartungJeStufe)} schnellere Werkstätten und weniger Schrott`,
-  `je Stufe ${je(c.heerJeStufe)} mehr Feuerkraft am Boden`,
-  `je Stufe ${je(c.abwehrJeStufe)} höhere Trefferquote der Luftabwehr`,
-  `je Stufe ${je(c.drohnenJeStufe)} wirksamere Frontdrohnen`,
+  `Je Stufe ${je(c.fertigungJeStufe)} mehr Rüstung`,
+  `Je Stufe ${je(c.werkstoffeSparen)} weniger Stahl und Chips`,
+  `Je Stufe ${je(c.wartungJeStufe)} schnellere Werkstätten und weniger Schrott`,
+  `Je Stufe ${je(c.heerJeStufe)} mehr Feuerkraft am Boden`,
+  `Je Stufe ${je(c.abwehrJeStufe)} höhere Trefferquote der Luftabwehr`,
+  `Je Stufe ${je(c.drohnenJeStufe)} wirksamere Frontdrohnen`,
 ];
 export function Forschung({ s }: { s: Steuerung }) {
   const f = s.a.industrie?.forschung;
