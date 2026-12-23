@@ -32,6 +32,10 @@ Alle stehen in `scripts/karte/lage-2026.ts`:
 
 `scripts/karte/streitkraefte.ts` baut `src/shared/streitkraefte.json`. Soldaten und Ausgaben kommen von der Weltbank, wo kein Eintrag etwas anderes festlegt. **Zahl und Art der Brigaden, Güte und Granatenvorrat sind eigene Schätzungen** aus allgemein bekannten Größenordnungen, nicht aus einer Militärdatenbank. Jeder Staat trägt eine geschätzte Unsicherheit, bei Syrien, Jemen und Nordkorea liegt sie bei 50 bis 60 %.
 
+**Luft und Fernwaffen** stehen in derselben Datei: Kampfflugzeuge, Hubschrauber, Luftabwehr in drei Reichweiten, Abfangraketen, Angriffsdrohnen, Marschflugkörper und ballistische Raketen. Auch das sind eigene Schätzungen. Am unsichersten sind Raketenvorräte, die kein Staat veröffentlicht. Boden-Luft-Systeme einzelner Typen sind zu Klassen zusammengefasst.
+
+**Luftzonen** entstehen beim Kartenbau aus den Zellen (`scripts/karte/zonen.ts`) und sind reine Spielgrößen, keine echten Lufträume.
+
 ## Politische Ausgangslage
 
 `src/shared/politik.ts` enthält nur Verträge mit ausdrücklicher Beistandspflicht, dazu den Krieg zwischen Russland und der Ukraine und Truppen, die schon im Frieden an einer Grenze stehen. **Lücken:** Partnerschaften ohne Beistandspflicht, Garantien einzelner Staaten und Bürgerkriege fehlen. Milizen und nichtstaatliche Gruppen kommen nicht vor.

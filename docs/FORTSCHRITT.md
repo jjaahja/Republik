@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Jetzt: Phase 2 ist in Arbeit.** Phase 1 ist gebaut. Es ist nichts deployt.
+**Jetzt: Phase 3 (See).** Phase 2 ist gebaut. Es ist nichts deployt.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -8,7 +8,7 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | --- | --- | --- | --- |
 | **0. Umbau und Karte** | Republik entfernen, neues Konzept, Datenbau, Globus mit Staaten und Zellen | Karte läuft flüssig bei 360 und 1280 px, 3.000 Brigaden unter 25 ms pro Tick | gebaut, siehe „Offen“ |
 | 1. Landkrieg | Brigaden, Fronten und Pläne, Kampf, Nachschub, einfache Aufklärung und Rüstung, KI, Kriegserklärung, Bündnis, Waffenstillstand, beide Spielarten | Fünf Freunde spielen einen Abend und starten eine Dauerwelt | gebaut, noch nicht mit Freunden gespielt |
-| 2. Luft und Fernwaffen | Luftzonen, Luftabwehr, Raketen, Drohnen, elektronische Kampfführung, Handy- und PC-Apps | Sättigungsangriffe und Luftüberlegenheit wirken wie in den Vergleichsfällen | in Arbeit |
+| 2. Luft und Fernwaffen | Luftzonen, Luftabwehr, Raketen, Drohnen, elektronische Kampfführung, Handy- und PC-Apps | Sättigungsangriffe und Luftüberlegenheit wirken wie in den Vergleichsfällen | gebaut, Apps nicht auf echten Geräten getestet |
 | 3. See | Flotten, U-Boote, Blockaden, Landungen, Seehandel | Blockade trifft die Versorgung messbar | offen |
 | 4. Industrie | Rohstoffe, Chips, Energie, Handel, Sanktionen, Mobilmachung, Forschung, Instandsetzung | Langer Krieg wird an der Industrie entschieden | offen |
 | 5. Politik | Allianzen mit Beistandspflicht, Verhandlungen, Friedensschluss, Rückhalt, Besatzung und Widerstand | Partien enden durch Verträge, nicht nur durch Eroberung | offen |
@@ -53,23 +53,43 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 
 **Klicks:** Zehnmal so viele Befehle bringen gemessen das 1,2-Fache an Gelände. Bei rund neunzigmal so vielen war es das 2,8-Fache.
 
-## Phase 2: Bauplan
+## Phase 2: Ergebnis
+
+- [x] Luftkrieg: Geschwader mit Flugplatz, Auftrag und Werkstatt, Luftüberlegenheit je Zone, Luftabwehr in drei Reichweiten mit eigenem Raketenvorrat
+- [x] Fernschläge mit Drohnen, Marschflugkörpern und ballistischen Raketen auf fünf Zielarten. Sättigung wirkt: Billige Drohnen verbrauchen teure Abfangraketen
+- [x] Frontdrohnen und Störsender als eigene Bataillone, 17 Güter in der Rüstung
+- [x] Tafel und Kartenebene „Luft“, Luftunterstützung und Depotbeschuss als Teil eines Angriffsplans
+- [x] Der Stab führt alles selbst, bis man eingreift. Die KI nutzt dieselben Mittel
+- [x] Apps: PC-App unter Linux gebaut und hier gestartet, Testpaket für Android gebaut, aber noch auf keinem Gerät gestartet. Projekt für iOS angelegt. Bauanleitung und Stand: `APPS.md`
+
+**Rechenzeit mit Luftkrieg**, gemessen in dieser Umgebung, Störungen der Maschine herausgerechnet, in Klammern der rohe Wert. Grenze 25 ms:
+
+| Lage | im Mittel | 99 % unter |
+| --- | ---: | ---: |
+| 5 Staaten im Krieg | 6,9 ms (9,2) | 18,4 ms (30,8) |
+| 20 Staaten im Krieg | 11,3 ms (13,3) | 22,7 ms (32,1) |
+| 50 Staaten im Krieg (34 Kriege) | 15,9 ms (20,0) | **31,1 ms (41,9), über der Grenze** |
+
+## Phase 2: Bauplan (erledigt)
 
 1. [x] Rechenzeit senken, Ziel 18 ms, Ergebnis bitgleich
 2. [x] Bandbreiten mit Quellen festlegen, bevor kalibriert wird
 3. [x] Daten: Flugzeuge, Luftabwehr und Fernwaffen je Staat, Luftzonen
-4. Simulation: `src/sim/luft.ts` und `src/sim/fernwaffen.ts`. Neue Güter in einem eigenen Bestand je Staat mit exakter Bilanz
-5. KI und Kalibrierung. Die Szenarien aus Phase 1 bleiben im Band
-6. Sicht und Server
-7. Oberfläche: Tafel und Ebene „Luft“, Luftunterstützung und Schläge im Angriffsplan
-8. Apps für Handy und PC
-9. Abschluss: alle Prüfungen, Doku, Probierseite
+4. [x] Simulation: `src/sim/luft.ts` und `src/sim/fernwaffen.ts`. Neue Güter in einem eigenen Bestand je Staat mit exakter Bilanz
+5. [x] KI und Kalibrierung. Die Szenarien aus Phase 1 bleiben im Band
+6. [x] Sicht und Server
+7. [x] Oberfläche: Tafel und Ebene „Luft“, Luftunterstützung und Schläge im Angriffsplan
+8. [x] Apps für Handy und PC
+9. [x] Abschluss: alle Prüfungen, Doku, Probierseite
 
 ## Offen
 
 - **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die beim Ziehen der Karte die Bildrate anzeigt.
 - **Rechenzeit auf Cloudflare** ist nicht gemessen. Das geht erst mit einem Deploy.
-- **Verluste im Stellungskrieg** sind auf beiden Seiten etwa gleich. Die meisten Schätzungen sehen die russischen deutlich höher.
+- **Bergkarabach:** Im Vergleichsfall gewinnt Aserbaidschan kein Gelände (`REALISMUS.md`).
+- **Sehr große Weltkriege** mit mehr als etwa 20 kriegführenden Staaten überschreiten in den langsamsten Ticks die 25 ms.
+- **Apps** liefen noch auf keinem echten Handy, keinem Windows- und keinem Mac-Rechner.
+- **Verluste im Stellungskrieg** liegen näher beieinander, als die meisten Schätzungen sagen.
 - Umstrittene Gebiete außer der Ukraine sind nicht einzeln geprüft (`DATEN.md`).
 - 50 gleichzeitige Verbindungen sind nur im Test auf einem Rechner geprüft, nicht über das Internet.
 - Safari und Firefox sind nicht getestet.
@@ -80,3 +100,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **22.12.2026:** Vorgängerprojekt „Die Republik“ gebaut und verworfen. Plan für „Weltlage“ freigegeben.
 - **23.12.2026:** Phase 0 gebaut. Soloversion zum Ausprobieren als private Seite angelegt. Karte neu gestaltet. Freigabe, alle weiteren Phasen am Stück zu bauen.
 - **23.12.2026:** Phase 1 gebaut. Danach auf Wunsch den Landkrieg vertieft: Gefechtszeichen, Führung einzelner Brigaden, Armeegruppen, mehrstufige Angriffspläne, selbst gezogene Front.
+- **23.12.2026:** Phase 2 gebaut: Luftkrieg, Fernwaffen, Luftabwehr, Frontdrohnen, Apps.

@@ -11,6 +11,7 @@ Das Repository heißt noch „Republik“, nach dem Vorgängerprojekt. Dessen le
 3. `docs/KOSTEN.md`: Limits und Verbrauch
 4. `docs/DATEN.md`: Herkunft, Lizenzen und Schwächen der Karten- und Militärdaten
 5. `docs/REALISMUS.md`: Bandbreiten mit Quellen und Messergebnis
+6. `docs/APPS.md`: Apps für Handy und PC bauen
 
 ## Arbeitsregeln
 
@@ -42,12 +43,15 @@ Das Repository heißt noch „Republik“, nach dem Vorgängerprojekt. Dessen le
 spiel.config.ts   alle Stellschrauben des Spiels
 src/sim/          reine Simulation: erstelleSim(config, staaten) mit tick, applyAction, viewFor
                   front.ts verteilt Brigaden, operation.ts führt Angriffspläne, ki.ts denkt für Staaten ohne Spieler
+                  luft.ts, fernwaffen.ts Luftkrieg und Schläge, luftstab.ts führt beides ohne Spieler, luftbefehle.ts Aktionen
 src/worker/       Worker, Durable Objects „Partie“ und „Verzeichnis“ (Konten, Partienliste), Zugang, Speicher
 src/shared/       Aktionsschema, Nachrichten, Deltas (teilsendung.ts), Kartenformat, Frontabschnitte, Politik,
                   Staatenliste und Streitkräfte (erzeugt)
 src/web/          React-Oberfläche: Spiel.tsx (Karte und Kartenmodi), Heer, Angriff, Verband, Gefecht, Ruestung, Aussen.
+                  Luft.tsx mit luftlage.ts für Geschwader, Abwehr und Fernschläge. huelle.ts verbindet App und Server.
                   src/web/globus/ zeichnet die Karte mit Three.js und die Zeichen darüber auf einer 2D-Ebene
-src/probe/        Soloversion ohne Server zum Ausprobieren, kein Teil des ausgelieferten Spiels
+src/probe/        Soloversion ohne Server: Probierseite und Inhalt der Apps
+native/           Hüllen der Apps: android, ios (Capacitor), pc (Tauri)
 scripts/karte/    baut public/karte aus offenen Rohdaten
 scripts/belastung.ts  Rechenzeit der echten Simulation im Krieg
 scripts/realismus.ts  spielt Szenarien und vergleicht mit docs/REALISMUS.md
@@ -66,5 +70,6 @@ npm run test:e2e     Build und Browsertests bei 360 und 1280 px
 npm run belastung    Rechenzeit mit Kriegen, Grenze 25 ms pro Tick
 npm run realismus    Szenarien gegen die Bandbreiten, „-- 3“ für drei Startwerte
 npm run probe        Soloversion als statische Seite nach dist-probe/
+npm run app          Inhalt der Apps nach dist-app/, bauen siehe docs/APPS.md
 npm run karte        Karte neu bauen, lädt rund 250 MB Rohdaten nach .daten/
 ```

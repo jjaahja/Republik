@@ -20,7 +20,7 @@ Statische Dateien wie Karte und Bilder zählen nicht als Worker-Anfragen.
 ## Ausblick
 
 - **Spielabend:** Er schläft nicht, solange jemand spielt. Das sind rund 460 GB-s je Stunde (3.600 s × 0,128 GB) oder 1.850 GB-s für vier Stunden. Eine schlafende Dauerwelt und mehrere Abende passen zusammen, eine nie schlafende Dauerwelt plus Spielabend wird knapp.
-- **Rechenzeit:** Der echte Landkrieg braucht mit 5 Staaten im Krieg im Mittel 6 bis 8 ms pro Tick, 99 % der Ticks liegen unter 14 bis 26 ms, je nach Störungen der Maschine. Gemessen ist das hier und nicht auf Cloudflare. Beim ersten Deploy wird dort nachgemessen.
+- **Rechenzeit:** Der echte Landkrieg braucht mit Luftkrieg und 5 Staaten im Krieg im Mittel 7 bis 9 ms pro Tick, 99 % der Ticks liegen unter 18 bis 31 ms, je nach Störungen der Maschine. Mit 20 Staaten sind es 11 bis 13 ms und 23 bis 32 ms, mit 50 Staaten 16 bis 20 ms und 31 bis 42 ms. Gemessen ist das hier und nicht auf Cloudflare. Beim ersten Deploy wird dort nachgemessen.
 - **Zustand:** In der Dauerwelt wird er nach jedem Tick in einer gebündelten Zeile gesichert, am Spielabend alle 20 Sekunden.
 - **Nachrichten:** Je Tick gehen im Schnitt rund 11 KB an jeden Spieler. Ausgehende Nachrichten sind frei.
 - **Geteilte Limits:** Alle Limits gelten pro Cloudflare-Konto, nicht pro Projekt.

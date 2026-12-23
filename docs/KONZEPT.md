@@ -77,20 +77,21 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 - **Zwei Taktgeber, eine Simulation:** Dauerwelt per Wecker mit Ruhezustand, Spielabend per `setTimeout`-Kette, solange jemand verbunden ist.
 - **Journal nach Spielstunde.** Jede Aktion wird mit der Spielstunde gespeichert, zu der sie galt. Nach einem Neustart spielt der Server das Journal nach und erreicht exakt denselben Zustand, auch wenn das Tempo gewechselt hat.
 - **Karte als statische Datei.** Im Spielstand steht nur, was sich ändert.
+- **Apps:** Capacitor (Android, iOS) und Tauri (Windows, macOS, Linux) zeigen dieselbe Oberfläche. Bauen: `APPS.md`.
 - **Globus:** Der Schattierer berechnet für jeden Bildpunkt Länge und Breite auf der Kugel und liest dort Relief und Zelle. Grenzen und Wege sind Linien mit fester Bildschirmbreite. Gezeichnet wird nur, wenn sich etwas ändert.
 
 # Teil C: Entscheidungen
 
 | Nr. | Entscheidung | Grund |
 | --- | --- | --- |
-| W1 | H3-Auflösung 4 mit 78.172 Landzellen | Fein genug für Fronten. Die Rechenzeit pro Tick liegt damit nahe an der Grenze von 25 ms |
+| W1 | H3-Auflösung 4 mit 78.172 Landzellen | Fein genug für Fronten. Die Rechenzeit pro Tick bleibt bis etwa 20 Staaten im Krieg unter 25 ms |
 | W2 | Staat wählen schon in Phase 0, sonst erst Phase 1 | Ohne diese Aktion ließe sich der übernommene Mehrspielerteil nicht prüfen |
 | W3 | 1.695 statt rund 1.000 Regionen | Folgt echten Verwaltungsgrenzen. Kleine Regionen werden zusammengelegt |
 | W4 | Seezonen erst mit Phase 3 | Vorher hätten sie keine Funktion |
 | W5 | Zwergstaaten beim Nachbarn, abhängige Gebiete beim Mutterland | Sie sind kleiner als eine Zelle oder führen keine eigene Außenpolitik |
 | W6 | Ein Objekt „Verzeichnis“ für Konten, Sitzungen und Partienliste, ein Objekt je Partie | Seit Phase 1. Bis dahin gab es nur eine einzige Partie |
 | W7 | Krim und besetzte Gebiete: rechtlich Ukraine, Kontrolle Russland, schraffiert | Anspruch und Kontrolle sind getrennte Größen |
-| W8 | Rechenkern in TypeScript, kein WebAssembly | Einfacher zu prüfen. Die Reserve ist seit Phase 1 aufgebraucht, zuerst werden die Abläufe schneller gemacht |
+| W8 | Rechenkern in TypeScript, kein WebAssembly | Einfacher zu prüfen. Reicht auch mit Luftkrieg bis etwa 20 Staaten im Krieg. Darüber liegen die langsamsten Ticks über 25 ms |
 | W9 | Sobald man einen Staat führt, zeigen Farben die Seiten: eigene blau, Verbündete türkis, Feinde rot | Löst die Regel aus Phase 0 ab, nach der Farben keine Bündnisse zeigten |
 | W10 | Regionswirtschaft nach Einwohneranteil | Einfach und offen als Schätzung gekennzeichnet, genauer in Phase 4 |
 | W11 | Eigener Staat blau, alle anderen in gedeckten Erdtönen. Dunkles Bedienfeld über heller Karte, „Menschen“ und „Verkehr“ als Nachtansicht | Blau steht auf Lagekarten für eigene Kräfte und fällt so sofort auf |
@@ -107,3 +108,11 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W22 | Angriffsplan mit bis zu sechs Etappen, Startbedingungen und Bezug auf andere Armeen | Mehrstufige Operationen lassen sich vorbereiten und gemeinsam auslösen |
 | W23 | Eine Feindbrigade neben einer Lücke bremst den Vorstoß, wer selbst angegriffen wird, nur zu einem Viertel (`gebunden`) | Fesselnde Angriffe öffnen so Lücken, ohne den Stellungskrieg zu kippen |
 | W24 | Selbst gezogene Abschnitte werden über zwei Frontzellen beschrieben | Zieht die Front weiter, rücken die Enden auf die nächste Frontzelle. Mehrere Armeen teilen sich die Linie nach Stärke |
+| W25 | 742 Luftzonen von rund 600 km, benannt nach ihrer größten Stadt | Groß genug für den Überblick, klein genug, um Schwerpunkte zu bilden |
+| W26 | Neue Güter liegen in einem eigenen Bestand je Staat, Brigaden kennen weiter nur fünf | Brigaden und alte Vorlagen bleiben gültig, die Bilanz bleibt exakt |
+| W27 | Der Stab führt Geschwader, Luftabwehr und Fernschläge, bis man selbst befiehlt. Danach gehört das Geschwader dem Spieler, bis er es zurückgibt | Wie bei den Brigaden: Feinsteuerung möglich, nicht nötig |
+| W28 | Fremde Luftwaffe sieht man nur, wo aufgeklärt ist, Flugzeuge auf 5 gerundet und mit Fehler. Anfliegende Waffen meldet das Spiel erst beim Einschlag | Der Server verschickt nichts, was ein Spieler nicht wissen kann |
+| W29 | Vor einem Fernschlag steht nur, was er ohne Abwehr anrichten würde, dazu die bisherige Quote | Die Stärke der fremden Abwehr ist geheim |
+| W30 | Beim Antippen zählt der nächste passende Ort im Umkreis | Eine Zelle ist am Handy nur wenige Punkte groß |
+| W31 | Apps sind Hüllen um dieselbe Oberfläche: Capacitor am Handy, Tauri am PC. Ohne Server gegen die KI, für Mehrspieler öffnet das Fenster den Server | Ein Code für alles. Cookie und Herkunftsprüfung gelten unverändert |
+| W32 | Am Handy darf das App-Fenster nur den eigenen Server öffnen (`capacitor.config.ts`) | Seiten im App-Fenster erreichen die Brücke zum Gerät |

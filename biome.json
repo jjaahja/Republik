@@ -12,7 +12,8 @@
       "!.wrangler",
       "!worker-configuration.d.ts",
       "!docs",
-      "!native/**/gen",
+      "!native/pc/gen",
+      "!native/pc/target",
       "!native/android",
       "!native/ios"
     ]
