@@ -47,7 +47,7 @@ export function arbeitsmarkt(z: Zustand, c: C, m: number) {
       const zuViel = f.personal - f.ziel;
       // KI-Firmen bauen schrittweise ab, erst über Fluktuation
       if (f.besitzer && !f.auto.stellen) entlasse(z, c, f, zuViel);
-      else if (zuViel > f.ziel * 0.05) entlasse(z, c, f, Math.ceil(zuViel * 0.25));
+      else if (zuViel > f.ziel * 0.05) entlasse(z, c, f, runde(z, zuViel * (1 - Math.exp(-a.entlassungstempo * m))));
     }
   }
 

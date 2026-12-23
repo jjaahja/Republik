@@ -19,7 +19,7 @@ import { lagerziel, neueFirma } from "./firma.ts";
 import { reserve } from "./fluss.ts";
 import { BRANCHEN, type JeBranche, type Zustand } from "./typen.ts";
 
-export const SCHEMA = 1;
+export const SCHEMA = 2;
 
 export function neueWelt(c: C, o: { seed: number; jetzt: number; erwarteteSpieler: number }): Zustand {
   const lohn = Math.round(c.arbeitsmarkt.startlohnTaler * 100);
@@ -75,6 +75,7 @@ export function neueWelt(c: C, o: { seed: number; jetzt: number; erwarteteSpiele
     basis: { lohn, preise: preis, ausstoss, alpha, ausstattung: k, konsumProKopf: konsum / n },
     konten: { [ZB]: 0, [FB]: 0, [STAAT]: 0, [TREUHAND]: 0, [VERRECHNUNG]: 0 },
     abgeschrieben: 0,
+    kreditstand: 0,
     gruppen: [],
     firmen: {},
     spieler: {},
@@ -152,7 +153,12 @@ export function neueWelt(c: C, o: { seed: number; jetzt: number; erwarteteSpiele
 }
 
 /** Versionierte Datenmigrationen. Jede hebt einen gespeicherten Zustand um genau eine Version. */
-const MIGRATIONEN: Record<number, (z: Record<string, unknown>) => void> = {};
+const MIGRATIONEN: Record<number, (z: Record<string, unknown>) => void> = {
+  // 2: Die Zentralbank gleicht Förderkredite aus und braucht dafür deren geglätteten Stand
+  1: (z) => {
+    z.kreditstand = -((z.konten as Record<string, number>)[FB] ?? 0);
+  },
+};
 
 export function migriere(roh: unknown): Zustand {
   if (!roh || typeof roh !== "object") throw new Error("Kein gültiger Spielstand.");

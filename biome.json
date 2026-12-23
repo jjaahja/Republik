@@ -17,6 +17,11 @@
   "assist": { "enabled": false },
   "linter": {
     "enabled": true,
-    "rules": { "preset": "recommended", "suspicious": { "noAssignInExpressions": "off" }, "style": { "noNonNullAssertion": "off" } }
+    "rules": {
+      "preset": "recommended",
+      "suspicious": { "noAssignInExpressions": "off" },
+      "style": { "noNonNullAssertion": "off", "noDescendingSpecificity": "off" },
+      "complexity": { "noImportantStyles": "off" }
+    }
   }
 }

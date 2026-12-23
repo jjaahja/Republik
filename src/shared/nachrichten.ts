@@ -30,6 +30,12 @@ export interface StatusAntwort {
   bau: string;
   welt: boolean;
   spieler: { id: string; name: string; admin: boolean } | null;
+  land: string;
+  waehrung: string;
+  /** Taler */
+  startkapital: number;
+  erbeZusatz: number;
+  oekonomFehler: number;
 }
 export interface AdminStatus {
   einladung: string;
@@ -42,6 +48,7 @@ export interface AdminStatus {
   dbKb: number;
   zeilenHeute: number;
   zeilenLimit: number;
+  zeilenWarnung: boolean;
   letzterFehler: string | null;
   sicherungen: { tag: string; kb: number }[];
   spieler: { id: string; name: string; firma: string | null; zuletztAktiv: number; online: boolean }[];

@@ -51,6 +51,7 @@ const schema = v.strictObject({
   nachfrage: v.strictObject({
     sparpufferMonate: z(0.2, 24),
     pufferTempo: z(0.01, 2),
+    einkommensgewoehnung: z(0.02, 5),
     branchenElastizitaet: z(1.01, 5),
     laufkundschaft: z(0, 1),
     stammkundenTempo: z(0.05, 50),
@@ -72,6 +73,7 @@ const schema = v.strictObject({
     matching: z(0.1, 20),
     lohnElastizitaet: z(0, 15),
     kuendigungProMonat: z(0, 0.5),
+    entlassungstempo: z(0.1, 50),
     abfindungMonate: z(0, 12),
     mindestlohnTaler: z(0, 1e5),
     normaleArbeitslosigkeit: z(0.01, 0.3),
@@ -89,6 +91,8 @@ const schema = v.strictObject({
     aktiv: ja,
     zielInflationProJahr: z(-0.05, 0.2),
     reaktion: z(0, 2),
+    preisreaktion: z(0, 2),
+    kreditausgleich: z(0, 1),
     hoechstanteilProMonat: z(0, 0.5),
   }),
   kredit: v.strictObject({
@@ -161,6 +165,7 @@ const schema = v.strictObject({
     hoechstensProBranche: g(1, 50),
     entscheidungProTick: z(0.01, 1),
     produktivitaetsSchock: z(0, 0.3),
+    preisschritt: z(0.001, 0.5),
     investitionstempo: z(0, 1),
     gewinnausschuettung: z(0, 1),
     gruendungAbKonzentration: z(0.05, 1),

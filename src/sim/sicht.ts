@@ -237,6 +237,7 @@ export function ansicht(z: Zustand, c: C, spielerId: string, maerkte: JeBranche<
       hoechstVerkaufAnteile: c.handel.hoechstVerkaufAnteile,
       vertragsstrafe: c.grosskunden.vertragsstrafe,
       kantine: c.extras.kantineLohnwirkung,
+      anlageMaschinen: c.bauen.anlageMaschinen,
     },
     ich: {
       id: s.id,

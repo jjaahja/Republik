@@ -3,6 +3,7 @@ import { EIFRIG, NORMAL, PASSIV, spiele } from "../../scripts/bots.ts";
 import { type SpielConfig, spiel } from "../../spiel.config.ts";
 import { pruefeConfig } from "../../src/sim/config-pruefung.ts";
 import { erstelleSim } from "../../src/sim/index.ts";
+import { migriere, SCHEMA } from "../../src/sim/welt.ts";
 
 const START = Date.UTC(2027, 0, 1);
 const TAG = 86_400_000;
@@ -87,6 +88,33 @@ describe("Wirtschaft", () => {
     }
     expect(mittel(e) / mittel(n)).toBeLessThan(2);
     expect(mittel(p)).toBeGreaterThan(25_000);
+  });
+});
+
+describe("Konjunktur", () => {
+  it.each([1, 7])("Preise bleiben 40 Tage lang nahe am Zielpfad, keine Massenarbeitslosigkeit (Startwert %i)", (seed) => {
+    const l = spiele(spiel, { bots: Array.from({ length: 12 }, () => NORMAL), tage: 40, seed, jedenTickPruefen: false });
+    for (const p of l.reihe) {
+      const pfad = (1 + spiel.zentralbank.zielInflationProJahr) ** ((p.tag * spiel.zeit.spielmonateProTag) / 12);
+      expect(p.preisniveau / pfad).toBeGreaterThan(0.8);
+      expect(p.preisniveau / pfad).toBeLessThan(1.35);
+      expect(p.beschaeftigung).toBeGreaterThan(0.75);
+    }
+    expect(mittel(l.reihe.map((p) => p.beschaeftigung))).toBeGreaterThan(0.88);
+  });
+});
+
+describe("Gespeicherte Welten", () => {
+  it("ein Spielstand der ersten Version wird angehoben und läuft weiter", () => {
+    const { z } = lauf(spiel, 1);
+    const alt = JSON.parse(JSON.stringify(z)) as Record<string, unknown>;
+    alt.schema = 1;
+    delete alt.kreditstand;
+    const neu = migriere(alt);
+    erstelleSim(spiel).tick(neu, 3_600_000);
+    expect(neu.schema).toBe(SCHEMA);
+    expect(Object.values(neu.konten).reduce((a, x) => a + x, 0)).toBe(0);
+    expect(Object.values(neu.konten).every(Number.isSafeInteger)).toBe(true);
   });
 });
 

@@ -5,6 +5,7 @@ import {
   buche,
   type C,
   FB,
+  preisniveau,
   bevoelkerung,
   beschaeftigteGesamt,
   firmenkonto,
@@ -124,7 +125,7 @@ export function fluss(z: Zustand, c: C, m: number) {
   altern(z, c, m, alle);
 
   z.gruppen.forEach((g) => {
-    g.einkommen = glatt(g.einkommen, g.zufluss / m, 1, m);
+    g.einkommen = glatt(g.einkommen, g.zufluss / m, c.nachfrage.einkommensgewoehnung, m);
     g.zufluss = 0;
   });
 }
@@ -403,9 +404,18 @@ function staatUndGeld(z: Zustand, c: C, m: number) {
     buche(z, STAAT, gruppenkonto(i), runde(z, arbeitslos * (g.zahl / n) * z.lohnschnitt * c.staat.arbeitslosengeld * m), "sonstiges");
   });
   if (c.zentralbank.aktiv && z.konsum > 0) {
-    const ziel = z.basis.konsumProKopf * n * (1 + c.zentralbank.zielInflationProJahr) ** (z.monat / 12);
+    const pfad = (1 + c.zentralbank.zielInflationProJahr) ** (z.monat / 12);
+    const ziel = z.basis.konsumProKopf * n * pfad;
     const h = c.zentralbank.hoechstanteilProMonat;
-    const luecke = Math.min(h, Math.max(-h, (c.zentralbank.reaktion * (ziel - z.konsum)) / ziel));
+    // Neue Förderkredite bringen Geld in Umlauf, Tilgung nimmt es heraus. Das gleicht die Zentralbank aus.
+    const kredit = -saldo(z, FB);
+    z.kreditstand = glatt(z.kreditstand, kredit, 0.5, m);
+    const kreditfluss = 0.5 * (kredit - z.kreditstand);
+    const wunsch =
+      c.zentralbank.reaktion * (ziel - z.konsum) +
+      c.zentralbank.preisreaktion * ziel * Math.log(pfad / preisniveau(z, c)) -
+      c.zentralbank.kreditausgleich * kreditfluss;
+    const luecke = Math.min(h, Math.max(-h, wunsch / ziel));
     const x = runde(z, Math.abs(luecke) * ziel * m);
     if (luecke > 0) buche(z, ZB, STAAT, x, "sonstiges");
     else buche(z, STAAT, ZB, x, "sonstiges");

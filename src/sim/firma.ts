@@ -144,7 +144,7 @@ export function entscheide(z: Zustand, c: C, f: Firma, was: { preis: boolean; lo
     // Leeres Lager: Preis hoch. Volles Lager: Preis runter. Knapper Markt: kräftig hoch.
     p *= fuellung < 0.5 ? 1.06 : fuellung > 2 ? 0.96 : 1;
     p *= 1 + 0.6 * Math.min(1, 3 * (1 - f.verlass));
-    const schritt = grenze(Math.log(p / f.preis), -0.05, 0.05);
+    const schritt = grenze(Math.log(p / f.preis), -c.kiFirmen.preisschritt, c.kiFirmen.preisschritt);
     f.preis = Math.max(1, Math.min(preisdeckel(c, f.branche), Math.round(f.preis * Math.exp(schritt))));
   }
   // Zugesagte Aufträge brauchen zusätzlich Personal, sonst gehen die Stammkunden leer aus.

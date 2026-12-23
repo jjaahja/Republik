@@ -28,6 +28,7 @@ const BAU = __BAU__;
 const COOKIE = "__Host-sitzung";
 const ZEILENLIMIT = 100_000;
 const SEKUNDE = 1000;
+const SENDEPAUSE = SEKUNDE / spiel.grenzen.sendenProSekunde;
 
 /** Ein Journaleintrag: Spieleraktion oder Verwaltungsaktion. */
 type Eintrag = { id: string; spieler: string; aktion: Aktion } | { system: SystemAktion };
@@ -48,7 +49,7 @@ export class Welt extends DurableObject<Env> {
   private gesendet = new WeakMap<WebSocket, Map<string, string>>();
   private sendeTimer: ReturnType<typeof setTimeout> | null = null;
   private letzteSendung = 0;
-  private aktionsBremse = new Bremse(30, 4);
+  private aktionsBremse = new Bremse(spiel.grenzen.aktionenStoss, spiel.grenzen.aktionenProSekunde);
   private chatBremse = new Bremse(6, 0.4);
   private zugangsBremse = new Bremse(20, 0.2);
   private letzterFehler: string | null = null;
@@ -202,8 +203,11 @@ export class Welt extends DurableObject<Env> {
         tag,
         JSON.stringify(z),
       );
-      this.sql("DELETE FROM sicherungen WHERE tag NOT IN (SELECT tag FROM sicherungen ORDER BY tag DESC LIMIT 14)");
-      this.sql("DELETE FROM chat WHERE id <= (SELECT MAX(id) FROM chat) - 2000");
+      this.sql(
+        "DELETE FROM sicherungen WHERE tag NOT IN (SELECT tag FROM sicherungen ORDER BY tag DESC LIMIT ?)",
+        spiel.grenzen.sicherungenBehalten,
+      );
+      this.sql("DELETE FROM chat WHERE id <= (SELECT MAX(id) FROM chat) - ?", spiel.grenzen.chatBehalten);
       this.sql("DELETE FROM geraetecodes WHERE bis < ?", Date.now());
     });
   }
@@ -322,7 +326,16 @@ export class Welt extends DurableObject<Env> {
   }
   private status(spieler: string | null): StatusAntwort {
     const s = spieler ? this.z?.spieler[spieler] : undefined;
-    return { bau: BAU, welt: this.z !== null, spieler: s ? { id: s.id, name: s.name, admin: this.meta("admin") === s.id } : null };
+    return {
+      bau: BAU,
+      welt: this.z !== null,
+      spieler: s ? { id: s.id, name: s.name, admin: this.meta("admin") === s.id } : null,
+      land: spiel.land.name,
+      waehrung: spiel.land.waehrung,
+      startkapital: spiel.start.startkapitalTaler,
+      erbeZusatz: spiel.herkunft.erbeZusatzkapital,
+      oekonomFehler: spiel.herkunft.oekonomGenauigkeit,
+    };
   }
   private async sitzungAus(req: Request): Promise<Anhang | null> {
     const m = /(?:^|;\s*)__Host-sitzung=([\w-]{43})/.exec(req.headers.get("cookie") ?? "");
@@ -517,6 +530,7 @@ export class Welt extends DurableObject<Env> {
       dbKb: Math.round(this.ctx.storage.sql.databaseSize / 1024),
       zeilenHeute: this.zeilen.n,
       zeilenLimit: ZEILENLIMIT,
+      zeilenWarnung: this.zeilen.n >= ZEILENLIMIT * spiel.grenzen.warnungAbSchreibanteil,
       letzterFehler: this.letzterFehler,
       sicherungen: this.sql<{ tag: string; kb: number }>("SELECT tag, length(daten) / 1024 AS kb FROM sicherungen ORDER BY tag DESC"),
       spieler: Object.values(z.spieler).map((s) => ({
@@ -584,7 +598,7 @@ export class Welt extends DurableObject<Env> {
     const s = this.z?.spieler[von];
     if (!s) throw new Spielfehler("Unbekannter Spieler.");
     if (an !== null && (!this.z?.spieler[an] || an === von)) throw new Spielfehler("Diesen Spieler gibt es nicht.");
-    if (text.length > 500) throw new Spielfehler("Höchstens 500 Zeichen.");
+    if (text.length > spiel.grenzen.chatZeichen) throw new Spielfehler(`Höchstens ${spiel.grenzen.chatZeichen} Zeichen.`);
     if (!this.chatBremse.erlaubt(von, Date.now())) throw new Spielfehler("Zu viele Nachrichten. Warte ein paar Sekunden.");
     const zeit = Date.now();
     const id =
@@ -662,7 +676,7 @@ export class Welt extends DurableObject<Env> {
   private sendeAnAlle(sofort = false) {
     if (!this.ctx.getWebSockets().length) return;
     const jetzt = Date.now();
-    if (sofort || jetzt - this.letzteSendung >= 500) {
+    if (sofort || jetzt - this.letzteSendung >= SENDEPAUSE) {
       if (this.sendeTimer) clearTimeout(this.sendeTimer);
       this.sendeTimer = null;
       this.letzteSendung = jetzt;

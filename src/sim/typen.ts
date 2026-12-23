@@ -278,6 +278,8 @@ export interface Zustand {
   };
   konten: Record<string, number>;
   abgeschrieben: number;
+  /** geglätteter Stand aller Förderkredite, daraus schätzt die Zentralbank die Kreditvergabe */
+  kreditstand: number;
   gruppen: Gruppe[];
   firmen: Record<string, Firma>;
   spieler: Record<string, Spieler>;

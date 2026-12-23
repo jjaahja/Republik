@@ -57,6 +57,7 @@ export const spiel = {
   nachfrage: {
     sparpufferMonate: 2, //             gewünschte Reserve der Haushalte in Monatseinkommen, erlaubt 0.2 bis 24 [sofort]
     pufferTempo: 0.15, //               wie schnell sie darauf zusteuern, erlaubt 0.01 bis 2 [sofort]
+    einkommensgewoehnung: 0.1, //         wie schnell Haushalte ihre Ausgaben an neues Einkommen anpassen, pro Monat, erlaubt 0.02 bis 5 [sofort]
     branchenElastizitaet: 1.5, //       Austauschbarkeit zwischen den Branchen, erlaubt 1.01 bis 5 [sofort]
     laufkundschaft: 0.5, //             Anteil der Kunden, der sofort reagiert, erlaubt 0 bis 1 [sofort]
     stammkundenTempo: 2, //             Wechselrate der übrigen pro Monat, erlaubt 0.05 bis 50 [sofort]
@@ -136,6 +137,7 @@ export const spiel = {
     matching: 1.6, //                   Tempo, mit dem Arbeitslose Stellen finden, erlaubt 0.1 bis 20 [sofort]
     lohnElastizitaet: 4, //             wie stark Bewerber und Kündigungen auf den Lohn reagieren, erlaubt 0 bis 15 [sofort]
     kuendigungProMonat: 0.03, //        bei Durchschnittslohn, erlaubt 0 bis 0.5 [sofort]
+    entlassungstempo: 2, //            Abbau überzähliger Stellen pro Monat, wenn die Automatik entscheidet, erlaubt 0.1 bis 50 [sofort]
     abfindungMonate: 0.5, //            Kosten einer Entlassung in Monatslöhnen, erlaubt 0 bis 12 [sofort]
     mindestlohnTaler: 0, //             0 = keiner, erlaubt 0 bis 100000 [sofort]
     normaleArbeitslosigkeit: 0.07, //   darunter steigen Löhne schneller, erlaubt 0.01 bis 0.3 [sofort]
@@ -152,18 +154,20 @@ export const spiel = {
   },
 
   zentralbank: {
-    // Vorläufige Geldregel bis Phase 2: Konsumausgaben pro Kopf sollen stetig wachsen.
+    // Vorläufige Geldregel bis Phase 2: Konsumausgaben und Preise sollen stetig und langsam wachsen.
     aktiv: true, //                     [sofort]
     zielInflationProJahr: 0.02, //      erlaubt -0.05 bis 0.2 [sofort]
-    reaktion: 0.25, //                  Stärke der Gegensteuerung, erlaubt 0 bis 2 [sofort]
-    hoechstanteilProMonat: 0.05, //     höchstens so viel der Konsumausgaben, erlaubt 0 bis 0.5 [sofort]
+    reaktion: 0.1, //                  Stärke der Gegensteuerung, erlaubt 0 bis 2 [sofort]
+    preisreaktion: 0.25, //                Gegensteuerung, wenn das Preisniveau vom Zielpfad abweicht, erlaubt 0 bis 2 [sofort]
+    kreditausgleich: 1, //              so viel neuer oder getilgter Förderkredite gleicht sie aus, erlaubt 0 bis 1 [sofort]
+    hoechstanteilProMonat: 0.15, //     höchstens so viel der Konsumausgaben, erlaubt 0 bis 0.5 [sofort]
   },
 
   kredit: {
     grundrahmenTaler: 20_000, //        Förderkredit für jede Firma, wächst mit dem Preisniveau, erlaubt 0 bis 10 Mio. [sofort]
-    anteilAmEigenkapital: 0.8, //       zusätzlicher Rahmen, erlaubt 0 bis 5 [sofort]
+    anteilAmEigenkapital: 0.4, //       zusätzlicher Rahmen, erlaubt 0 bis 5 [sofort]
     zinsProJahr: 0.06, //               erlaubt 0 bis 1 [sofort]
-    laufzeitMonate: 24, //              erlaubt 1 bis 240 [sofort]
+    laufzeitMonate: 48, //              erlaubt 1 bis 240 [sofort]
     tilgungsfreiMonate: 3, //           erlaubt 0 bis 24 [sofort]
   },
 
@@ -240,8 +244,9 @@ export const spiel = {
     proBranche: 3, //                   beim Anlegen der Welt, erlaubt 1 bis 20 [neue Welt]
     spielerJeZusatzfirma: 12, //        je so viele erwartete Spieler eine mehr pro Branche, erlaubt 1 bis 100 [neue Welt]
     hoechstensProBranche: 6, //         ohne Spielerzuschlag, erlaubt 1 bis 50 [sofort]
-    entscheidungProTick: 0.17, //       Wahrscheinlichkeit zu handeln, erlaubt 0.01 bis 1 [sofort]
+    entscheidungProTick: 0.06, //       Wahrscheinlichkeit zu handeln, erlaubt 0.01 bis 1 [sofort]
     produktivitaetsSchock: 0.02, //     Zufallsschwankung pro Monat, erlaubt 0 bis 0.3 [sofort]
+    preisschritt: 0.02, //              größte Preisänderung je Entscheidung, erlaubt 0.001 bis 0.5 [sofort]
     investitionstempo: 0.03, //         höchster Zubau je Entscheidung, Anteil der Maschinen, erlaubt 0 bis 1 [sofort]
     gewinnausschuettung: 0.25, //       vom überschüssigen Geld pro Monat, erlaubt 0 bis 1 [sofort]
     gruendungAbKonzentration: 0.3, //   Herfindahl-Index, erlaubt 0.05 bis 1 [sofort]
