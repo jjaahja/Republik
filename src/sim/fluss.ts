@@ -14,6 +14,7 @@ import {
   kapazitaet,
   lagerplatz,
   melde,
+  monateProMs,
   privatkonto,
   runde,
   STAAT,
@@ -37,7 +38,7 @@ export interface MarktRechnung {
 /** Bekanntheit durch Größe, 1 bei 30 Maschinen. */
 export const groesse = (f: Firma, c: C) => (Math.max(f.maschinen, 0.5) / 30) ** c.nachfrage.groessenWirkung;
 export const zugkraft = (f: Firma, c: C) =>
-  f.qualitaet ** c.nachfrage.qualitaetsWirkung * f.marke * groesse(f, c) * Math.max(0.2, f.verlass);
+  f.qualitaet ** c.nachfrage.qualitaetsWirkung * f.marke * groesse(f, c) * Math.max(0.05, f.verlass);
 
 /** Geplanter Konsum einer Gruppe pro Monat: Einkommen plus Anpassung an die gewünschte Reserve. */
 export function konsumplan(z: Zustand, c: C, i: number): number {
@@ -114,7 +115,8 @@ export function fluss(z: Zustand, c: C, m: number) {
 
   produziere(z, c, m, alle, maerkte, bedarf);
   for (const f of alle) if (f.auto.wartung) bedarfWartung(z, c, m, f, bedarf);
-  for (const b of BRANCHEN) verkaufe(z, c, m, b, maerkte[b], bedarf[b]);
+  // Energie zuletzt: Die Stromrechnung wird aus den Einnahmen desselben Zeitraums bezahlt.
+  for (const b of ["nahrung", "technik", "luxus", "energie"] as const) verkaufe(z, c, m, b, maerkte[b], bedarf[b]);
   zahleLoehne(z, c, m, alle);
   bedieneKredite(z, c, m, alle);
   schuetteAus(z, c, m, alle);
@@ -127,14 +129,7 @@ export function fluss(z: Zustand, c: C, m: number) {
   });
 }
 
-function produziere(
-  z: Zustand,
-  c: C,
-  m: number,
-  alle: Firma[],
-  maerkte: JeBranche<MarktRechnung>,
-  bedarf: JeBranche<[Firma, number][]>,
-) {
+function produziere(z: Zustand, c: C, m: number, alle: Firma[], maerkte: JeBranche<MarktRechnung>, bedarf: JeBranche<[Firma, number][]>) {
   const strompreis = maerkte.energie.firmen.length ? z.markt.energie.preis : z.basis.preise.energie;
   for (const f of alle) {
     const b = f.branche;
@@ -144,8 +139,9 @@ function produziere(
     const e = c.branchen[b].energieProStueck;
     if (e > 0) {
       const ausVorrat = Math.min(f.vorrat.energie, q * e);
-      const bezahlbar = ausVorrat + saldo(z, firmenkonto(f.id)) / Math.max(1, strompreis * 1.05);
-      q = Math.min(q, bezahlbar / e);
+      // Wer pleite ist, bekommt Strom höchstens für das, was er gleich verkauft.
+      const mittel = saldo(z, firmenkonto(f.id)) + 0.5 * Math.min(q, f.erwartet * m) * f.preis;
+      q = Math.min(q, (ausVorrat + mittel / Math.max(1, strompreis * 1.05)) / e);
       f.vorrat.energie -= ausVorrat;
       const kauf = q * e - ausVorrat;
       if (kauf > 1e-9) bedarf.energie.push([f, kauf]);
@@ -179,7 +175,9 @@ function verkaufe(z: Zustand, c: C, m: number, b: Branche, r: MarktRechnung, gew
   for (const l of z.lieferungen) {
     const f = z.firmen[l.firma];
     if (!f || f.branche !== b || l.rest <= 0) continue;
-    const menge = Math.min(l.rest, f.lager);
+    // Gleichmäßig bis zur Frist liefern, etwas schneller als nötig, damit Stammkunden nicht leer ausgehen
+    const bleibt = Math.max(m, (l.bis - z.jetzt) * monateProMs(z, c));
+    const menge = Math.min(l.rest, f.lager, Math.max(l.menge * 0.02, (l.rest * m * c.grosskunden.liefertempo) / bleibt));
     if (menge <= 0) continue;
     const bezahlt = buche(z, l.konto, firmenkonto(f.id), menge * l.preis, l.konto === STAAT ? "staat" : "grosskunden");
     const geliefert = Math.min(menge, bezahlt / l.preis + 1e-6);
@@ -197,14 +195,12 @@ function verkaufe(z: Zustand, c: C, m: number, b: Branche, r: MarktRechnung, gew
   const haushaltSumme = haushalt.reduce((a, x) => a + x, 0);
 
   let nachfrage = 0;
-  let geliefert = 0;
   const lieferung = firmen.map((f, i) => {
     const gw = (bestellt * (jeStueck[i] ?? 0)) / stueckSumme;
     const hh = (haushaltSumme * (anteile[i] ?? 0)) / f.preis;
     const will = gw + hh;
     const fuellung = will > 0 ? Math.min(1, f.lager / will) : 1;
     nachfrage += will;
-    geliefert += will * fuellung;
     f.lager -= will * fuellung;
     f.zaehler.nichtBedient += will * (1 - fuellung);
     f.erwartet = glatt(f.erwartet, will / m, 4, m);
@@ -224,7 +220,6 @@ function verkaufe(z: Zustand, c: C, m: number, b: Branche, r: MarktRechnung, gew
       firmen.forEach((f, i) => {
         const menge = Math.min(f.lager, (ausweichen * (frei[i] ?? 0)) / fs / f.preis);
         f.lager -= menge;
-        geliefert += menge;
         (lieferung[i] as { hh: number }).hh += menge;
         weg += menge * f.preis;
       });
@@ -276,7 +271,16 @@ function verkaufe(z: Zustand, c: C, m: number, b: Branche, r: MarktRechnung, gew
       anFirmen,
       "gewerbe",
     );
-    verteile(z, VERRECHNUNG, [[gruppenkonto(0), 1], [gruppenkonto(1), 1]], saldo(z, VERRECHNUNG), "gewerbe");
+    verteile(
+      z,
+      VERRECHNUNG,
+      [
+        [gruppenkonto(0), 1],
+        [gruppenkonto(1), 1],
+      ],
+      saldo(z, VERRECHNUNG),
+      "gewerbe",
+    );
     firmen.forEach((f, i) => {
       f.rate.umsatz += ((lieferung[i]?.gw ?? 0) * f.preis) / m;
     });
@@ -296,8 +300,7 @@ function verkaufe(z: Zustand, c: C, m: number, b: Branche, r: MarktRechnung, gew
     herf += s * s;
     stand += menge;
     // Stammkunden wandern langsam zum heutigen Wunschanteil
-    const wunsch =
-      (zugkraft(f, c) * (f.preis / z.basis.preise[b]) ** (1 - c.branchen[b].preiselastizitaet)) / r.gewichtssumme;
+    const wunsch = (zugkraft(f, c) * (f.preis / z.basis.preise[b]) ** (1 - c.branchen[b].preiselastizitaet)) / r.gewichtssumme;
     f.stamm = glatt(f.stamm, wunsch, c.nachfrage.stammkundenTempo, m);
     const weg = f.lager * (1 - Math.exp(-c.branchen[b].verderbProMonat * m));
     f.lager -= weg;
@@ -369,7 +372,7 @@ export function zahleEigentuemer(z: Zustand, c: C, f: Firma, betrag: number): nu
   for (const [id, bp] of Object.entries(f.anteile)) if (z.firmen[id]) ziele.push([firmenkonto(id), bp]);
   const rest = 10000 - ziele.reduce((a, x) => a + x[1], 0);
   if (f.besitzer) ziele.push([privatkonto(f.besitzer), rest]);
-  else c.bevoelkerung.gruppen.forEach((g, i) => ziele.push([gruppenkonto(i), rest * g.gewinnanteil]));
+  else for (const [i, g] of c.bevoelkerung.gruppen.entries()) ziele.push([gruppenkonto(i), rest * g.gewinnanteil]);
   return verteile(z, konto, ziele, netto, "ausschuettung");
 }
 
@@ -410,7 +413,13 @@ function staatUndGeld(z: Zustand, c: C, m: number) {
   // Was der Staat über seine Reserve hinaus hat, geht gleichmäßig an alle zurück.
   const frei = saldo(z, STAAT) - c.staat.reserveMonate * n * z.lohnschnitt;
   if (frei > 0)
-    verteile(z, STAAT, z.gruppen.map((g, i) => [gruppenkonto(i), g.zahl]), runde(z, frei * (1 - Math.exp(-0.5 * m))), "sonstiges");
+    verteile(
+      z,
+      STAAT,
+      z.gruppen.map((g, i) => [gruppenkonto(i), g.zahl]),
+      runde(z, frei * (1 - Math.exp(-0.5 * m))),
+      "sonstiges",
+    );
 }
 
 function altern(z: Zustand, c: C, m: number, alle: Firma[]) {
@@ -427,8 +436,7 @@ function altern(z: Zustand, c: C, m: number, alle: Firma[]) {
       vergessen *= 1 - c.extras.geschenkeMarkenschutz;
     }
     f.marke = 1 + (f.marke - 1) * Math.exp(-vergessen * m);
-    for (const b of ["energie", "nahrung"] as const)
-      f.vorrat[b] *= Math.exp(-c.branchen[b].verderbProMonat * m * 0.5);
+    for (const b of ["energie", "nahrung"] as const) f.vorrat[b] *= Math.exp(-c.branchen[b].verderbProMonat * m * 0.5);
     if (f.vorrat.nahrung < 0.5) f.vorrat.nahrung = 0;
   }
   for (const s of Object.values(z.spieler)) {

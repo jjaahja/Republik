@@ -15,6 +15,7 @@ import {
   kapazitaet,
   leererZaehler,
   maschinenpreis,
+  monateProMs,
   nachricht,
   neueId,
   noetigeArbeit,
@@ -34,8 +35,24 @@ const NAMEN: Record<Branche, string[]> = {
   luxus: ["Manufaktur", "Juweliere", "Moden", "Parfümerie", "Uhren", "Porzellan"],
 };
 const ORTE = [
-  "Altmark", "Birkental", "Drosselberg", "Eichhafen", "Falkenried", "Grünau", "Hohenfurt", "Ilmstadt", "Kaltbrunn",
-  "Lindenau", "Marienkoog", "Nordheim", "Osterwald", "Rabenstein", "Silberbach", "Tannhof", "Uferstedt", "Weidenbruck",
+  "Altmark",
+  "Birkental",
+  "Drosselberg",
+  "Eichhafen",
+  "Falkenried",
+  "Grünau",
+  "Hohenfurt",
+  "Ilmstadt",
+  "Kaltbrunn",
+  "Lindenau",
+  "Marienkoog",
+  "Nordheim",
+  "Osterwald",
+  "Rabenstein",
+  "Silberbach",
+  "Tannhof",
+  "Uferstedt",
+  "Weidenbruck",
 ];
 function firmenname(z: Zustand, b: Branche): string {
   const belegt = new Set(alleFirmen(z).map((f) => f.name));
@@ -130,7 +147,10 @@ export function entscheide(z: Zustand, c: C, f: Firma, was: { preis: boolean; lo
     const schritt = grenze(Math.log(p / f.preis), -0.05, 0.05);
     f.preis = Math.max(1, Math.min(preisdeckel(c, f.branche), Math.round(f.preis * Math.exp(schritt))));
   }
-  const mengenziel = absatz + grenze((ziel * absatz - f.lager) * 0.5, -0.3 * absatz, 0.5 * absatz);
+  // Zugesagte Aufträge brauchen zusätzlich Personal, sonst gehen die Stammkunden leer aus.
+  let zugesagt = 0;
+  for (const l of z.lieferungen) if (l.firma === f.id) zugesagt += l.rest / Math.max(0.25, (l.bis - z.jetzt) * monateProMs(z, c));
+  const mengenziel = absatz + zugesagt + grenze((ziel * absatz - f.lager) * 0.5, -0.3 * absatz, 0.5 * absatz);
   const eigen = f.besitzer ? 1 : 0;
   const wunsch = Math.max(0, noetigeArbeit(z, f, mengenziel) - eigen);
   if (was.stellen) {
@@ -156,7 +176,12 @@ export function entscheide(z: Zustand, c: C, f: Firma, was: { preis: boolean; lo
       const budget = Math.max(0, kasse - f.lohn * f.personal * 1.2) * 0.3;
       // Nur was am Markt wirklich angeboten wird, und in kleinen Schritten: sonst kippt die Konjunktur.
       const angebot = firmenIn(z, "technik").reduce((a, v) => a + (v.id === f.id ? 0 : v.lager), 0) * 0.15;
-      let n = Math.min(optimal - f.maschinen, f.maschinen * c.kiFirmen.investitionstempo + 0.5, budget / preis, angebot / c.bauen.maschineTechnik);
+      let n = Math.min(
+        optimal - f.maschinen,
+        f.maschinen * c.kiFirmen.investitionstempo + 0.5,
+        budget / preis,
+        angebot / c.bauen.maschineTechnik,
+      );
       const kosten = kostenAmMarkt(z, c, f, "technik", n * c.bauen.maschineTechnik).kosten;
       if (kosten > budget) n *= budget / kosten;
       if (n > 0.02) {
@@ -264,8 +289,19 @@ export function einUndAusstieg(z: Zustand, c: C, m: number) {
   for (const f of alleFirmen(z)) {
     if (f.besitzer || f.rueckstand < k.pleiteNachMonaten) continue;
     z.pleiten++;
-    nachricht(z, "pleite", `${f.name} (${c.branchen[f.branche].name}) ist zahlungsunfähig und schließt. ${f.personal} Beschäftigte suchen Arbeit.`);
+    nachricht(
+      z,
+      "pleite",
+      `${f.name} (${c.branchen[f.branche].name}) ist zahlungsunfähig und schließt. ${f.personal} Beschäftigte suchen Arbeit.`,
+    );
     schliesse(z, c, f, (x, betrag) => verteile(z, firmenkonto(x.id), [[gruppenkonto(2), 1]], betrag, "ausschuettung"));
+  }
+  // Kümmerbetriebe geben nach einer Weile freiwillig auf
+  for (const f of alleFirmen(z)) {
+    if (f.besitzer || f.personal > 2 || z.jetzt - f.gegruendet < k.aufgabeNachMonaten / monateProMs(z, c)) continue;
+    if (firmenIn(z, f.branche).length <= 3 || zufall(z) > k.aufgabeProMonat * m) continue;
+    schliesse(z, c, f, (x, betrag) => verteile(z, firmenkonto(x.id), [[gruppenkonto(2), 1]], betrag, "ausschuettung"));
+    z.aufgaben++;
   }
   const spieler = Object.values(z.spieler).length;
   for (const b of ["nahrung", "energie", "technik", "luxus"] as const) {

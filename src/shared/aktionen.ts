@@ -97,7 +97,11 @@ export const eingangSchema = v.variant("t", [
     an: v.nullable(id),
     text: v.pipe(v.string(), v.maxLength(4000), sauber, v.minLength(1)),
   }),
-  v.strictObject({ t: v.literal("kosten"), art: v.picklist(["maschine", "anlage", "lager"]), anzahl: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(500)) }),
+  v.strictObject({
+    t: v.literal("kosten"),
+    art: v.picklist(["maschine", "anlage", "lager"]),
+    anzahl: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(500)),
+  }),
 ]);
 export type Eingang = v.InferOutput<typeof eingangSchema>;
 export { v };

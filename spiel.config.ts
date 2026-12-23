@@ -86,20 +86,48 @@ export const spiel = {
     //   preiselastizitaet     wie stark Kunden zwischen Firmen wechseln, größer als branchenElastizitaet
     //   energieProStueck      Energiebedarf der Produktion
     nahrung: {
-      name: "Nahrung", einheit: "Korb", mehrzahl: "Körbe", grundpreisTaler: 5,
-      ausgabenanteil: 0.24, grundbedarfProKopf: 45, preiselastizitaet: 5, verderbProMonat: 0.25, energieProStueck: 0.02,
+      name: "Nahrung",
+      einheit: "Korb",
+      mehrzahl: "Körbe",
+      grundpreisTaler: 5,
+      ausgabenanteil: 0.24,
+      grundbedarfProKopf: 45,
+      preiselastizitaet: 5,
+      verderbProMonat: 0.25,
+      energieProStueck: 0.02,
     },
     energie: {
-      name: "Energie", einheit: "MWh", mehrzahl: "MWh", grundpreisTaler: 20,
-      ausgabenanteil: 0.12, grundbedarfProKopf: 2, preiselastizitaet: 7, verderbProMonat: 0.8, energieProStueck: 0,
+      name: "Energie",
+      einheit: "MWh",
+      mehrzahl: "MWh",
+      grundpreisTaler: 20,
+      ausgabenanteil: 0.12,
+      grundbedarfProKopf: 2,
+      preiselastizitaet: 7,
+      verderbProMonat: 0.8,
+      energieProStueck: 0,
     },
     technik: {
-      name: "Technik", einheit: "Gerät", mehrzahl: "Geräte", grundpreisTaler: 200,
-      ausgabenanteil: 0.28, grundbedarfProKopf: 0, preiselastizitaet: 4, verderbProMonat: 0.02, energieProStueck: 0.8,
+      name: "Technik",
+      einheit: "Gerät",
+      mehrzahl: "Geräte",
+      grundpreisTaler: 200,
+      ausgabenanteil: 0.28,
+      grundbedarfProKopf: 0,
+      preiselastizitaet: 4,
+      verderbProMonat: 0.02,
+      energieProStueck: 0.8,
     },
     luxus: {
-      name: "Luxus", einheit: "Stück", mehrzahl: "Stück", grundpreisTaler: 100,
-      ausgabenanteil: 0.36, grundbedarfProKopf: 0, preiselastizitaet: 3, verderbProMonat: 0.02, energieProStueck: 0.4,
+      name: "Luxus",
+      einheit: "Stück",
+      mehrzahl: "Stück",
+      grundpreisTaler: 100,
+      ausgabenanteil: 0.36,
+      grundbedarfProKopf: 0,
+      preiselastizitaet: 3,
+      verderbProMonat: 0.02,
+      energieProStueck: 0.4,
     },
   },
 
@@ -128,7 +156,7 @@ export const spiel = {
     aktiv: true, //                     [sofort]
     zielInflationProJahr: 0.02, //      erlaubt -0.05 bis 0.2 [sofort]
     reaktion: 0.25, //                  Stärke der Gegensteuerung, erlaubt 0 bis 2 [sofort]
-    hoechstanteilProMonat: 0.02, //     höchstens so viel der Konsumausgaben, erlaubt 0 bis 0.5 [sofort]
+    hoechstanteilProMonat: 0.05, //     höchstens so viel der Konsumausgaben, erlaubt 0 bis 0.5 [sofort]
   },
 
   kredit: {
@@ -178,14 +206,15 @@ export const spiel = {
   },
 
   grosskunden: {
-    proStunde: 5, //                    Anfragen je Firma und echter Stunde, erlaubt 0 bis 60 [sofort]
+    proStunde: 2.5, //                  Anfragen je Firma und echter Stunde, erlaubt 0 bis 60 [sofort]
     hoechstensOffen: 3, //              erlaubt 0 bis 20 [sofort]
-    mengeMin: 0.02, //                  in Monatsproduktionen, erlaubt 0.001 bis 2 [sofort]
-    mengeMax: 0.08, //                  in Monatsproduktionen, erlaubt 0.001 bis 2 [sofort]
+    mengeMin: 0.015, //                 in Monatsproduktionen, erlaubt 0.001 bis 2 [sofort]
+    mengeMax: 0.06, //                  in Monatsproduktionen, erlaubt 0.001 bis 2 [sofort]
     grenzeMin: 0.82, //                 Schmerzgrenze gegenüber dem Marktpreis, erlaubt 0.2 bis 3 [sofort]
     grenzeMax: 1.12, //                 erlaubt 0.2 bis 3 [sofort]
     gewoehnung: 0.06, //                jeder Abschluss im Monat drückt die nächste Grenze, erlaubt 0 bis 1 [sofort]
     offenMinuten: 45, //                erlaubt 1 bis 10000 [sofort]
+    liefertempo: 1.5, //                1 = gleichmäßig bis zur Frist, höher = früher fertig, erlaubt 1 bis 20 [sofort]
     lieferMinuten: 60, //               erlaubt 1 bis 10000 [sofort]
     vertragsstrafe: 0.1, //             auf nicht gelieferte Ware, erlaubt 0 bis 1 [sofort]
   },
@@ -217,6 +246,8 @@ export const spiel = {
     gewinnausschuettung: 0.25, //       vom überschüssigen Geld pro Monat, erlaubt 0 bis 1 [sofort]
     gruendungAbKonzentration: 0.3, //   Herfindahl-Index, erlaubt 0.05 bis 1 [sofort]
     gruendungAbKnappheit: 0.04, //      unbediente Nachfrage, erlaubt 0 bis 1 [sofort]
+    aufgabeNachMonaten: 12, //          Kleinstbetriebe geben frühestens dann auf, erlaubt 0 bis 240 [sofort]
+    aufgabeProMonat: 0.04, //           Wahrscheinlichkeit, erlaubt 0 bis 1 [sofort]
     pleiteNachMonaten: 0.5, //          offene Löhne in Monaten, erlaubt 0.05 bis 12 [sofort]
   },
 

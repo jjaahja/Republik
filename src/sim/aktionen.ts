@@ -27,16 +27,7 @@ import {
   verteile,
   ZB,
 } from "./basis.ts";
-import {
-  entscheide,
-  forschungskosten,
-  kaufeAmMarkt,
-  marktanteil,
-  mindestlohn,
-  neueFirma,
-  preisdeckel,
-  schliesse,
-} from "./firma.ts";
+import { entscheide, forschungskosten, kaufeAmMarkt, marktanteil, mindestlohn, neueFirma, preisdeckel, schliesse } from "./firma.ts";
 import { zahleEigentuemer } from "./fluss.ts";
 import { erstelleAngebot, firmaVon, loeseAuf, nimmAn } from "./handel.ts";
 import { type Firma, type Herkunft, type Spieler, Spielfehler, type Zustand } from "./typen.ts";
@@ -60,8 +51,7 @@ export const forschungsdauer = (c: C, stufe: number) =>
   Math.min(c.forschung.hoechstStunden * STUNDE, c.forschung.grundMinuten * c.forschung.dauerFaktor ** stufe * MINUTE);
 
 export function startkapital(z: Zustand, c: C, s: Spieler): number {
-  const gesperrt =
-    s.letztesStartkapitalMonat !== null && z.monat - s.letztesStartkapitalMonat < c.start.neugruendungSperreMonate;
+  const gesperrt = s.letztesStartkapitalMonat !== null && z.monat - s.letztesStartkapitalMonat < c.start.neugruendungSperreMonate;
   if (gesperrt) return 0;
   const zusatz = s.herkunft === "erbe" && s.letztesStartkapitalMonat === null ? c.herkunft.erbeZusatzkapital : 0;
   return Math.max(0, heute(z, c, c.start.startkapitalTaler * (1 + zusatz)) - saldo(z, privatkonto(s.id)));
@@ -183,7 +173,16 @@ export function fuehreAus(z: Zustand, c: C, spielerId: string, a: Aktion): strin
       if (saldo(z, konto) < a.betrag) throw new Spielfehler("Dafür reicht das Geld der Firma nicht.");
       // Vergleichsgröße: ein Zehntel des Monatsumsatzes. Jede weitere Kampagne im Monat wirkt mit 1/n.
       const mass = Math.max(heute(z, c, 300), f.erwartet * f.preis * 0.1);
-      verteile(z, konto, [[gruppenkonto(1), 1], [gruppenkonto(2), 1]], a.betrag, "werbung");
+      verteile(
+        z,
+        konto,
+        [
+          [gruppenkonto(1), 1],
+          [gruppenkonto(2), 1],
+        ],
+        a.betrag,
+        "werbung",
+      );
       f.kampagnen += 1;
       const plus = (c.werbung.wirkung * Math.log(1 + a.betrag / mass)) / f.kampagnen;
       const vorher = f.marke;

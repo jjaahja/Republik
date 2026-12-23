@@ -7,7 +7,7 @@
  *   sim.viewFor(zustand, spielerId)             alles, was dieser Spieler wissen darf
  */
 import type { Aktion } from "../shared/aktionen.ts";
-import { fuehreAus, fuehreSystemAus, pruefeZiele, type SystemAktion } from "./aktionen.ts";
+import { baubedarf, fuehreAus, fuehreSystemAus, pruefeZiele, type SystemAktion } from "./aktionen.ts";
 import { arbeitsmarkt } from "./arbeitsmarkt.ts";
 import { auftraegeTick, faelligeAuftraege, naechsterTermin } from "./auftraege.ts";
 import {
@@ -36,7 +36,7 @@ import {
   zufall,
 } from "./basis.ts";
 import { verlangeGueltigeConfig } from "./config-pruefung.ts";
-import { einUndAusstieg, entscheide, kiEntwicklung, preisdeckel, schliesseForschungAb } from "./firma.ts";
+import { einUndAusstieg, entscheide, kiEntwicklung, kostenAmMarkt, preisdeckel, schliesseForschungAb } from "./firma.ts";
 import { berechneMaerkte, fluss, groesse } from "./fluss.ts";
 import { loeseAuf } from "./handel.ts";
 import { ansicht } from "./sicht.ts";
@@ -61,7 +61,12 @@ function faellig(z: Zustand, c: C) {
       const art = f.forschung.art;
       f.forschung = null;
       schliesseForschungAb(c, f, art);
-      melde(z, f.besitzer, "forschung", art === "verfahren" ? "Forschung fertig: Ihr produziert jetzt mehr pro Kopf." : "Forschung fertig: Eure Qualität ist gestiegen.");
+      melde(
+        z,
+        f.besitzer,
+        "forschung",
+        art === "verfahren" ? "Forschung fertig: Ihr produziert jetzt mehr pro Kopf." : "Forschung fertig: Eure Qualität ist gestiegen.",
+      );
     }
   faelligeAuftraege(z, c);
 }
@@ -212,7 +217,10 @@ function periode(z: Zustand, c: C, online?: ReadonlySet<string>) {
 function wirtschaftsbericht(z: Zustand) {
   const [a, b] = z.verlaufTag.slice(-2);
   if (!a || !b) return;
-  const p = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1).replace(".", ",")} %`;
+  const p = (x: number) =>
+    `${x >= 0 ? "+" : "−"}${Math.abs(x * 100)
+      .toFixed(1)
+      .replace(".", ",")} %`;
   nachricht(
     z,
     "statistik",
@@ -257,6 +265,13 @@ export function erstelleSim(config: C) {
       if (s) s.zuletztAktiv = z.jetzt;
       return ergebnis;
     },
+    /** Kosten eines Bauvorhabens beim heutigen Angebot, bewegt nichts. */
+    baukosten(z: Zustand, spielerId: string, art: "maschine" | "anlage" | "lager", anzahl: number) {
+      const f = z.firmen[z.spieler[spielerId]?.firma ?? ""];
+      if (!f) return null;
+      const b = baubedarf(c, art, anzahl);
+      return { kosten: kostenAmMarkt(z, c, f, "technik", b.technik).kosten, technik: b.technik, dauer: Math.round(b.ms) };
+    },
     applySystem: (z: Zustand, aktion: SystemAktion) => fuehreSystemAus(z, c, aktion),
     /** Einziger Weg, auf dem Spieldaten zum Browser gelangen. */
     viewFor: (z: Zustand, spielerId: string) => ansicht(z, c, spielerId, berechneMaerkte(z, c)),
@@ -267,7 +282,6 @@ export function erstelleSim(config: C) {
   };
 }
 export type Sim = ReturnType<typeof erstelleSim>;
-export { baubedarf } from "./aktionen.ts";
 export { pruefeBilanz } from "./basis.ts";
 export type { Ansicht } from "./sicht.ts";
 export { migriere } from "./welt.ts";

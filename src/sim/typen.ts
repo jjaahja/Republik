@@ -293,6 +293,8 @@ export interface Zustand {
   konsumTick: number;
   pleiten: number;
   gruendungen: number;
+  /** freiwillige Schließungen von KI-Firmen */
+  aufgaben: number;
   nachrichten: Meldung[];
   verlauf: LandPunkt[];
   verlaufTag: LandPunkt[];

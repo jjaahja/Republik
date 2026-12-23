@@ -90,13 +90,13 @@ Phasen, Abnahme und Stand stehen in [FORTSCHRITT.md](FORTSCHRITT.md), die Kosten
 
 **Spielschleifen, die jederzeit parallel laufen**
 
-| Dauer | Beispiele |
-|---|---|
-| Sekunden | Börse, Preise, Eilmeldungen |
-| Minuten | Auktionen, Verträge, Ausspähen, Debatten |
-| Stunden | Bauen, Forschen, Schiffe, Kampagnen |
-| Tage | Wahlkampf, Übernahme, Handelskrieg |
-| Wochen | Konzern, Dynastie, Kanzleramt, neuer Staat |
+| Dauer    | Beispiele                                  |
+| -------- | ------------------------------------------ |
+| Sekunden | Börse, Preise, Eilmeldungen                |
+| Minuten  | Auktionen, Verträge, Ausspähen, Debatten   |
+| Stunden  | Bauen, Forschen, Schiffe, Kampagnen        |
+| Tage     | Wahlkampf, Übernahme, Handelskrieg         |
+| Wochen   | Konzern, Dynastie, Kanzleramt, neuer Staat |
 
 Einsteiger mitten im Spiel erhalten Startkapital passend zum Preisniveau, Jobangebote und Förderkredite.
 
@@ -133,12 +133,12 @@ Stand: Entwurf, noch nicht gebaut. Die Formeln liefen in einem Wegwerf-Prototyp 
 
 ## B1. Zeit und Einheiten
 
-| Größe | Wert |
-|---|---|
-| 1 echter Tag | 6 Spielmonate |
-| 1 Spielmonat | 4 echte Stunden = 48 Ticks |
-| 1 Tick | 5 echte Minuten |
-| Währung | Taler, kleinste Einheit Groschen (1 Taler = 100 Groschen), immer ganzzahlig |
+| Größe        | Wert                                                                        |
+| ------------ | --------------------------------------------------------------------------- |
+| 1 echter Tag | 6 Spielmonate                                                               |
+| 1 Spielmonat | 4 echte Stunden = 48 Ticks                                                  |
+| 1 Tick       | 5 echte Minuten                                                             |
+| Währung      | Taler, kleinste Einheit Groschen (1 Taler = 100 Groschen), immer ganzzahlig |
 
 `tick(state, dt)` hat zwei Teile:
 
@@ -151,14 +151,14 @@ Zwischen zwei Serverständen zeigt der Browser Kunden mit der vom Server geliefe
 
 Doppelte Buchführung: Alle Konten zusammen ergeben immer genau 0. Nur die beiden Emittenten dürfen negativ sein. Ihr Minus ist die umlaufende Geldmenge.
 
-| Konto | Rolle | Darf negativ sein |
-|---|---|---|
-| Zentralbank | schafft und vernichtet Geld nach fester Regel | ja |
-| Förderbank | schafft Geld durch Kredit, vernichtet es bei Tilgung | ja |
-| Staatskasse | Lohn- und Gewinnsteuer, Arbeitslosengeld, Ausschreibungen | nein |
-| Haushalte (3 Kohorten) | Löhne, Gewinne, Konsum | nein |
-| Firmen, Spieler privat | Betrieb, Lebenshaltung | nein |
-| Treuhand | hinterlegtes Geld offener Angebote | nein |
+| Konto                  | Rolle                                                     | Darf negativ sein |
+| ---------------------- | --------------------------------------------------------- | ----------------- |
+| Zentralbank            | schafft und vernichtet Geld nach fester Regel             | ja                |
+| Förderbank             | schafft Geld durch Kredit, vernichtet es bei Tilgung      | ja                |
+| Staatskasse            | Lohn- und Gewinnsteuer, Arbeitslosengeld, Ausschreibungen | nein              |
+| Haushalte (3 Kohorten) | Löhne, Gewinne, Konsum                                    | nein              |
+| Firmen, Spieler privat | Betrieb, Lebenshaltung                                    | nein              |
+| Treuhand               | hinterlegtes Geld offener Angebote                        | nein              |
 
 Geld entsteht oder verschwindet nur hier:
 
@@ -192,12 +192,12 @@ Der Grund ist das Sparparadox. Ohne Banken legen Spieler und Firmen Geld still, 
 
 `s_i = ½·s_i* + ½·Stamm_i`, `dStamm_i/dt = 2·(s_i* − Stamm_i)`
 
-| Branche | Preiselastizität ε | Verderb/Monat | Besonderheit |
-|---|---|---|---|
-| Nahrung | 5 | 25 % | Grundbedarf, krisenfest |
-| Energie | 7 | 80 % | kaum lagerbar, Vorleistung für alle anderen |
-| Technik | 4 | 2 % | wird zum Bau von Maschinen gebraucht |
-| Luxus | 3 | 2 % | hohe Marge, hängt an Einkommen und Marke |
+| Branche | Preiselastizität ε | Verderb/Monat | Besonderheit                                |
+| ------- | ------------------ | ------------- | ------------------------------------------- |
+| Nahrung | 5                  | 25 %          | Grundbedarf, krisenfest                     |
+| Energie | 7                  | 80 %          | kaum lagerbar, Vorleistung für alle anderen |
+| Technik | 4                  | 2 %           | wird zum Bau von Maschinen gebraucht        |
+| Luxus   | 3                  | 2 %           | hohe Marge, hängt an Einkommen und Marke    |
 
 Die gewinnmaximale Preissetzung ergibt sich aus der Marktstellung (Atkeson/Burstein): `p = GK · η/(η−1)` mit `η = ε − (ε−σ)·s`. Mehr Marktanteil bedeutet also mehr Marge. Das **Kleingewerbe** (Haushalte beliefern Haushalte, teurer und schlechter) begrenzt Monopole.
 
@@ -253,13 +253,13 @@ Entlassen geht sofort und kostet eine Abfindung. Kann eine Firma Löhne nicht za
 
 ## B8. Sichtrechte
 
-| Daten | Eigene Firma | Andere Spieler |
-|---|---|---|
-| Preis, Branche, Name, Qualitätsstufe | exakt | exakt |
-| Marktanteil, Beschäftigte | exakt | grobe Spanne |
-| Kasse, Kosten, Lager, Forschung, Kredit | exakt | nie gesendet |
-| Direktchat, gezielte Angebote | nur Beteiligte | nie gesendet |
-| Schmerzgrenze von Großkunden, Zufalls-Seed | nie gesendet | nie gesendet |
+| Daten                                      | Eigene Firma   | Andere Spieler |
+| ------------------------------------------ | -------------- | -------------- |
+| Preis, Branche, Name, Qualitätsstufe       | exakt          | exakt          |
+| Marktanteil, Beschäftigte                  | exakt          | grobe Spanne   |
+| Kasse, Kosten, Lager, Forschung, Kredit    | exakt          | nie gesendet   |
+| Direktchat, gezielte Angebote              | nur Beteiligte | nie gesendet   |
+| Schmerzgrenze von Großkunden, Zufalls-Seed | nie gesendet   | nie gesendet   |
 
 Alles läuft durch eine einzige Funktion `viewFor(state, playerId)`. Es gibt keinen zweiten Weg zum Browser.
 
@@ -267,14 +267,14 @@ Alles läuft durch eine einzige Funktion `viewFor(state, playerId)`. Es gibt kei
 
 100 echte Tage (28.800 Ticks), nicht im Repository, Spieler waren einfache Bots.
 
-| Prüfung | Ergebnis |
-|---|---|
-| Geldbilanz | in jedem Tick exakt 0 |
-| Beschäftigung am Ende (5, 20, 50 Spieler) | 90 bis 93 % |
-| Preisniveau | fällt bis etwa Tag 20 (siehe unten), danach rund 3 % Anstieg pro Spieljahr, Ziel sind 2 % |
-| Preisdeckel auf Nahrung (0,6 / 0,45 des Grundpreises) | 38 % / 83 % unbediente Nachfrage statt 0 % |
-| Mindestlohn 0,7 / 1,0 / 1,5 des Startlohns | Beschäftigung 89 / 72 / 49 % statt 91 % |
-| ohne Geldregel | Preisniveau fällt auf rund ein Viertel |
+| Prüfung                                               | Ergebnis                                                                                  |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Geldbilanz                                            | in jedem Tick exakt 0                                                                     |
+| Beschäftigung am Ende (5, 20, 50 Spieler)             | 90 bis 93 %                                                                               |
+| Preisniveau                                           | fällt bis etwa Tag 20 (siehe unten), danach rund 3 % Anstieg pro Spieljahr, Ziel sind 2 % |
+| Preisdeckel auf Nahrung (0,6 / 0,45 des Grundpreises) | 38 % / 83 % unbediente Nachfrage statt 0 %                                                |
+| Mindestlohn 0,7 / 1,0 / 1,5 des Startlohns            | Beschäftigung 89 / 72 / 49 % statt 91 %                                                   |
+| ohne Geldregel                                        | Preisniveau fällt auf rund ein Viertel                                                    |
 
 **Noch offen, beim Bau zu lösen:**
 
@@ -290,16 +290,16 @@ Alle wichtigen Parameter stehen in **einer** Datei im Hauptordner: `spiel.config
 ```ts
 export const spiel = {
   zeit: {
-    spielmonateProTag: 6,        // 6 = ein echter Tag ist ein halbes Spieljahr   [sofort]
-    tickMinuten: 5,              // Abstand der Wirtschafts-Ticks                 [sofort]
+    spielmonateProTag: 6, // 6 = ein echter Tag ist ein halbes Spieljahr   [sofort]
+    tickMinuten: 5, // Abstand der Wirtschafts-Ticks                 [sofort]
   },
   start: {
-    startkapitalTaler: 25_000,   // Geld für neue Spieler                         [neue Spieler]
-    waehrung: "Taler",           // Anzeigename                                   [sofort]
+    startkapitalTaler: 25_000, // Geld für neue Spieler                         [neue Spieler]
+    waehrung: "Taler", // Anzeigename                                   [sofort]
   },
   arbeitsmarkt: {
-    startlohnTaler: 2_000,       // Monatslohn beim Anlegen der Welt              [neue Welt]
-    kuendigungProMonat: 0.03,    // 0.03 = 3 % bei Durchschnittslohn              [sofort]
+    startlohnTaler: 2_000, // Monatslohn beim Anlegen der Welt              [neue Welt]
+    kuendigungProMonat: 0.03, // 0.03 = 3 % bei Durchschnittslohn              [sofort]
   },
   branchen: {
     nahrung: { grundpreisTaler: 5, preiselastizitaet: 5, verderbProMonat: 0.25 },
@@ -325,15 +325,15 @@ Der Ausschnitt zeigt die Form, die Werte sind Beispiele. Weitere Gruppen: Nachfr
 
 # Teil C: Entscheidungen
 
-| Nr. | Entscheidung | Grund |
-|---|---|---|
-| E1 | Durable-Object-Klasse über `exports` mit `"storage": "sqlite"` statt über `migrations`/`new_sqlite_classes` | Die Doku führt `migrations` inzwischen als Altverfahren. Beides wird unterstützt, aber nur eines pro Worker. Der Wechsel von `migrations` zu `exports` geht später, zurück nicht |
-| E2 | Förderkredit und Anteilsverkauf (bis 49 %) schon in Phase 1 | Die ersten 15 Minuten verlangen eine Expansion per Kredit oder Anteilsverkauf |
-| E3 | In Phase 1 nur die Herkünfte Erbe und Ökonom. Wer früh startet, darf einmal neu wählen, sobald weitere erscheinen | Die anderen drei hätten noch keine Wirkung und wären Attrappen |
-| E4 | Durable Object fest in der EU (`jurisdiction("eu")`) | Kurze Wege, Daten in der EU. Später nur mit Umzug der Welt änderbar |
-| E5 | „100 Spieltage“ im Langzeittest heißt 100 echte Tage, also 28.800 Ticks | Das ist ein ganzes Leben. 100 Tage Spielzeit wären nur gut 13 echte Stunden |
-| E6 | Aktionen als Journal, voller Zustand nur pro Tick. Nach Ruhezustand wird der letzte Stand geladen und das Journal nachgespielt | Zwei geschriebene Zeilen pro Aktion inklusive Löschen, siehe KOSTEN.md |
-| E7 | Eine Welt anlegen geht nur mit einem Einrichtungsgeheimnis (`wrangler secret`) | Sonst könnten Fremde das Gratis-Kontingent verbrauchen |
-| E8 | Staat und Zentralbank folgen in Phase 1 festen Regeln und sind nur über ihre Wirkung und in Erklärtexten sichtbar | Ein geschlossener Geldkreislauf braucht sie, spielbar werden sie in Phase 2 und 3 |
-| E9 | Währung Taler/Groschen | Fiktiv, kurz, passt zur Bildwelt Banknote |
-| E10 | Eine Konfigurationsdatei `spiel.config.ts` im Hauptordner für alle wichtigen Parameter, Regeln in B10 | Wunsch des Auftraggebers: Parameter einfach einstellen, ohne anderen Code zu ändern. TypeScript statt JSON, weil Kommentare und Tippfehlerprüfung im Editor ohne Zusatzpaket funktionieren |
+| Nr. | Entscheidung                                                                                                                   | Grund                                                                                                                                                                                      |
+| --- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| E1  | Durable-Object-Klasse über `exports` mit `"storage": "sqlite"` statt über `migrations`/`new_sqlite_classes`                    | Die Doku führt `migrations` inzwischen als Altverfahren. Beides wird unterstützt, aber nur eines pro Worker. Der Wechsel von `migrations` zu `exports` geht später, zurück nicht           |
+| E2  | Förderkredit und Anteilsverkauf (bis 49 %) schon in Phase 1                                                                    | Die ersten 15 Minuten verlangen eine Expansion per Kredit oder Anteilsverkauf                                                                                                              |
+| E3  | In Phase 1 nur die Herkünfte Erbe und Ökonom. Wer früh startet, darf einmal neu wählen, sobald weitere erscheinen              | Die anderen drei hätten noch keine Wirkung und wären Attrappen                                                                                                                             |
+| E4  | Durable Object fest in der EU (`jurisdiction("eu")`)                                                                           | Kurze Wege, Daten in der EU. Später nur mit Umzug der Welt änderbar                                                                                                                        |
+| E5  | „100 Spieltage“ im Langzeittest heißt 100 echte Tage, also 28.800 Ticks                                                        | Das ist ein ganzes Leben. 100 Tage Spielzeit wären nur gut 13 echte Stunden                                                                                                                |
+| E6  | Aktionen als Journal, voller Zustand nur pro Tick. Nach Ruhezustand wird der letzte Stand geladen und das Journal nachgespielt | Zwei geschriebene Zeilen pro Aktion inklusive Löschen, siehe KOSTEN.md                                                                                                                     |
+| E7  | Eine Welt anlegen geht nur mit einem Einrichtungsgeheimnis (`wrangler secret`)                                                 | Sonst könnten Fremde das Gratis-Kontingent verbrauchen                                                                                                                                     |
+| E8  | Staat und Zentralbank folgen in Phase 1 festen Regeln und sind nur über ihre Wirkung und in Erklärtexten sichtbar              | Ein geschlossener Geldkreislauf braucht sie, spielbar werden sie in Phase 2 und 3                                                                                                          |
+| E9  | Währung Taler/Groschen                                                                                                         | Fiktiv, kurz, passt zur Bildwelt Banknote                                                                                                                                                  |
+| E10 | Eine Konfigurationsdatei `spiel.config.ts` im Hauptordner für alle wichtigen Parameter, Regeln in B10                          | Wunsch des Auftraggebers: Parameter einfach einstellen, ohne anderen Code zu ändern. TypeScript statt JSON, weil Kommentare und Tippfehlerprüfung im Editor ohne Zusatzpaket funktionieren |

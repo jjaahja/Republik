@@ -221,7 +221,12 @@ export function auftraegeTick(z: Zustand, c: C) {
     if (l.bis > z.jetzt) return true;
     const strafe = buche(z, firmenkonto(f.id), l.konto, l.rest * l.preis * l.strafe, "strafe");
     aendereRuf(z, f.besitzer, -c.ruf.bruch * Math.min(1, l.rest / l.menge));
-    melde(z, f.besitzer, "warnung", `Frist verpasst: ${l.kunde} fehlen ${alsMenge(l.rest, f.branche, c)}. Vertragsstrafe ${alsGeld(strafe, c)}.`);
+    melde(
+      z,
+      f.besitzer,
+      "warnung",
+      `Frist verpasst: ${l.kunde} fehlen ${alsMenge(l.rest, f.branche, c)}. Vertragsstrafe ${alsGeld(strafe, c)}.`,
+    );
     return false;
   });
 }

@@ -94,7 +94,12 @@ export function erstelleAngebot(z: Zustand, c: C, s: Spieler, o: Pick<Angebot, "
   const id = neueId(z, "h");
   z.angebote[id] = { ...o, id, von: s.id, erstellt: z.jetzt, bis: z.jetzt + c.handel.angebotStunden * STUNDE };
   if (an)
-    melde(z, an.id, "handel", `${s.name} macht dir ${alt ? "ein Gegenangebot" : "ein Angebot"}: ${beschreibePaket(z, c, o.gibt)} gegen ${beschreibePaket(z, c, o.will)}.`);
+    melde(
+      z,
+      an.id,
+      "handel",
+      `${s.name} macht dir ${alt ? "ein Gegenangebot" : "ein Angebot"}: ${beschreibePaket(z, c, o.gibt)} gegen ${beschreibePaket(z, c, o.will)}.`,
+    );
   return id;
 }
 
@@ -144,11 +149,20 @@ export function nimmAn(z: Zustand, c: C, s: Spieler, id: string) {
   }
   if (a.gibt.anteil?.firma === geber.id) anbieter.schritte.expansion ??= z.jetzt;
   if (a.will.anteil?.firma === nehmer.id) s.schritte.expansion ??= z.jetzt;
-  melde(z, a.von, "handel", `${s.name} hat dein Angebot angenommen: ${beschreibePaket(z, c, a.gibt)} gegen ${beschreibePaket(z, c, a.will)}.`);
+  melde(
+    z,
+    a.von,
+    "handel",
+    `${s.name} hat dein Angebot angenommen: ${beschreibePaket(z, c, a.gibt)} gegen ${beschreibePaket(z, c, a.will)}.`,
+  );
   const anteil = a.gibt.anteil ?? a.will.anteil;
   if (anteil) {
     const firma = z.firmen[anteil.firma];
     const kaeufer = a.gibt.anteil ? nehmer : geber;
-    nachricht(z, "beteiligung", `${kaeufer.name} steigt mit ${(anteil.bp / 100).toLocaleString("de-DE")} % bei ${firma?.name ?? "einer Firma"} ein.`);
+    nachricht(
+      z,
+      "beteiligung",
+      `${kaeufer.name} steigt mit ${(anteil.bp / 100).toLocaleString("de-DE")} % bei ${firma?.name ?? "einer Firma"} ein.`,
+    );
   }
 }

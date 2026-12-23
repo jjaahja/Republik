@@ -46,6 +46,7 @@ export interface Punkt {
   groessterAnteil: number;
   pleiten: number;
   gruendungen: number;
+  aufgaben: number;
   unbedient: number[];
   vermoegen: number[];
   firmen: number;
@@ -81,39 +82,51 @@ function spieleRunde(l: Lauf, id: string, art: BotArt, rnd: () => number) {
   const luft = f.kasse - f.raten.loehne * 0.6;
   if (art.passiv) {
     const x = f.bauart[0];
-    if (x && luft > x.kosten * 1.5 && f.bauten.length < 3) tu({ typ: "bauen", art: "maschine", anzahl: Math.min(20, Math.floor((luft * 0.5) / x.kosten)) || 1 });
+    if (x && luft > x.kosten * 1.5 && f.bauten.length < 3)
+      tu({ typ: "bauen", art: "maschine", anzahl: Math.min(20, Math.floor((luft * 0.5) / x.kosten)) || 1 });
     return;
   }
   // Preis: Aufschlag auf Grenzkosten, dazu Lagerstand
   const reichweite = f.raten.nachfrage > 0 ? f.lager / f.raten.nachfrage : 1;
   const e = v.regeln.branchen[f.branche].reaktion === "sehr stark" ? 7 : v.regeln.branchen[f.branche].reaktion === "stark" ? 5 : 3.5;
   let p = (f.grenzkosten * e) / (e - 1);
-  p *= reichweite < 0.05 ? 1.1 : reichweite > 0.25 ? 0.95 : 1;
+  p *= f.verlass < 0.9 ? 1 + 0.5 * (1 - f.verlass) : reichweite > 0.25 ? 0.95 : 1;
+  const verpflichtet = f.lieferungen.reduce((a, x) => a + x.rest, 0) / Math.max(1, f.raten.kapazitaet);
   const neu = Math.max(1, Math.round(f.preis + Math.max(-0.12, Math.min(0.12, p / f.preis - 1)) * f.preis));
   if (Math.abs(neu / f.preis - 1) > 0.01) tu({ typ: "preis", preis: neu });
 
   for (const a of f.anfragen) {
+    if (verpflichtet > 0.15) break;
     if (a.gebot > f.grenzkosten * 1.12 || (a.letztesAngebot && a.gebot > f.grenzkosten * 1.03)) tu({ typ: "anfrageAnnehmen", id: a.id });
     else if (a.gebot < f.grenzkosten * 0.7) tu({ typ: "anfrageAblehnen", id: a.id });
     else tu({ typ: "anfrageGegenangebot", id: a.id, preis: Math.round(Math.max(a.gebot * 1.12, f.grenzkosten * 1.05)) });
   }
   for (const a of v.ausschreibungen)
-    if (a.branche === f.branche && !a.gebot?.eigen && a.naechstes > f.grenzkosten * 1.06 && a.menge < f.raten.kapazitaet * 0.25)
+    if (
+      verpflichtet < 0.15 &&
+      a.branche === f.branche &&
+      !a.gebot?.eigen &&
+      a.naechstes > f.grenzkosten * 1.06 &&
+      a.menge < f.raten.kapazitaet * 0.25
+    )
       tu({ typ: "bieten", id: a.id, preis: Math.max(Math.round(f.grenzkosten * 1.06), Math.round(a.naechstes * 0.98)) });
-  for (const a of v.angebote) if (!a.eigen && a.will.geld > 0 && a.will.geld < f.kasse * 0.1 && rnd() < 0.3) tu({ typ: "angebotAnnehmen", id: a.id });
+  for (const a of v.angebote)
+    if (!a.eigen && a.will.geld > 0 && a.will.geld < f.kasse * 0.1 && rnd() < 0.3) tu({ typ: "angebotAnnehmen", id: a.id });
 
-  if (f.kredit.rest === 0 && f.kredit.rahmen > 100_000 && luft < f.raten.loehne * 3 && f.raten.gewinn > 0) tu({ typ: "kreditAufnehmen", betrag: f.kredit.rahmen });
+  if (f.kredit.rahmen > 500_000 && luft < f.raten.loehne * 3 && f.raten.gewinn > f.kredit.tilgung * 1.5)
+    tu({ typ: "kreditAufnehmen", betrag: f.kredit.rahmen });
   const m = f.bauart[0];
-  const nutzen = f.maschinen < (f.personal + 1) * 8;
+  const nutzen = f.maschinen < (f.personal + 4) * 10;
   if (m && nutzen && f.bauten.length < 3) {
     const n = Math.min(30, Math.floor((luft * 0.5) / m.kosten));
     if (n >= 1) tu({ typ: "bauen", art: "maschine", anzahl: n });
   }
   if (!f.forschung) {
     const x = f.forschungsangebot[rnd() < 0.5 ? 0 : 1];
-    if (x && x.kosten < luft * 0.3) tu({ typ: "forschen", art: x.art });
+    if (x && x.kosten < luft * 0.3 && x.kosten < f.raten.loehne) tu({ typ: "forschen", art: x.art });
   }
-  if (f.marke < 1.5 && f.werbung.vorschlag < luft * 0.15) tu({ typ: "werben", betrag: Math.max(100, f.werbung.vorschlag) });
+  if (f.marke < 1.5 && f.werbung.kampagnen < 1 && f.werbung.vorschlag < luft * 0.15)
+    tu({ typ: "werben", betrag: Math.max(100, f.werbung.vorschlag) });
   // Handel: ab und zu Ware anbieten, wenn viel da ist
   if (rnd() < 0.05 && f.lager > f.raten.nachfrage * 0.3 && v.leute.length > 1) {
     const menge = Math.floor(f.lager * 0.1);
@@ -133,7 +146,10 @@ function spieleRunde(l: Lauf, id: string, art: BotArt, rnd: () => number) {
   if (w && v.ich.privat > w.preis * 2) tu({ typ: "wohnung", stufe: v.ich.wohnung + 1 });
 }
 
-export function spiele(config: SpielConfig, o: { bots: BotArt[]; tage: number; seed: number; jedenTickPruefen?: boolean; nachTick?: (l: Lauf) => void }): Lauf {
+export function spiele(
+  config: SpielConfig,
+  o: { bots: BotArt[]; tage: number; seed: number; jedenTickPruefen?: boolean; nachTick?: (l: Lauf) => void },
+): Lauf {
   const sim = erstelleSim(config);
   const start = Date.UTC(2027, 0, 1);
   const z = sim.neueWelt({ seed: o.seed, jetzt: start, erwarteteSpieler: o.bots.length });
@@ -178,6 +194,7 @@ export function messpunkt(l: Lauf, tag: number): Punkt {
     groessterAnteil: summe > 0 ? Math.max(...w) / summe : 0,
     pleiten: z.pleiten,
     gruendungen: z.gruendungen,
+    aufgaben: z.aufgaben,
     unbedient: BRANCHEN.map((b) => z.markt[b].unbedient),
     vermoegen: w.map((x) => x / 100),
     firmen: firmen.length,

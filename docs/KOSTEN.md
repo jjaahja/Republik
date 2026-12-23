@@ -12,15 +12,15 @@ Ziel ist der Gratis-Tarif von Cloudflare. Stand der Preise: 22.12.2026, gelesen 
 
 ## Verbrauch pro Tag
 
-| Größe | Erwartet | Gratis-Limit | Anteil | Rechnung |
-|---|---:|---:|---:|---|
-| Worker-Anfragen | 2.000 | 100.000 | 2 % | 1.500 Verbindungen + 500 API. Statische Dateien zählen nicht |
-| Durable-Object-Anfragen | 3.800 | 100.000 | 4 % | 20.000 eingehende Nachrichten ÷ 20 + 2.000 + 788 Alarme. Ausgehende sind frei |
-| Laufzeit (GB-s) | 1.500 | 13.000 | 12 % | 20.000 × 0,6 s × 0,128 GB |
-| Laufzeit, schlimmster Fall | 11.059 | 13.000 | 85 % | Objekt schläft nie: 86.400 s × 0,128 GB |
-| **Geschriebene Zeilen** | **38.500** | **100.000** | **39 %** | siehe unten |
-| Gelesene Zeilen | 484.000 | 5 Mio. | 10 % | höchstens 8.640 Aufwachvorgänge × 56 Zeilen |
-| Speicher | unter 0,2 GB | 1 GB pro Objekt, 5 GB pro Konto | | Zustand, 14 Sicherungen, Verlauf, Chat (Schätzung) |
+| Größe                      |     Erwartet |                    Gratis-Limit |   Anteil | Rechnung                                                                      |
+| -------------------------- | -----------: | ------------------------------: | -------: | ----------------------------------------------------------------------------- |
+| Worker-Anfragen            |        2.000 |                         100.000 |      2 % | 1.500 Verbindungen + 500 API. Statische Dateien zählen nicht                  |
+| Durable-Object-Anfragen    |        3.800 |                         100.000 |      4 % | 20.000 eingehende Nachrichten ÷ 20 + 2.000 + 788 Alarme. Ausgehende sind frei |
+| Laufzeit (GB-s)            |        1.500 |                          13.000 |     12 % | 20.000 × 0,6 s × 0,128 GB                                                     |
+| Laufzeit, schlimmster Fall |       11.059 |                          13.000 |     85 % | Objekt schläft nie: 86.400 s × 0,128 GB                                       |
+| **Geschriebene Zeilen**    |   **38.500** |                     **100.000** | **39 %** | siehe unten                                                                   |
+| Gelesene Zeilen            |      484.000 |                          5 Mio. |     10 % | höchstens 8.640 Aufwachvorgänge × 56 Zeilen                                   |
+| Speicher                   | unter 0,2 GB | 1 GB pro Objekt, 5 GB pro Konto |          | Zustand, 14 Sicherungen, Verlauf, Chat (Schätzung)                            |
 
 **Geschriebene Zeilen im Einzelnen:** Aktionen 30.000 (Journal: eine Zeile schreiben, eine löschen), Chat und Nachrichten 4.000, Ticks 2.016 (7 pro Tick), Termine 1.500, Reserve 1.000.
 
@@ -36,10 +36,10 @@ Ziel ist der Gratis-Tarif von Cloudflare. Stand der Preise: 22.12.2026, gelesen 
 
 Gratis sind 10.000 Neuronen pro Tag und Konto. Eine freie Aktion braucht geschätzt 1.200 Eingabe- und 250 Ausgabe-Token:
 
-| Modell | Neuronen pro Aktion | Aktionen pro Tag |
-|---|---:|---:|
-| `@cf/qwen/qwen3-30b-a3b-fp8` | 13,2 | rund 760 |
-| `@cf/ibm-granite/granite-4.0-h-micro` | 4,4 | rund 2.280 |
+| Modell                                | Neuronen pro Aktion | Aktionen pro Tag |
+| ------------------------------------- | ------------------: | ---------------: |
+| `@cf/qwen/qwen3-30b-a3b-fp8`          |                13,2 |         rund 760 |
+| `@cf/ibm-granite/granite-4.0-h-micro` |                 4,4 |       rund 2.280 |
 
 Vorgesehenes Limit: 10 freie Aktionen pro Spieler und Tag. Bei 50 Spielern sind das 500 Aktionen und rund 6.600 Neuronen. Welches Modell die Absicht zuverlässig versteht, wird in Phase 6 getestet.
 

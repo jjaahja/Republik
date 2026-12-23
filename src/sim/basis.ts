@@ -115,8 +115,7 @@ export const tickMs = (c: C) => c.zeit.tickMinuten * MINUTE;
 
 // ---------- Abgeleitete Größen ----------
 
-export const jeBranche = <T>(f: (b: Branche) => T): JeBranche<T> =>
-  Object.fromEntries(BRANCHEN.map((b) => [b, f(b)])) as JeBranche<T>;
+export const jeBranche = <T>(f: (b: Branche) => T): JeBranche<T> => Object.fromEntries(BRANCHEN.map((b) => [b, f(b)])) as JeBranche<T>;
 export const alleFirmen = (z: Zustand): Firma[] => Object.values(z.firmen);
 export const firmenIn = (z: Zustand, b: Branche) => alleFirmen(z).filter((f) => f.branche === b);
 export const beschaeftigteGesamt = (z: Zustand) => alleFirmen(z).reduce((a, f) => a + f.personal, 0);
@@ -147,9 +146,7 @@ export function kapazitaet(z: Zustand, f: Firma, l = arbeit(f)): number {
 /** Arbeitskraft, die für eine Monatsmenge nötig ist. */
 export function noetigeArbeit(z: Zustand, f: Firma, menge: number): number {
   const { alpha, ausstoss } = z.basis;
-  return (
-    (Math.max(menge, 0) / (ausstoss[f.branche] * f.verfahren * Math.max(f.maschinen, 0.5) ** alpha)) ** (1 / (1 - alpha))
-  );
+  return (Math.max(menge, 0) / (ausstoss[f.branche] * f.verfahren * Math.max(f.maschinen, 0.5) ** alpha)) ** (1 / (1 - alpha));
 }
 export function grenzkosten(z: Zustand, c: C, f: Firma, menge: number): number {
   const q = Math.max(menge, 1e-6);

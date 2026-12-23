@@ -27,7 +27,7 @@ import { forschungskosten, kostenAmMarkt, marktanteil, mindestlohn, preisdeckel,
 import { gefuehlterLohn, geschenkeProMonat, groesse, type MarktRechnung, reserve } from "./fluss.ts";
 import { beschreibePaket } from "./handel.ts";
 import { hoechstesGebot } from "./auftraege.ts";
-import { type Firma, type JeBranche, type Paket, type Spieler, type Strom, type Zustand } from "./typen.ts";
+import type { Firma, JeBranche, Paket, Spieler, Strom, Zustand } from "./typen.ts";
 
 /** Grobe Stufe 1-2-5-10, damit Fremde nur die Größenordnung sehen. */
 export function stufe(x: number): number {
@@ -60,12 +60,17 @@ function erklaereAbsatz(z: Zustand, c: C, r: MarktRechnung, f: Firma, jetzt: num
     { grund: "qualitaet", wert: c.nachfrage.qualitaetsWirkung * ln(f.qualitaet, a.qualitaet) },
     { grund: "marke", wert: ln(f.marke, a.marke) },
     { grund: "groesse", wert: ln(groesse(f, c), a.groesse) },
-    { grund: "verlass", wert: ln(Math.max(0.2, f.verlass), Math.max(0.2, a.verlass)) },
+    { grund: "verlass", wert: ln(Math.max(0.05, f.verlass), Math.max(0.05, a.verlass)) },
     { grund: "konkurrenz", wert: -ln(r.gewichtssumme, a.konkurrenz) },
   ];
   const gesamt = ln(jetzt, a.absatz);
   teile.push({ grund: "stammkunden", wert: gesamt - teile.reduce((s, x) => s + x.wert, 0) });
-  return { seit: a.zeit, vorher: Math.round(a.absatz), jetzt: Math.round(jetzt), teile: teile.map((t) => ({ grund: t.grund, prozent: r2(t.wert * 100) })) };
+  return {
+    seit: a.zeit,
+    vorher: Math.round(a.absatz),
+    jetzt: Math.round(jetzt),
+    teile: teile.map((t) => ({ grund: t.grund, prozent: r2(t.wert * 100) })),
+  };
 }
 
 function gutachten(z: Zustand, c: C, f: Firma, s: Spieler) {
@@ -122,7 +127,12 @@ function firmaAnsicht(z: Zustand, c: C, s: Spieler, f: Firma, maerkte: JeBranche
     quote: f.quote,
     reserve: Math.round(reserve(z, c, f)),
     rueckstand: r3(f.rueckstand),
-    kredit: { rest: f.kredit.rest, tilgung: f.kredit.tilgung, beginn: Math.max(0, r2(f.kredit.ab - z.monat)), rahmen: kreditrahmen(z, c, f) },
+    kredit: {
+      rest: f.kredit.rest,
+      tilgung: f.kredit.tilgung,
+      beginn: Math.max(0, r2(f.kredit.ab - z.monat)),
+      rahmen: kreditrahmen(z, c, f),
+    },
     eigenkapital: Math.round(eigenkapital(z, c, f)),
     grenzkosten: Math.round(grenzkosten(z, c, f, Math.max(f.erwartet, 0.01))),
     marktanteil: r3(marktanteil(z, f)),
@@ -159,7 +169,9 @@ function firmaAnsicht(z: Zustand, c: C, s: Spieler, f: Firma, maerkte: JeBranche
       dauer: Math.round(forschungsdauer(c, f.stufen[art])),
     })),
     werbung: { kampagnen: f.kampagnen, vorschlag: Math.round(Math.max(heute(z, c, 300), f.erwartet * f.preis * 0.1) / 100) * 100 },
-    bauten: z.bauten.filter((b) => b.firma === f.id).map((b) => ({ id: b.id, art: b.art, anzahl: b.anzahl, start: b.start, fertig: b.fertig })),
+    bauten: z.bauten
+      .filter((b) => b.firma === f.id)
+      .map((b) => ({ id: b.id, art: b.art, anzahl: b.anzahl, start: b.start, fertig: b.fertig })),
     bauart,
     lieferungen: z.lieferungen
       .filter((l) => l.firma === f.id)
@@ -236,7 +248,12 @@ export function ansicht(z: Zustand, c: C, spielerId: string, maerkte: JeBranche<
       rang: reich.findIndex((x) => x.id === s.id) + 1,
       ruf: Math.round(s.ruf * 10) / 10,
       wohnung: s.wohnung,
-      wohnungen: c.wohnen.map((w) => ({ name: w.name, preis: heute(z, c, w.preisTaler), unterhalt: heute(z, c, w.unterhaltTaler), ruf: w.ruf })),
+      wohnungen: c.wohnen.map((w) => ({
+        name: w.name,
+        preis: heute(z, c, w.preisTaler),
+        unterhalt: heute(z, c, w.unterhaltTaler),
+        ruf: w.ruf,
+      })),
       ziele: s.ziele.map((x) => ({ art: x.art, wert: x.wert, stand: r3(zielstand(z, c, s, x.art)), erreicht: x.erreicht })),
       schritte: { ...s.schritte },
       stand: s.stand ? { ...s.stand } : null,
@@ -262,7 +279,18 @@ export function ansicht(z: Zustand, c: C, spielerId: string, maerkte: JeBranche<
               eigen: x.id === s.firma,
               preis: x.preis,
               qualitaet: x.qualitaet >= 1.5 ? 5 : x.qualitaet >= 1.25 ? 4 : x.qualitaet >= 1.1 ? 3 : x.qualitaet >= 0.95 ? 2 : 1,
-              anteil: genau || x.id === s.firma ? r3(anteil) : anteil >= 0.4 ? 0.4 : anteil >= 0.2 ? 0.2 : anteil >= 0.1 ? 0.1 : anteil >= 0.05 ? 0.05 : 0,
+              anteil:
+                genau || x.id === s.firma
+                  ? r3(anteil)
+                  : anteil >= 0.4
+                    ? 0.4
+                    : anteil >= 0.2
+                      ? 0.2
+                      : anteil >= 0.1
+                        ? 0.1
+                        : anteil >= 0.05
+                          ? 0.05
+                          : 0,
               anteilGenau: genau || x.id === s.firma,
               personal: x.id === s.firma ? x.personal : stufe(x.personal),
               lieferbar: x.id === s.firma ? 0 : stufe(x.lager),

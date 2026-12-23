@@ -47,7 +47,10 @@ export function neueWelt(c: C, o: { seed: number; jetzt: number; erwarteteSpiele
     });
     k = ((alpha / (1 - alpha)) * lohn) / (preis.technik * c.bauen.maschineTechnik * (c.produktion.verschleissProMonat + 0.01));
     const bedarf = jeBranche((b) => c.branchen[b].grundbedarfProKopf * n * preis[b]);
-    const fest = Math.min(0.7 * konsum, BRANCHEN.reduce((a, b) => a + bedarf[b], 0));
+    const fest = Math.min(
+      0.7 * konsum,
+      BRANCHEN.reduce((a, b) => a + bedarf[b], 0),
+    );
     const g = jeBranche((b) => c.branchen[b].ausgabenanteil * (preis[b] / grundpreis[b]) ** (1 - c.nachfrage.branchenElastizitaet));
     const gs = BRANCHEN.reduce((a, b) => a + g[b], 0);
     const menge = jeBranche((b) => (bedarf[b] + ((konsum - fest) * g[b]) / gs) / preis[b]);
@@ -93,6 +96,7 @@ export function neueWelt(c: C, o: { seed: number; jetzt: number; erwarteteSpiele
     konsumTick: 0,
     pleiten: 0,
     gruendungen: 0,
+    aufgaben: 0,
     nachrichten: [],
     verlauf: [],
     verlaufTag: [],
@@ -103,7 +107,8 @@ export function neueWelt(c: C, o: { seed: number; jetzt: number; erwarteteSpiele
   const gewinn = konsum - arbeitskraefte * lohn * (1 - c.staat.lohnsteuer);
   c.bevoelkerung.gruppen.forEach((g, i) => {
     const einkommen =
-      (arbeitskraefte * lohn * (1 - c.staat.lohnsteuer) * g.anteil * g.lohnfaktor) / ls + Math.max(0, gewinn) * (0.5 * g.gewinnanteil + 0.5 * g.anteil);
+      (arbeitskraefte * lohn * (1 - c.staat.lohnsteuer) * g.anteil * g.lohnfaktor) / ls +
+      Math.max(0, gewinn) * (0.5 * g.gewinnanteil + 0.5 * g.anteil);
     z.gruppen.push({ zahl: Math.round(n * g.anteil), einkommen, zufluss: 0 });
     z.konten[gruppenkonto(i)] = 0;
     buche(z, ZB, gruppenkonto(i), einkommen * c.nachfrage.sparpufferMonate, "einlage");
@@ -132,7 +137,13 @@ export function neueWelt(c: C, o: { seed: number; jetzt: number; erwarteteSpiele
         (y(b) * (preis[b] - c.branchen[b].energieProStueck * preis.energie) -
           lohn -
           k * c.produktion.verschleissProMonat * c.bauen.maschineTechnik * preis.technik);
-      buche(z, ZB, firmenkonto(f.id), reserve(z, c, f) + Math.max(0, gewinnImMonat) / Math.max(0.05, c.kiFirmen.gewinnausschuettung), "einlage");
+      buche(
+        z,
+        ZB,
+        firmenkonto(f.id),
+        reserve(z, c, f) + Math.max(0, gewinnImMonat) / Math.max(0.05, c.kiFirmen.gewinnausschuettung),
+        "einlage",
+      );
       f.strom = {};
     }
   }

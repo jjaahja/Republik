@@ -4,15 +4,15 @@
 
 Es wird immer nur die nächste offene Phase gebaut: kurz planen, bauen, testen, zeigen, anhalten. Jede Phase endet spielbar, getestet und mit kurzer Anleitung zum Ausprobieren. Neue Systeme erscheinen in der laufenden Welt als Ereignis, zum Beispiel „Die Börse eröffnet“.
 
-| Phase | Inhalt | Stand |
-|---|---|---|
-| 1. Kern | Eine Welt, Beitritt per Link, Firma in vier Branchen, simulierte Kunden, Arbeitsmarkt, Handel und Chat zwischen Spielern, KI-Firmen, Live-Aktualisierung, Offline-Fortschritt, erste 15 Minuten. Test mit fünf Freunden, bevor es weitergeht | geplant |
-| 2. Kapital | Banken, Kredite, Aktien, Börse, Auktionen, Übernahmen, Insolvenz, Zentralbank | offen |
-| 3. Politik | Politischer Einstieg, Bevölkerungsgruppen mit Gedächtnis, Parteien, Wahlen, Parlament, Gesetze aus Vorlagen, Haushalt, Ämter | offen |
-| 4. Verträge und Information | Vertragsbaukasten, freie Organisationen, unsichere Daten, Zeitungen, Recherche, Leaks | offen |
-| 5. Ausland | Karte, KI-Länder, Handel, Wechselkurse, Diplomatie, Spionage, Auswandern, mehrere Spielerländer | offen |
-| 6. Offene Welt | Gesetzesbaukasten, Verfassungen, Umsturz, Abspaltung, freie Aktionen, KI-Spielleiter, Prozesse, Wettmärkte | offen |
-| 7. Generationen | Alter, Familie, Erbschaft, Epochen, eigene Währungen, Chronik | offen |
+| Phase                       | Inhalt                                                                                                                                                                                                                                       | Stand   |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 1. Kern                     | Eine Welt, Beitritt per Link, Firma in vier Branchen, simulierte Kunden, Arbeitsmarkt, Handel und Chat zwischen Spielern, KI-Firmen, Live-Aktualisierung, Offline-Fortschritt, erste 15 Minuten. Test mit fünf Freunden, bevor es weitergeht | geplant |
+| 2. Kapital                  | Banken, Kredite, Aktien, Börse, Auktionen, Übernahmen, Insolvenz, Zentralbank                                                                                                                                                                | offen   |
+| 3. Politik                  | Politischer Einstieg, Bevölkerungsgruppen mit Gedächtnis, Parteien, Wahlen, Parlament, Gesetze aus Vorlagen, Haushalt, Ämter                                                                                                                 | offen   |
+| 4. Verträge und Information | Vertragsbaukasten, freie Organisationen, unsichere Daten, Zeitungen, Recherche, Leaks                                                                                                                                                        | offen   |
+| 5. Ausland                  | Karte, KI-Länder, Handel, Wechselkurse, Diplomatie, Spionage, Auswandern, mehrere Spielerländer                                                                                                                                              | offen   |
+| 6. Offene Welt              | Gesetzesbaukasten, Verfassungen, Umsturz, Abspaltung, freie Aktionen, KI-Spielleiter, Prozesse, Wettmärkte                                                                                                                                   | offen   |
+| 7. Generationen             | Alter, Familie, Erbschaft, Epochen, eigene Währungen, Chronik                                                                                                                                                                                | offen   |
 
 ## Phase 1: Schritte
 

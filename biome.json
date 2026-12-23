@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": [
+      "**",
+      "!dist",
+      "!node_modules",
+      "!.wrangler",
+      "!worker-configuration.d.ts",
+      "!docs",
+      "!native/**/gen",
+      "!native/android",
+      "!native/ios"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 140 },
+  "assist": { "enabled": false },
+  "linter": {
+    "enabled": true,
+    "rules": { "preset": "recommended", "suspicious": { "noAssignInExpressions": "off" }, "style": { "noNonNullAssertion": "off" } }
+  }
+}

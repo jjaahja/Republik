@@ -23,8 +23,7 @@ const branche = v.strictObject({
   verderbProMonat: z(0, 5),
   energieProStueck: z(0, 1000),
 });
-const jeBranche = <T extends v.GenericSchema>(s: T) =>
-  v.strictObject({ nahrung: s, energie: s, technik: s, luxus: s });
+const jeBranche = <T extends v.GenericSchema>(s: T) => v.strictObject({ nahrung: s, energie: s, technik: s, luxus: s });
 
 const schema = v.strictObject({
   zeit: v.strictObject({ spielmonateProTag: z(0.5, 60), tickMinuten: z(1, 60), nachholTicksProPaket: g(1, 500) }),
@@ -137,6 +136,7 @@ const schema = v.strictObject({
     grenzeMax: z(0.2, 3),
     gewoehnung: z(0, 1),
     offenMinuten: z(1, 10000),
+    liefertempo: z(1, 20),
     lieferMinuten: z(1, 10000),
     vertragsstrafe: z(0, 1),
   }),
@@ -165,6 +165,8 @@ const schema = v.strictObject({
     gewinnausschuettung: z(0, 1),
     gruendungAbKonzentration: z(0.05, 1),
     gruendungAbKnappheit: z(0, 1),
+    aufgabeNachMonaten: z(0, 240),
+    aufgabeProMonat: z(0, 1),
     pleiteNachMonaten: z(0.05, 12),
   }),
   ruf: v.strictObject({
@@ -211,8 +213,7 @@ export function pruefeConfig(c: unknown): string[] {
     if (b.preiselastizitaet <= d.nachfrage.branchenElastizitaet)
       f.push(`branchen.${k}.preiselastizitaet: muss größer sein als nachfrage.branchenElastizitaet`);
   if (d.grosskunden.mengeMin > d.grosskunden.mengeMax) f.push("grosskunden.mengeMin: darf nicht über mengeMax liegen");
-  if (d.grosskunden.grenzeMin > d.grosskunden.grenzeMax)
-    f.push("grosskunden.grenzeMin: darf nicht über grenzeMax liegen");
+  if (d.grosskunden.grenzeMin > d.grosskunden.grenzeMax) f.push("grosskunden.grenzeMin: darf nicht über grenzeMax liegen");
   if (d.wohnen[0]?.preisTaler !== 0) f.push("wohnen: Die erste Stufe muss kostenlos sein");
   return f;
 }
