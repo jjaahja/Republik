@@ -80,11 +80,15 @@ export const aktionSchema = v.variant("typ", [
 ]);
 export type Aktion = v.InferOutput<typeof aktionSchema>;
 
-export const beitrittSchema = v.strictObject({ code: v.pipe(v.string(), v.maxLength(64)), name: nameSchema });
+/** Wer schon ein Konto hat, tritt ohne Namen bei */
+export const beitrittSchema = v.strictObject({ code: v.pipe(v.string(), v.maxLength(64)), name: v.optional(nameSchema) });
+export const partieSchema = v.strictObject({ name: nameSchema, art: v.picklist(["dauerwelt", "spielabend"]) });
 
 /** Nachrichten vom Browser an den Server. */
 export const eingangSchema = v.variant("t", [
   v.strictObject({ t: v.literal("aktion"), id: nachrichtId, aktion: aktionSchema }),
+  /** Gewünschtes Tempo am Spielabend: 0 = Pause, sonst Stufe aus der Konfiguration */
+  v.strictObject({ t: v.literal("tempo"), id: nachrichtId, stufe: zahl(0, 4) }),
   v.strictObject({
     t: v.literal("chat"),
     id: nachrichtId,

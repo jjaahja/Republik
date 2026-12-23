@@ -7,12 +7,22 @@
   "preview_urls": false,
   "observability": { "enabled": true },
   "assets": {
+    // Die Partie liest daraus die Kartendaten für die Simulation
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  "durable_objects": { "bindings": [{ "name": "PARTIE", "class_name": "Partie" }] },
+  "durable_objects": {
+    "bindings": [
+      { "name": "PARTIE", "class_name": "Partie" },
+      { "name": "VERZEICHNIS", "class_name": "Verzeichnis" }
+    ]
+  },
   // Ersetzt "migrations" mit new_sqlite_classes, siehe KONZEPT.md, E1
-  "exports": { "Partie": { "type": "durable-object", "storage": "sqlite" } },
+  "exports": {
+    "Partie": { "type": "durable-object", "storage": "sqlite" },
+    "Verzeichnis": { "type": "durable-object", "storage": "sqlite" }
+  },
   // Daten in der EU halten (KONZEPT.md, E4). Lokal gibt es keine Rechtsräume, dort steht in .dev.vars "lokal".
   "vars": { "RECHTSRAUM": "eu" },
   "secrets": { "required": ["EINRICHTUNGSSCHLUESSEL"] }

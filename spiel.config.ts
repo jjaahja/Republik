@@ -17,7 +17,7 @@ export const spiel = {
     nachholStundenProPaket: 200, //     nach einem Ausfall so viele Spielstunden am Stück, erlaubt 1 bis 5000 [sofort]
     dauerweltTage: 1344, //             Laufzeit in Spieltagen, danach zählt die Wertung, erlaubt 30 bis 10000 [neue Partie]
     abendTage: 365, //                  Laufzeit eines Spielabends in Spieltagen, erlaubt 10 bis 5000 [neue Partie]
-    abendStundenProSekunde: 1, //       Starttempo am Spielabend, erlaubt 0.25 bis 6 [neue Partie]
+    abendStufen: [0.5, 1, 2, 4], //     wählbare Tempi am Spielabend in Spielstunden je Sekunde, erlaubt 0.1 bis 10 [sofort]
     abendSichernSekunden: 20, //        so oft wird am Spielabend der ganze Stand gesichert, erlaubt 5 bis 300 [sofort]
   },
 
@@ -207,6 +207,8 @@ export const spiel = {
     hoechstensSpieler: 60, //           erlaubt 1 bis 200 [sofort]
     sicherungenBehalten: 14, //         tägliche Sicherungen, erlaubt 1 bis 60 [sofort]
     sendenProSekunde: 2, //             Aktualisierungen an jeden Browser, erlaubt 0.2 bis 10 [sofort]
+    partienGesamt: 12, //               so viele Partien gibt es höchstens gleichzeitig, erlaubt 1 bis 100 [sofort]
+    partienJeKonto: 3, //               davon höchstens so viele je Person, erlaubt 1 bis 100 [sofort]
     warnungAbSchreibanteil: 0.8, //     Warnung an die Spielleitung ab diesem Anteil des Tageslimits, erlaubt 0.1 bis 1 [sofort]
   },
 };

@@ -26,7 +26,7 @@ const schema = v.strictObject({
     nachholStundenProPaket: g(1, 5000),
     dauerweltTage: g(30, 10000),
     abendTage: g(10, 5000),
-    abendStundenProSekunde: z(0.25, 6),
+    abendStufen: l(4, z(0.1, 10)),
     abendSichernSekunden: z(5, 300),
   }),
   staaten: v.strictObject({ spielerJeStaat: g(1, 10) }),
@@ -190,6 +190,8 @@ const schema = v.strictObject({
     hoechstensSpieler: g(1, 200),
     sicherungenBehalten: g(1, 60),
     sendenProSekunde: z(0.2, 10),
+    partienGesamt: g(1, 100),
+    partienJeKonto: g(1, 100),
     warnungAbSchreibanteil: z(0.1, 1),
   }),
 });
