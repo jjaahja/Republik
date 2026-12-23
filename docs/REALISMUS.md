@@ -75,6 +75,45 @@ Im Spiel gehört das Gebiet schon Aserbaidschan. Das Szenario kämpft deshalb an
 
 Offizielle ukrainische Angaben nennen 60 bis 80 % aller Treffer, andere Schätzungen aus der Armee 25 bis 50 % [16][17]. Zielband für den Anteil der Frontdrohnen an den Verlusten im Stellungskrieg: **25 bis 80 %**.
 
+## 8. Schwarzes Meer: schwache Flotte gegen starke
+
+Festgelegt am 23.12.2026, bevor der Seekrieg gebaut war. Gemessen im Stellungskrieg aus Szenario 1 über 180 Tage. Die Ukraine hat kaum Schiffe, aber Seedrohnen und Seezielraketen.
+
+| Größe | Vorbild | Zielband |
+|---|---|---|
+| Russische Kriegsschiffe verloren | nach ukrainischer Zählung 28 Schiffe zerstört oder außer Gefecht in gut zwei Jahren, rund ein Drittel der Schwarzmeerflotte [18][19]. Das sind etwa 6 im halben Jahr | 2 bis 15 |
+| Ukrainischer Seehandel, der noch läuft | Getreide 2024 zeitweise auf Vorkriegsstand, 2025 im Mittel etwa die Hälfte davon [20][21] | 35 bis 90 % |
+
+## 9. Vollständige Blockade: Ukraine März bis Juli 2022
+
+Nachgestellt mit einer Ukraine ohne Seedrohnen, Seezielraketen und Hilfe. Vor dem Krieg liefen rund zwei Drittel der Ausfuhr über die Häfen [22].
+
+| Größe | Vorbild | Zielband |
+|---|---|---|
+| Seehandel, der noch läuft, ab Tag 14 | Häfen bis zum Getreideabkommen Ende Juli geschlossen [22] | höchstens 15 % |
+| Rückgang der Rüstung nach 120 Tagen | Einfuhr im Jahr 2022 minus 24 %, Ausfuhr minus 35 % [22], Wirtschaftsleistung minus 29 % [23]. Die Blockade ist nur eine von mehreren Ursachen | 8 bis 40 % |
+
+## 10. Rotes Meer: Küstenraketen sperren eine Meerenge
+
+Ein Staat ohne nennenswerte Flotte beschießt vom Ufer aus Schiffe im Bab al-Mandab.
+
+| Größe | Vorbild | Zielband |
+|---|---|---|
+| Rückgang der Durchfahrten nach 90 Tagen | je nach Zählung 48 bis 73 % bis Anfang 2024, Suezkanal etwa minus 50 % [24][25] | 40 bis 80 % |
+| Folge für einen Staat mit Handel über diese Strecke | Umweg um Afrika, rund 4.000 Seemeilen [24]. Ware kommt an, aber später und teurer | sein Seehandel sinkt, aber um höchstens 25 % |
+
+## 11. Landung über große Entfernung: Falkland 1982
+
+Britischer Verband mit zwei kleinen Trägern, rund 25 Kampfschiffen und zwei Brigaden gegen drei Brigaden auf den Inseln und die Flugzeuge vom Festland.
+
+| Größe | Vorbild | Zielband |
+|---|---|---|
+| Britische Kampfschiffe versenkt | je nach Zählung 4 bis 6 Schiffe [26] | 2 bis 10 |
+| Landung | 4.000 Mann am ersten Tag fast ohne Gegenwehr [26], Kapitulation nach 24 Tagen | Fuß gefasst und Inseln genommen in 10 bis 60 Tagen nach der Landung |
+| Argentinische Flotte | nach dem Verlust der Belgrano zurück in die Häfen [27] | führt der Stab, meidet sie das Gefecht |
+
+Die Quote abgefangener Seezielraketen ist nirgends belastbar veröffentlicht. Sie ist im Spiel eine Schätzung. Einsatzbereit war 2024 nur etwa die Hälfte der amerikanischen Landungsschiffe [28], darum liegt auch im Spiel immer ein Teil jeder Flotte im Dock.
+
 ## Ergebnis
 
 Stand Phase 2, je Szenario drei Startwerte. Nachmessen: `npm run realismus -- 3`.
@@ -114,5 +153,16 @@ Die Abweichung aus Phase 1, dass beide Seiten in der Ukraine gleich viel verlier
 15. [USC Institute of Armenian Studies](https://dornsife.usc.edu/armenian/2020/12/01/second-karabakh-war-outcomes/)
 16. [Ukrajinska Prawda, Dezember 2025](https://www.pravda.com.ua/eng/news/2025/12/09/8011113)
 17. [Kyiv Post](https://www.kyivpost.com/analysis/49712)
+18. [Kyiv Post zur Schwarzmeerflotte, 2024](https://www.kyivpost.com/amp/post/28412)
+19. [Bericht über die Zählung der ukrainischen Marine, 2024](https://wjla.com/news/nation-world/ukrainian-says-a-third-of-russian-warships-in-black-sea-have-been-destroyed-disabled-attacks-missiles-weapons-airstrikes-kyiv-moscow-navy-military-exports-boats-vessels-vladimir-putin-volodymyr-zelenskyy)
+20. [Ukrajinska Prawda zum Seekorridor, Oktober 2025](https://www.pravda.com.ua/eng/news/2025/10/17/8003124)
+21. [Ukrajinska Prawda zu Zahlen des US-Landwirtschaftsministeriums, Februar 2026](https://www.pravda.com.ua/eng/news/2026/02/09/8020172)
+22. [OSW, ein Jahr Krieg: der Außenhandel der Ukraine](https://www.osw.waw.pl/en/publikacje/osw-commentary/2023-02-08/a-year-war-ukraines-foreign-trade)
+23. [Inquirer zur ukrainischen Wirtschaftsleistung 2022](https://business.inquirer.net/?p=395746)
+24. [Atlantic Council zum Suezkanal](https://www.atlanticcouncil.org/in-depth-research-reports/issue-brief/a-lifeline-under-threat-why-the-suez-canals-security-matters-for-the-world/)
+25. [Port Economics, Management and Policy zur Krise im Roten Meer](https://porteconomicsmanagement.org/pemp/contents/part11/ports-policies-and-politics/impact-red-sea-crisis-port-arrivals/)
+26. [Imperial War Museums, kurze Geschichte des Falklandkriegs](https://www.iwm.org.uk/history/a-short-history-of-the-falklands-conflict)
+27. [Yahoo News zur Jagd auf den argentinischen Träger](https://news.yahoo.com/high-seas-chase-south-atlantic-223100517.html)
+28. [GAO, Bericht 25-106728 zu Landungsschiffen, Dezember 2024](https://www.gao.gov/products/GAO-25-106728)
 
 Ausgewertet wurden Zusammenfassungen der Suchmaschine, nicht jeder Artikel im Volltext.
