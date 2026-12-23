@@ -8,6 +8,9 @@ import { breite, KEIN_NACHBAR, type Karte, laenge } from "../shared/karte.ts";
 const ZELLE_KM = 42;
 /** Wegkosten sind ganze Zehntelstunden, höchstens so viele je Schritt. Muss eine Zweierpotenz sein. */
 const FAECHER = 1024;
+/** So weit reicht ein Lauf höchstens, in Zehntelstunden. Zweierpotenz, damit die Fächer aller Läufe gleich liegen. */
+const SPANNE = 2 ** 20;
+const OBEN = 4095 * SPANNE;
 
 /** Wo ein Wegfeld hindarf, je Zelle: 0 gesperrt, 1 Straße, 2 auch Bahn */
 export type Gebiet = Uint8Array;
@@ -51,9 +54,10 @@ export class Netz {
   /** Ein Ortsname in der Nähe, für Meldungen */
   private orte: { z: number; name: string }[] = [];
 
+  /** Kosten je Zelle plus `basis` des Laufs. Jeder Lauf beginnt tiefer als der vorige, alte Einträge sind darum immer zu groß. */
   private kosten: Uint32Array;
+  private basis = OBEN;
   private eltern: Uint32Array;
-  private lauf: Uint32Array;
   private gesucht: Uint32Array;
   private laufNr = 0;
   /** Je Kostenfach eine Warteschlange als verkettete Liste. Jede Kante reiht eine Zelle höchstens einmal ein. */
@@ -111,9 +115,8 @@ export class Netz {
         }
       nr++;
     }
-    this.kosten = new Uint32Array(n);
+    this.kosten = new Uint32Array(n).fill(OBEN);
     this.eltern = new Uint32Array(n);
-    this.lauf = new Uint32Array(n);
     this.gesucht = new Uint32Array(n);
     this.eintrag = new Uint32Array(n * 7 + 1);
     this.danach = new Int32Array(n * 7 + 1);
@@ -160,6 +163,13 @@ export class Netz {
     this.depots.sort((a, b) => a - b);
   }
 
+  /** Sehnenabstand zum Quadrat: ordnet wie `km`, kostet aber viel weniger. Für die Suche nach dem Nächsten. */
+  nah(a: number, b: number): number {
+    const x = (this.x[a] as number) - (this.x[b] as number);
+    const y = (this.y[a] as number) - (this.y[b] as number);
+    const z = (this.z[a] as number) - (this.z[b] as number);
+    return x * x + y * y + z * z;
+  }
   /** Abstand zweier Zellen in Kilometern, Luftlinie */
   km(a: number, b: number): number {
     const d = Math.sqrt(
@@ -207,13 +217,23 @@ export class Netz {
    * als `hoechstens` Zehntelstunden dauert. Danach liefern `dauer` und `zurueck` Ergebnisse bis zum nächsten Aufruf.
    */
   feld(quellen: readonly number[], g: Gebiet, o: Ende, reihe: number[] | null = null): number {
-    const nr = o.weiter ? this.laufNr : ++this.laufNr;
-    const { kosten, eltern, lauf, erster, letzter, eintrag, danach, nb, marsch, bahn, gesucht } = this;
+    const { kosten, eltern, erster, letzter, eintrag, danach, nb, marsch, bahn, gesucht } = this;
+    if (!o.weiter) {
+      this.laufNr++;
+      if (this.basis === 0) {
+        this.basis = OBEN;
+        kosten.fill(OBEN);
+      }
+      this.basis -= SPANNE;
+    }
+    const nr = this.laufNr;
+    const { basis } = this;
+    const oben = basis + SPANNE;
     const { bis } = o;
-    const hoechstens = o.hoechstens ?? Infinity;
+    const grenze = basis + (o.hoechstens ?? SPANNE);
     let fehlen = o.ziele ? 0 : -1;
     for (const i of o.ziele ?? [])
-      if (gesucht[i] !== nr && !(o.weiter && lauf[i] === nr)) {
+      if (gesucht[i] !== nr && !(o.weiter && (kosten[i] as number) < oben)) {
         gesucht[i] = nr;
         fehlen++;
       }
@@ -221,9 +241,8 @@ export class Netz {
     let platz = 0;
     let offen = 0;
     for (const q of quellen) {
-      if (lauf[q] === nr) continue;
-      lauf[q] = nr;
-      kosten[q] = 0;
+      if ((kosten[q] as number) < oben) continue;
+      kosten[q] = basis;
       eltern[q] = KEIN_NACHBAR;
       eintrag[platz] = q;
       danach[platz] = -1;
@@ -232,33 +251,34 @@ export class Netz {
       letzter[0] = platz++;
       offen++;
     }
-    for (let d = 0; offen > 0; d++) {
+    for (let d = basis; offen > 0; d++) {
       const f = d & (FAECHER - 1);
       for (let j = erster[f] as number; j >= 0; j = danach[j] as number) {
         const i = eintrag[j] as number;
         offen--;
         if (kosten[i] !== d) continue;
-        if (reihe) reihe.push(i);
+        if (reihe !== null) reihe.push(i);
         if (gesucht[i] === nr) {
           gesucht[i] = 0;
           if (--fehlen === 0) return i;
         }
-        if (d > hoechstens || bis?.(i)) return i;
+        if (d > grenze || bis?.(i)) return i;
         const zug = g[i] === 2;
-        for (let e = i * 6; e < i * 6 + 6; e++) {
+        for (let e = i * 6, ende = e + 6; e < ende; e++) {
           const m = nb[e] as number;
           if (m === KEIN_NACHBAR) continue;
-          const gm = g[m];
           // Jeder Schritt kostet mindestens eins: Was schon so nah liegt, wird nicht besser
-          if (gm === 0 || (lauf[m] === nr && (kosten[m] as number) <= d + 1)) continue;
+          const bisher = kosten[m] as number;
+          if (bisher <= d + 1) continue;
+          const gm = g[m];
+          if (gm === 0) continue;
           let x = marsch[e] as number;
           if (zug && gm === 2) {
             const schnell = bahn[e] as number;
             if (schnell !== 0 && schnell < x) x = schnell;
           }
           x += d;
-          if (lauf[m] === nr && x >= (kosten[m] as number)) continue;
-          lauf[m] = nr;
+          if (x >= bisher) continue;
           kosten[m] = x;
           eltern[m] = i;
           const y = x & (FAECHER - 1);
@@ -276,12 +296,13 @@ export class Netz {
   }
   /** Zehntelstunden bis zur nächsten Quelle des letzten Feldes, -1 = nicht erreicht */
   dauer(i: number): number {
-    return this.lauf[i] === this.laufNr ? (this.kosten[i] as number) : -1;
+    const d = (this.kosten[i] as number) - this.basis;
+    return d < SPANNE ? d : -1;
   }
   /** Weg von `i` zur Quelle des letzten Feldes, ohne `i` selbst */
   zurueck(i: number): number[] {
     const w: number[] = [];
-    if (this.lauf[i] !== this.laufNr) return w;
+    if (this.dauer(i) < 0) return w;
     for (let x = this.eltern[i] as number; x !== KEIN_NACHBAR; x = this.eltern[x] as number) w.push(x);
     return w;
   }

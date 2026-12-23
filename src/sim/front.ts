@@ -22,9 +22,9 @@ export function heimat(l: Lage, staat: number, nahe: number): number {
   let min = Infinity;
   for (const d of l.r.netz.depots) {
     if (l.z.besitz[d] !== staat) continue;
-    const km = l.r.netz.km(d, nahe);
-    if (km < min) {
-      min = km;
+    const x = l.r.netz.nah(d, nahe);
+    if (x < min) {
+      min = x;
       best = d;
     }
   }
@@ -294,7 +294,11 @@ function verteile(l: Lage, staat: number, br: Brigade[], posten: Posten[]) {
   for (let runde = 0; runde < 4 && offen.length; runde++) {
     const quellen = [...frei].filter(([, n]) => n > 0).map(([z]) => z);
     if (!quellen.length) break;
-    netz.feld(quellen, recht, { ziele: offen.map((b) => b.ort) });
+    // Wer auf einer anderen Landmasse steht, ist zu Fuß nicht erreichbar: Nach ihm zu suchen hieße, die ganze Welt abzulaufen
+    const land = new Set(quellen.map((i) => netz.landmasse[i]));
+    const ziele = offen.map((b) => b.ort).filter((i) => land.has(netz.landmasse[i]));
+    if (!ziele.length) break;
+    netz.feld(quellen, recht, { ziele });
     const rest: Brigade[] = [];
     let erreicht = 0;
     for (const b of offen.map((b) => [netz.dauer(b.ort), b] as const).sort((x, y) => x[0] - y[0] || x[1].id - y[1].id)) {

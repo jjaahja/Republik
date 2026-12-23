@@ -38,13 +38,13 @@ export function startplatz(l: Lage, s: number, ziel: number): [number, number] {
   for (const liste of [netz.depots, flugplaetze])
     for (const i of liste) {
       if (l.z.besitz[i] !== s) continue;
-      const km = netz.km(i, ziel);
-      if (km < min) {
-        min = km;
+      const d = netz.nah(i, ziel);
+      if (d < min) {
+        min = d;
         best = i;
       }
     }
-  return [best, min];
+  return [best, best < 0 ? Infinity : netz.km(best, ziel)];
 }
 /** Gibt es an diesem Ort etwas von dieser Art zu treffen? */
 export function istZiel(l: Lage, ziel: number, art: number): boolean {

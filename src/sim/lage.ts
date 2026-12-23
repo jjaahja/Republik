@@ -4,6 +4,7 @@
  */
 import type { SpielConfig } from "../../spiel.config.ts";
 import { KEIN_NACHBAR, type Karte } from "../shared/karte.ts";
+import { BLOECKE, VERTRAEGE } from "../shared/politik.ts";
 import type { Streitkraft } from "../shared/streitkraefte.ts";
 import { baueGebiet, type Gebiet, Netz } from "./netz.ts";
 import { Seenetz } from "./seenetz.ts";
@@ -37,6 +38,8 @@ export interface Rahmen {
   heere: Record<string, Streitkraft>;
   /** Kürzel zu Nummer */
   nr: Map<string, number>;
+  /** Spielstunde am Tag, in der ein Staat seine Tagesarbeit macht. Nach Aufwand verteilt, damit keine Stunde viel teurer ist als die anderen. */
+  takt: Uint8Array;
   /** Wirtschaftsleistung je Zelle in Millionen US-Dollar */
   wert: Float64Array;
   startWert: Float64Array;
@@ -72,6 +75,38 @@ function gleich(a: Uint8Array, b: Uint8Array): boolean {
   for (let i = vier * 4; i < a.length; i++) if (a[i] !== b[i]) return false;
   return true;
 }
+/** Grobe Schätzung des Aufwands in Millisekunden, gemessen mit scripts/belastung.ts. Versorgung hängt am Gebiet aller Verbündeten. */
+function verteileTakt(c: SpielConfig, k: Karte, heere: Record<string, Streitkraft>, depots: readonly number[]): Uint8Array {
+  const S = k.staaten.length;
+  const je = new Float64Array(S);
+  for (const d of depots) je[k.kontrolle[d] as number] = (je[k.kontrolle[d] as number] as number) + 1;
+  const last = k.staaten.map((x, s) => {
+    const heer = heere[x.id];
+    const brigaden = heer ? heer.brigaden[0] + heer.brigaden[1] + heer.brigaden[2] : 0;
+    const freunde = new Set([
+      ...BLOECKE.filter((b) => b.staaten.includes(x.id)).flatMap((b) => b.staaten),
+      ...VERTRAEGE.filter((v) => v.includes(x.id)).flat(),
+      x.id,
+    ]);
+    const gebiet = k.staaten.reduce((a, y, i) => (freunde.has(y.id) ? a + (je[i] as number) : a), 0);
+    return { s, versorgen: 0.2 + 0.008 * gebiet + 0.01 * brigaden, tag: 0.3 + 0.02 * brigaden + 0.002 * (heer?.luft[0] ?? 0) };
+  });
+  const n = c.nachschub.alleStunden;
+  const takt = new Uint8Array(S);
+  // Luftkrieg und Tagesabschluss laufen in den vollen Stunden, der Seekrieg eine Stunde davor
+  const versorgung: number[] = Array.from({ length: n }, (_, f) => (f === 0 ? 6 : f === 1 ? 1 : 0));
+  const stunden: number[] = Array.from({ length: 24 }, (_, f) => (f === 0 ? 4 : 0));
+  const leichteste = (l: number[], geht: (f: number) => boolean) =>
+    l.reduce((a, x, f) => (geht(f) && (a < 0 || x < (l[a] as number)) ? f : a), -1);
+  for (const x of last.sort((a, b) => b.versorgen + b.tag - a.versorgen - a.tag || a.s - b.s)) {
+    const v = leichteste(versorgung, () => true);
+    versorgung[v] = (versorgung[v] as number) + x.versorgen;
+    const t = leichteste(stunden, (f) => f % n === v);
+    stunden[t] = (stunden[t] as number) + x.tag;
+    takt[x.s] = t;
+  }
+  return takt;
+}
 export function baueRahmen(c: SpielConfig, k: Karte, heere: Record<string, Streitkraft>): Rahmen {
   const S = k.staaten.length;
   const wert = new Float64Array(k.n);
@@ -99,6 +134,7 @@ export function baueRahmen(c: SpielConfig, k: Karte, heere: Record<string, Strei
     istFlugplatz,
     istDepot,
     nr: new Map(k.staaten.map((s, i) => [s.id, i])),
+    takt: verteileTakt(c, k, heere, netz.depots),
     wert,
     startWert,
     startBev,

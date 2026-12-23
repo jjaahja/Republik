@@ -70,11 +70,11 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
     if ((t + 1) % c.see.alleStunden === 0) seekrieg(l);
     // Versetzt über den Tag, damit keine Spielstunde viel teurer ist als die anderen
     for (let s = 0; s < l.S; s++) {
-      if ((t + s) % c.nachschub.alleStunden === 0) {
+      if ((t + (r.takt[s] as number)) % c.nachschub.alleStunden === 0) {
         versorge(l, s);
         if (l.imKrieg[s] || vonHand(l, s) || z.ultimaten.length) merke(l, s);
       }
-      if ((t + s) % 24 === 0) {
+      if ((t + (r.takt[s] as number)) % 24 === 0) {
         handelstag(l, s);
         industrietag(l, s);
         tagesarbeit(l, s);

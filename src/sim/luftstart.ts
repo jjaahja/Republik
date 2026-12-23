@@ -52,10 +52,17 @@ export function flugplaetze(l: Lage, s: number): number[] {
 }
 /** Abstand zum nächsten Feindesland in Kilometern, höchstens 3000 */
 export function kmZurFront(l: Lage, s: number, i: number): number {
-  let min = 3000;
-  if (!l.imKrieg[s]) return min;
-  for (const f of l.front(s, -1)) min = Math.min(min, l.r.netz.km(f, i));
-  return min;
+  if (!l.imKrieg[s]) return 3000;
+  let best = -1;
+  let min = Infinity;
+  for (const f of l.front(s, -1)) {
+    const d = l.r.netz.nah(f, i);
+    if (d < min) {
+      min = d;
+      best = f;
+    }
+  }
+  return best < 0 ? 3000 : Math.min(3000, l.r.netz.km(best, i));
 }
 /** Wie sehr ein Ort Schutz braucht: Hauptstadt, große Städte, Flugplätze, bei Krieg die Nähe zur Front */
 export function schutzwert(l: Lage, s: number, i: number): number {
