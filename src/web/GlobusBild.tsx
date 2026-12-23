@@ -1,7 +1,17 @@
 /** Leinwand des Globus. Three.js und Kartendaten kommen erst hier dazu, damit die Anmeldung sofort da ist. */
 import { useEffect, useRef, useState } from "react";
 import type { Karte } from "../shared/karte.ts";
-import { type Ebene, Globus, type Marke, type Pfeil, SCHRIFTEN, type Trupp } from "./globus/globus.ts";
+import {
+  type Bedienung,
+  type Ebene,
+  type Gefechtszeichen,
+  Globus,
+  type Pfeil,
+  SCHRIFTEN,
+  type Trupp,
+  type Wechsel,
+  type Weg,
+} from "./globus/globus.ts";
 import { ladeWelt } from "./globus/laden.ts";
 import { Knopf } from "./teile.tsx";
 
@@ -13,12 +23,18 @@ export default function GlobusBild(p: {
   besitz: Record<string, number>;
   trupps: Trupp[];
   pfeile: Pfeil[];
-  armee: number;
+  /** Hervorgehobene eigene Brigaden */
+  wahl: ReadonlySet<number>;
+  gefechte: Gefechtszeichen[];
+  wechsel: Wechsel[];
+  wege: Weg[];
+  /** Ein Finger zieht einen Rahmen auf */
+  rahmen: boolean;
   versorgung: Uint8Array | null;
   ruhig: boolean;
   links: number;
   unten: number;
-  tippe: (zelle: number | null, marke: Marke | null) => void;
+  tun: Bedienung;
   fertig: (g: { globus: Globus; karte: Karte } | null) => void;
 }) {
   const leinwand = useRef<HTMLCanvasElement>(null);
@@ -46,7 +62,11 @@ export default function GlobusBild(p: {
     Promise.all([ladeWelt(r.capabilities.maxTextureSize, setzeAnteil), ...SCHRIFTEN.map((x) => document.fonts.load(x))]).then(
       ([d]) => {
         if (aus) return;
-        const neu = new Globus(l, t, r, d, (z, m) => jetzt.current.tippe(z, m));
+        const neu = new Globus(l, t, r, d, {
+          tippe: (x) => jetzt.current.tun.tippe(x),
+          rechts: (x) => jetzt.current.tun.rechts(x),
+          rahme: (x) => jetzt.current.tun.rahme(x),
+        });
         g = neu;
         neu.ruhig = jetzt.current.ruhig;
         o = new ResizeObserver(() => neu.groesse(l.clientWidth, l.clientHeight, jetzt.current.links, jetzt.current.unten));
@@ -75,7 +95,13 @@ export default function GlobusBild(p: {
   useEffect(() => void globus?.setzeVersorgung(p.versorgung), [globus, p.versorgung]);
   useEffect(() => void globus?.setzeEbene(p.ebene), [globus, p.ebene]);
   useEffect(() => void globus?.setzeTrupps(p.trupps), [globus, p.trupps]);
-  useEffect(() => void globus?.setzeArmee(p.armee), [globus, p.armee]);
+  useEffect(() => void globus?.setzeWahl(p.wahl), [globus, p.wahl]);
+  useEffect(() => void globus?.setzeGefechte(p.gefechte), [globus, p.gefechte]);
+  useEffect(() => void globus?.setzeWechsel(p.wechsel), [globus, p.wechsel]);
+  useEffect(() => void globus?.setzeMarschwege(p.wege), [globus, p.wege]);
+  useEffect(() => {
+    if (globus) globus.rahmenModus = p.rahmen;
+  }, [globus, p.rahmen]);
   useEffect(() => void globus?.setzePfeile(p.pfeile), [globus, p.pfeile]);
   useEffect(() => void globus?.zeigeAuswahl(p.zelle), [globus, p.zelle]);
   useEffect(() => void globus?.setzeFuehrung(p.fuehrung), [globus, p.fuehrung]);

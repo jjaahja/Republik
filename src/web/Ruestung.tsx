@@ -4,9 +4,8 @@ import { spiel } from "../../spiel.config.ts";
 import type { Material } from "../sim/index.ts";
 import { MATERIAL } from "../sim/zustand.ts";
 import { dollar, prozent, zahl } from "./format.ts";
-import { Kopf } from "./Heer.tsx";
 import type { Steuerung } from "./steuerung.ts";
-import { Balken, Knopf, Schalter, Wahl, Wert } from "./teile.tsx";
+import { Balken, Knopf, Kopf, Schalter, Wahl, Wert } from "./teile.tsx";
 import { welt } from "./welt.ts";
 
 const STUFEN = ["Freiwillige", "Begrenzt", "Wehrpflicht", "Alle"];

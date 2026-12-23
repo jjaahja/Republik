@@ -2,10 +2,9 @@
 import { spiel } from "../../spiel.config.ts";
 import type { Angebot, Krieg } from "../sim/index.ts";
 import { datumKurz } from "./format.ts";
-import { Kopf } from "./Heer.tsx";
 import { FEIND, FREUND, nameVon, staatNr } from "./lage.ts";
 import type { Steuerung } from "./steuerung.ts";
-import { Bestaetigen, Knopf } from "./teile.tsx";
+import { Bestaetigen, Knopf, Kopf } from "./teile.tsx";
 import { welt } from "./welt.ts";
 
 const WAS = { pakt: "Verteidigungsbündnis", durchmarsch: "Durchmarsch", waffenruhe: "Waffenruhe" } as const;

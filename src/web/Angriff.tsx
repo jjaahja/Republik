@@ -1,0 +1,451 @@
+/** Angriffe planen und führen: Etappen, Art, Zeitplan, Feuer. Für eine Armee, mehrere oder eine ganze Armeegruppe. */
+import { useMemo, useState } from "react";
+import { spiel } from "../../spiel.config.ts";
+import { GELAENDE } from "../shared/karte.ts";
+import type { ArmeeSicht } from "../sim/index.ts";
+import { armeeWerte, besitzVon, FEIND, FREUND, ICH, kmZwischen, lohnendeZiele, nameVon, wo, zielbild, zieleVon } from "./lage.ts";
+import { zahl } from "./format.ts";
+import type { Steuerung } from "./steuerung.ts";
+import { Auswahlfeld, Balken, Knopf, Kopf, Schalter, Wahl, Zaehler, Zeichen } from "./teile.tsx";
+import { welt } from "./welt.ts";
+
+const [AUSGEWOGEN, DURCHBRUCH, BREIT, FESSELN] = [0, 1, 2, 3];
+const [SOFORT, NACH_STUNDEN, NACH_VORBEREITUNG, NACH_ARMEE] = [0, 1, 2, 3];
+const ARTEN = [
+  [AUSGEWOGEN, "Ausgewogen"],
+  [DURCHBRUCH, "Durchbruch"],
+  [BREIT, "Breit"],
+  [FESSELN, "Fesseln"],
+] as const;
+const ARTTEXT = [
+  "Greift auf dem ganzen Abschnitt an, mit Schwerpunkt Richtung Ziel.",
+  "Ballt die Kräfte auf einem schmalen Streifen zum Ziel. Schnell und tief, aber mit offenen Flanken.",
+  "Drückt überall gleichzeitig. Langsamer, dafür bleibt die Front geschlossen.",
+  "Greift an, ohne vorzurücken. Bindet Gegner, damit eine andere Armee durchbrechen kann. Braucht kein Ziel.",
+];
+const HALTUNGSTEXT = [
+  "Greift nur bei klarer Übermacht und mit ausgeruhter Truppe an.",
+  "Greift an, wo die eigene Kraft reicht.",
+  "Greift auch in Unterzahl an. Kostet mehr Leute.",
+];
+
+type Paar = readonly [number, ArmeeSicht];
+/** Kann diese Armee losschlagen, sobald man es ihr sagt? Dieselbe Regel wie in der Simulation. */
+export const hatPlan = (x: ArmeeSicht) => x.auftrag === "front" && (x.ziel >= 0 || x.art === FESSELN);
+const laeuft = (x: ArmeeSicht) => x.los || x.pause || x.ab >= 0;
+const std = (n: number) =>
+  n < 2 ? "einer Stunde" : n < 48 ? `${n} Stunden` : `${Math.floor(n / 24)} Tagen${n % 24 > 1 ? ` und ${n % 24} Stunden` : ""}`;
+
+/** Was die Armee gerade tut, in einem Satz */
+export function auftrag({ k, a, seiten }: Steuerung, x: ArmeeSicht): string {
+  const gegen = x.gegner < 0 ? "" : ` gegen ${nameVon(k, x.gegner)}`;
+  const jetzt = a.zeit.stunde;
+  if (x.auftrag === "reserve") return `In Reserve bei ${wo(k, x.anker)}`;
+  if (x.auftrag === "linie") return `Hält eine Linie ${x.abstand} Zellen hinter der Front${gegen}`;
+  if (x.auftrag === "flanke") return `Deckt die Flanken von ${a.armeen[x.folgt]?.name ?? "niemandem"}`;
+  if (!hatPlan(x)) return `Hält die Front${gegen} bei ${wo(k, x.anker)}`;
+  const ziel = x.art === FESSELN && x.ziel < 0 ? `fesselt den Gegner bei ${wo(k, x.anker)}` : wo(k, x.ziel);
+  const gesamt = x.erreicht + zieleVon(x).length;
+  const etappe = gesamt > 1 ? `, Etappe ${x.erreicht + 1} von ${gesamt}` : "";
+  if (x.pause) return `Sammelt sich, dann weiter: ${ziel}${etappe}`;
+  if (x.los) return `Greift an: ${ziel}${etappe}`;
+  if (x.ab < 0) return `Bereitet den Angriff vor: ${ziel}${etappe}`;
+  if (x.feuerBis >= 0) return `Vorbereitungsfeuer, Angriff in ${std(Math.max(1, x.feuerBis - jetzt))}: ${ziel}`;
+  if (jetzt < x.ab) return `Greift in ${std(x.ab - jetzt)} an: ${ziel}`;
+  if (x.start[0] === NACH_ARMEE && (a.armeen[x.start[2]]?.erreicht ?? 99) < x.start[1])
+    return `Wartet, bis ${a.armeen[x.start[2]]?.name ?? "die andere Armee"} Etappe ${x.start[1]} erreicht. Dann: ${ziel}`;
+  if (x.start[0] === NACH_VORBEREITUNG && x.plan * 100 < x.start[1]) return `Wartet auf ${x.start[1]} % Vorbereitung. Dann: ${ziel}`;
+  return seiten.includes(FEIND) ? `Greift zur nächsten Stunde an: ${ziel}${etappe}` : `Bereit, wartet auf den Krieg. Dann: ${ziel}`;
+}
+
+const BEGINN = [
+  [0, "sofort"],
+  [6, "in 6 Stunden"],
+  [12, "in 12 Stunden"],
+  [24, "in 24 Stunden"],
+  [48, "in 2 Tagen"],
+  [120, "in 5 Tagen"],
+] as const;
+/** Losschlagen oder anhalten, für alle genannten Armeen auf einmal */
+export function Start({ s, armeen }: { s: Steuerung; armeen: number[] }) {
+  const [spaeter, setze] = useState(0);
+  const l = paare(s, armeen);
+  const bereit = l.filter(([, x]) => hatPlan(x) && !laeuft(x)).map(([n]) => n);
+  const unterwegs = l.filter(([, x]) => laeuft(x)).map(([n]) => n);
+  if (!bereit.length && !unterwegs.length) return null;
+  return (
+    <div className="start">
+      {bereit.length > 0 && (
+        <>
+          <Auswahlfeld name="Beginn" wert={spaeter} werte={BEGINN} setze={setze} />
+          <Knopf art="haupt" voll tu={() => welt.tu({ typ: "angriff.start", armeen: bereit, in: spaeter }, "Die Operation läuft.")}>
+            {armeen.length > 1 ? `Operation starten (${bereit.length === 1 ? "1 Armee" : `${bereit.length} Armeen`})` : "Angreifen"}
+          </Knopf>
+        </>
+      )}
+      {unterwegs.length > 0 && (
+        <Knopf voll tu={() => welt.tu({ typ: "angriff.stopp", armeen: unterwegs }, "Angriff angehalten.")}>
+          {unterwegs.length > 1 ? `Alle ${unterwegs.length} Angriffe anhalten` : "Angriff anhalten"}
+        </Knopf>
+      )}
+    </div>
+  );
+}
+const paare = (s: Steuerung, armeen: number[]): Paar[] =>
+  armeen.flatMap((n) => {
+    const x = s.a.armeen[n];
+    return x ? [[n, x] as const] : [];
+  });
+
+export function Plan({ s, armeen }: { s: Steuerung; armeen: number[] }) {
+  const alle = paare(s, armeen);
+  const [wahl, setzeWahl] = useState(0);
+  const einzeln = alle.length === 1;
+  const l = wahl && alle.some(([n]) => n === wahl) ? alle.filter(([n]) => n === wahl) : alle;
+  const zurueck = () => {
+    const g = alle[0]?.[1].gruppe;
+    if (einzeln) s.oeffne({ art: "armee", id: armeen[0] as number });
+    else if (g && alle.every(([, x]) => x.gruppe === g)) s.oeffne({ art: "gruppe", id: g });
+    else s.oeffne({ art: "heer" });
+  };
+  const hinten = l.filter(([, x]) => x.auftrag !== "front").map(([n]) => n);
+  return (
+    <>
+      <Kopf titel="Angriffsplan" zu={() => s.oeffne(null)} zurueck={zurueck} />
+      {!alle.length && <p>Diese Armeen gibt es nicht mehr.</p>}
+      {einzeln && <p className="lagesatz">{alle[0]?.[1].name}</p>}
+      {alle.length > 1 && (
+        <>
+          <p className="leise">Lege fest, was für alle gilt, oder wähle eine Armee und gib ihr eine eigene Aufgabe.</p>
+          <div className="beteiligt" role="radiogroup" aria-label="Plan gilt für">
+            {[[0, null] as const, ...alle].map(([n, x]) => (
+              // biome-ignore lint/a11y/useSemanticElements: Knöpfe mit Radiorolle, damit sie sich wie eine Leiste gestalten lassen
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={n === (l === alle ? 0 : wahl)}
+                onClick={() => {
+                  setzeWahl(n);
+                  const m = n ? armeeWerte(s.a, n).mitte : -1;
+                  if (m >= 0) s.zeige(m);
+                }}
+              >
+                <strong>{x?.name ?? `Alle ${alle.length} Armeen`}</strong>
+                {x && (
+                  <span>
+                    {ARTEN[x.art]?.[1]}. {auftrag(s, x)}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {hinten.length > 0 && (
+        <section>
+          <p className="hinweiszeile">
+            {hinten.length === l.length
+              ? "Angreifen kann nur, wer an der Front steht."
+              : `${hinten.length} davon stehen nicht an der Front.`}
+          </p>
+          <Knopf tu={() => s.frage({ art: "front", armeen: hinten })}>An die Front</Knopf>
+        </section>
+      )}
+      {l.length > hinten.length && <Entwurf key={wahl} s={s} l={l.filter(([, x]) => x.auftrag === "front")} alle={alle} />}
+      <Start s={s} armeen={alle.map(([n]) => n)} />
+    </>
+  );
+}
+
+/** Der gemeinsame Wert aller Armeen oder -1, wenn sie sich unterscheiden */
+const gleich = (l: readonly Paar[], f: (x: ArmeeSicht) => number) => {
+  const w = l[0] ? f(l[0][1]) : -1;
+  return l.every(([, x]) => f(x) === w) ? w : -1;
+};
+/** Zielliste ändern. Armeen mit derselben Liste bekommen einen gemeinsamen Befehl. */
+export async function setzeZiele(l: readonly Paar[], neu: (alt: number[]) => number[]) {
+  const m = new Map<string, { ids: number[]; ziele: number[] }>();
+  for (const [n, x] of l) {
+    const ziele = neu(zieleVon(x));
+    const e = m.get(ziele.join());
+    if (e) e.ids.push(n);
+    else m.set(ziele.join(), { ids: [n], ziele });
+  }
+  let ok = true;
+  for (const { ids, ziele } of m.values()) ok = (await welt.tu({ typ: "plan.setzen", armeen: ids, ziele })).ok && ok;
+  return ok;
+}
+
+function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: readonly Paar[] }) {
+  const { k, a, seiten } = s;
+  const ids = l.map(([n]) => n);
+  const erste = l[0]?.[1] as ArmeeSicht;
+  const setze = (x: Omit<Extract<Parameters<typeof welt.tu>[0], { typ: "plan.setzen" }>, "typ" | "armeen">) =>
+    welt.tu({ typ: "plan.setzen", armeen: ids, ...x });
+  const listen = l.map(([, x]) => zieleVon(x));
+  const einig = listen.every((x) => x.join() === listen[0]?.join());
+  const ziele = einig ? (listen[0] ?? []) : [];
+  const art = gleich(l, (x) => x.art);
+  const haltung = gleich(l, (x) => x.haltung);
+  const abschnitt = gleich(l, (x) => x.abschnitt);
+  const start = gleich(l, (x) => x.start[0]);
+  const [, wert, wer] = erste.start;
+  const ab = ziele.at(-1) ?? erste.anker;
+  const key = ziele.join();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: nur neu suchen, wenn sich Ziele, Besitz oder Kriege ändern
+  const vorschlaege = useMemo(() => lohnendeZiele(k, a, seiten, ab, erste.gegner, ziele), [k, a.besitz, seiten, ab, erste.gegner, key]);
+  const voll = Math.max(...listen.map((x) => x.length)) >= spiel.grenzen.etappenJeArmee;
+  const andere = alle.filter(([n]) => !ids.includes(n)).map(([n, x]) => [n, x.name] as const);
+  const sonst = Object.entries(a.armeen)
+    .map(([n, x]) => [Number(n), x.name] as const)
+    .filter(([n]) => !ids.includes(n) && !andere.some((x) => x[0] === n));
+  const partner = [...andere, ...sonst];
+  return (
+    <>
+      <section>
+        <h3>{ziele.length > 1 ? "Etappen" : "Ziel"}</h3>
+        {!einig && <p className="leise">Diese Armeen haben verschiedene Ziele. Ein neues Ziel hängt sich bei allen hinten an.</p>}
+        {einig && !ziele.length && (
+          <p className="leise">
+            {art === FESSELN ? "Zum Fesseln braucht es kein Ziel." : "Noch kein Ziel. Mehrere Ziele werden nacheinander angegriffen."}
+          </p>
+        )}
+        {ziele.length > 0 && (
+          <ol className="etappen">
+            {ziele.map((z, i) => (
+              <li key={z}>
+                <button type="button" className="textknopf" onClick={() => s.zeige(z)}>
+                  <strong>{wo(k, z)}</strong>
+                  <span>{zahl(kmZwischen(k, ziele[i - 1] ?? erste.anker, z))} km Luftlinie</span>
+                </button>
+                {i > 0 && (
+                  <button
+                    type="button"
+                    className="rund"
+                    aria-label={`${wo(k, z)} früher angreifen`}
+                    onClick={() => setzeZiele(l, () => tausche(ziele, i))}
+                  >
+                    <Zeichen n="hoch" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="rund"
+                  aria-label={`${wo(k, z)} streichen`}
+                  onClick={() => setzeZiele(l, () => ziele.filter((x) => x !== z))}
+                >
+                  <Zeichen n="zu" />
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+        {!voll && (
+          <>
+            <Knopf art={ziele.length || !einig ? "neben" : "haupt"} tu={() => s.frage({ art: "ziel", armeen: ids, vorschau: null })}>
+              {ziele.length ? "Weitere Etappe auf der Karte" : "Ziel auf der Karte wählen"}
+            </Knopf>
+            {vorschlaege.length > 0 && (
+              <ul className="treffer">
+                {vorschlaege.map((z) => (
+                  <li key={z}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        s.zeige(z);
+                        s.frage({ art: "ziel", armeen: ids, vorschau: z });
+                      }}
+                    >
+                      <strong>{wo(k, z)}</strong>
+                      <span>{zahl(kmZwischen(k, ab, z))} km entfernt</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </section>
+      <section>
+        <h3>Art des Angriffs</h3>
+        <Wahl name="Art des Angriffs" wert={art} werte={ARTEN} setze={(x) => setze({ art: x })} />
+        {art >= 0 && <p className="leise">{ARTTEXT[art]}</p>}
+        <Wahl
+          name="Breite des Abschnitts"
+          wert={abschnitt}
+          werte={[
+            [0, "Schmal"],
+            [1, "Mittel"],
+            [2, "Breite Front"],
+          ]}
+          setze={(x) => setze({ abschnitt: x })}
+        />
+        <Wahl
+          name="Haltung im Angriff"
+          wert={haltung}
+          werte={[
+            [0, "Vorsichtig"],
+            [1, "Normal"],
+            [2, "Entschlossen"],
+          ]}
+          setze={(x) => setze({ haltung: x })}
+        />
+        {haltung >= 0 && <p className="leise">{HALTUNGSTEXT[haltung]}</p>}
+      </section>
+      <section>
+        <h3>Zeitplan</h3>
+        <Auswahlfeld
+          name="Greift an"
+          wert={start}
+          werte={[
+            ...(start < 0 ? ([[-1, "verschieden"]] as const) : []),
+            [SOFORT, "mit dem Start der Operation"],
+            [NACH_STUNDEN, "einige Stunden später"],
+            [NACH_VORBEREITUNG, "wenn sie vorbereitet ist"],
+            ...(partner.length ? ([[NACH_ARMEE, "nach einer anderen Armee"]] as const) : []),
+          ]}
+          setze={(x) =>
+            x >= 0 &&
+            setze({ start: [x, x === NACH_STUNDEN ? 24 : x === NACH_VORBEREITUNG ? 80 : 1, x === NACH_ARMEE ? (partner[0]?.[0] ?? 0) : 0] })
+          }
+        />
+        {start === NACH_STUNDEN && (
+          <Zaehler name="Verzögerung" wert={wert} min={6} max={240} schritt={6} einheit="Std." setze={(x) => setze({ start: [1, x, 0] })} />
+        )}
+        {start === NACH_VORBEREITUNG && (
+          <Zaehler
+            name="Ab Vorbereitung"
+            wert={wert}
+            min={10}
+            max={100}
+            schritt={10}
+            einheit="%"
+            setze={(x) => setze({ start: [2, x, 0] })}
+          />
+        )}
+        {start === NACH_ARMEE && (
+          <>
+            <Auswahlfeld name="Wartet auf" wert={wer} werte={partner} setze={(x) => setze({ start: [3, wert, x] })} />
+            <Zaehler
+              name="Bis sie Etappe erreicht"
+              wert={wert}
+              min={1}
+              max={spiel.grenzen.etappenJeArmee}
+              setze={(x) => setze({ start: [3, x, wer] })}
+            />
+          </>
+        )}
+        <Zaehler
+          name="Vorbereitungsfeuer"
+          wert={gleich(l, (x) => x.feuer)}
+          unklar="verschieden"
+          min={0}
+          max={96}
+          schritt={6}
+          einheit="Std."
+          setze={(x) => setze({ feuer: x })}
+        />
+        <p className="leise">
+          Artillerie zerschlägt vorher Stellungen und ermüdet die Verteidiger. Das kostet Granaten und verrät den Angriff.
+        </p>
+      </section>
+      <section>
+        <h3>Während des Angriffs</h3>
+        <Schalter an={l.every(([, x]) => x.sammeln)} setze={(x) => setze({ sammeln: x })} text="Nach jeder Etappe sammeln und erholen" />
+        <Zaehler
+          name="Pause unter Kampffähigkeit"
+          wert={gleich(l, (x) => x.abbruch)}
+          unklar="verschieden"
+          min={0}
+          max={90}
+          schritt={10}
+          einheit="%"
+          setze={(x) => setze({ abbruch: x })}
+        />
+        <p className="leise">
+          Sinkt die Armee darunter, hält sie an und greift ab {Math.round(spiel.angriff.weiterAbOrga * 100)} % von selbst weiter an. 0 heißt
+          nie.
+        </p>
+        {l.length === 1 && hatPlan(erste) && <Balken n={erste.los ? "Schwung" : "Vorbereitung"} wert={erste.plan} gut={0.5} />}
+      </section>
+    </>
+  );
+}
+const tausche = (l: readonly number[], i: number) => {
+  const m = [...l];
+  [m[i - 1], m[i]] = [m[i] as number, m[i - 1] as number];
+  return m;
+};
+
+/** Karte über dem Globus, bevor ein Ziel übernommen wird */
+export function Zielkarte({
+  s,
+  armeen,
+  zelle,
+  fertig,
+}: {
+  s: Steuerung;
+  armeen: number[];
+  zelle: number;
+  fertig: (voll: boolean) => void;
+}) {
+  const { k, a, seiten } = s;
+  const l = paare(s, armeen);
+  const erste = l[0]?.[1];
+  const ziele = erste ? zieleVon(erste) : [];
+  const von = ziele.at(-1) ?? erste?.anker ?? -1;
+  const wem = besitzVon(k, a, zelle);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Das Bild ändert sich nur mit Ziel, Besitz und Sichtungen
+  const b = useMemo(() => (von < 0 ? null : zielbild(k, a, seiten, von, zelle)), [k, a.besitz, a.fremde, seiten, von, zelle]);
+  if (!erste) return null;
+  const n = ziele.length + 1;
+  const eigen = seiten[wem] === ICH || seiten[wem] === FREUND;
+  const frei = seiten[wem] !== FEIND && l.every(([, x]) => x.gegner !== wem);
+  const schon = l.every(([, x]) => zieleVon(x).includes(zelle));
+  return (
+    <div className="zielkarte">
+      <p>
+        <strong>{wo(k, zelle)}</strong>
+        <span>
+          {nameVon(k, wem)}, {GELAENDE[k.gelaende[zelle] as number]?.name}
+        </span>
+      </p>
+      {eigen || frei || schon ? (
+        <p className="fehler">
+          {eigen
+            ? "Das ist schon in eigener oder verbündeter Hand."
+            : schon
+              ? "Das steht schon im Plan."
+              : `Mit ${nameVon(k, wem)} herrscht kein Krieg.`}
+        </p>
+      ) : b ? (
+        <>
+          <p>
+            {zahl(b.km)} km Weg {n > 1 ? "ab der letzten Etappe" : "ab dem Abschnitt der Armee"}, ohne Gegenwehr rund{" "}
+            {b.stunden < 36 ? `${Math.max(1, Math.round(b.stunden))} Stunden` : `${Math.round(b.stunden / 24)} Tage`}.
+            {b.fluesse > 0 && ` ${b.fluesse === 1 ? "Ein Flussübergang" : `${b.fluesse} Flussübergänge`}.`}
+            {b.schwer > 0.3 && " Viel schweres Gelände."}
+          </p>
+          <p>
+            {b.brigaden
+              ? `Gesichtet: etwa ${zahl(b.brigaden)} ${b.brigaden === 1 ? "Brigade" : "Brigaden"} am Weg, ${zahl(b.soldaten)} Soldaten.`
+              : "Am Weg ist kein Gegner gesichtet. Das heißt nicht, dass keiner da ist."}
+          </p>
+        </>
+      ) : (
+        <p className="fehler">Dorthin führt kein Landweg.</p>
+      )}
+      <Knopf
+        art="haupt"
+        voll
+        aus={eigen || frei || schon || !b}
+        tu={async () => {
+          if (await setzeZiele(l, (alt) => (alt.includes(zelle) ? alt : [...alt, zelle]))) fertig(n >= spiel.grenzen.etappenJeArmee);
+        }}
+      >
+        {n > 1 ? `Als ${n}. Etappe übernehmen` : "Als Ziel übernehmen"}
+      </Knopf>
+    </div>
+  );
+}

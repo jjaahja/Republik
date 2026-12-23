@@ -50,9 +50,38 @@ import {
 } from "./netz.ts";
 import { breiteVon, gruppiere, HOCH, type Marke, type Pfeil, type Trupp, zeichne, zeichnePfeil } from "./marken.ts";
 import { KUGEL, LINIEN, ZELLEN } from "./shader.ts";
+import {
+  type Gefechtsgruppe,
+  type Gefechtszeichen,
+  radius,
+  sammle,
+  type Wechsel,
+  type Weg,
+  zeichneEtappe,
+  zeichneGefecht,
+  zeichneWechsel,
+  zeichneWeg,
+} from "./zeichen.ts";
 
 export type Ebene = "staaten" | "nachschub" | "gelaende" | "menschen" | "verkehr";
-export type { Marke, Pfeil, Trupp };
+export type { Gefechtszeichen, Marke, Pfeil, Trupp, Wechsel, Weg };
+/** Was unter Finger oder Mauszeiger liegt */
+export interface Tipp {
+  zelle: number | null;
+  marke: Marke | null;
+  /** Umkämpfte Zelle, wenn ein Gefechtszeichen getroffen ist */
+  gefecht: number | null;
+  /** Mit Umschalt- oder Steuerungstaste */
+  dazu: boolean;
+}
+export interface Bedienung {
+  tippe: (t: Tipp) => void;
+  /** Rechte Maustaste */
+  rechts: (t: Tipp) => void;
+  /** Eigene Brigaden in einem aufgezogenen Rahmen */
+  rahme: (ids: number[]) => void;
+}
+const KEINE: ReadonlySet<number> = new Set();
 const ERDRADIUS = 6371;
 const RAD = Math.PI / 180;
 const OEFFNUNG = Math.tan(15 * RAD);
@@ -122,7 +151,16 @@ export class Globus {
   private seiten: Uint8Array;
   private versorgung: Uint8Array | null = null;
   private trupps: Trupp[] = [];
-  private armee = 0;
+  private wahl = KEINE;
+  private gefechte: Gefechtszeichen[] = [];
+  private gefechtsgruppen: Gefechtsgruppe[] = [];
+  private wechsel: Wechsel[] = [];
+  private marschwege: Weg[] = [];
+  private gefechteDa: { g: Gefechtsgruppe; x: number; y: number }[] = [];
+  /** Ein Finger zieht einen Rahmen statt die Karte zu drehen */
+  rahmenModus = false;
+  private rahmen: { x0: number; y0: number; x: number; y: number } | null = null;
+  private rechtsAb: { x: number; y: number } | null = null;
   private pfeile: Pfeil[] = [];
   private marken: Marke[] = [];
   private markenStufe = -1;
@@ -167,17 +205,17 @@ export class Globus {
   private zug = { weit: 0, zuletzt: 0, vb: 0, vl: 0, start: 0 };
   private weg = new AbortController();
   ruhig = false;
-  private tippe: (zelle: number | null, marke: Marke | null) => void;
+  private tun: Bedienung;
 
   static neuerRenderer(l: HTMLCanvasElement) {
     return new WebGLRenderer({ canvas: l, antialias: true, alpha: false, depth: false, stencil: false });
   }
 
-  constructor(l: HTMLCanvasElement, tafel: HTMLCanvasElement, r: WebGLRenderer, d: Weltdaten, tippe: Globus["tippe"]) {
+  constructor(l: HTMLCanvasElement, tafel: HTMLCanvasElement, r: WebGLRenderer, d: Weltdaten, tun: Bedienung) {
     this.leinwand = l;
     this.schrift = tafel.getContext("2d") as CanvasRenderingContext2D;
     this.r = r;
-    this.tippe = tippe;
+    this.tun = tun;
     const k = d.karte;
     this.karte = k;
     r.autoClear = false;
@@ -404,11 +442,24 @@ export class Globus {
     this.markenStufe = -1;
     this.male();
   }
-  /** Hebt die Zeichen einer Armee hervor, 0 = keine */
-  setzeArmee(id: number) {
-    if (id === this.armee) return;
-    this.armee = id;
+  /** Hebt die Zeichen dieser eigenen Brigaden hervor */
+  setzeWahl(ids: ReadonlySet<number>) {
+    if (ids === this.wahl || (!ids.size && !this.wahl.size)) return;
+    this.wahl = ids;
     this.markenStufe = -1;
+    this.male();
+  }
+  setzeGefechte(l: Gefechtszeichen[]) {
+    this.gefechte = l;
+    this.markenStufe = -1;
+    this.male();
+  }
+  setzeWechsel(l: Wechsel[]) {
+    this.wechsel = l;
+    this.male();
+  }
+  setzeMarschwege(l: Weg[]) {
+    this.marschwege = l;
     this.male();
   }
   setzePfeile(p: Pfeil[]) {
@@ -613,6 +664,21 @@ export class Globus {
     }
     return best;
   }
+  private gefechtBei(x: number, y: number, luft: number): number | null {
+    let best: number | null = null;
+    let min = Infinity;
+    for (const z of this.gefechteDa) {
+      const d = Math.hypot(z.x - x, z.y - y);
+      if (d > radius(z.g) + luft || d >= min) continue;
+      min = d;
+      best = z.g.zelle;
+    }
+    return best;
+  }
+  private unter(x: number, y: number, luft: number, dazu: boolean): Tipp {
+    const t = this.treffer(x, y);
+    return { zelle: t && this.zelleBei(t.b, t.l), marke: this.markeBei(x, y, luft), gefecht: this.gefechtBei(x, y, luft / 2), dazu };
+  }
   fliege(b: number, l: number, h?: number, dauer = 900) {
     const nach = {
       b: grenze(b, -85, 85),
@@ -662,9 +728,16 @@ export class Globus {
     l.addEventListener(
       "pointerdown",
       (e) => {
-        if (e.pointerType === "mouse" && e.button !== 0) return;
+        if (e.pointerType === "mouse" && e.button !== 0) {
+          this.rechtsAb = e.button === 2 ? ort(e) : null;
+          return;
+        }
         l.setPointerCapture(e.pointerId);
-        this.zeiger.set(e.pointerId, ort(e));
+        const p = ort(e);
+        this.zeiger.set(e.pointerId, p);
+        // Mit zwei Fingern dreht und zoomt man auch, während ein Rahmen möglich ist
+        this.rahmen =
+          this.zeiger.size === 1 && (this.rahmenModus || (e.pointerType === "mouse" && e.shiftKey)) ? { x0: p.x, y0: p.y, ...p } : null;
         this.flug = null;
         this.schwung = null;
         this.zug = { weit: this.zeiger.size > 1 ? 99 : 0, zuletzt: performance.now(), vb: 0, vl: 0, start: performance.now() };
@@ -678,7 +751,10 @@ export class Globus {
         if (!alt) return;
         const neu = ort(e);
         this.zug.weit += Math.hypot(neu.x - alt.x, neu.y - alt.y);
-        if (this.zeiger.size === 2) {
+        if (this.rahmen) {
+          Object.assign(this.rahmen, neu);
+          this.male();
+        } else if (this.zeiger.size === 2) {
           const [a, b] = [...this.zeiger].map(([id, p]) => (id === e.pointerId ? neu : p)) as [typeof neu, typeof neu];
           const [a0, b0] = [...this.zeiger.values()] as [typeof neu, typeof neu];
           const m0 = { x: (a0.x + b0.x) / 2, y: (a0.y + b0.y) / 2 };
@@ -691,12 +767,22 @@ export class Globus {
       o,
     );
     const los = (e: PointerEvent) => {
-      if (!this.zeiger.delete(e.pointerId)) return;
+      if (!this.zeiger.delete(e.pointerId)) {
+        const [r, o] = [this.rechtsAb, ort(e)];
+        this.rechtsAb = null;
+        if (r && e.type === "pointerup" && Math.hypot(o.x - r.x, o.y - r.y) <= 6) this.tun.rechts(this.unter(o.x, o.y, 2, e.shiftKey));
+        return;
+      }
       const jetzt = performance.now();
+      const { rahmen } = this;
+      this.rahmen = null;
       if (e.type === "pointerup" && this.zug.weit <= 6 && jetzt - this.zug.start < 600) {
         const o = ort(e);
-        const t = this.treffer(o.x, o.y);
-        this.tippe(t && this.zelleBei(t.b, t.l), this.markeBei(o.x, o.y, e.pointerType === "mouse" ? 2 : 8));
+        this.tun.tippe(this.unter(o.x, o.y, e.pointerType === "mouse" ? 2 : 8, e.shiftKey || e.ctrlKey || e.metaKey));
+        if (rahmen) this.male();
+      } else if (rahmen) {
+        this.male();
+        if (e.type === "pointerup") this.tun.rahme(this.imRahmen(rahmen));
       } else if (!this.zeiger.size && !this.ruhig && jetzt - this.zug.zuletzt < 60) {
         this.schwung = { b: this.zug.vb, l: this.zug.vl };
         this.zug.zuletzt = jetzt;
@@ -706,6 +792,7 @@ export class Globus {
     };
     l.addEventListener("pointerup", los, o);
     l.addEventListener("pointercancel", los, o);
+    l.addEventListener("contextmenu", (e) => e.preventDefault(), o);
     l.addEventListener(
       "wheel",
       (e) => {
@@ -723,16 +810,20 @@ export class Globus {
         if (z) this.fliege(this.blick.b + (z[0] ?? 0), this.blick.l + (z[1] ?? 0));
         else if (e.key === "+" || e.key === "-") this.zoome(e.key === "+" ? 0.75 : 1.33);
         else if (e.key === "Enter")
-          this.tippe(
-            this.zelleBei(this.blick.b, this.blick.l),
-            this.markeBei(this.b / 2 + this.schubPx.x, this.hoehe / 2 + this.schubPx.y, 22),
-          );
+          this.tun.tippe({
+            ...this.unter(this.b / 2 + this.schubPx.x, this.hoehe / 2 + this.schubPx.y, 22, e.shiftKey),
+            zelle: this.zelleBei(this.blick.b, this.blick.l),
+          });
         else return;
         e.preventDefault();
       },
       o,
     );
     l.addEventListener("webglcontextrestored", () => this.male(), o);
+  }
+  private imRahmen(r: { x0: number; y0: number; x: number; y: number }): number[] {
+    const [l, o, b, u] = [Math.min(r.x0, r.x), Math.min(r.y0, r.y), Math.max(r.x0, r.x), Math.max(r.y0, r.y)];
+    return this.aufBildschirm.filter((z) => z.x >= l && z.x <= b && z.y >= o && z.y <= u).flatMap((z) => z.m.ids);
   }
   private ziehe(alt: { x: number; y: number }, neu: { x: number; y: number }) {
     const vorher = { ...this.blick };
@@ -884,6 +975,7 @@ export class Globus {
     s.globalAlpha = 1;
     s.setTransform(d, 0, 0, d, 0, 0);
     // Schilder und Städte weichen den Truppenzeichen aus, Ländernamen laufen darunter durch
+    for (const { g, x, y } of this.gefechteDa) belegt.push([x - radius(g), y - radius(g), x + radius(g), y + radius(g)]);
     for (const z of this.aufBildschirm) belegt.push([z.x - z.b / 2 - 2, z.y - HOCH / 2 - 2, z.x + z.b / 2 + 2, z.y + HOCH / 2 + 2]);
     s.font = `650 12px ${ORTSCHRIFT}`;
     for (const [name, ich, x, y0] of schilder) {
@@ -903,7 +995,31 @@ export class Globus {
       const nach = this.aufsicht(p.nach) > 0.05 && this.projiziere(p.nach);
       if (von && nach) zeichnePfeil(s, von, nach, p);
     }
+    for (const w of this.marschwege)
+      zeichneWeg(
+        s,
+        w,
+        w.punkte.map((p) => (this.aufsicht(p) > 0.05 ? this.projiziere(p) : null)),
+      );
     for (const z of this.aufBildschirm) zeichne(s, z.m, z.x, z.y, d);
+    if (km > 0.05)
+      for (const w of this.wechsel) {
+        const o = this.aufsicht(w.p) > 0.12 && this.aufBild(w.p);
+        if (o) zeichneWechsel(s, w, o.x, o.y, km > 0.35 ? 4.5 : km > 0.12 ? 3.2 : 2.2);
+      }
+    for (const { g, x, y } of this.gefechteDa) zeichneGefecht(s, g, x, y);
+    for (const p of this.pfeile) {
+      const o = p.zaehlt && this.aufsicht(p.nach) > 0.05 && this.projiziere(p.nach);
+      if (o) zeichneEtappe(s, o.x, o.y, p.nr, p.gewaehlt);
+    }
+    const r = this.rahmen;
+    if (r) {
+      s.fillStyle = "rgb(102 205 245 / 0.18)";
+      s.strokeStyle = "#ffffff";
+      s.lineWidth = 2;
+      s.fillRect(r.x0, r.y0, r.x - r.x0, r.y - r.y0);
+      s.strokeRect(r.x0, r.y0, r.x - r.x0, r.y - r.y0);
+    }
   }
   /** Gruppen gelten für eine Maßstabsstufe, dazwischen wird nur neu projiziert */
   private stelleMarken(km: number) {
@@ -911,7 +1027,8 @@ export class Globus {
     if (stufe !== this.markenStufe) {
       this.markenStufe = stufe;
       const k = this.karte;
-      this.marken = gruppiere(this.trupps, (i) => [breite(k, i), laenge(k, i)], 58 / 1.45 ** stufe, this.armee);
+      this.marken = gruppiere(this.trupps, (i) => [breite(k, i), laenge(k, i)], 58 / 1.45 ** stufe, this.wahl);
+      this.gefechtsgruppen = sammle(this.gefechte, 46 / 1.45 ** stufe).sort((a, b) => a.brigaden - b.brigaden);
       // Oben liegt, was wichtiger ist: die gewählte Armee, dann eigene, dann Feinde
       const rang = (m: Marke) => (m.gewaehlt ? 9 : ([0, 3, 1, 2][m.seite] ?? 0));
       this.marken.sort((a, b) => rang(a) - rang(b) || a.brigaden - b.brigaden);
@@ -921,6 +1038,13 @@ export class Globus {
       const o = this.aufsicht(m.p) > 0.12 && this.aufBild(m.p);
       if (o) this.aufBildschirm.push({ m, ...o, b: breiteVon(m) });
     }
+    this.gefechteDa = [];
+    // Aus dem All wären es nur noch bunte Flecken
+    if (km > 0.03)
+      for (const g of this.gefechtsgruppen) {
+        const o = this.aufsicht(g.p) > 0.12 && this.aufBild(g.p);
+        if (o) this.gefechteDa.push({ g, ...o });
+      }
   }
   private beschrifteOrte(km: number, belegt: [number, number, number, number][], frei: (r: [number, number, number, number]) => boolean) {
     const s = this.schrift;

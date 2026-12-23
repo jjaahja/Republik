@@ -4,10 +4,9 @@ import { breite, GELAENDE, type Karte, laenge } from "../shared/karte.ts";
 import { T } from "../sim/sichtfelder.ts";
 import { Beziehung } from "./Aussen.tsx";
 import { dollar, menschen, zahl } from "./format.ts";
-import { Kopf } from "./Heer.tsx";
 import { besitzVon, FREUND, gemeldet, nameVon, wo } from "./lage.ts";
 import type { Steuerung } from "./steuerung.ts";
-import { Knopf, Wert } from "./teile.tsx";
+import { Knopf, Kopf, Wert } from "./teile.tsx";
 import { welt } from "./welt.ts";
 
 const ARTEN = ["Infanterie", "Mechanisierte", "Panzer"];
@@ -32,10 +31,10 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
     ...da(k.fluss[i] as number, "großer Fluss"),
   ];
   const hauptstadt = k.orte.find((o) => o.haupt && naheBei(k, o, st.haupt));
-  const hier = Object.values(a.truppen).filter((t) => t[T.ort] === i && t[T.lage] !== 2);
+  const hier = Object.entries(a.truppen).flatMap(([n, t]) => (t[T.ort] === i && t[T.lage] !== 2 ? [[Number(n), t] as const] : []));
   const fremde = Object.values(a.fremde).filter((x) => x[0] === i);
   const g = meiner ? null : gemeldet(a, nr);
-  const armeen = [...new Set(hier.map((t) => t[T.armee] as number))];
+  const armeen = [...new Set(hier.map(([, t]) => t[T.armee] as number))];
   return (
     <>
       <Kopf titel={st.name} zu={() => s.oeffne(null)} />
@@ -104,7 +103,7 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
                   <strong>{hier.length === 1 ? "1 eigene Brigade" : `${hier.length} eigene Brigaden`}</strong>
                   <span>{armeen.map((n) => a.armeen[n]?.name ?? "ohne Armee").join(", ")}</span>
                 </div>
-                <Knopf tu={() => s.oeffne({ art: "armee", id: armeen[0] ?? 0 })}>Führen</Knopf>
+                <Knopf tu={() => s.oeffne({ art: "auswahl", ids: hier.map(([n]) => n) })}>Führen</Knopf>
               </li>
             )}
             {fremde.map(([, staat, n, soldaten, art, gesehen]) => {

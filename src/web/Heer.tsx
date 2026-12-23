@@ -1,48 +1,26 @@
-/** Tafeln für Heer und Armee: Lage der Truppe, Befehle, Aufstellung, Vorlagen. */
-import { type ReactNode, useState } from "react";
+/** Tafeln für Heer, Armeegruppe und Armee: Lage der Truppe, Befehle, Aufstellung, Vorlagen. */
+import { useState } from "react";
 import { spiel } from "../../spiel.config.ts";
 import type { ArmeeSicht, Bataillone, Vorlage } from "../sim/index.ts";
 import { soll } from "../sim/lage.ts";
-import { T } from "../sim/sichtfelder.ts";
+import { G, T } from "../sim/sichtfelder.ts";
+import { auftrag, hatPlan, Start } from "./Angriff.tsx";
 import { zahl } from "./format.ts";
-import { armeeWerte, FEIND, nameVon, wo } from "./lage.ts";
+import { type ArmeeWerte, armeeWerte, bilanzVon, FEIND, wo } from "./lage.ts";
 import type { Steuerung } from "./steuerung.ts";
-import { Balken, Bestaetigen, Knopf, Wahl, Wert, Zaehler, Zeichen } from "./teile.tsx";
+import { Auswahlfeld, Balken, Bestaetigen, Knopf, Kopf, Wert, Zaehler, Zeichen } from "./teile.tsx";
+import { armeeListe, Brigadenliste, brigaden } from "./Verband.tsx";
 import { welt } from "./welt.ts";
 
-export function Kopf({ titel, zu, zurueck }: { titel: ReactNode; zu: () => void; zurueck?: () => void }) {
-  return (
-    <header>
-      {zurueck && (
-        <button type="button" className="rund zurueck" aria-label="Zurück" onClick={zurueck}>
-          <Zeichen n="zurueck" />
-        </button>
-      )}
-      <h2>{titel}</h2>
-      <button type="button" className="rund" aria-label="Schließen" onClick={zu}>
-        <Zeichen n="zu" />
-      </button>
-    </header>
-  );
-}
-const brigaden = (n: number) => (n === 1 ? "1 Brigade" : `${zahl(n)} Brigaden`);
-
-/** Was die Armee gerade tut, in einem Satz */
-function auftrag({ k }: Steuerung, x: ArmeeSicht): string {
-  const gegen = x.gegner < 0 ? "" : ` gegen ${nameVon(k, x.gegner)}`;
-  if (x.auftrag === "reserve") return `In Reserve bei ${wo(k, x.anker)}`;
-  if (x.auftrag === "linie") return `Hält eine Linie ${x.abstand} Zellen hinter der Front${gegen}`;
-  if (x.ziel >= 0) return `${x.los ? "Greift an" : "Bereitet den Angriff vor"}: ${wo(k, x.ziel)}`;
-  return `Hält die Front${gegen} bei ${wo(k, x.anker)}`;
-}
-
 export function Heer({ s }: { s: Steuerung }) {
-  const { a } = s;
+  const { a, seiten } = s;
   const h = a.heer;
   if (!h) return null;
   const alle = Object.entries(a.armeen).map(([n, x]) => ({ id: Number(n), x, w: armeeWerte(a, Number(n)) }));
   const ohne = armeeWerte(a, 0);
   const imAufbau = Object.values(a.truppen).filter((t) => t[T.bereit]).length;
+  const gruppen = [...a.gruppen.map((g) => [g.id, g.name] as const), [0, ""] as const];
+  const front = alle.filter(({ x, w }) => x.auftrag === "front" && w.brigaden.length).map(({ id }) => id);
   return (
     <>
       <Kopf titel="Heer" zu={() => s.oeffne(null)} />
@@ -53,28 +31,26 @@ export function Heer({ s }: { s: Steuerung }) {
         <Wert n="Ausgebildete Reserve">{zahl(h.reserve)}</Wert>
         <Wert n="Gefallen und verwundet">{zahl(h.gefallen)}</Wert>
       </dl>
+      {seiten.includes(FEIND) && <Front s={s} armeen={front} />}
       <section>
         <h3>Armeen</h3>
-        <ul className="armeen">
-          {alle.map(({ id, x, w }) => (
-            <li key={id}>
-              <button
-                type="button"
-                onClick={() => {
-                  s.oeffne({ art: "armee", id });
-                  if (w.mitte >= 0) s.zeige(w.mitte);
-                }}
-              >
-                <strong>{x.name}</strong>
-                <span>{brigaden(w.brigaden.length)}</span>
-                <em>{auftrag(s, x)}</em>
-                {w.brigaden.length > 0 && (
-                  <meter min={0} max={1} low={0.3} high={0.6} optimum={1} value={w.orga} aria-label="Kampffähigkeit" />
-                )}
-              </button>
-            </li>
-          ))}
-          {ohne.brigaden.length > 0 && (
+        {gruppen.map(([g, name]) => {
+          const l = alle.filter(({ x }) => x.gruppe === g);
+          if (!l.length) return null;
+          return (
+            <div key={g} className={g ? "gruppe" : undefined}>
+              {g > 0 && (
+                <button type="button" className="gruppenkopf" onClick={() => s.oeffne({ art: "gruppe", id: g })}>
+                  <strong>{name}</strong>
+                  <span>{l.length === 1 ? "1 Armee" : `${l.length} Armeen`} führen</span>
+                </button>
+              )}
+              <Armeen s={s} l={l} />
+            </div>
+          );
+        })}
+        {ohne.brigaden.length > 0 && (
+          <ul className="armeen">
             <li>
               <button type="button" onClick={() => s.oeffne({ art: "armee", id: 0 })}>
                 <strong>Ohne Armee</strong>
@@ -82,13 +58,253 @@ export function Heer({ s }: { s: Steuerung }) {
                 <em>Warten, wo sie stehen</em>
               </button>
             </li>
-          )}
-        </ul>
+          </ul>
+        )}
         {!alle.length && !ohne.brigaden.length && <p className="leise">Dieser Staat hat keine Landstreitkräfte.</p>}
+        {(alle.length > 0 || ohne.brigaden.length > 0) && (
+          <Knopf tu={() => s.frage({ art: "waehlen", ids: [] })}>Verbände auf der Karte wählen</Knopf>
+        )}
+        {alle.length > 0 && a.gruppen.length < spiel.grenzen.gruppenJeStaat && <NeueGruppe s={s} />}
       </section>
       <Aufstellen s={s} imAufbau={imAufbau} />
       <Vorlagen s={s} />
     </>
+  );
+}
+type ArmeeZeile = { id: number; x: ArmeeSicht; w: ArmeeWerte };
+function Armeen({ s, l }: { s: Steuerung; l: ArmeeZeile[] }) {
+  return (
+    <ul className="armeen">
+      {l.map(({ id, x, w }) => (
+        <li key={id}>
+          <button
+            type="button"
+            onClick={() => {
+              s.oeffne({ art: "armee", id });
+              if (w.mitte >= 0) s.zeige(w.mitte);
+            }}
+          >
+            <strong>{x.name}</strong>
+            <span>{brigaden(w.brigaden.length)}</span>
+            <em>{auftrag(s, x)}</em>
+            {w.brigaden.length > 0 && <meter min={0} max={1} low={0.3} high={0.6} optimum={1} value={w.orga} aria-label="Kampffähigkeit" />}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+/** Wie der Krieg gerade läuft: Gelände der letzten Tage und die Gefechte, die am schlechtesten stehen */
+function Front({ s, armeen }: { s: Steuerung; armeen: number[] }) {
+  const { a, k } = s;
+  const { plus, minus } = bilanzVon(s);
+  const l = Object.entries(a.gefechte).map(([z, g]) => [Number(z), g] as const);
+  const gut = l.filter(([, g]) => (g[G.stand] as number) >= 55).length;
+  const schlecht = l.filter(([, g]) => (g[G.stand] as number) <= 45).length;
+  const zeigen = [...l].sort((x, y) => (x[1][G.stand] as number) - (y[1][G.stand] as number)).slice(0, 4);
+  return (
+    <section>
+      <h3>An der Front</h3>
+      <p>
+        {l.length
+          ? `${l.length === 1 ? "Ein Gefecht" : `${l.length} Gefechte`}: ${gut} gut, ${schlecht} schlecht, ${l.length - gut - schlecht} offen.`
+          : "Gerade kein Gefecht."}
+        {(plus > 0 || minus > 0) &&
+          ` In ${Math.round(spiel.angriff.gelaendeStunden / 24)} Tagen ${zellen(plus)} gewonnen, ${zellen(minus)} verloren.`}
+      </p>
+      {zeigen.length > 0 && (
+        <ul className="treffer">
+          {zeigen.map(([z, g]) => (
+            <li key={z}>
+              <button
+                type="button"
+                onClick={() => {
+                  s.oeffne({ art: "gefecht", zelle: z });
+                  s.zeige(z);
+                }}
+              >
+                <strong>{wo(k, z)}</strong>
+                <span
+                  className={`punktstand ${(g[G.stand] as number) >= 55 ? "gut" : (g[G.stand] as number) <= 45 ? "schlecht" : "offen"}`}
+                >
+                  {g[G.angriff] ? "Angriff" : "Abwehr"} {g[G.stand]} %
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {armeen.length > 0 && (
+        <Knopf art="haupt" tu={() => s.oeffne({ art: "plan", armeen })}>
+          Operation planen
+        </Knopf>
+      )}
+    </section>
+  );
+}
+const zellen = (n: number) => (n === 1 ? "eine Zelle" : `${n || "keine"} Zellen`);
+
+function NeueGruppe({ s }: { s: Steuerung }) {
+  const { a } = s;
+  const [name, setzeName] = useState<string | null>(null);
+  const [wahl, setzeWahl] = useState<ReadonlySet<number>>(new Set());
+  if (name === null) return <Knopf tu={() => setzeName(`Armeegruppe ${a.gruppen.length + 1}`)}>Armeegruppe bilden</Knopf>;
+  const ids = [...wahl].filter((n) => a.armeen[n]);
+  return (
+    <form
+      className="auswahl"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if ((await welt.tu({ typ: "gruppe.neu", name, armeen: ids }, `${name} gebildet.`)).ok) setzeName(null);
+      }}
+    >
+      <label className="feld">
+        <span>Name der Armeegruppe</span>
+        <input value={name} maxLength={24} onChange={(e) => setzeName(e.target.value)} />
+      </label>
+      <Armeewahl s={s} wahl={wahl} setze={setzeWahl} />
+      <div className="reihe">
+        <button type="submit" className="knopf haupt" disabled={!ids.length || name.trim().length < 2}>
+          Bilden
+        </button>
+        <Knopf art="leise" tu={() => setzeName(null)}>
+          Verwerfen
+        </Knopf>
+      </div>
+    </form>
+  );
+}
+function Armeewahl(p: { s: Steuerung; wahl: ReadonlySet<number>; setze: (x: Set<number>) => void }) {
+  const { a } = p.s;
+  return (
+    <ul className="brigaden">
+      {Object.entries(a.armeen).map(([n, x]) => (
+        <li key={n}>
+          <label>
+            <input
+              type="checkbox"
+              checked={p.wahl.has(Number(n))}
+              onChange={(e) => {
+                const g = new Set(p.wahl);
+                if (e.target.checked) g.add(Number(n));
+                else g.delete(Number(n));
+                p.setze(g);
+              }}
+            />
+            <span>
+              <strong>{x.name}</strong>
+              <em>{a.gruppen.find((g) => g.id === x.gruppe)?.name ?? auftrag(p.s, x)}</em>
+            </span>
+          </label>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Mehrere Armeen unter einem Befehl */
+export function Gruppe({ s, id }: { s: Steuerung; id: number }) {
+  const { a } = s;
+  const g = a.gruppen.find((x) => x.id === id);
+  const l = Object.entries(a.armeen).flatMap(([n, x]) => (x.gruppe === id ? [{ id: Number(n), x, w: armeeWerte(a, Number(n)) }] : []));
+  const [mitglieder, setze] = useState<ReadonlySet<number> | null>(null);
+  if (!g)
+    return (
+      <>
+        <Kopf titel="Armeegruppe" zu={() => s.oeffne(null)} zurueck={() => s.oeffne({ art: "heer" })} />
+        <p>Diese Armeegruppe gibt es nicht mehr.</p>
+      </>
+    );
+  const ids = l.map((x) => x.id);
+  const alle = l.flatMap((x) => x.w.brigaden);
+  const mittel = (f: number) => (alle.length ? alle.reduce((y, [, t]) => y + (t[f] as number), 0) / alle.length / 100 : 0);
+  const kampf = alle.filter(([, t]) => t[T.kampf]).length;
+  const plus = l.reduce((y, x) => y + bilanzVon(s, x.id).plus, 0);
+  return (
+    <>
+      <Kopf titel={g.name} zu={() => s.oeffne(null)} zurueck={() => s.oeffne({ art: "heer" })} />
+      <section className="befehle">
+        <p>
+          {l.length === 1 ? "1 Armee" : `${l.length} Armeen`} mit {brigaden(alle.length)}
+          {kampf > 0 && `, ${kampf} davon im Gefecht`}
+          {plus > 0 && `, ${zellen(plus)} genommen`}.
+        </p>
+        <Start s={s} armeen={ids} />
+        <div className="reihe">
+          <Knopf art={l.some((x) => hatPlan(x.x)) ? "neben" : "haupt"} tu={() => s.oeffne({ art: "plan", armeen: ids })}>
+            Angriff planen
+          </Knopf>
+          <Knopf tu={() => s.frage({ art: "front", armeen: ids })}>Front aufteilen</Knopf>
+          <Knopf tu={() => s.frage({ art: "linie", armeen: ids })}>Rückfalllinie</Knopf>
+          <Knopf tu={() => s.frage({ art: "reserve", armeen: ids })}>In Reserve</Knopf>
+        </div>
+      </section>
+      <section>
+        <Balken n="Kampffähigkeit" wert={mittel(T.orga)} />
+        <Balken n="Nachschub" wert={mittel(T.versorgt)} />
+        <Balken n="Eingegraben" wert={mittel(T.grab)} />
+      </section>
+      <section>
+        <h3>Armeen</h3>
+        <Armeen s={s} l={l} />
+        {mitglieder ? (
+          <div className="auswahl">
+            <Armeewahl s={s} wahl={mitglieder} setze={setze} />
+            <div className="reihe">
+              <Knopf
+                art="haupt"
+                aus={!mitglieder.size}
+                tu={async () => {
+                  const dazu = [...mitglieder].filter((n) => !ids.includes(n));
+                  const raus = ids.filter((n) => !mitglieder.has(n));
+                  let ok = !dazu.length || (await welt.tu({ typ: "gruppe.zuteilen", armeen: dazu, gruppe: id })).ok;
+                  if (ok && raus.length) ok = (await welt.tu({ typ: "gruppe.zuteilen", armeen: raus, gruppe: 0 })).ok;
+                  if (ok) setze(null);
+                }}
+              >
+                Übernehmen
+              </Knopf>
+              <Knopf art="leise" tu={() => setze(null)}>
+                Verwerfen
+              </Knopf>
+            </div>
+          </div>
+        ) : (
+          <Knopf tu={() => setze(new Set(ids))}>Armeen ändern</Knopf>
+        )}
+      </section>
+      <section>
+        <h3>Verwaltung</h3>
+        <div className="reihe">
+          <Umbenennen was="Armeegruppe" name={g.name} tu={(name) => welt.tu({ typ: "gruppe.name", gruppe: id, name })} />
+          <Bestaetigen
+            knopf="Gruppe auflösen"
+            frage="Die Armeen bleiben bestehen und behalten ihre Befehle."
+            tu={async () => {
+              if ((await welt.tu({ typ: "gruppe.aufloesen", gruppe: id }, "Armeegruppe aufgelöst.")).ok) s.oeffne({ art: "heer" });
+            }}
+          />
+        </div>
+      </section>
+    </>
+  );
+}
+function Umbenennen(p: { was: string; name: string; tu: (name: string) => Promise<{ ok: boolean }> }) {
+  const [neu, setze] = useState<string | null>(null);
+  if (neu === null) return <Knopf tu={() => setze(p.name)}>Umbenennen</Knopf>;
+  return (
+    <form
+      className="schreiben"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if ((await p.tu(neu)).ok) setze(null);
+      }}
+    >
+      <input aria-label={`Name der ${p.was}`} value={neu} maxLength={24} onChange={(e) => setze(e.target.value)} />
+      <button type="submit" className="rund" aria-label="Namen speichern">
+        <Zeichen n="haken" />
+      </button>
+    </form>
   );
 }
 
@@ -110,8 +326,8 @@ function Aufstellen({ s, imAufbau }: { s: Steuerung; imAufbau: number }) {
       </p>
       {h.aufstellbar > 0 ? (
         <>
-          <Auswahl name="Vorlage" wert={v.id} setze={setzeVorlage} werte={h.vorlagen.map((x) => [x.id, x.name])} />
-          <Auswahl name="Armee" wert={armee} setze={setzeArmee} werte={[[0, "ohne Armee"], ...armeeListe(s)]} />
+          <Auswahlfeld name="Vorlage" wert={v.id} setze={setzeVorlage} werte={h.vorlagen.map((x) => [x.id, x.name])} />
+          <Auswahlfeld name="Armee" wert={armee} setze={setzeArmee} werte={[[0, "ohne Armee"], ...armeeListe(s)]} />
           <Zaehler name="Anzahl" wert={menge} min={1} max={Math.min(50, h.aufstellbar)} setze={setzeN} />
           <p className="leise">
             Braucht {zahl(w.menschen * menge)} Soldaten, {zahl(w.mat[1] * menge)} Fahrzeuge, {zahl(w.mat[2] * menge)} Panzer,{" "}
@@ -123,21 +339,6 @@ function Aufstellen({ s, imAufbau }: { s: Steuerung; imAufbau: number }) {
         <p>Die Ausbildungslager sind voll. Sobald Brigaden fertig sind, ist wieder Platz.</p>
       )}
     </section>
-  );
-}
-const armeeListe = (s: Steuerung) => Object.entries(s.a.armeen).map(([n, x]) => [Number(n), x.name] as const);
-function Auswahl(p: { name: string; wert: number; werte: readonly (readonly [number, string])[]; setze: (x: number) => void }) {
-  return (
-    <label className="regler">
-      <span>{p.name}</span>
-      <select value={p.wert} onChange={(e) => p.setze(Number(e.target.value))}>
-        {p.werte.map(([w, t]) => (
-          <option key={w} value={w}>
-            {t}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }
 
@@ -233,7 +434,7 @@ export function Armee({ s, id }: { s: Steuerung; id: number }) {
   const { a, k } = s;
   const x = a.armeen[id];
   const w = armeeWerte(a, id);
-  const [umbenennen, setzeName] = useState<string | null>(null);
+  const [gewaehlt, setze] = useState<ReadonlySet<number>>(new Set());
   if (id && !x)
     return (
       <>
@@ -241,55 +442,76 @@ export function Armee({ s, id }: { s: Steuerung; id: number }) {
         <p>Diese Armee gibt es nicht mehr.</p>
       </>
     );
+  const gruppe = a.gruppen.find((g) => g.id === x?.gruppe);
+  const ids = w.brigaden.map(([n]) => n);
+  const wahl = ids.filter((n) => gewaehlt.has(n));
+  const { plus } = bilanzVon(s, id);
   return (
     <>
-      <Kopf titel={x?.name ?? "Ohne Armee"} zu={() => s.oeffne(null)} zurueck={() => s.oeffne({ art: "heer" })} />
-      {x && w.brigaden.length > 0 && <Befehle s={s} id={id} x={x} />}
-      {w.brigaden.length > 0 ? (
+      <Kopf
+        titel={x?.name ?? "Ohne Armee"}
+        zu={() => s.oeffne(null)}
+        zurueck={() => s.oeffne(gruppe ? { art: "gruppe", id: gruppe.id } : { art: "heer" })}
+      />
+      {x && ids.length > 0 && <Befehle s={s} id={id} x={x} />}
+      {ids.length > 0 ? (
         <section>
           <Balken n="Kampffähigkeit" wert={w.orga} />
           <Balken n="Nachschub" wert={w.versorgt} />
           <Balken n="Eingegraben" wert={w.grab} />
           <dl className="werte">
             <Wert n="Soldaten">
-              {zahl(w.soldaten)} <small>in {brigaden(w.brigaden.length)}</small>
+              {zahl(w.soldaten)} <small>in {brigaden(ids.length)}</small>
             </Wert>
             {w.kampf > 0 && <Wert n="Im Gefecht">{brigaden(w.kampf)}</Wert>}
+            {id > 0 && plus > 0 && (
+              <Wert n="Gelände genommen">
+                {zellen(plus)} <small>in {Math.round(spiel.angriff.gelaendeStunden / 24)} Tagen</small>
+              </Wert>
+            )}
             {w.mitte >= 0 && <Wert n="Schwerpunkt">{wo(k, w.mitte)}</Wert>}
           </dl>
         </section>
       ) : (
         <p>Diese Armee hat keine Brigaden. Teile ihr welche zu oder löse sie auf.</p>
       )}
-      <Brigaden s={s} id={id} w={w} />
+      {ids.length > 0 && (
+        <section>
+          <div className="regler">
+            <h3>Brigaden</h3>
+            <button type="button" className="textknopf" onClick={() => setze(new Set(wahl.length === ids.length ? [] : ids))}>
+              {wahl.length === ids.length ? "Keine wählen" : "Alle wählen"}
+            </button>
+          </div>
+          {wahl.length > 0 && (
+            <Knopf art="haupt" tu={() => s.oeffne({ art: "auswahl", ids: wahl })}>
+              {brigaden(wahl.length)} selbst führen
+            </Knopf>
+          )}
+          <Brigadenliste s={s} liste={w.brigaden} gewaehlt={gewaehlt} setze={setze} />
+        </section>
+      )}
       {x && (
         <section>
           <h3>Verwaltung</h3>
-          {umbenennen !== null ? (
-            <form
-              className="schreiben"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if ((await welt.tu({ typ: "armee.name", armee: id, name: umbenennen })).ok) setzeName(null);
-              }}
-            >
-              <input aria-label="Name der Armee" value={umbenennen} maxLength={24} onChange={(e) => setzeName(e.target.value)} />
-              <button type="submit" className="rund" aria-label="Namen speichern">
-                <Zeichen n="haken" />
-              </button>
-            </form>
-          ) : (
-            <div className="reihe">
-              <Knopf tu={() => setzeName(x.name)}>Umbenennen</Knopf>
-              <Bestaetigen
-                knopf="Armee auflösen"
-                frage="Ihre Brigaden bleiben stehen, wo sie sind, und handeln nicht mehr von selbst."
-                tu={async () => {
-                  if ((await welt.tu({ typ: "armee.aufloesen", armee: id }, "Armee aufgelöst.")).ok) s.oeffne({ art: "heer" });
-                }}
-              />
-            </div>
+          {a.gruppen.length > 0 && (
+            <Auswahlfeld
+              name="Armeegruppe"
+              wert={x.gruppe}
+              werte={[[0, "keine"], ...a.gruppen.map((g) => [g.id, g.name] as const)]}
+              setze={(g) => welt.tu({ typ: "gruppe.zuteilen", armeen: [id], gruppe: g }, "Neu zugeteilt.")}
+            />
           )}
+          <div className="reihe">
+            <Umbenennen was="Armee" name={x.name} tu={(name) => welt.tu({ typ: "armee.name", armee: id, name })} />
+            <Bestaetigen
+              knopf="Armee auflösen"
+              frage="Ihre Brigaden bleiben stehen, wo sie sind, und handeln nicht mehr von selbst."
+              tu={async () => {
+                if ((await welt.tu({ typ: "armee.aufloesen", armee: id }, "Armee aufgelöst.")).ok) s.oeffne({ art: "heer" });
+              }}
+            />
+          </div>
         </section>
       )}
     </>
@@ -297,56 +519,43 @@ export function Armee({ s, id }: { s: Steuerung; id: number }) {
 }
 
 function Befehle({ s, id, x }: { s: Steuerung; id: number; x: ArmeeSicht }) {
-  const { k, a, seiten } = s;
-  const krieg = seiten.includes(FEIND);
-  const ziel = x.ziel >= 0 ? wo(k, x.ziel) : "";
-  const zielBesitzer = x.ziel >= 0 ? (a.besitz[x.ziel] ?? (k.kontrolle[x.ziel] as number)) : -1;
-  const offen = zielBesitzer >= 0 && seiten[zielBesitzer] === FEIND;
+  const { a, seiten } = s;
+  const plan = hatPlan(x);
+  const front = x.auftrag === "front";
+  const vorne = Object.entries(a.armeen).flatMap(([n, y]) =>
+    y.auftrag === "front" && Number(n) !== id ? [[Number(n), y.name] as const] : [],
+  );
   return (
     <section className="befehle">
       <p className="lagesatz">{auftrag(s, x)}</p>
-      {x.auftrag === "front" && x.ziel >= 0 && (
+      {plan && (
         <>
           <Balken n={x.los ? "Schwung" : "Vorbereitung"} wert={x.plan} gut={0.5} />
-          {x.los ? (
-            <Knopf voll tu={() => welt.tu({ typ: "armee.los", armee: id, los: false }, "Angriff angehalten.")}>
-              Angriff anhalten
-            </Knopf>
-          ) : (
-            <Knopf
-              art="haupt"
-              voll
-              aus={!offen}
-              tu={() => welt.tu({ typ: "armee.los", armee: id, los: true }, `Angriff auf ${ziel} läuft.`)}
-            >
-              Angreifen
-            </Knopf>
-          )}
           <p className="leise">
-            {!offen
-              ? `Mit ${nameVon(k, zielBesitzer)} herrscht noch kein Krieg.`
-              : x.los
-                ? "Der Vorteil aus der Vorbereitung schwindet mit jeder Stunde Angriff."
-                : `Volle Vorbereitung bringt ${Math.round(spiel.armee.planBonus * 100)} % mehr Wirkung.`}
+            {x.los
+              ? "Der Vorteil aus der Vorbereitung schwindet mit jeder Stunde Angriff."
+              : `Volle Vorbereitung bringt ${Math.round(spiel.armee.planBonus * 100)} % mehr Wirkung.`}
           </p>
+          <Start s={s} armeen={[id]} />
         </>
       )}
       <div className="reihe">
-        {x.auftrag === "front" ? (
+        {front ? (
           <>
-            <Knopf art={x.ziel < 0 && krieg ? "haupt" : "neben"} tu={() => s.frage({ art: "ziel", armee: id })}>
-              {x.ziel < 0 ? "Angriffsziel setzen" : "Anderes Ziel"}
+            <Knopf art={!plan && seiten.includes(FEIND) ? "haupt" : "neben"} tu={() => s.oeffne({ art: "plan", armeen: [id] })}>
+              {plan ? "Plan ändern" : "Angriff planen"}
             </Knopf>
-            {x.ziel >= 0 && !x.los && <Knopf tu={() => welt.tu({ typ: "armee.ziel", armee: id, ziel: -1 })}>Ziel streichen</Knopf>}
-            <Knopf tu={() => s.frage({ art: "front", armee: id })}>Anderer Abschnitt</Knopf>
+            <Knopf tu={() => s.frage({ art: "front", armeen: [id] })}>Anderer Abschnitt</Knopf>
           </>
         ) : (
-          <Knopf art="haupt" tu={() => s.frage({ art: "front", armee: id })}>
+          <Knopf art="haupt" tu={() => s.frage({ art: "front", armeen: [id] })}>
             An die Front
           </Knopf>
         )}
-        {x.auftrag !== "linie" && <Knopf tu={() => s.frage({ art: "linie", armee: id })}>Rückfalllinie</Knopf>}
-        {!x.los && <Knopf tu={() => s.frage({ art: "reserve", armee: id })}>{x.auftrag === "reserve" ? "Verlegen" : "In Reserve"}</Knopf>}
+        {x.auftrag !== "linie" && <Knopf tu={() => s.frage({ art: "linie", armeen: [id] })}>Rückfalllinie</Knopf>}
+        {!x.los && (
+          <Knopf tu={() => s.frage({ art: "reserve", armeen: [id] })}>{x.auftrag === "reserve" ? "Verlegen" : "In Reserve"}</Knopf>
+        )}
       </div>
       {x.auftrag === "linie" && (
         <Zaehler
@@ -357,135 +566,18 @@ function Befehle({ s, id, x }: { s: Steuerung; id: number; x: ArmeeSicht }) {
           setze={(abstand) => welt.tu({ typ: "armee.auftrag", armee: id, auftrag: "linie", anker: x.anker, gegner: x.gegner, abstand })}
         />
       )}
-      {x.auftrag === "front" && (
-        <>
-          <Wahl
-            name="Haltung im Angriff"
-            wert={x.haltung}
-            werte={[
-              [0, "Vorsichtig"],
-              [1, "Normal"],
-              [2, "Entschlossen"],
-            ]}
-            setze={(haltung) => welt.tu({ typ: "armee.haltung", armee: id, haltung })}
-          />
-          <p className="leise">
-            {
-              [
-                "Greift nur bei klarer Übermacht und mit ausgeruhter Truppe an.",
-                "Greift an, wo die eigene Kraft reicht.",
-                "Greift auch in Unterzahl an. Kostet mehr Leute.",
-              ][x.haltung]
-            }
-          </p>
-        </>
+      {vorne.length > 0 && !x.los && (
+        <Auswahlfeld
+          name="Flanken decken für"
+          wert={x.auftrag === "flanke" ? x.folgt : 0}
+          werte={[[0, "niemanden"], ...vorne]}
+          setze={(folgt) =>
+            folgt
+              ? welt.tu({ typ: "armee.flanke", armee: id, folgt })
+              : welt.tu({ typ: "armee.auftrag", armee: id, auftrag: "front", anker: x.anker, gegner: x.gegner, abstand: 0 })
+          }
+        />
       )}
-    </section>
-  );
-}
-
-function Brigaden({ s, id, w }: { s: Steuerung; id: number; w: ReturnType<typeof armeeWerte> }) {
-  const { a, k } = s;
-  const h = a.heer as NonNullable<Steuerung["a"]["heer"]>;
-  const [gewaehlt, setze] = useState<ReadonlySet<number>>(new Set());
-  const [neu, setzeNeu] = useState<string | null>(null);
-  if (!w.brigaden.length) return null;
-  const ids = w.brigaden.map(([n]) => n).filter((n) => gewaehlt.has(n));
-  const vonHand = w.brigaden.some(([n, t]) => gewaehlt.has(n) && t[T.hand]);
-  const alle = ids.length === w.brigaden.length;
-  const zeile = (t: number[]) => {
-    const l: string[] = [];
-    if (t[T.bereit]) l.push(`in Ausbildung, noch ${Math.max(1, Math.ceil(((t[T.bereit] as number) - a.zeit.stunde) / 24))} Tage`);
-    else if (t[T.lage] === 2) l.push(`auf See nach ${wo(k, t[T.ziel] as number)}`);
-    else if (t[T.lage] === 1) l.push("weicht zurück");
-    else if (t[T.kampf]) l.push("im Gefecht");
-    else if ((t[T.ziel] as number) >= 0) l.push(`unterwegs nach ${wo(k, t[T.ziel] as number)}`);
-    if (t[T.hand]) l.push("von Hand geführt");
-    return `${t[T.lage] === 2 ? "" : wo(k, t[T.ort] as number)}${l.length ? `${t[T.lage] === 2 ? "" : ", "}${l.join(", ")}` : ""}`;
-  };
-  return (
-    <section>
-      <div className="regler">
-        <h3>Brigaden</h3>
-        <button type="button" className="textknopf" onClick={() => setze(new Set(alle ? [] : w.brigaden.map(([n]) => n)))}>
-          {alle ? "Keine wählen" : "Alle wählen"}
-        </button>
-      </div>
-      {ids.length > 0 && (
-        <div className="auswahl">
-          <p>
-            <strong>{brigaden(ids.length)}</strong> gewählt
-          </p>
-          <div className="reihe">
-            <Knopf art="haupt" tu={() => s.frage({ art: "marsch", brigaden: ids, armee: id })}>
-              Verlegen
-            </Knopf>
-            {vonHand && (
-              <Knopf tu={() => welt.tu({ typ: "brigade.freigeben", brigaden: ids }, "Der General führt sie wieder.")}>General führt</Knopf>
-            )}
-            {neu === null && <Knopf tu={() => setzeNeu(`${Object.keys(a.armeen).length + 1}. Armee`)}>Neue Armee</Knopf>}
-          </div>
-          {neu !== null && (
-            <form
-              className="schreiben"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if ((await welt.tu({ typ: "armee.neu", name: neu, brigaden: ids }, `${neu} aufgestellt.`)).ok) s.oeffne({ art: "heer" });
-              }}
-            >
-              <input aria-label="Name der neuen Armee" value={neu} maxLength={24} onChange={(e) => setzeNeu(e.target.value)} />
-              <button type="submit" className="rund" aria-label="Armee bilden">
-                <Zeichen n="haken" />
-              </button>
-            </form>
-          )}
-          <Auswahl
-            name="Armee wechseln"
-            wert={id}
-            werte={[[0, "ohne Armee"], ...armeeListe(s)]}
-            setze={async (armee) => {
-              if ((await welt.tu({ typ: "brigade.zuteilen", brigaden: ids, armee }, "Neu zugeteilt.")).ok) setze(new Set());
-            }}
-          />
-          <Auswahl
-            name="Umrüsten auf"
-            wert={0}
-            werte={[[0, "wählen"], ...h.vorlagen.map((v) => [v.id, v.name] as const)]}
-            setze={(vorlage) => vorlage && welt.tu({ typ: "brigade.umruesten", brigaden: ids, vorlage }, "Wird umgerüstet.")}
-          />
-          <Bestaetigen
-            knopf="Brigaden auflösen"
-            frage={`${brigaden(ids.length)} auflösen? Leute und Gerät kommen in Reserve und Lager.`}
-            ja="Ja, auflösen"
-            tu={async () => {
-              if ((await welt.tu({ typ: "brigade.aufloesen", brigaden: ids }, "Aufgelöst.")).ok) setze(new Set());
-            }}
-          />
-        </div>
-      )}
-      <ul className="brigaden">
-        {w.brigaden.map(([n, t]) => (
-          <li key={n}>
-            <label>
-              <input
-                type="checkbox"
-                checked={gewaehlt.has(n)}
-                onChange={(e) => {
-                  const g = new Set(gewaehlt);
-                  if (e.target.checked) g.add(n);
-                  else g.delete(n);
-                  setze(g);
-                }}
-              />
-              <span>
-                <strong>{h.vorlagen.find((v) => v.id === t[T.vorlage])?.name ?? "Brigade"}</strong>
-                <em>{zeile(t)}</em>
-              </span>
-              <meter min={0} max={100} low={30} high={60} optimum={100} value={t[T.orga]} aria-label={`Kampffähigkeit ${t[T.orga]} %`} />
-            </label>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

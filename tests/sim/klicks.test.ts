@@ -1,0 +1,61 @@
+import { expect, it } from "vitest";
+import { type Aktion, Spielfehler } from "../../src/sim/index.ts";
+import { armeen, haupt, heer, lauf, nachbarn, nr, partie, sim, tu } from "./hilfe.ts";
+
+/** Türkei gegen Syrien, ein Bewegungskrieg. Wer viel klickt, sieht jede Zelle und schickt zuerst Truppen dorthin, wo niemand steht. */
+function krieg(vielfaches: number, tage: number) {
+  const { z, ids } = partie(["TUR", "SYR"]);
+  const [wir, sie] = [nr("TUR"), nr("SYR")];
+  let befehle = 0;
+  const befiehl = (a: Aktion) => {
+    befehle++;
+    try {
+      tu(z, ids[0], a);
+    } catch (e) {
+      if (!(e instanceof Spielfehler)) throw e;
+    }
+  };
+  tu(z, ids[1], { typ: "vertretung", an: true });
+  tu(z, ids[0], { typ: "krieg.erklaeren", an: sie });
+  const alle = armeen(z, "TUR").map((a) => a.id);
+  tu(z, ids[0], { typ: "armee.verteilen", armeen: alle, anker: haupt("SYR"), gegner: sie });
+  lauf(z, 120);
+  const vorher = z.besitz.slice();
+  const { netz } = sim.rahmen;
+  const vorn = armeen(z, "TUR").filter((a) => a.auftrag === "front");
+  for (const a of vorn) {
+    const ziel = netz.depots.filter((d) => z.besitz[d] === sie).sort((x, y) => netz.km(x, a.anker) - netz.km(y, a.anker))[0] as number;
+    befiehl({ typ: "plan.setzen", armeen: [a.id], ziele: [ziel], art: 2, haltung: 2 });
+  }
+  befiehl({ typ: "angriff.start", armeen: vorn.map((a) => a.id), in: 0 });
+  const wenige = befehle;
+  for (let t = 0; t < tage * 24; t++) {
+    const erlaubt = wenige + (wenige * (vielfaches - 1) * (t + 6)) / (tage * 24);
+    if (t % 6 === 0 && befehle < erlaubt) {
+      const wehr = new Map<number, number>();
+      for (const b of heer(z, "SYR")) wehr.set(b.ort, (wehr.get(b.ort) ?? 0) + b.orga);
+      const m = new Map<number, number[]>();
+      for (const b of heer(z, "TUR")) {
+        if (b.lage || b.orga < 0.55) continue;
+        const ziel = nachbarn(b.ort)
+          .filter((i) => z.besitz[i] === sie)
+          .sort((x, y) => (wehr.get(x) ?? 0) - (wehr.get(y) ?? 0))[0];
+        if (ziel !== undefined) m.set(ziel, [...(m.get(ziel) ?? []), b.id]);
+      }
+      const reihe = [...m].sort((x, y) => (wehr.get(x[0]) ?? 0) / x[1].length - (wehr.get(y[0]) ?? 0) / y[1].length);
+      for (const [ziel, brigaden] of reihe) if (befehle < erlaubt) befiehl({ typ: "brigade.marsch", brigaden, ziel });
+    }
+    sim.tick(z);
+  }
+  let gewonnen = 0;
+  for (let i = 0; i < z.besitz.length; i++) if (z.besitz[i] === wir && vorher[i] !== wir) gewonnen++;
+  return { befehle, gewonnen };
+}
+
+it("zehnmal so viele Klicks bringen höchstens doppelten Erfolg", () => {
+  const ruhig = krieg(1, 20);
+  const eifrig = krieg(10, 20);
+  expect(ruhig.gewonnen).toBeGreaterThan(5);
+  expect(eifrig.befehle).toBeGreaterThanOrEqual(ruhig.befehle * 9);
+  expect(eifrig.gewonnen).toBeLessThanOrEqual(ruhig.gewonnen * 2);
+}, 60_000);

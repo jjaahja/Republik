@@ -19,6 +19,7 @@ const PFADE = {
   ebenen: "M12 4 3 9l9 5 9-5ZM3.5 13.5 12 18.3l8.5-4.8",
   pause: "M8.5 6v12M15.5 6v12",
   zurueck: "M14.5 5.5 8 12l6.5 6.5",
+  hoch: "M5.5 14.5 12 8l6.5 6.5",
   haken: "M5 12.5 10 17.5 19.5 7",
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
@@ -118,6 +119,38 @@ export function Blatt({ titel, zu, children }: { titel: string; zu: () => void; 
   );
 }
 
+/** Kopf einer Tafel */
+export function Kopf({ titel, zu, zurueck }: { titel: ReactNode; zu: () => void; zurueck?: () => void }) {
+  return (
+    <header>
+      {zurueck && (
+        <button type="button" className="rund zurueck" aria-label="Zurück" onClick={zurueck}>
+          <Zeichen n="zurueck" />
+        </button>
+      )}
+      <h2>{titel}</h2>
+      <button type="button" className="rund" aria-label="Schließen" onClick={zu}>
+        <Zeichen n="zu" />
+      </button>
+    </header>
+  );
+}
+/** Auswahl aus einer Liste, mit der Beschriftung davor */
+export function Auswahlfeld(p: { name: string; wert: number; werte: readonly (readonly [number, string])[]; setze: (x: number) => void }) {
+  return (
+    <label className="regler">
+      <span>{p.name}</span>
+      <select value={p.wert} onChange={(e) => p.setze(Number(e.target.value))}>
+        {p.werte.map(([w, t]) => (
+          <option key={w} value={w}>
+            {t}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** Zeile einer Werteliste */
 export function Wert({ n, children }: { n: string; children: ReactNode }) {
   return (
@@ -158,7 +191,18 @@ export function Wahl<T extends string | number>(p: {
   );
 }
 /** Ganze Zahl mit Minus und Plus */
-export function Zaehler(p: { name: string; wert: number; min: number; max: number; setze: (x: number) => unknown; einheit?: string }) {
+export function Zaehler(p: {
+  name: string;
+  wert: number;
+  min: number;
+  max: number;
+  setze: (x: number) => unknown;
+  einheit?: string;
+  schritt?: number;
+  /** Steht statt der Zahl da, solange der Wert unter `min` liegt */
+  unklar?: string;
+}) {
+  const schritt = p.schritt ?? 1;
   return (
     <div className="zaehler">
       <span>{p.name}</span>
@@ -169,20 +213,17 @@ export function Zaehler(p: { name: string; wert: number; min: number; max: numbe
           className="rund"
           aria-label={`${p.name} verringern`}
           disabled={p.wert <= p.min}
-          onClick={() => p.setze(p.wert - 1)}
+          onClick={() => p.setze(Math.max(p.min, p.wert - schritt))}
         >
           <Zeichen n="minus" />
         </button>
-        <output className="ziffern">
-          {p.wert}
-          {p.einheit && ` ${p.einheit}`}
-        </output>
+        <output className="ziffern">{p.wert < p.min && p.unklar ? p.unklar : `${p.wert}${p.einheit ? ` ${p.einheit}` : ""}`}</output>
         <button
           type="button"
           className="rund"
           aria-label={`${p.name} erhöhen`}
           disabled={p.wert >= p.max}
-          onClick={() => p.setze(p.wert + 1)}
+          onClick={() => p.setze(p.wert < p.min ? p.min : Math.min(p.max, p.wert + schritt))}
         >
           <Zeichen n="plus" />
         </button>

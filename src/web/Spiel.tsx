@@ -2,20 +2,39 @@
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Karte } from "../shared/karte.ts";
 import { GELAENDE } from "../shared/karte.ts";
-import type { Aktion } from "../shared/aktionen.ts";
 import type { Ansicht } from "../sim/index.ts";
+import { T } from "../sim/sichtfelder.ts";
+import { Plan, Zielkarte } from "./Angriff.tsx";
 import { Aussen, Meldungen } from "./Aussen.tsx";
 import { Einstellungen, Leute, Suche, type Ziel } from "./Fenster.tsx";
 import { datum, datumKurz, uhrzeit } from "./format.ts";
-import type { Ebene, Globus, Marke } from "./globus/globus.ts";
+import { Gefecht } from "./Gefecht.tsx";
+import type { Ebene, Globus, Tipp } from "./globus/globus.ts";
 import { DICHTE, GELAENDEFARBE, SEITENFARBE, VERSORGUNG } from "./globus/netz.ts";
-import { Armee, Heer } from "./Heer.tsx";
-import { besitzVon, FEIND, FREUND, ICH, nameVon, pfeileVon, seitenVon, staatNr, truppsVon, versorgungVon, wo } from "./lage.ts";
+import { GUT, SCHLECHT } from "./globus/zeichen.ts";
+import { Armee, Gruppe, Heer } from "./Heer.tsx";
+import {
+  besitzVon,
+  FEIND,
+  FREUND,
+  gefechteVon,
+  ICH,
+  nameVon,
+  pfeileVon,
+  seitenVon,
+  staatNr,
+  truppsVon,
+  versorgungVon,
+  wechselVon,
+  wegeVon,
+  wo,
+} from "./lage.ts";
 import { Ort } from "./Ort.tsx";
 import { Ruestung } from "./Ruestung.tsx";
-import type { Modus, Steuerung, Tafel } from "./steuerung.ts";
+import { armeenIm, brigadenIm, type Modus, type Steuerung, type Tafel } from "./steuerung.ts";
 import { Tempo } from "./Tempo.tsx";
 import { PROBE, Zeichen } from "./teile.tsx";
+import { Auswahl } from "./Verband.tsx";
 import { type Lage, useLage, useTakt, welt } from "./welt.ts";
 
 const GlobusBild = lazy(() => import("./GlobusBild.tsx"));
@@ -32,13 +51,34 @@ const TAFELN = [
   ["aussen", "Außenpolitik"],
   ["meldungen", "Meldungen"],
 ] as const;
-const FRAGE = {
-  front: "Tippe auf den Gegner, vor dem die Armee stehen soll",
-  linie: "Tippe auf den Abschnitt, hinter dem sie sich eingraben soll",
-  reserve: "Tippe auf den Ort, an dem sie warten soll",
-  ziel: "Tippe auf das Angriffsziel",
-  marsch: "Tippe auf das Ziel des Marsches",
-} as const;
+function frageText(m: Modus): string {
+  switch (m.art) {
+    case "front":
+      return m.armeen.length > 1
+        ? "Tippe auf den Gegner, vor dem sie sich die Front teilen sollen"
+        : "Tippe auf den Gegner, vor dem die Armee stehen soll";
+    case "linie":
+      return "Tippe auf den Abschnitt, hinter dem sie sich eingraben soll";
+    case "reserve":
+      return "Tippe auf den Ort, an dem sie warten soll";
+    case "ziel":
+      return m.vorschau === null ? "Tippe auf das Angriffsziel" : "Übernehmen oder ein anderes Ziel antippen";
+    case "marsch":
+      return m.dann ? "Tippe die nächsten Wegpunkte an" : "Tippe auf das Ziel. Feindliches Gebiet heißt Angriff.";
+    case "stuetzen":
+      return "Tippe auf die feindliche Zelle nebenan. Sie greifen an, rücken aber nicht vor.";
+    case "waehlen":
+      return `Verbände antippen oder mit einem Finger einrahmen. Gewählt: ${m.ids.length}`;
+  }
+}
+const TITEL: Record<string, string> = {
+  ort: "Auskunft",
+  armee: "Armee",
+  gruppe: "Armeegruppe",
+  auswahl: "Auswahl",
+  gefecht: "Gefecht",
+  plan: "Angriffsplan",
+};
 const hexVon = (c: readonly number[]) => `rgb(${c.join(" ")})`;
 
 function useMedium(frage: string) {
@@ -81,7 +121,7 @@ function Uhr({ l }: { l: Lage }) {
     </div>
   );
 }
-function Legende({ ebene, seiten }: { ebene: Ebene; seiten: Uint8Array | null }) {
+function Legende({ ebene, seiten, krieg }: { ebene: Ebene; seiten: Uint8Array | null; krieg: boolean }) {
   if (ebene === "staaten")
     return (
       <p className="legende">
@@ -102,6 +142,22 @@ function Legende({ ebene, seiten }: { ebene: Ebene; seiten: Uint8Array | null })
         <span>
           <i className="schraffur" /> besetztes Gebiet
         </span>
+        {krieg && (
+          <>
+            <span>
+              <i className="rund-zeichen" style={{ background: GUT }} /> Gefecht gut
+            </span>
+            <span>
+              <i className="rund-zeichen" style={{ background: SCHLECHT }} /> schlecht
+            </span>
+            <span>
+              <i className="punkt-zeichen" /> gewonnen
+            </span>
+            <span>
+              <i className="raute-zeichen" /> verloren
+            </span>
+          </>
+        )}
       </p>
     );
   const l: [string, string][] =
@@ -192,11 +248,23 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
     return m;
   }, [namen]);
 
-  const { ich, welt: politik, truppen, fremde, zeit, armeen, besitz, durchmarsch } = a;
+  const { ich, welt: politik, truppen, fremde, zeit, armeen, besitz, durchmarsch, gefechte: kaempfe, bewegt, wege: marsch } = a;
   const seiten = useMemo(() => (k ? seitenVon(k, { ich, welt: politik }) : null), [k, ich, politik]);
   const trupps = useMemo(() => (seiten ? truppsVon({ truppen, fremde, zeit }, seiten) : []), [truppen, fremde, zeit, seiten]);
-  const armee = tafel?.art === "armee" ? tafel.id : modus ? modus.armee : 0;
-  const pfeile = useMemo(() => (k ? pfeileVon(k, { truppen, armeen }, armee) : []), [k, truppen, armeen, armee]);
+  const wahl = useMemo(() => brigadenIm(tafel, modus, { armeen, truppen }), [tafel, modus, armeen, truppen]);
+  const pfeile = useMemo(() => {
+    const vorschau = modus?.art === "ziel" && modus.vorschau !== null ? { armeen: modus.armeen, zelle: modus.vorschau } : null;
+    return k ? pfeileVon(k, { truppen, armeen }, new Set(armeenIm(tafel, modus, { armeen })), vorschau) : [];
+  }, [k, truppen, armeen, tafel, modus]);
+  const offenesGefecht = tafel?.art === "gefecht" ? tafel.zelle : -1;
+  const gefechte = useMemo(() => (k ? gefechteVon(k, { gefechte: kaempfe }, offenesGefecht) : []), [k, kaempfe, offenesGefecht]);
+  const wechsel = useMemo(() => (k && seiten ? wechselVon(k, { bewegt, besitz, zeit }, seiten) : []), [k, seiten, bewegt, besitz, zeit]);
+  // Wege nur für einzeln Gewählte, bei ganzen Armeen wäre die Karte voll davon
+  const einzeln = modus ? "brigaden" in modus || modus.art === "waehlen" : tafel?.art === "auswahl";
+  const wege = useMemo(
+    () => (k && seiten && einzeln ? wegeVon(k, { truppen, wege: marsch, besitz }, seiten, wahl) : []),
+    [k, seiten, einzeln, truppen, marsch, besitz, wahl],
+  );
   const versorgung = useMemo(
     () => (k && seiten && ebene === "nachschub" ? versorgungVon(k, { besitz, durchmarsch }, seiten) : null),
     [k, seiten, ebene, besitz, durchmarsch],
@@ -236,48 +304,104 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
     setzeTafel(t);
   };
   const zeige = (zelle: number) => da?.globus.fliegeZuZelle(zelle, 0.16);
+  const marschiere = async (ids: number[], zelle: number, dann: boolean) => {
+    if (!k || !seiten) return false;
+    const feind = seiten[besitzVon(k, a, zelle)] === FEIND;
+    const text = `${feind ? "Angriff auf" : "Unterwegs nach"} ${wo(k, zelle)}.`;
+    return (await welt.tu({ typ: "brigade.marsch", brigaden: ids, ziel: zelle, ...(dann ? { dann } : {}) }, text)).ok;
+  };
   const antworte = async (zelle: number) => {
     if (!modus || !k || !seiten) return;
     const s = besitzVon(k, a, zelle);
     const fremd = seiten[s] !== ICH && seiten[s] !== FREUND;
-    let aktion: Aktion;
-    let text: string;
     const ort = wo(k, zelle);
-    if (modus.art === "marsch") {
-      aktion = { typ: "brigade.marsch", brigaden: modus.brigaden, ziel: zelle };
-      text = `Unterwegs nach ${ort}.`;
-    } else if (modus.art === "ziel") {
-      aktion = { typ: "armee.ziel", armee: modus.armee, ziel: zelle };
-      text = `Angriffsziel ${ort}. Der Plan reift.`;
-    } else if (modus.art === "reserve") {
-      aktion = { typ: "armee.auftrag", armee: modus.armee, auftrag: "reserve", anker: zelle, gegner: -1, abstand: 0 };
-      text = `In Reserve nach ${ort}.`;
-    } else {
-      if (!fremd && !seiten.includes(FEIND)) {
-        welt.hinweis("Ihr seid in keinem Krieg. Tippe auf das Nachbarland, vor dem die Armee stehen soll.", false);
+    let ok = false;
+    switch (modus.art) {
+      case "waehlen":
         return;
+      case "ziel":
+        setzeModus({ ...modus, vorschau: zelle });
+        return;
+      case "marsch":
+        ok = await marschiere(modus.brigaden, zelle, modus.dann);
+        // Beim Anhängen von Wegpunkten folgt oft gleich der nächste
+        if (modus.dann) return;
+        break;
+      case "stuetzen":
+        ok = (await welt.tu({ typ: "brigade.stuetzen", brigaden: modus.brigaden, ziel: zelle })).ok;
+        break;
+      case "front":
+      case "linie":
+      case "reserve": {
+        if (modus.art !== "reserve" && !fremd && !seiten.includes(FEIND)) {
+          welt.hinweis("Ihr seid in keinem Krieg. Tippe auf das Nachbarland, vor dem die Armee stehen soll.", false);
+          return;
+        }
+        const gegner = fremd && modus.art !== "reserve" ? s : -1;
+        const text =
+          modus.art === "reserve" ? `In Reserve nach ${ort}.` : fremd ? `Front gegen ${nameVon(k, s)} bezogen.` : "Front zugewiesen.";
+        if (modus.art === "front" && modus.armeen.length > 1) {
+          ok = (await welt.tu({ typ: "armee.verteilen", armeen: modus.armeen, anker: zelle, gegner }, text)).ok;
+          break;
+        }
+        ok = true;
+        for (const armee of modus.armeen) {
+          const abstand = modus.art === "linie" ? 2 : 0;
+          ok = (await welt.tu({ typ: "armee.auftrag", armee, auftrag: modus.art, anker: zelle, gegner, abstand }, text)).ok && ok;
+        }
       }
-      aktion = {
-        typ: "armee.auftrag",
-        armee: modus.armee,
-        auftrag: modus.art,
-        anker: zelle,
-        gegner: fremd ? s : -1,
-        abstand: modus.art === "linie" ? 2 : 0,
-      };
-      text = fremd ? `Front gegen ${nameVon(k, s)} bezogen.` : "Front zugewiesen.";
     }
-    if ((await welt.tu(aktion, text)).ok) oeffne({ art: "armee", id: modus.armee });
+    if (ok) setzeModus(null);
   };
-  const tippe = (zelle: number | null, marke: Marke | null) => {
+  const tippe = ({ zelle, marke, gefecht, dazu }: Tipp) => {
     setzeEbenenAuf(false);
-    if (modus) {
-      if (zelle !== null) void antworte(zelle);
+    const unsere = marke?.seite === ICH ? marke.ids : [];
+    if (modus?.art === "waehlen") {
+      if (!unsere.length) return;
+      const da = new Set(modus.ids);
+      const raus = unsere.every((n) => da.has(n));
+      for (const n of unsere)
+        if (raus) da.delete(n);
+        else da.add(n);
+      setzeModus({ art: "waehlen", ids: [...da] });
       return;
     }
-    if (marke?.seite === ICH) oeffne({ art: "armee", id: marke.armee });
+    if (modus) {
+      // Zeichen stehen auf kleinem Maßstab neben ihrer Zelle: Gemeint ist, was sie zeigen
+      const ziel = "armeen" in modus && modus.art !== "ziel" ? zelle : (gefecht ?? marke?.zelle ?? zelle);
+      if (ziel !== null) void antworte(ziel);
+      return;
+    }
+    if (dazu && unsere.length) {
+      const da = new Set(tafel?.art === "auswahl" ? tafel.ids : []);
+      const raus = unsere.every((n) => da.has(n));
+      for (const n of unsere)
+        if (raus) da.delete(n);
+        else da.add(n);
+      oeffne(da.size ? { art: "auswahl", ids: [...da] } : null);
+    } else if (gefecht !== null) oeffne({ art: "gefecht", zelle: gefecht });
+    else if (unsere.length) oeffne({ art: "auswahl", ids: unsere });
     else if (marke) oeffne({ art: "ort", zelle: marke.zelle });
     else oeffne(zelle === null ? null : { art: "ort", zelle });
+  };
+  const rechts = ({ zelle, marke, gefecht, dazu }: Tipp) => {
+    const ids = modus && "brigaden" in modus ? modus.brigaden : tafel?.art === "auswahl" ? tafel.ids.filter((n) => truppen[n]) : [];
+    const ziel = gefecht ?? marke?.zelle ?? zelle;
+    if (ziel === null || !mein) return;
+    if (!ids.length) {
+      welt.hinweis("Wähle zuerst eigene Verbände aus, dann befiehlt der Rechtsklick.", false);
+      return;
+    }
+    void marschiere(ids, ziel, dazu && ids.some((n) => (truppen[n]?.[T.ziel] ?? -1) >= 0));
+  };
+  const rahme = (ids: number[]) => {
+    if (modus?.art === "waehlen") setzeModus({ art: "waehlen", ids: [...new Set([...modus.ids, ...ids])] });
+    else if (ids.length) oeffne({ art: "auswahl", ids });
+    else if (mein) welt.hinweis("In diesem Rahmen stehen keine eigenen Verbände.", false);
+  };
+  const beende = () => {
+    if (modus?.art === "waehlen") oeffne(modus.ids.length ? { art: "auswahl", ids: modus.ids } : null);
+    else setzeModus(null);
   };
   const geheZu = (z: Ziel) => {
     if (!da) return;
@@ -316,6 +440,14 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
         return <Ort s={x} zelle={t.zelle} />;
       case "armee":
         return <Armee key={t.id} s={x} id={t.id} />;
+      case "gruppe":
+        return <Gruppe key={t.id} s={x} id={t.id} />;
+      case "auswahl":
+        return <Auswahl s={x} ids={t.ids} />;
+      case "gefecht":
+        return <Gefecht key={t.zelle} s={x} zelle={t.zelle} />;
+      case "plan":
+        return <Plan key={t.armeen.join()} s={x} armeen={t.armeen} />;
       case "heer":
         return <Heer s={x} />;
       case "ruestung":
@@ -326,7 +458,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
         return <Meldungen s={x} />;
     }
   };
-  const tafelTitel = tafel?.art === "ort" ? "Auskunft" : tafel?.art === "armee" ? "Armee" : TAFELN.find((x) => x[0] === tafel?.art)?.[1];
+  const tafelTitel = tafel ? { ...Object.fromEntries(TAFELN), ...TITEL }[tafel.art] : undefined;
   const angebote = a.angebote.filter((g) => g.an === ichNr).length;
 
   return (
@@ -340,12 +472,16 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
           besitz={besitz}
           trupps={trupps}
           pfeile={pfeile}
-          armee={armee}
+          wahl={wahl}
+          gefechte={gefechte}
+          wechsel={wechsel}
+          wege={wege}
+          rahmen={modus?.art === "waehlen"}
           versorgung={versorgung}
           ruhig={ruhig}
           links={offen && breit ? 384 : 0}
           unten={offen && !breit ? Math.round(innerHeight * 0.46) : 0}
-          tippe={tippe}
+          tun={{ tippe, rechts, rahme }}
           fertig={setzeDa}
         />
       </Suspense>
@@ -384,9 +520,9 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
       <Hinweise l={l} />
       {modus ? (
         <div className="aufforderung frage-karte" role="status">
-          <span>{FRAGE[modus.art]}</span>
-          <button type="button" className="textknopf" onClick={() => setzeModus(null)}>
-            Abbrechen
+          <span>{frageText(modus)}</span>
+          <button type="button" className="textknopf" onClick={beende}>
+            {modus.art === "waehlen" || (modus.art === "marsch" && modus.dann) || modus.art === "ziel" ? "Fertig" : "Abbrechen"}
           </button>
         </div>
       ) : (
@@ -394,7 +530,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
       )}
       <div className={`unten${offen ? " verdeckt" : ""}`}>
         <div className={`ebenenblock${ebenenAuf ? " auf" : ""}`} id="ebenen">
-          <Legende ebene={ebene} seiten={seiten} />
+          <Legende ebene={ebene} seiten={seiten} krieg={!!seiten?.includes(FEIND)} />
           <div className="ebenen" role="radiogroup" aria-label="Kartenebene">
             {EBENEN.filter(([x]) => mein || x !== "nachschub").map(([x, n]) => (
               // biome-ignore lint/a11y/useSemanticElements: Knöpfe mit Radiorolle, damit sie sich wie eine Leiste gestalten lassen
@@ -448,6 +584,15 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
         <aside className="auskunft" aria-label={tafelTitel}>
           {inhalt(s, tafel)}
         </aside>
+      )}
+      {s && modus?.art === "ziel" && modus.vorschau !== null && (
+        <Zielkarte
+          key={modus.vorschau}
+          s={s}
+          armeen={modus.armeen}
+          zelle={modus.vorschau}
+          fertig={(voll) => setzeModus(voll ? null : { ...modus, vorschau: null })}
+        />
       )}
       {fenster === "suche" && da && <Suche karte={da.karte} waehle={geheZu} zu={zu} />}
       {fenster === "leute" && (

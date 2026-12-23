@@ -1,11 +1,12 @@
 /** Übersetzt die eigene Sicht in das, was Karte und Tafeln brauchen. Reine Funktionen ohne React. */
 import { spiel } from "../../spiel.config.ts";
 import { breite, KEIN_NACHBAR, type Karte, laenge } from "../shared/karte.ts";
-import type { Ansicht, Truppe } from "../sim/index.ts";
+import type { Ansicht, ArmeeSicht, Truppe } from "../sim/index.ts";
 import { Netz } from "../sim/netz.ts";
-import { T } from "../sim/sichtfelder.ts";
+import { G, T } from "../sim/sichtfelder.ts";
 import type { Pfeil, Trupp } from "./globus/marken.ts";
 import { FEIND, FREUND, ICH, NEUTRAL, punkt, type Rgb, VERSORGUNG } from "./globus/netz.ts";
+import { type Gefechtszeichen, mitte, type Wechsel, type Weg } from "./globus/zeichen.ts";
 
 export { FEIND, FREUND, ICH, NEUTRAL };
 
@@ -49,9 +50,10 @@ export function seitenVon(k: Karte, a: Pick<Ansicht, "ich" | "welt">): Uint8Arra
 export function truppsVon(a: Pick<Ansicht, "truppen" | "fremde" | "zeit">, seiten: Uint8Array): Trupp[] {
   const ich = seiten.indexOf(ICH);
   const l: Trupp[] = [];
-  for (const t of Object.values(a.truppen)) {
+  for (const [nr, t] of Object.entries(a.truppen)) {
     if (t[T.lage] === 2) continue;
     l.push({
+      nr: Number(nr),
       zelle: t[T.ort] as number,
       staat: ich,
       seite: ICH,
@@ -67,6 +69,7 @@ export function truppsVon(a: Pick<Ansicht, "truppen" | "fremde" | "zeit">, seite
   }
   for (const [zelle, staat, brigaden, soldaten, art, gesehen] of Object.values(a.fremde))
     l.push({
+      nr: 0,
       zelle,
       staat,
       seite: seiten[staat] ?? NEUTRAL,
@@ -82,24 +85,99 @@ export function truppsVon(a: Pick<Ansicht, "truppen" | "fremde" | "zeit">, seite
   return l;
 }
 const stelle = (k: Karte, i: number) => punkt(breite(k, i), laenge(k, i));
-/** Angriffspfeile der eigenen Armeen, vom Schwerpunkt der vorderen Hälfte zum Ziel */
-export function pfeileVon(k: Karte, a: Pick<Ansicht, "truppen" | "armeen">, gewaehlt: number): Pfeil[] {
+/** Ziele einer Armee der Reihe nach */
+export const zieleVon = (x: Pick<ArmeeSicht, "ziel" | "etappen">) => (x.ziel < 0 ? [] : [x.ziel, ...x.etappen]);
+/** Angriffspfeile: vom Schwerpunkt der vorderen Hälfte zum ersten Ziel. Spätere Etappen nur bei gewählten Armeen. */
+export function pfeileVon(
+  k: Karte,
+  a: Pick<Ansicht, "truppen" | "armeen">,
+  gewaehlt: ReadonlySet<number>,
+  vorschau: { armeen: readonly number[]; zelle: number } | null,
+): Pfeil[] {
   const orte = new Map<number, Rgb[]>();
   for (const t of Object.values(a.truppen)) {
     const n = t[T.armee] as number;
-    if (!n || (a.armeen[n]?.ziel ?? -1) < 0 || t[T.lage] === 2) continue;
+    if (!n || t[T.lage] === 2 || ((a.armeen[n]?.ziel ?? -1) < 0 && !vorschau?.armeen.includes(n))) continue;
     orte.set(n, [...(orte.get(n) ?? []), stelle(k, t[T.ort] as number)]);
   }
   return [...orte].flatMap(([n, l]) => {
     const x = a.armeen[n];
     if (!x) return [];
-    const nach = stelle(k, x.ziel);
+    const wahl = gewaehlt.has(n);
+    const ziele = zieleVon(x);
+    const erstes = ziele[0] ?? vorschau?.zelle ?? 0;
+    const nach = stelle(k, erstes);
     const nah = (p: Rgb) => p[0] * nach[0] + p[1] * nach[1] + p[2] * nach[2];
     const vorn = l.sort((p, q) => nah(q) - nah(p)).slice(0, Math.ceil(l.length / 2));
     const s = [0, 1, 2].map((i) => vorn.reduce((y, p) => y + (p[i] as number), 0)) as Rgb;
     const len = Math.hypot(...s) || 1;
-    return [{ von: [s[0] / len, s[1] / len, s[2] / len] as Rgb, nach, plan: x.plan, los: x.los, gewaehlt: n === gewaehlt }];
+    let von = [s[0] / len, s[1] / len, s[2] / len] as Rgb;
+    const r: Pfeil[] = [];
+    for (const [i, z] of (wahl ? ziele : ziele.slice(0, 1)).entries()) {
+      const p = stelle(k, z);
+      r.push({ von, nach: p, nr: i + 1, zaehlt: wahl && ziele.length > 1, plan: x.plan, los: x.los, gewaehlt: wahl });
+      von = p;
+    }
+    if (vorschau?.armeen.includes(n))
+      r.push({ von, nach: stelle(k, vorschau.zelle), nr: 0, zaehlt: false, plan: 0, los: false, gewaehlt: true });
+    return r;
   });
+}
+const ort = (k: Karte, i: number) => [breite(k, i), laenge(k, i)] as const;
+/** Laufende Gefechte als Zeichen zwischen den beiden Zellen */
+export function gefechteVon(k: Karte, a: Pick<Ansicht, "gefechte">, gewaehlt: number): Gefechtszeichen[] {
+  return Object.entries(a.gefechte).map(([z, g]) => {
+    const zelle = Number(z);
+    return {
+      p: mitte(ort(k, g[G.von] as number), ort(k, zelle)),
+      zelle,
+      stand: g[G.stand] as number,
+      trend: g[G.trend] as number,
+      brigaden: (g[G.wir] as number) + (g[G.sie] as number),
+      gewaehlt: zelle === gewaehlt,
+    };
+  });
+}
+/** Jüngst gewonnene und verlorene Zellen */
+export function wechselVon(k: Karte, a: Pick<Ansicht, "bewegt" | "besitz" | "zeit">, seiten: Uint8Array): Wechsel[] {
+  return Object.entries(a.bewegt).map(([z, [stunde]]) => {
+    const i = Number(z);
+    return {
+      p: stelle(k, i),
+      gewonnen: unser(k, a, seiten, i),
+      alter: Math.min(1, Math.max(0, (a.zeit.stunde - stunde) / spiel.angriff.gelaendeStunden)),
+    };
+  });
+}
+const unser = (k: Karte, a: Pick<Ansicht, "besitz">, seiten: Uint8Array, i: number) => {
+  const s = seiten[a.besitz[i] ?? (k.kontrolle[i] as number)];
+  return s === ICH || s === FREUND;
+};
+/** Gewonnene und verlorene Zellen, auf Wunsch nur, was eine Armee genommen hat */
+export function bilanzVon(s: { k: Karte; a: Ansicht; seiten: Uint8Array }, armee = 0) {
+  let plus = 0;
+  let minus = 0;
+  for (const [z, x] of Object.entries(s.a.bewegt)) {
+    if (armee && x[2] !== armee) continue;
+    if (unser(s.k, s.a, s.seiten, Number(z))) plus++;
+    else minus++;
+  }
+  return { plus, minus };
+}
+/** Marschwege der gewählten Brigaden, gleiche nur einmal */
+export function wegeVon(k: Karte, a: Pick<Ansicht, "truppen" | "wege" | "besitz">, seiten: Uint8Array, ids: ReadonlySet<number>): Weg[] {
+  const m = new Map<string, Weg>();
+  for (const id of ids) {
+    const t = a.truppen[id];
+    if (!t || t[T.lage] === 2 || (t[T.ziel] as number) < 0) continue;
+    const zellen = [t[T.ort] as number, ...(a.wege[id] ?? [...new Set([t[T.naechste] as number, t[T.ziel] as number])])];
+    const key = zellen.join();
+    if (m.has(key)) continue;
+    const feind = seiten[a.besitz[zellen.at(-1) as number] ?? (k.kontrolle[zellen.at(-1) as number] as number)] === FEIND;
+    m.set(key, { punkte: zellen.map((i) => stelle(k, i)), art: t[T.befehl] === 1 ? "stuetzen" : feind ? "angriff" : "marsch" });
+    if (m.size >= 80) break;
+  }
+  return [...m.values()];
 }
 /** Nächste Stadt, wenn sie nah genug liegt, sonst die Region */
 export function wo(k: Karte, i: number): string {
@@ -153,17 +231,108 @@ export function gemeldet(a: Pick<Ansicht, "fremde">, staat: number) {
 }
 
 let netz: { k: Karte; n: Netz } | null = null;
+/** Wegenetz wie auf dem Server, entsteht erst, wenn es gebraucht wird */
+function netzVon(k: Karte): Netz {
+  if (netz?.k !== k) netz = { k, n: new Netz(k, spiel) };
+  return netz.n;
+}
+const besitzFeld = (k: Karte, a: Pick<Ansicht, "besitz">) => {
+  const b = k.kontrolle.slice();
+  for (const [i, s] of Object.entries(a.besitz)) b[Number(i)] = s;
+  return b;
+};
+export interface Zielbild {
+  km: number;
+  /** Marschzeit ohne Gegenwehr */
+  stunden: number;
+  fluesse: number;
+  /** Anteil des Wegs in schwerem Gelände */
+  schwer: number;
+  /** Gesichtete feindliche Brigaden am Weg und am Ziel, geschätzt */
+  brigaden: number;
+  soldaten: number;
+}
+/** Was eine Armee auf dem Weg von `von` nach `ziel` erwartet, soweit wir es wissen. Null, wenn kein Landweg hinführt. */
+export function zielbild(k: Karte, a: Ansicht, seiten: Uint8Array, von: number, ziel: number): Zielbild | null {
+  const n = netzVon(k);
+  const besitz = besitzFeld(k, a);
+  const wem = besitz[ziel] as number;
+  const recht = seiten.map((s, i) => (s || i === wem ? 1 : 0));
+  for (const x of a.durchmarsch.wir) recht[x] = 1;
+  n.feld([ziel], { recht, besitz, front: null }, { ziele: [von] });
+  if (n.dauer(von) < 0) return null;
+  const weg = [von, ...n.zurueck(von)];
+  let km = 0;
+  let stunden = 0;
+  let fluesse = 0;
+  let schwer = 0;
+  for (let i = 1; i < weg.length; i++) {
+    const [p, q] = [weg[i - 1] as number, weg[i] as number];
+    const e = n.kante(p, q);
+    const eigen = seiten[besitz[q] as number] === ICH || seiten[besitz[q] as number] === FREUND;
+    km += n.km(p, q);
+    stunden += (n.marsch[p * 6 + e] as number) / 10 / (eigen ? 1 : spiel.bewegung.feindesland);
+    if ((k.fluss[p] as number) & (1 << e)) fluesse++;
+    if ((spiel.bewegung.gelaende[k.gelaende[q] as number] as number) < 0.72) schwer++;
+  }
+  let brigaden = 0;
+  let soldaten = 0;
+  for (const x of Object.values(a.fremde)) {
+    if (x[1] !== wem && seiten[x[1]] !== FEIND) continue;
+    if (!weg.some((i) => n.km(i, x[0]) < 65)) continue;
+    brigaden += x[2];
+    soldaten += x[3];
+  }
+  return { km, stunden, fluesse, schwer: weg.length > 1 ? schwer / (weg.length - 1) : 0, brigaden, soldaten };
+}
+/** Städte und dazu die volkreichste Zelle jeder Region, sonst fehlten Ziele in kleinen Ländern */
+const zielorte = new WeakMap<Karte, number[]>();
+function zielorteVon(k: Karte): number[] {
+  const da = zielorte.get(k);
+  if (da) return da;
+  const best = new Int32Array(k.regionen.length).fill(-1);
+  for (let i = 0; i < k.n; i++) {
+    const r = k.region[i] as number;
+    if (r < best.length && ((best[r] as number) < 0 || (k.bev[i] as number) > (k.bev[best[r] as number] as number))) best[r] = i;
+  }
+  const alle = [...new Set([...netzVon(k).depots, ...best.filter((i) => i >= 0)])];
+  zielorte.set(k, alle);
+  return alle;
+}
+/** Feindliche Orte in Reichweite, die sich als Ziel lohnen: groß und nah zuerst */
+export function lohnendeZiele(k: Karte, a: Ansicht, seiten: Uint8Array, von: number, gegner: number, ohne: readonly number[]): number[] {
+  const n = netzVon(k);
+  const namen = new Set(ohne.map((i) => wo(k, i)));
+  return zielorteVon(k)
+    .filter((i) => {
+      const s = a.besitz[i] ?? (k.kontrolle[i] as number);
+      return (gegner >= 0 ? s === gegner : seiten[s] === FEIND) && !ohne.includes(i) && n.km(von, i) < 700;
+    })
+    .map((i) => [i, Math.sqrt((k.bev[i] as number) + 2e4) / (120 + n.km(von, i))] as const)
+    .sort((x, y) => y[1] - x[1])
+    .slice(0, 15)
+    .map((x) => x[0])
+    .filter((i) => !namen.has(wo(k, i)) && namen.add(wo(k, i)))
+    .slice(0, 5);
+}
+export const kmZwischen = (k: Karte, x: number, y: number) => netzVon(k).km(x, y);
+/** Angriffe von dieser Zelle auf einen feindlichen Nachbarn möglich? */
+export function amFeind(k: Karte, a: Pick<Ansicht, "besitz">, seiten: Uint8Array, zelle: number): boolean {
+  for (let e = zelle * 6; e < zelle * 6 + 6; e++) {
+    const m = k.nachbarn[e] as number;
+    if (m !== KEIN_NACHBAR && seiten[a.besitz[m] ?? (k.kontrolle[m] as number)] === FEIND) return true;
+  }
+  return false;
+}
 /**
  * Wie viel Nachschub ein Ort nach der Entfernung zu den Depots höchstens bekäme, als Stufe je Zelle.
  * Überlastete Strecken und Kessel kennt nur der Server, sie stecken in den Werten der Brigaden.
  */
 export function versorgungVon(k: Karte, a: Pick<Ansicht, "besitz" | "durchmarsch">, seiten: Uint8Array): Uint8Array {
-  if (netz?.k !== k) netz = { k, n: new Netz(k, spiel) };
-  const { n } = netz;
+  const n = netzVon(k);
   const offen = seiten.map((s) => (s === ICH || s === FREUND ? 1 : 0));
   for (const x of a.durchmarsch.wir) offen[x] = 1;
-  const besitz = k.kontrolle.slice();
-  for (const [i, s] of Object.entries(a.besitz)) besitz[Number(i)] = s;
+  const besitz = besitzFeld(k, a);
   const front = new Uint8Array(k.n);
   for (let e = 0; e < k.n * 6; e++) {
     const m = k.nachbarn[e] as number;

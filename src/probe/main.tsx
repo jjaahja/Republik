@@ -185,10 +185,11 @@ try {
 
 const anzeige = document.createElement("output");
 anzeige.className = "bildrate";
-anzeige.textContent = "Karte ziehen zum Messen";
+anzeige.hidden = true;
 document.body.append(anzeige);
 let bewegtBis = 0;
 let davor = 0;
+let weg = 0;
 const abstaende: number[] = [];
 const bewegt = (e: Event) => {
   const zieht = e.type === "wheel" || (e as PointerEvent).buttons > 0;
@@ -207,6 +208,12 @@ function miss(t: number) {
     const l = abstaende.slice(-120).sort((a, b) => a - b);
     const mittel = l.reduce((a, x) => a + x, 0) / l.length;
     const schlecht = l[Math.floor(l.length * 0.95)] ?? mittel;
+    anzeige.hidden = false;
+    clearTimeout(weg);
+    // Nur kurz zeigen, sonst verdeckt sie Knöpfe
+    weg = window.setTimeout(() => {
+      anzeige.hidden = true;
+    }, 2500);
     anzeige.textContent = `${Math.round(1000 / mittel)} Bilder/s, langsamste ${Math.round(1000 / schlecht)}`;
   }
   if (t < bewegtBis) requestAnimationFrame(miss);

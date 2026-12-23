@@ -3,6 +3,8 @@ import { FEIND, FREUND, ICH, NEUTRAL, punkt, type Rgb } from "./netz.ts";
 
 /** Eine Brigade oder eine gemeldete fremde Gruppe in einer Zelle */
 export interface Trupp {
+  /** Nummer der eigenen Brigade, sonst 0 */
+  nr: number;
   zelle: number;
   staat: number;
   seite: number;
@@ -34,11 +36,17 @@ export interface Marke {
   zelle: number;
   /** Eigene Armee mit den meisten Brigaden hier, sonst 0 */
   armee: number;
+  /** Eigene Brigaden dieser Gruppe */
+  ids: number[];
   gewaehlt: boolean;
 }
 export interface Pfeil {
   von: Rgb;
   nach: Rgb;
+  /** Etappe, ab der zweiten nur als dünne Linie. 0 = Vorschau eines Ziels */
+  nr: number;
+  /** Nummer am Ziel zeigen */
+  zaehlt: boolean;
   /** Vorbereitung 0 bis 1 */
   plan: number;
   los: boolean;
@@ -54,7 +62,12 @@ const einheit = (p: Rgb): Rgb => {
  * Fasst Trupps eines Staats zusammen, die näher als `km` beieinander stehen. Die Fächer liegen fest auf der Kugel,
  * damit die Zeichen von Stunde zu Stunde ruhig stehen. Danach rücken Zeichen auseinander, die sich überdecken würden.
  */
-export function gruppiere(trupps: readonly Trupp[], ort: (zelle: number) => [number, number], km: number, armee: number): Marke[] {
+export function gruppiere(
+  trupps: readonly Trupp[],
+  ort: (zelle: number) => [number, number],
+  km: number,
+  wahl: ReadonlySet<number>,
+): Marke[] {
   const grad = km / 111;
   interface Sammlung {
     t: Trupp;
@@ -69,12 +82,13 @@ export function gruppiere(trupps: readonly Trupp[], ort: (zelle: number) => [num
     arten: [number, number, number];
     zellen: Map<number, number>;
     armeen: Map<number, number>;
+    ids: number[];
     gewaehlt: boolean;
   }
   const m = new Map<string, Sammlung>();
   for (const t of trupps) {
     const [b, l] = ort(t.zelle);
-    const gewaehlt = armee > 0 && t.armee === armee;
+    const gewaehlt = t.nr > 0 && wahl.has(t.nr);
     let fach = `z${t.zelle}`;
     if (km > 45) {
       const reihe = Math.floor(b / grad);
@@ -96,6 +110,7 @@ export function gruppiere(trupps: readonly Trupp[], ort: (zelle: number) => [num
         arten: [0, 0, 0],
         zellen: new Map(),
         armeen: new Map(),
+        ids: [],
         gewaehlt,
       };
       m.set(key, x);
@@ -103,6 +118,7 @@ export function gruppiere(trupps: readonly Trupp[], ort: (zelle: number) => [num
     const p = punkt(b, l);
     for (let i = 0; i < 3; i++) x.s[i] = (x.s[i] as number) + (p[i] as number) * t.brigaden;
     x.n += t.brigaden;
+    if (t.nr) x.ids.push(t.nr);
     x.soldaten += t.soldaten;
     if (t.orga >= 0) {
       x.orga += t.orga * t.brigaden;
@@ -130,6 +146,7 @@ export function gruppiere(trupps: readonly Trupp[], ort: (zelle: number) => [num
     alter: x.alter,
     zelle: groesster(x.zellen),
     armee: groesster(x.armeen),
+    ids: x.ids,
     gewaehlt: x.gewaehlt,
   }));
   if (km > 45) ruecke(l, (km / 6371) * 0.92);
@@ -293,6 +310,23 @@ export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: num
       ry: 2 * u * (m.y - a.y) + 2 * t * (z.y - m.y),
     };
   };
+  if (f.nr !== 1) {
+    // Spätere Etappen und Vorschau: schmale gestrichelte Linie
+    s.beginPath();
+    s.moveTo(a.x, a.y);
+    s.quadraticCurveTo(m.x, m.y, z.x, z.y);
+    s.lineCap = "round";
+    s.strokeStyle = "rgb(255 255 255 / 0.85)";
+    s.lineWidth = 6;
+    s.stroke();
+    s.setLineDash([3, 8]);
+    s.strokeStyle = "#0b5f92";
+    s.lineWidth = 3;
+    s.stroke();
+    s.setLineDash([]);
+    s.lineCap = "butt";
+    return;
+  }
   const ende = 1 - kopf / lang;
   const breit = (t: number) => Math.min(13, lang * 0.12) * (1 - 0.55 * (t / ende)) * 0.5 + 1.5;
   const links: [number, number][] = [];
