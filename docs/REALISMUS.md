@@ -146,6 +146,33 @@ Festgelegt am 23.12.2026, bevor die Industrie gebaut war. Gilt auch für die Abs
 
 Kein historisches Band, sondern die Probe auf das Ziel der Phase 4: Derselbe Krieg läuft ein Jahr lang einmal normal und einmal ohne jeden Handel der Ukraine. An der Front ändert sich nichts. Ohne Handel muss Russland mindestens 15 Zellen mehr gewinnen.
 
+## 17. Wie Kriege enden
+
+Seit 1946 endeten nur etwa 21 % der zwischenstaatlichen Kriege mit einer klaren Entscheidung auf dem Schlachtfeld [38]. Für das 21. Jahrhundert nennt CSIS rund 30 % Siege [39]. Unentschieden endeten nach 1945 rund 35 %, vorher weniger als 8 % [40].
+
+| Messgröße, viele Kriege der KI über ein Jahr | Band |
+| --- | --- |
+| Ende durch Kapitulation | 15 bis 40 % der beendeten Kriege |
+| Ende durch Vertrag oder Waffenruhe | mindestens 50 % |
+
+## 18. Rückhalt im langen Krieg
+
+„Kämpfen bis zum Sieg“ wollten in der Ukraine 73 % (2022), 63 % (2023), 38 % (2024) und 24 % (2025) [41][42][43]. Das ist eine einzelne Frage in einem einzelnen Land und kein Maß für den Willen zur Verteidigung insgesamt. Das Spiel nimmt daraus nur Richtung und Tempo.
+
+| Messgröße, Stellungskrieg wie in Abschnitt 1 | Band |
+| --- | --- |
+| Rückhalt der Ukraine sinkt in einem Jahr | um 5 bis 25 Punkte |
+| Rückhalt Russlands sinkt | weniger als der ukrainische (Schätzung) |
+
+## 19. Besatzung
+
+Als Faustregel gelten 20 Soldaten je 1.000 Einwohner für ein unruhiges Land [44]. Im ruhigen Deutschland der Nachkriegszeit reichten 2,2 [44]. Anschläge in besetzten Gebieten treffen vor allem Bahn und Nachschub [45].
+
+| Messgröße, Militärverwaltung | Band |
+| --- | --- |
+| Widerstand nach einem Jahr ohne Truppen | über 50 von 100 |
+| mit 20 Soldaten je 1.000 Einwohner | unter 25 von 100 |
+
 ## Ergebnis
 
 Stand Phase 4, je Szenario drei Startwerte. Nachmessen: `npm run realismus -- 3`.
@@ -217,5 +244,13 @@ Die Abweichung aus Phase 1, dass beide Seiten in der Ukraine gleich viel verlier
 35. [Kyiv Post zur Stromerzeugung 2024](https://www.kyivpost.com/post/35398)
 36. [Re: Russia zu Panzerbeständen](https://re-russia.net/en/analytics/0234/)
 37. [Yahoo News zum ISW-Bericht, Februar 2025](https://www.yahoo.com/news/russia-replenished-tanks-lost-2024-030022774.html)
+38. [HCSS, How Wars End, 2022](https://hcss.nl/wp-content/uploads/2022/05/How-Wars-End-HCSS-2022.pdf)
+39. [CSIS, How Wars End and the Road Ahead in Ukraine](https://www.csis.org/analysis/peace-ceasefire-or-stalemate-how-wars-end-and-road-ahead-ukraine)
+40. Virginia Page Fortna, „Where Have All the Victories Gone?“, Arbeitspapier der Columbia University, September 2009
+41. [Gallup 2023](https://news.gallup.com/poll/512258/ukrainians-stand-behind-war-effort-despite-fatigue.aspx)
+42. [Gallup 2024](https://news.gallup.com/poll/653495/half-ukrainians-quick-negotiated-end-war.aspx)
+43. [Gallup 2025](https://news.gallup.com/poll/693203/ukrainian-support-war-effort-collapses.aspx)
+44. [Quinlivan, The Burden of Victory, RAND](https://www.rand.org/pubs/reprints/RP479.html)
+45. [Kyiv Independent zu Anschlägen hinter der Front](https://kyivindependent.com/chart-of-the-week-ukraines-shadow-war-behind-enemy-lines-is-picking-up)
 
 Ausgewertet wurden Zusammenfassungen der Suchmaschine, nicht jeder Artikel im Volltext.

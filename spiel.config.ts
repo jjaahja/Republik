@@ -401,6 +401,54 @@ export const spiel = {
     angebotStunden: 240, //             danach verfällt ein Angebot, erlaubt 1 bis 5000 [sofort]
     rueckkehrStunden: 240, //           Heimweg von Truppen, die nach einer Waffenruhe im Ausland stehen, erlaubt 1 bis 5000 [sofort]
     ruheTage: 90, //                    nach einer Waffenruhe kein neuer Krieg, erlaubt 0 bis 3000 [sofort]
+    abstimmungStunden: 240, //          so lange stimmen die Mitglieder über einen Beitritt ab, erlaubt 1 bis 5000 [sofort]
+    beitrittMehrheit: 0.67, //          nötiger Anteil der abgegebenen Stimmen, erlaubt 0 bis 1 [sofort]
+    buendeJeStaat: 3, //                so vielen Allianzen kann ein Staat angehören, erlaubt 1 bis 20 [sofort]
+  },
+
+  frieden: {
+    anteilHoechstens: 30, //            Reparationen: höchster Anteil der Rüstung in Prozent, erlaubt 0 bis 90 [sofort]
+    tageHoechstens: 1095, //            Reparationen: längste Dauer, erlaubt 0 bis 5000 [sofort]
+    ruheMindestens: 90, //              kürzeste Friedenspflicht in Tagen, erlaubt 0 bis 3000 [sofort]
+    ruheHoechstens: 3650, //            längste Friedenspflicht, erlaubt 1 bis 10000 [sofort]
+    regionenHoechstens: 40, //          so viele Regionen lassen sich einzeln regeln, erlaubt 1 bis 200 [sofort]
+    // So wägt die KI ab, in Punkten. 100 Punkte sind die ganze Wirtschaft des eigenen Landes.
+    grundwunsch: 2, //                  so viel ist ihr Frieden immer wert, erlaubt 0 bis 100 [sofort]
+    muedigkeit: 25, //                  dazu je nach fehlendem Rückhalt, erlaubt 0 bis 200 [sofort]
+    lage: 8, //                         mehr, wenn sie zurückweicht, weniger, wenn sie vorrückt, erlaubt 0 bis 200 [sofort]
+    anspruch: 0.2, //                   Wert eines verlorenen, aber noch beanspruchten Gebiets, erlaubt 0 bis 1 [sofort]
+    titel: 0.4, //                      Mehrwert, wenn besetztes Land rechtmäßig wird, erlaubt 0 bis 1 [sofort]
+    reparationen: 10, //                Punkte für ein Jahr lang die ganze Rüstung, erlaubt 0 bis 200 [sofort]
+    neutralitaet: 3, //                 so ungern gibt sie ihre Bündnisse auf, erlaubt 0 bis 100 [sofort]
+  },
+
+  rueckhalt: {
+    grund: 75, //                       Rückhalt im Frieden, 0 bis 100 [sofort]
+    startKrieg: 62, //                  Rückhalt in Staaten, die beim Start im Krieg sind, erlaubt 0 bis 100 [neue Partie]
+    muedigkeit: 0.012, //               Verlust an jedem Kriegstag, erlaubt 0 bis 5 [sofort]
+    verluste: 0.0016, //                Verlust je Gefallenem und Million Einwohner, erlaubt 0 bis 1 [sofort]
+    mangel: 0.03, //                    Verlust am Tag, wenn ein Rohstoff ganz fehlt oder der Strom ganz ausfällt, erlaubt 0 bis 5 [sofort]
+    landVerlust: 0.6, //                Verlust je Prozent verlorener Wirtschaft im eigenen Land, erlaubt 0 bis 10 [sofort]
+    landGewinn: 0.3, //                 Gewinn je Prozent dazugewonnener Wirtschaft, erlaubt 0 bis 10 [sofort]
+    verteidiger: 0.7, //                wer angegriffen wurde, ermüdet nur mit diesem Teil, erlaubt 0 bis 1 [sofort]
+    erholung: 0.08, //                  Punkte am Tag zurück zum Grundwert im Frieden, erlaubt 0 bis 10 [sofort]
+    voll: 45, //                        darunter leiden Aushebung, Rüstung und Truppe, erlaubt 1 bis 100 [sofort]
+    /** So viel fehlt bei Rückhalt 0: Rekruten, Rüstung, Kampfkraft */
+    wirkung: [0.6, 0.45, 0.3], //       erlaubt 0 bis 1 [sofort]
+  },
+
+  besatzung: {
+    /** Selbstverwaltung, Militärverwaltung, harte Hand */
+    ertrag: [0.25, 0.45, 0.6], //       so viel vom Wert des Landes nutzt der Besatzer, erlaubt 0 bis 1 [sofort]
+    widerstand: [40, 65, 90], //        dahin strebt der Widerstand ohne Truppen vor Ort, erlaubt 0 bis 100 [sofort]
+    start: 25, //                       Widerstand in frisch erobertem Land, erlaubt 0 bis 100 [sofort]
+    halbeJeTausend: 10, //              so viele Soldaten je 1.000 Einwohner halbieren ihn, erlaubt 0.1 bis 500 [sofort]
+    tempo: 0.02, //                     tägliche Annäherung, erlaubt 0 bis 1 [sofort]
+    ohneStaat: 0.7, //                  Rest des Widerstands, wenn der rechtmäßige Staat kapituliert hat, erlaubt 0 bis 1 [sofort]
+    anschlaege: 5, //                   Verluste des Besatzers am Tag je Million Einwohner bei vollem Widerstand, erlaubt 0 bis 1000 [sofort]
+    nachschub: 0.6, //                  so viel Transport geht bei vollem Widerstand verloren, erlaubt 0 bis 1 [sofort]
+    ertragBremse: 0.5, //               so viel Ertrag geht bei vollem Widerstand verloren, erlaubt 0 bis 1 [sofort]
+    warnungAb: 50, //                   ab hier meldet der Stab wachsenden Widerstand, erlaubt 1 bis 100 [sofort]
   },
 
   ki: {

@@ -5,13 +5,18 @@ import { aufstellbar } from "./befehle.ts";
 import { FEIND, type Lage } from "./lage.ts";
 import { sollVon } from "./nachschub.ts";
 import { bedarf, einkauf, fest, forschungstage, heeresmangel, N_FELD, raffinerieausfall, sperren, stromausfall } from "./industrie.ts";
-import { produktion, ruestungProTag } from "./ruestung.ts";
+import { dichte, strebt } from "./besatzung.ts";
+import { gruende, type Gruende } from "./rueckhalt.ts";
+import { produktion, rekruten, ruestungProTag } from "./ruestung.ts";
 import { type FlotteSicht, type FremdeFlotte, type SeeSicht, seesicht } from "./seesicht.ts";
 import type { Kampf, Truppe } from "./sichtfelder.ts";
 import { type Stand, werte } from "./wertung.ts";
 import {
   AUF_SEE,
   type Angebot,
+  type Antrag,
+  type Bund,
+  type Friede,
   type Armee,
   type Gefecht,
   type Geschwader,
@@ -56,7 +61,13 @@ export interface HeerSicht {
   verloren: Vorrat;
   verbraucht: Vorrat;
   kapituliert: boolean;
+  /** Rückhalt im Land, 0 bis 100, und was ihn seit gestern verändert */
+  rueckhalt: number;
+  gruende: Gruende;
+  verwaltung: number;
 }
+/** Besetzte Region: wer sie hält, wem sie gehört, Einwohner, Widerstand in Prozent, dazu nur für eigene: wohin er strebt und Soldaten je 1.000 Einwohner */
+export type Besatzung = [number, number, number, number, number, number];
 export interface IndustrieSicht {
   mobil: number;
   leistung: number;
@@ -97,6 +108,9 @@ export interface Ansicht {
   spieler: { id: string; name: string; staat: string | null; punkte: number | null }[];
   /** Zellen, die nicht mehr ihrem Staat vom Kartenstart gehören */
   besitz: Record<string, number>;
+  /** Zellen, die durch Verträge einem anderen Staat gehören als zu Beginn */
+  recht: Record<string, number>;
+  besatzung: Record<string, Besatzung>;
   truppen: Record<string, Truppe>;
   fremde: Record<string, Fremde>;
   /** Ganzer Weg der von Hand geführten Brigaden, wenn er länger als ein Schritt ist */
@@ -131,6 +145,13 @@ export interface Ansicht {
   welt: {
     kriege: Omit<Krieg, "bewegung">[];
     pakte: [number, number, number][];
+    buende: Bund[];
+    antraege: Antrag[];
+    reparationen: [number, number, number, number][];
+    neutral: [number, number][];
+    frieden: Friede[];
+    /** Rückhalt in Staaten, in denen er bröckelt: 1 angespannt, 2 schwach, 3 gebrochen */
+    stimmung: [number, number][];
     ultimaten: Ultimatum[];
     ruhe: [number, number, number][];
     kapituliert: number[];
@@ -200,6 +221,8 @@ export function sicht(l: Lage, id: string): Ansicht {
       punkte: x.staat === null ? null : (gefuehrt.get(nr.get(x.staat) ?? -1)?.punkte ?? null),
     })),
     besitz: l.gewechselt(),
+    recht: l.abgetreten(),
+    besatzung: besatzung(l, ich),
     truppen: {},
     wege: {},
     fremde: {},
@@ -225,6 +248,15 @@ export function sicht(l: Lage, id: string): Ansicht {
     welt: {
       kriege: z.kriege.map(({ bewegung: _, ...w }) => w),
       pakte: z.pakte,
+      buende: z.buende,
+      antraege: z.antraege,
+      reparationen: z.reparationen,
+      neutral: z.neutral,
+      frieden: z.frieden,
+      stimmung: z.staaten.flatMap((x, i) => {
+        const stufe = x.kapituliert ? 0 : x.rueckhalt < 25 ? 3 : x.rueckhalt < l.r.c.rueckhalt.voll ? 2 : x.rueckhalt < 60 ? 1 : 0;
+        return stufe ? [[i, stufe] as [number, number]] : [];
+      }),
       ultimaten: z.ultimaten,
       ruhe: z.ruhe,
       kapituliert: z.staaten.flatMap((x, i) => (x.kapituliert ? [i] : [])),
@@ -310,7 +342,7 @@ export function sicht(l: Lage, id: string): Ansicht {
     etatProTag: Math.round(ruestungProTag(l, ich) * 100) / 100,
     wirtschaft: st.wirtschaft,
     aushebung: st.aushebung,
-    rekrutenProTag: Math.round(((l.zaehlung().bev[ich] as number) / 1e6) * (l.r.c.menschen.aushebung[st.aushebung] ?? 0)),
+    rekrutenProTag: rekruten(l, ich),
     stab: st.stab,
     vertretung: st.vertretung,
     vorlagen: st.vorlagen,
@@ -319,6 +351,9 @@ export function sicht(l: Lage, id: string): Ansicht {
     verloren: st.bilanz.verloren,
     verbraucht: st.bilanz.verbraucht,
     kapituliert: st.kapituliert,
+    rueckhalt: Math.round(st.rueckhalt * 10) / 10,
+    gruende: gruende(l, ich),
+    verwaltung: st.verwaltung,
   };
 
   const drei = [0, 1, 2] as const;
@@ -364,6 +399,28 @@ export function sicht(l: Lage, id: string): Ansicht {
   return a;
 }
 
+/** Besetzte Gebiete sind allen bekannt. Wie stark der Widerstand ist, wissen nur Besatzer und rechtmäßiger Staat genau. */
+function besatzung(l: Lage, ich: number): Record<string, Besatzung> {
+  const { z } = l;
+  const a: Record<string, Besatzung> = {};
+  const da = l.besetzt();
+  const soldaten = da.some((x) => x.herr === ich) ? dichte(l) : null;
+  for (const x of da) {
+    const recht = z.recht[x.zellen[0] as number] as number;
+    const w = z.widerstand[x.region] ?? l.r.c.besatzung.start;
+    const n = soldaten?.get(x.region) ?? 0;
+    const mein = x.herr === ich;
+    a[x.region] = [
+      x.herr,
+      recht,
+      Math.round(x.bev),
+      mein || recht === ich ? Math.round(w) : runde(w, 25),
+      mein ? Math.round(strebt(l, x, n)) : -1,
+      mein ? Math.round(n * 10) / 10 : -1,
+    ];
+  }
+  return a;
+}
 function luftlage(l: Lage, a: Ansicht, ich: number, feld: Uint8Array) {
   const { z } = l;
   const st = l.staat(ich);

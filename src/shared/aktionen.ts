@@ -159,10 +159,33 @@ export const aktionSchema = v.variant("typ", [
   /** Einem Verbündeten in einem laufenden Krieg beistehen */
   v.strictObject({ typ: typ("krieg.beistehen"), krieg: nr, seite: v.picklist(["a", "b"]) }),
   v.strictObject({ typ: typ("angebot.machen"), art: v.picklist(["pakt", "durchmarsch", "waffenruhe"]), an: staatNr }),
+  /** Friedensvertrag, siehe src/shared/vertrag.ts */
+  v.strictObject({
+    typ: typ("angebot.frieden"),
+    an: staatNr,
+    vertrag: v.strictObject({
+      land: zahl(0, 2),
+      regionen: v.pipe(v.array(v.strictTuple([zahl(0, 10_000), staatNr])), v.maxLength(200)),
+      zahlt: zahl(-1, 254),
+      anteil: zahl(0, 90),
+      tage: zahl(0, 5000),
+      neutral: zahl(-1, 254),
+      handel: v.boolean(),
+      ruhe: zahl(0, 10_000),
+    }),
+  }),
   v.strictObject({ typ: typ("angebot.antworten"), id: nr, ja: v.boolean() }),
   v.strictObject({ typ: typ("angebot.zurueckziehen"), id: nr }),
   v.strictObject({ typ: typ("pakt.kuendigen"), mit: staatNr }),
   v.strictObject({ typ: typ("durchmarsch.entziehen"), wem: staatNr }),
+  v.strictObject({ typ: typ("bund.gruenden"), name: nameSchema }),
+  v.strictObject({ typ: typ("bund.einladen"), bund: nr, wen: staatNr }),
+  /** Aufnahme beantragen, die Mitglieder stimmen ab */
+  v.strictObject({ typ: typ("bund.beantragen"), bund: nr }),
+  v.strictObject({ typ: typ("bund.stimmen"), antrag: nr, ja: v.boolean() }),
+  v.strictObject({ typ: typ("bund.austreten"), bund: nr }),
+  /** 0 Selbstverwaltung, 1 Militärverwaltung, 2 harte Hand */
+  v.strictObject({ typ: typ("besatzung.verwaltung"), stufe: zahl(0, 2) }),
 ]);
 export type Aktion = v.InferOutput<typeof aktionSchema>;
 

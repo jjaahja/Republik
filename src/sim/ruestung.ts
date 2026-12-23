@@ -1,10 +1,11 @@
 /** Rüstung und Menschen: einmal am Tag je Staat. */
-import { grenze, r4 } from "./basis.ts";
+import { ganz, grenze, r4 } from "./basis.ts";
 import { FERTIGUNG, stoffbremse, stufe, strommangel } from "./industrie.ts";
 import type { Lage } from "./lage.ts";
 import { bestand } from "./nachschub.ts";
 import { einfuhrausfall } from "./seewege.ts";
-import { N_GUT, type Vorrat, Z_RUESTUNG } from "./zustand.ts";
+import { REKRUTEN, RUESTUNG, traegt } from "./rueckhalt.ts";
+import { lieferbar, N_GUT, type Vorrat, Z_RUESTUNG } from "./zustand.ts";
 
 /** Rüstungsausgaben am Tag in Millionen US-Dollar, umgerechnet auf Kaufkraft */
 export function ruestungProTag(l: Lage, staat: number): number {
@@ -27,6 +28,7 @@ export function ruestungProTag(l: Lage, staat: number): number {
     land *
     ohne *
     s.leistung *
+    traegt(l, staat, RUESTUNG) *
     (1 + c.industrie.fertigungJeStufe * stufe(l, staat, FERTIGUNG)) *
     (1 - (c.industrie.forschungKostet[s.forschung.anteil] ?? 0)) *
     (1 - c.industrie.stromWirkung * strommangel(l, staat)) *
@@ -74,6 +76,25 @@ export function setzeLinien(l: Lage, staat: number, neu: Vorrat) {
   }
   s.linien = [...neu];
 }
+/** Rekruten am Tag bei der gewählten Aushebung */
+export const rekruten = (l: Lage, staat: number) =>
+  Math.round(
+    ((l.zaehlung().bev[staat] as number) / 1e6) * (l.r.c.menschen.aushebung[l.staat(staat).aushebung] ?? 0) * traegt(l, staat, REKRUTEN),
+  );
+/** Reparationen: Ein Teil dessen, was heute fertig wurde, geht an den Gläubiger */
+function leiste(l: Lage, staat: number, gut: number, fertig: number) {
+  if (!lieferbar(gut)) return;
+  const s = l.staat(staat);
+  for (const [von, an, anteil, bis] of l.z.reparationen) {
+    if (von !== staat || bis <= l.z.stunde || l.staat(an).kapituliert) continue;
+    const n = Math.min(s.lager[gut] as number, ganz(l.z, (fertig * anteil) / 100));
+    const e = l.staat(an);
+    s.lager[gut] = (s.lager[gut] as number) - n;
+    s.bilanz.geliefert[gut] = (s.bilanz.geliefert[gut] as number) - n;
+    e.lager[gut] = (e.lager[gut] as number) + n;
+    e.bilanz.geliefert[gut] = (e.bilanz.geliefert[gut] as number) + n;
+  }
+}
 export function tagesarbeit(l: Lage, staat: number) {
   const { c } = l.r;
   const s = l.staat(staat);
@@ -89,6 +110,7 @@ export function tagesarbeit(l: Lage, staat: number) {
     s.rest[i] = r4(x - n);
     s.lager[i] = (s.lager[i] as number) + n;
     s.bilanz.produziert[i] = (s.bilanz.produziert[i] as number) + n;
+    if (n && l.z.reparationen.length) leiste(l, staat, i, n);
     s.anlauf[i] = r4(Math.min(1, (s.anlauf[i] as number) + 1 / c.ruestung.anlaufTage));
   }
   const tag = Math.floor(l.z.stunde / 24);
@@ -100,7 +122,7 @@ export function tagesarbeit(l: Lage, staat: number) {
   });
   s.reserve += voll;
   if (krieg || s.reserve < s.anfangstruppe * c.menschen.startReserve) {
-    const n = Math.round(((l.zaehlung().bev[staat] as number) / 1e6) * (c.menschen.aushebung[s.aushebung] ?? 0));
+    const n = rekruten(l, staat);
     if (n > 0) {
       // In Wochen gebündelt, damit der Spielstand klein bleibt
       const fertig = Math.ceil((tag + c.menschen.ausbildungTage) / 7) * 7;

@@ -42,7 +42,7 @@ describe("Partie", () => {
   it("beginnt mit der politischen Lage von 2026, und alle Heere stehen im eigenen Land", () => {
     const z = sim.neueWelt({ seed: 1 });
     expect(z.kriege.map((w) => [w.a, w.b])).toEqual([[[nr("RUS")], [nr("UKR")]]]);
-    expect(z.pakte.some((p) => p[0] === Math.min(nr("DEU"), nr("POL")) && p[1] === Math.max(nr("DEU"), nr("POL")))).toBe(true);
+    expect(z.buende.some((b) => b.mitglieder.includes(nr("DEU")) && b.mitglieder.includes(nr("POL")))).toBe(true);
     for (const b of z.brigaden) expect(z.besitz[b.ort]).toBe(b.staat);
     expect(heer(z, "DEU").length).toBe((HEERE.DEU?.brigaden ?? []).reduce((a, x) => a + x, 0));
     expect(armeen(z, "RUS").filter((a) => a.auftrag === "front").length).toBeGreaterThan(5);

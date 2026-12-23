@@ -64,8 +64,18 @@ export function luecke() {
   }
   throw new Error("keine Lücke");
 }
+/** Macht aus einem gepackten Spielstand einen von vor der Politik: Allianzen waren Paare, jedes Land gehörte dem, der es hielt */
+export function ohnePolitik(o: Record<string, unknown>) {
+  o.version = 7;
+  const pakte = o.pakte as number[][];
+  for (const { mitglieder: m } of o.buende as { mitglieder: number[] }[])
+    for (const a of m) for (const b of m) if (a < b && !pakte.some((p) => p[0] === a && p[1] === b)) pakte.push([a, b, 0]);
+  for (const f of ["recht", "widerstand", "buende", "antraege", "reparationen", "neutral", "frieden"]) delete o[f];
+  for (const s of o.staaten as Record<string, unknown>[]) for (const f of ["rueckhalt", "zuletzt", "verwaltung"]) delete s[f];
+}
 /** Macht aus einem gepackten Spielstand einen von vor der Industrie: Beschädigtes Gerät gab es nicht, es stand im Lager */
 export function ohneIndustrie(o: Record<string, unknown>) {
+  ohnePolitik(o);
   o.version = 6;
   for (const f of ["sanktionen", "lieferungen"]) delete o[f];
   for (const s of o.staaten as Record<string, unknown>[]) {

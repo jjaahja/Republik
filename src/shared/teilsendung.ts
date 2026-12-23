@@ -4,6 +4,8 @@ import type { Ansicht } from "../sim/index.ts";
 /** Diese Abschnitte sind Verzeichnisse und werden je Eintrag verglichen, alle anderen als Ganzes. */
 export const VERZEICHNISSE = [
   "besitz",
+  "recht",
+  "besatzung",
   "bewegt",
   "truppen",
   "wege",

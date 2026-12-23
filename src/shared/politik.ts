@@ -47,3 +47,10 @@ export const GRENZWACHT: readonly (readonly [string, string, number])[] = [
   ["FIN", "RUS", 0.4],
   ["POL", "BLR", 0.3],
 ];
+/** Seit 2014 beherrscht: Hier ist der Widerstand geringer als in frisch besetztem Land. Region, Besatzer, Rest des Widerstands (Schätzung) */
+export const LANGE_BESETZT: readonly (readonly [string, string, number])[] = [
+  ["Autonome Republik Krim", "RUS", 0.25],
+  ["Sewastopol", "RUS", 0.25],
+  ["Donezk", "RUS", 0.5],
+  ["Luhansk", "RUS", 0.5],
+];

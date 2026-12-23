@@ -49,20 +49,35 @@ export interface Rahmen {
   istFlugplatz: Uint8Array;
   /** 1 für jede Zelle mit Depot */
   istDepot: Uint8Array;
+  /** Rechtmäßiger Staat je Zelle zu Spielbeginn */
+  recht: Uint8Array;
   /** Was die letzte Spielstunde über das Gebiet ausgerechnet hat, samt dem Stand, zu dem es gilt */
-  land: { land: Land; besitz: Uint8Array; zugang: Uint8Array } | null;
+  land: { land: Land; besitz: Uint8Array; recht: Uint8Array; zugang: Uint8Array } | null;
   /** Handelssperren als Tafel Staat mal Staat, je Liste einmal berechnet. Wer Sanktionen ändert, legt eine neue Liste an. */
   sperren: WeakMap<object, Uint8Array>;
 }
 /** Wer wo marschieren darf: `marsch` offenes Land mit Bahn, `angriff` auch Feindesland, `gast` offenes Land, `daheim` nur eigenes */
 export type Gebietsart = "marsch" | "angriff" | "gast" | "daheim";
 /** Alles, was nur davon abhängt, wem welche Zelle gehört und wer wem Feind ist. Das ändert sich selten, darum gilt es über Ticks hinweg. */
+/** Besetztes Land einer Region und wer das meiste davon hält */
+export interface Besetzt {
+  region: number;
+  zellen: number[];
+  bev: number;
+  herr: number;
+}
+/** So viel vom Wert besetzten Landes nutzt der Besatzer */
+export const ertrag = (c: SpielConfig, verwaltung: number, widerstand: number) =>
+  (c.besatzung.ertrag[verwaltung] ?? 0) * (1 - (c.besatzung.ertragBremse * widerstand) / 100);
+export const START_VERWALTUNG = 1;
 class Land {
   fronten: number[] | null = null;
   maske: Uint8Array | null = null;
   wechsel: Record<string, number> | null = null;
   frontVon = new Map<number, readonly number[]>();
-  zahlen: { bev: Float64Array; wert: Float64Array; zellen: Int32Array } | null = null;
+  zahlen: { bev: Float64Array; wert: Float64Array; zellen: Int32Array; gilt: object } | null = null;
+  besetzt: Besetzt[] | null = null;
+  unruhe: { m: Map<number, number>; gilt: object } | null = null;
   gebiete = new Map<string, { staat: number; art: Gebietsart; g: Gebiet }>();
 }
 function gleich(a: Uint8Array, b: Uint8Array): boolean {
@@ -112,12 +127,14 @@ export function baueRahmen(c: SpielConfig, k: Karte, heere: Record<string, Strei
   const wert = new Float64Array(k.n);
   const startWert = new Float64Array(S);
   const startBev = new Float64Array(S);
+  const recht = Uint8Array.from(k.region, (r, i) => k.regionen[r]?.staat ?? (k.kontrolle[i] as number));
   for (let i = 0; i < k.n; i++) {
     const r = k.regionen[k.region[i] as number];
     if (r && r.bev > 0) wert[i] = (r.bip * (k.bev[i] as number)) / r.bev;
     const s = k.kontrolle[i] as number;
-    startWert[s] = (startWert[s] as number) + (wert[i] as number);
-    startBev[s] = (startBev[s] as number) + (k.bev[i] as number);
+    const f = recht[i] === s ? 1 : ertrag(c, START_VERWALTUNG, c.besatzung.start);
+    startWert[s] = (startWert[s] as number) + (wert[i] as number) * f;
+    startBev[s] = (startBev[s] as number) + (k.bev[i] as number) * f;
   }
   const istFlugplatz = Uint8Array.from(k.anlagen, (x) => (x >> 1) & 1);
   const flugplaetze = [...istFlugplatz.keys()].filter((i) => istFlugplatz[i]);
@@ -133,6 +150,7 @@ export function baueRahmen(c: SpielConfig, k: Karte, heere: Record<string, Strei
     flugplaetze,
     istFlugplatz,
     istDepot,
+    recht,
     nr: new Map(k.staaten.map((s, i) => [s.id, i])),
     takt: verteileTakt(c, k, heere, netz.depots),
     wert,
@@ -155,6 +173,8 @@ export class Lage {
   /** Verkettete Liste der Brigaden je Zelle, Nummern in z.brigaden */
   readonly kopf: Int32Array;
   naechste: Int32Array;
+  /** Was der Rückhalt im Land von der Kampfkraft übrig lässt, je Staat */
+  readonly moral: Float64Array;
   readonly armeen = new Map<number, Armee>();
   readonly jeStaat: Brigade[][];
   readonly jeArmee = new Map<number, Brigade[]>();
@@ -170,8 +190,10 @@ export class Lage {
     this.freund = new Uint8Array(S * S);
     this.imKrieg = new Uint8Array(S);
     this.beziehungen();
+    const { voll, wirkung } = r.c.rueckhalt;
+    this.moral = Float64Array.from(z.staaten, (st) => 1 - (wirkung[2] as number) * (1 - Math.min(1, st.rueckhalt / voll)));
     const alt = r.land;
-    if (alt && gleich(alt.besitz, z.besitz) && gleich(alt.zugang, this.zugang)) {
+    if (alt && alt.recht === z.recht && gleich(alt.besitz, z.besitz) && gleich(alt.zugang, this.zugang)) {
       this.land = alt.land;
       r.land = null;
     }
@@ -208,6 +230,8 @@ export class Lage {
       freund[a * S + b] = freund[b * S + a] = 1;
     };
     for (const [a, b] of z.pakte) nah(a, b);
+    for (const { mitglieder: m } of z.buende)
+      for (let i = 0; i < m.length; i++) for (let j = 0; j < i; j++) nah(m[i] as number, m[j] as number);
     for (const w of z.kriege) {
       for (const l of [w.a, w.b])
         for (const x of l) {
@@ -224,7 +248,7 @@ export class Lage {
   }
   /** Hebt das Ausgerechnete für die nächste Spielstunde auf */
   bewahre() {
-    this.r.land = { land: this.land, besitz: this.z.besitz.slice(), zugang: this.zugang.slice() };
+    this.r.land = { land: this.land, besitz: this.z.besitz.slice(), recht: this.z.recht, zugang: this.zugang.slice() };
   }
   darf(staat: number, zelle: number): number {
     return this.zugang[staat * this.S + (this.z.besitz[zelle] as number)] as number;
@@ -348,12 +372,20 @@ export class Lage {
     for (let i = 0; i < besitz.length; i++) if (besitz[i] !== kontrolle[i]) w[i] = besitz[i] as number;
     return (this.land.wechsel = w);
   }
+  /** Zellen, die durch Verträge einem anderen Staat gehören als zu Beginn */
+  abgetreten(): Record<string, number> {
+    const alt = this.r.recht;
+    const { recht } = this.z;
+    const w: Record<string, number> = {};
+    for (let i = 0; i < alt.length; i++) if (recht[i] !== alt[i]) w[i] = recht[i] as number;
+    return w;
+  }
   /** Eine Zelle wechselt den Besitzer */
   erobere(i: number, neu: number) {
     this.z.besitz[i] = neu;
     const { land } = this;
     if (this.r.land?.land === land) this.r.land = null;
-    land.fronten = land.zahlen = land.wechsel = null;
+    land.fronten = land.zahlen = land.wechsel = land.besetzt = land.unruhe = null;
     land.frontVon = new Map();
     if (!land.maske) {
       land.gebiete.clear();
@@ -429,20 +461,55 @@ export class Lage {
   }
   /** Einwohner, Wirtschaftsleistung und Zellen, die jeder Staat gerade beherrscht */
   zaehlung() {
-    if (this.land.zahlen) return this.land.zahlen;
-    const { k, wert: w } = this.r;
-    const { besitz } = this.z;
+    const { besitz, recht, widerstand } = this.z;
+    if (this.land.zahlen?.gilt === widerstand) return this.land.zahlen;
+    const { k, c, wert: w } = this.r;
     const einwohner = k.bev;
     const bev = new Float64Array(this.S);
     const wert = new Float64Array(this.S);
     const zellen = new Int32Array(this.S);
     for (let i = 0; i < k.n; i++) {
       const s = besitz[i] as number;
-      bev[s] = (bev[s] as number) + (einwohner[i] as number);
-      wert[s] = (wert[s] as number) + (w[i] as number);
+      // Besetztes Land nützt nur zum Teil
+      const f = recht[i] === s ? 1 : ertrag(c, this.staat(s).verwaltung, widerstand[k.region[i] as number] ?? c.besatzung.start);
+      bev[s] = (bev[s] as number) + (einwohner[i] as number) * f;
+      wert[s] = (wert[s] as number) + (w[i] as number) * f;
       zellen[s] = (zellen[s] as number) + 1;
     }
-    return (this.land.zahlen = { bev, wert, zellen });
+    return (this.land.zahlen = { bev, wert, zellen, gilt: widerstand });
+  }
+  /** Besetztes Land nach Regionen, in fester Reihenfolge */
+  besetzt(): readonly Besetzt[] {
+    if (this.land.besetzt) return this.land.besetzt;
+    const { k } = this.r;
+    const { besitz, recht } = this.z;
+    const m = new Map<number, Besetzt>();
+    for (let i = 0; i < k.n; i++) {
+      if (besitz[i] === recht[i]) continue;
+      const region = k.region[i] as number;
+      let x = m.get(region);
+      if (!x) {
+        x = { region, zellen: [], bev: 0, herr: -1 };
+        m.set(region, x);
+      }
+      x.zellen.push(i);
+      x.bev += k.bev[i] as number;
+    }
+    for (const x of m.values()) {
+      const zahl = new Map<number, number>();
+      for (const i of x.zellen) zahl.set(besitz[i] as number, (zahl.get(besitz[i] as number) ?? 0) + 1);
+      x.herr = [...zahl].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? -1;
+    }
+    return (this.land.besetzt = [...m.values()].sort((a, b) => a.region - b.region));
+  }
+  /** Widerstand je besetzter Zelle, 0 bis 1 */
+  unruhe(): Map<number, number> {
+    const { widerstand } = this.z;
+    if (this.land.unruhe?.gilt === widerstand) return this.land.unruhe.m;
+    const m = new Map<number, number>();
+    for (const x of this.besetzt()) for (const i of x.zellen) m.set(i, (widerstand[x.region] ?? this.r.c.besatzung.start) / 100);
+    this.land.unruhe = { m, gilt: widerstand };
+    return m;
   }
   /** Handelssperre zwischen zwei Staaten, egal wer sie verhängt hat: 0 keine, 1 nur Technik, 2 alles */
   handelssperre(a: number, b: number): number {
@@ -597,7 +664,8 @@ export function zustand(l: Lage, b: Brigade): number {
   return (
     (k.erschoepftAnteil + (1 - k.erschoepftAnteil) * b.vorrat) *
     (1 - k.orgaWirkung + k.orgaWirkung * b.orga) *
-    Math.max(0.1, 1 + (k.gueteAnteil * (l.guete(b.staat) - 50)) / 100)
+    Math.max(0.1, 1 + (k.gueteAnteil * (l.guete(b.staat) - 50)) / 100) *
+    (l.moral[b.staat] as number)
   );
 }
 /** Grobe Kampfkraft für Vergleiche und Schätzungen */

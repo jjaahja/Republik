@@ -2,7 +2,20 @@
 import { abschnitt, naechste } from "../shared/abschnitt.ts";
 import type { Aktion } from "../shared/aktionen.ts";
 import { Spielfehler } from "./basis.ts";
-import { holeHeim, kriegGegen, paktVon, pruefeKriegsgrund, schliesse, trittBei, verkuende } from "./diplomatie.ts";
+import type { Vertrag } from "../shared/vertrag.ts";
+import {
+  beantrage,
+  holeHeim,
+  kriegGegen,
+  paar,
+  paktVon,
+  pruefeKriegsgrund,
+  pruefeNeutral,
+  schliesse,
+  trittBei,
+  verkuende,
+} from "./diplomatie.ts";
+import { pruefeVertrag } from "./frieden.ts";
 import { heimat, marschrecht, setzeWeg, verschiffe } from "./front.ts";
 import { FEIND, type Lage, OFFEN } from "./lage.ts";
 import { istStrand, landungsplatz, waehleHafen } from "./landung.ts";
@@ -66,6 +79,14 @@ export function fuehreAus(l: Lage, s: Spieler, a: Aktion): string | undefined {
   if (st.vertretung) throw new Spielfehler("Der Generalstab vertritt dich gerade. Beende zuerst die Vertretung.");
   if (a.typ.startsWith("luft") || a.typ.startsWith("abwehr") || a.typ.startsWith("schlag")) return luftbefehl(l, ich, st, a);
   if (a.typ.startsWith("see")) return seebefehl(l, ich, st, a);
+  if (a.typ === "besatzung.verwaltung") {
+    if (st.verwaltung === a.stufe) return;
+    st.verwaltung = a.stufe;
+    // Der Ertrag hängt daran: Neues Verzeichnis heißt neu zählen
+    l.z.widerstand = { ...l.z.widerstand };
+    return;
+  }
+  if (a.typ.startsWith("bund")) return allianz(l, ich, a);
   return a.typ.startsWith("krieg") || a.typ.startsWith("angebot") || a.typ.startsWith("pakt") || a.typ.startsWith("durchmarsch")
     ? aussen(l, ich, a)
     : heer(l, ich, st, a);
@@ -631,7 +652,10 @@ function aussen(l: Lage, ich: number, a: Aktion): string | undefined {
         if (![w.angreifer, w.verteidiger].includes(ich) || ![w.angreifer, w.verteidiger].includes(a.an))
           throw new Spielfehler(`Über diesen Krieg verhandeln nur ${l.name(w.angreifer)} und ${l.name(w.verteidiger)}.`);
       } else if (w) throw new Spielfehler("Im Krieg gegeneinander geht das nicht.");
-      if (a.art === "pakt" && paktVon(l, ich, a.an)?.[2] === 0) throw new Spielfehler("Dieses Bündnis besteht schon.");
+      if (a.art === "pakt") {
+        if (paktVon(l, ich, a.an)?.[2] === 0) throw new Spielfehler("Dieses Bündnis besteht schon.");
+        pruefeNeutral(l, ich, a.an);
+      }
       if (a.art === "durchmarsch" && l.zugang[ich * l.S + a.an] === OFFEN) throw new Spielfehler("Ihr dürft dort schon durchmarschieren.");
       const gegen = z.angebote.find((x) => x.art === a.art && x.von === a.an && x.an === ich);
       if (gegen && a.art !== "durchmarsch") {
@@ -642,6 +666,18 @@ function aussen(l: Lage, ich: number, a: Aktion): string | undefined {
         throw new Spielfehler("Dieses Angebot liegt schon vor.");
       z.angebote.push({ id: ++z.zaehler, art: a.art, von: ich, an: a.an, bis: z.stunde + c.diplomatie.angebotStunden });
       l.melde(a.an, "diplomatie", `${l.name(ich)} ${ANGEBOT[a.art]}.`);
+      return;
+    }
+    case "angebot.frieden": {
+      gibt(a.an);
+      if (a.an === ich) throw new Spielfehler("Mit euch selbst geht das nicht.");
+      if (l.staat(a.an).kapituliert) throw new Spielfehler(`${l.name(a.an)} hat kapituliert.`);
+      const vertrag: Vertrag = { ...a.vertrag, regionen: a.vertrag.regionen.map(([r, s]) => [r, s]) };
+      pruefeVertrag(l, ich, a.an, vertrag);
+      // Ein neues Angebot ersetzt das alte, ein Gegenangebot lehnt das andere ab
+      z.angebote = z.angebote.filter((x) => x.art !== "frieden" || !paar(x.von, x.an, ich, a.an));
+      z.angebote.push({ id: ++z.zaehler, art: "frieden", von: ich, an: a.an, bis: z.stunde + c.diplomatie.angebotStunden, vertrag });
+      l.melde(a.an, "diplomatie", `${l.name(ich)} ${ANGEBOT.frieden}.`);
       return;
     }
     case "angebot.antworten": {
@@ -686,4 +722,73 @@ export const ANGEBOT = {
   pakt: "bietet euch ein Verteidigungsbündnis an",
   durchmarsch: "bittet um Durchmarsch durch euer Land",
   waffenruhe: "bietet euch eine Waffenruhe entlang der Front an",
+  frieden: "schlägt einen Friedensvertrag vor",
+  bund: "lädt euch in eine Allianz ein",
 } as const;
+
+function allianz(l: Lage, ich: number, a: Aktion): string | undefined {
+  const { z } = l;
+  const { c } = l.r;
+  const bund = (id: number) => {
+    const b = z.buende.find((x) => x.id === id);
+    if (!b) throw new Spielfehler("Diese Allianz gibt es nicht mehr.");
+    return b;
+  };
+  const mitglied = (id: number) => {
+    const b = bund(id);
+    if (!b.mitglieder.includes(ich)) throw new Spielfehler("Ihr gehört nicht zu dieser Allianz.");
+    return b;
+  };
+  switch (a.typ) {
+    case "bund.gruenden": {
+      pruefeNeutral(l, ich);
+      const name = a.name.toLocaleLowerCase("de");
+      if (z.buende.some((b) => b.name.toLocaleLowerCase("de") === name))
+        throw new Spielfehler("Eine Allianz mit diesem Namen gibt es schon.");
+      if (z.buende.filter((b) => b.mitglieder.includes(ich)).length >= c.diplomatie.buendeJeStaat)
+        throw new Spielfehler("Mehr Allianzen kann ein Staat nicht angehören.");
+      z.buende.push({ id: ++z.zaehler, name: a.name, mitglieder: [ich], austritt: [] });
+      return `Die Allianz „${a.name}“ ist gegründet. Ladet andere Staaten ein.`;
+    }
+    case "bund.einladen": {
+      const b = mitglied(a.bund);
+      if (a.wen >= l.S || l.staat(a.wen).kapituliert) throw new Spielfehler("Diesen Staat könnt ihr nicht einladen.");
+      if (b.mitglieder.includes(a.wen)) throw new Spielfehler(`${l.name(a.wen)} gehört schon dazu.`);
+      if (z.angebote.some((x) => x.art === "bund" && x.bund === b.id && x.an === a.wen))
+        throw new Spielfehler("Die Einladung liegt schon vor.");
+      pruefeNeutral(l, a.wen);
+      for (const m of b.mitglieder)
+        if (l.verfeindet(a.wen, m)) throw new Spielfehler(`${l.name(a.wen)} ist im Krieg mit dem Mitglied ${l.name(m)}.`);
+      z.angebote.push({ id: ++z.zaehler, art: "bund", von: ich, an: a.wen, bis: z.stunde + c.diplomatie.angebotStunden, bund: b.id });
+      l.melde(a.wen, "diplomatie", `${l.name(ich)} lädt euch in die Allianz „${b.name}“ ein.`);
+      return;
+    }
+    case "bund.beantragen": {
+      beantrage(l, bund(a.bund), ich);
+      return "Antrag gestellt. Die Mitglieder stimmen ab.";
+    }
+    case "bund.stimmen": {
+      const x = z.antraege.find((y) => y.id === a.antrag);
+      if (!x) throw new Spielfehler("Diese Abstimmung ist vorbei.");
+      mitglied(x.bund);
+      x.ja = x.ja.filter((y) => y !== ich);
+      x.nein = x.nein.filter((y) => y !== ich);
+      (a.ja ? x.ja : x.nein).push(ich);
+      return;
+    }
+    case "bund.austreten": {
+      const b = mitglied(a.bund);
+      if (b.austritt.some((x) => x[0] === ich)) throw new Spielfehler("Euer Austritt läuft schon.");
+      if (b.mitglieder.length < 2) {
+        z.buende = z.buende.filter((x) => x !== b);
+        z.angebote = z.angebote.filter((x) => x.bund !== b.id);
+        z.antraege = z.antraege.filter((x) => x.bund !== b.id);
+        return `Die Allianz „${b.name}“ ist aufgelöst.`;
+      }
+      const frist = c.diplomatie.kuendigungStunden;
+      b.austritt.push([ich, z.stunde + frist]);
+      verkuende(l, `${l.name(ich)} verlässt die Allianz „${b.name}“ in ${Math.round(frist / 24)} Tagen.`, [ich, ...b.mitglieder]);
+      return;
+    }
+  }
+}

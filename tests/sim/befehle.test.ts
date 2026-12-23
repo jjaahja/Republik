@@ -16,7 +16,7 @@ describe("Befehle", () => {
       [{ typ: "brigade.marsch", brigaden: [heer(z, "FRA")[0]?.id ?? 0], ziel: haupt("CHE") }, "kein Durchmarschrecht"],
       [{ typ: "armee.auftrag", armee: eigene, auftrag: "front", anker: 0, gegner: nr("CHN"), abstand: 0 }, "keine gemeinsame Grenze"],
       [{ typ: "armee.ziel", armee: eigene, ziel: haupt("CHE") }, "Frontabschnitt"],
-      [{ typ: "krieg.erklaeren", an: nr("DEU") }, "besteht ein Bündnis"],
+      [{ typ: "krieg.erklaeren", an: nr("DEU") }, "zur Allianz"],
       [{ typ: "krieg.erklaeren", an: 250 }, "gibt es nicht"],
       [{ typ: "angebot.machen", art: "waffenruhe", an: nr("CHE") }, "kein Krieg"],
       [{ typ: "vorlage.speichern", id: 0, name: "Leer", bat: [0, 0, 0, 2, 0, 0, 0] }, "Kampfbataillon"],

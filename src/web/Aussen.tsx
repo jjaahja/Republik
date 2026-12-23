@@ -8,7 +8,13 @@ import type { Steuerung } from "./steuerung.ts";
 import { Bestaetigen, Knopf, Kopf } from "./teile.tsx";
 import { welt } from "./welt.ts";
 
-const WAS = { pakt: "Verteidigungsbündnis", durchmarsch: "Durchmarsch", waffenruhe: "Waffenruhe" } as const;
+const WAS = {
+  pakt: "Verteidigungsbündnis",
+  durchmarsch: "Durchmarsch",
+  waffenruhe: "Waffenruhe",
+  frieden: "Friedensvertrag",
+  bund: "Einladung in eine Allianz",
+} as const;
 const tage = (stunden: number) => {
   const t = Math.max(1, Math.ceil(stunden / 24));
   return t === 1 ? "1 Tag" : `${t} Tage`;
@@ -271,7 +277,7 @@ export function Beziehung({ s, nr }: { s: Steuerung; nr: number }) {
   const paktMit = (x: number) => new Set(a.welt.pakte.flatMap(([p, q]) => (p === x ? [q] : q === x ? [p] : [])));
   const unsere = paktMit(ich);
   const helfer = [...paktMit(nr)].filter((x) => x !== ich && !unsere.has(x) && !a.welt.kapituliert.includes(x));
-  const mache = (art: Angebot["art"], text: string) => welt.tu({ typ: "angebot.machen", art, an: nr }, text);
+  const mache = (art: "pakt" | "durchmarsch" | "waffenruhe", text: string) => welt.tu({ typ: "angebot.machen", art, an: nr }, text);
   return (
     <>
       <section>

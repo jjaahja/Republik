@@ -21,6 +21,8 @@ import { bilanzfehler, tagesarbeit } from "./ruestung.ts";
 import { fliege, repariere } from "./fernwaffen.ts";
 import { luftkrieg } from "./luft.ts";
 import { hebeIndustrie, industriestab, industrietag } from "./industrie.ts";
+import { besatzungstag } from "./besatzung.ts";
+import { hebePolitik, rueckhaltstag } from "./rueckhalt.ts";
 import { hebeLuft } from "./luftstart.ts";
 import { luftstab } from "./luftstab.ts";
 import { angebunden } from "./nachschub.ts";
@@ -75,6 +77,7 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
         if (l.imKrieg[s] || vonHand(l, s) || z.ultimaten.length) merke(l, s);
       }
       if ((t + (r.takt[s] as number)) % 24 === 0) {
+        rueckhaltstag(l, s);
         handelstag(l, s);
         industrietag(l, s);
         tagesarbeit(l, s);
@@ -99,6 +102,7 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
       z.versenkungen = z.versenkungen.filter((x) => t - x[1] < c.see.meldenStunden);
       z.bewegt = z.bewegt.filter((x) => t - x[1] < c.angriff.gelaendeStunden);
       kapitulationen(l);
+      besatzungstag(l);
     }
     l.raeumeAuf();
     l.bewahre();
@@ -137,16 +141,18 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
     },
     /** Einziger Weg, auf dem Spieldaten den Server verlassen. */
     viewFor: (z: Zustand, id: string) => sicht(lage(z), id),
-    packe: (z: Zustand) => packe(z, karte.kontrolle),
+    packe: (z: Zustand) => packe(z, karte.kontrolle, r.recht),
     /** Liest einen gespeicherten Stand, auch aus früheren Versionen */
     entpacke: (text: string): Zustand =>
       entpacke(
         JSON.parse(text),
         karte.kontrolle,
+        r.recht,
         (alt) => neueWelt(r, { seed: alt.seed, alt }),
         (z) => hebeLuft(r, z),
         (z) => hebeSee(r, z),
         (z) => hebeIndustrie(r, z),
+        (z) => hebePolitik(r, z),
       ),
     /** Abweichung der Materialbilanz je Staat, muss immer null sein */
     bilanz: (z: Zustand): Vorrat[] => {

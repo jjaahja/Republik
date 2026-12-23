@@ -187,7 +187,7 @@ export function baueStellungen(l: Lage) {
 export function nimmEin(l: Lage, b: Brigade, m: number) {
   const { z } = l;
   const alt = z.besitz[m] as number;
-  const recht = l.r.k.kontrolle[m] as number;
+  const recht = z.recht[m] as number;
   const neu = recht !== b.staat && l.freund[b.staat * l.S + recht] && !l.staat(recht).kapituliert ? recht : b.staat;
   z.bau[m] = Math.round((z.bau[m] as number) * l.r.c.armee.bauErobert);
   const seit = z.stunde - l.r.c.angriff.gelaendeStunden;

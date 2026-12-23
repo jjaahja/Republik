@@ -3,9 +3,11 @@
  * Den Alltag der Front erledigt derselbe General wie bei Menschen, hier fallen nur die großen Entscheidungen.
  */
 import { KEIN_NACHBAR } from "../shared/karte.ts";
-import { streu, zufall } from "./basis.ts";
+import type { Vertrag } from "../shared/vertrag.ts";
+import { Spielfehler, streu, zufall } from "./basis.ts";
 import { ANGEBOT, aufstellbar, stelleAuf, vonHand } from "./befehle.ts";
-import { kriegGegen, paktVon, partner, pruefeKriegsgrund, ruheBis, schliesse, verkuende } from "./diplomatie.ts";
+import { kriegGegen, neutralBis, paar, partner, pruefeKriegsgrund, ruheBis, schliesse, verbuendet, verkuende } from "./diplomatie.ts";
+import { entwurf, friedenswert, nimmtAn, offen, pruefeVertrag, wert } from "./frieden.ts";
 import { heimat } from "./front.ts";
 import { landungsplatz, waehleHafen } from "./landung.ts";
 import { FEIND, type Lage, OFFEN, soll } from "./lage.ts";
@@ -15,6 +17,7 @@ import { setzeLinien } from "./ruestung.ts";
 import {
   AB_NAH,
   type Armee,
+  type Angebot,
   AUF_SEE,
   BORDRAKETE,
   type Brigade,
@@ -474,10 +477,89 @@ function entscheide(l: Lage, a: Armee) {
 /** Steht der Staat in diesem Krieg schlechter da als am Anfang? Anteil der verbliebenen Einwohner. */
 const rest = (l: Lage, s: number) => (l.zaehlung().bev[s] as number) / Math.max(1, l.r.startBev[s] as number);
 
-function willFrieden(l: Lage, s: number, w: Krieg): boolean {
+/** Ein Krieg muss erst eine Weile gedauert haben, bevor jemand an Frieden denkt */
+function langGenug(l: Lage, w: Krieg): boolean {
   const { c } = l.r;
   const anfang = l.z.ende - (l.z.art === "dauerwelt" ? c.zeit.dauerweltTage : c.zeit.abendTage) * 24;
-  if (l.z.stunde - Math.max(w.seit, anfang) < c.ki.friedenAbTagen * 24) return false;
+  return l.z.stunde - Math.max(w.seit, anfang) >= c.ki.friedenAbTagen * 24;
+}
+function biete(l: Lage, von: number, an: number, vertrag: Vertrag) {
+  l.z.angebote.push({ id: ++l.z.zaehler, art: "frieden", von, an, bis: l.z.stunde + l.r.c.diplomatie.angebotStunden, vertrag });
+  l.melde(an, "diplomatie", `${l.name(von)} ${ANGEBOT.frieden}.`);
+}
+/** Nimmt an, wenn der Vertrag mehr wert ist als der weitere Krieg. Sonst folgt ein Gegenangebot, wenn es einen Mittelweg gibt. */
+function antworteFrieden(l: Lage, s: number, g: Angebot): boolean {
+  const v = g.vertrag;
+  if (!v) return false;
+  const w = kriegGegen(l, g.von, s);
+  try {
+    pruefeVertrag(l, g.von, s, v);
+  } catch (e) {
+    if (e instanceof Spielfehler) return false;
+    throw e;
+  }
+  // Wer alles bekommt, was er will, muss nicht warten
+  const reif = !w || langGenug(l, w) || wert(l, s, g.von, s, v) > 5;
+  if (reif && nimmtAn(l, s, g.von, s, v)) {
+    nimmtAngebotAn(l, g);
+    return true;
+  }
+  if (w && !langGenug(l, w)) return false;
+  const gegen = entwurf(l, s, g.von);
+  if (!gegen || (!w && gegen.land === 2)) return false;
+  l.z.angebote = l.z.angebote.filter((x) => x !== g);
+  biete(l, s, g.von, gegen);
+  return true;
+}
+function nimmtAngebotAn(l: Lage, g: Angebot) {
+  try {
+    schliesse(l, g);
+  } catch (e) {
+    // Inzwischen überholt: Das Angebot ist damit vom Tisch
+    if (!(e instanceof Spielfehler)) throw e;
+  }
+}
+function stimmeAb(l: Lage, s: number) {
+  for (const x of l.z.antraege) {
+    const b = l.z.buende.find((y) => y.id === x.bund);
+    if (!b?.mitglieder.includes(s) || x.ja.includes(s) || x.nein.includes(s)) continue;
+    const p = new Set(partner(l, s));
+    const freund = partner(l, x.staat).some((y) => p.has(y) && !b.mitglieder.includes(y)) || x.ja.length > 0;
+    // Wer Krieg führt, zöge alle hinein
+    (!l.imKrieg[x.staat] && (freund || streu(s, x.staat, 11) < 0.5) ? x.ja : x.nein).push(s);
+  }
+}
+/** Verwaltung besetzter Gebiete, dazu eine Armee der Reserve dorthin, wo der Widerstand am meisten schadet */
+function verwalte(l: Lage, s: number) {
+  const { z } = l;
+  const da = l.besetzt().filter((x) => x.herr === s);
+  if (!da.length) return;
+  const st = l.staat(s);
+  const wo = da
+    .map((x) => [((z.widerstand[x.region] ?? 0) * x.bev) / 1e8, x] as const)
+    .sort((x, y) => y[0] - x[0] || x[1].region - y[1].region);
+  const bev = da.reduce((a, x) => a + x.bev, 0);
+  const mittel = bev ? (100 * wo.reduce((a, x) => a + x[0], 0) * 1e6) / bev : 0;
+  const neu = mittel > 50 ? 0 : mittel < 15 ? 1 : st.verwaltung;
+  if (neu !== st.verwaltung) {
+    st.verwaltung = neu;
+    z.widerstand = { ...z.widerstand };
+  }
+  const orte = new Set(da.map((x) => x.region));
+  const reserve = l.z.armeen.filter((a) => a.staat === s && a.auftrag === "reserve" && (l.jeArmee.get(a.id)?.length ?? 0) > 0);
+  if (reserve.some((a) => orte.has(l.r.k.region[a.anker] as number) && z.besitz[a.anker] !== z.recht[a.anker])) return;
+  const schlimm = wo[0];
+  const a = reserve[0];
+  if (!a || !schlimm || schlimm[0] < 0.2) return;
+  const ziel = schlimm[1].zellen
+    .filter((i) => z.besitz[i] === s)
+    .sort((x, y) => (l.r.k.bev[y] as number) - (l.r.k.bev[x] as number) || x - y)[0];
+  if (ziel !== undefined) a.anker = ziel;
+}
+
+function willFrieden(l: Lage, s: number, w: Krieg): boolean {
+  const { c } = l.r;
+  if (!langGenug(l, w)) return false;
   const r = rest(l, s);
   // Wer verliert, will Frieden. Wer vorrückt, nicht. Dazwischen entscheidet, ob sich die Front noch bewegt.
   if (r < 0.9) return true;
@@ -493,6 +575,8 @@ function aussenpolitik(l: Lage, s: number) {
     if (g.art === "waffenruhe") {
       const w = kriegGegen(l, g.von, s);
       ja = w !== undefined && willFrieden(l, s, w);
+    } else if (g.art === "frieden") {
+      if (antworteFrieden(l, s, g)) continue;
     } else {
       const feindschaft = z.ultimaten.some((u) => (u.von === g.von && u.an === s) || (u.von === s && u.an === g.von));
       const p = new Set(partner(l, s));
@@ -503,9 +587,11 @@ function aussenpolitik(l: Lage, s: number) {
       ja =
         !feindschaft &&
         !gegenFreund &&
-        (g.art === "pakt" ? (gemeinsam || offen) && !l.imKrieg[g.von] : gemeinsam || offen || !!paktVon(l, s, g.von));
+        (g.art === "durchmarsch"
+          ? gemeinsam || offen || verbuendet(l, s, g.von)
+          : (gemeinsam || offen || (g.art === "bund" && verbuendet(l, s, g.von))) && !l.imKrieg[g.von] && neutralBis(l, s) <= z.stunde);
     }
-    if (ja) schliesse(l, g);
+    if (ja) nimmtAngebotAn(l, g);
     else {
       z.angebote = z.angebote.filter((x) => x !== g);
       l.melde(g.von, "diplomatie", `${l.name(s)} lehnt ab.`);
@@ -513,12 +599,34 @@ function aussenpolitik(l: Lage, s: number) {
   }
   for (const w of z.kriege) {
     const an = w.angreifer === s ? w.verteidiger : w.verteidiger === s ? w.angreifer : -1;
-    if (an < 0 || z.angebote.some((x) => x.art === "waffenruhe" && (x.von === s || x.an === s))) continue;
+    if (an < 0 || z.angebote.some((x) => (x.art === "waffenruhe" || x.art === "frieden") && paar(x.von, x.an, s, an))) continue;
+    if (c.ki.friedenswille > 0 && langGenug(l, w)) {
+      const lust = friedenswert(l, s, an);
+      if (lust > 0 && zufall(z) < c.ki.friedenswille * (1 + lust)) {
+        const v = entwurf(l, s, an);
+        if (v) {
+          biete(l, s, an, v);
+          continue;
+        }
+      }
+    }
     if (zufall(z) < c.ki.friedenswille && willFrieden(l, s, w)) {
       z.angebote.push({ id: ++z.zaehler, art: "waffenruhe", von: s, an, bis: z.stunde + c.diplomatie.angebotStunden });
       l.melde(an, "diplomatie", `${l.name(s)} ${ANGEBOT.waffenruhe}.`);
     }
   }
+  // Nach einer Waffenruhe bleibt der Frieden zu schließen
+  for (const [x, y] of z.ruhe) {
+    const an = x === s ? y : y === s ? x : -1;
+    if (an < 0 || l.staat(an).kapituliert || !offen(l, s, an) || z.angebote.some((g) => g.art === "frieden" && paar(g.von, g.an, s, an)))
+      continue;
+    if (!l.besetzt().some((b) => b.zellen.some((i) => paar(z.besitz[i] as number, z.recht[i] as number, s, an)))) continue;
+    if (zufall(z) >= c.ki.friedenswille * 3) continue;
+    const v = entwurf(l, s, an);
+    if (v && v.land < 2) biete(l, s, an, v);
+  }
+  stimmeAb(l, s);
+  verwalte(l, s);
   if (c.ki.faengtKriegeAn && !l.imKrieg[s] && zufall(z) < c.ki.kriegslust) beginneStreit(l, s);
 }
 /** Nur wenn in der Konfiguration erlaubt: ein schwächerer Nachbar ohne starke Freunde */

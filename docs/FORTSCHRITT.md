@@ -124,6 +124,14 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 4. [x] Sicht und Oberfläche
 5. [x] Abschluss: alle Prüfungen, Doku, Apps, Probierseite
 
+## Phase 5: Bauplan
+
+1. Bandbreiten in `REALISMUS.md`, Abschnitte 17 bis 19
+2. Simulation: `frieden.ts` (Verträge), `rueckhalt.ts`, `besatzung.ts`, Allianzen in `diplomatie.ts`, rechtmäßiger Staat je Zelle, `SCHEMA` 8 mit Migration
+3. KI bewertet Verträge, macht Angebote und Gegenangebote. Alte Szenarien laufen mit
+4. Sicht und Oberfläche: Außenpolitik mit Verträgen, Allianzen und Besatzung, Regionen auf der Karte wählen
+5. Prüfungen, Doku, Apps, Probierseite
+
 ## Offen
 
 - **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die beim Ziehen der Karte die Bildrate anzeigt.

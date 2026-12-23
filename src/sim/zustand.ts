@@ -1,7 +1,8 @@
 /** Der Spielstand: Aufbau, Packen für den Speicher, Migration. Kennt keine Regeln. */
+import type { Vertrag } from "../shared/vertrag.ts";
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 7;
+export const SCHEMA = 8;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -422,6 +423,12 @@ export interface StaatLage {
   sichtungen: Record<string, [number, number, number, number]>;
   meldungen: Meldung[];
   kapituliert: boolean;
+  /** Rückhalt im Land, 0 bis 100 */
+  rueckhalt: number;
+  /** Gefallene und Wirtschaft im beherrschten Gebiet (1 = wie zu Beginn), als der Rückhalt zuletzt gerechnet wurde */
+  zuletzt: [number, number];
+  /** Verwaltung besetzter Gebiete: 0 Selbstverwaltung, 1 Militärverwaltung, 2 harte Hand */
+  verwaltung: number;
 }
 export interface Meldung {
   id: number;
@@ -449,10 +456,41 @@ export interface Ultimatum {
 }
 export interface Angebot {
   id: number;
-  art: "pakt" | "durchmarsch" | "waffenruhe";
+  art: "pakt" | "durchmarsch" | "waffenruhe" | "frieden" | "bund";
   von: number;
   an: number;
   bis: number;
+  /** Nur bei `frieden` */
+  vertrag?: Vertrag;
+  /** Nur bei `bund`: Einladung in diese Allianz */
+  bund?: number;
+}
+/** Allianz: Jeder steht jedem bei */
+export interface Bund {
+  id: number;
+  name: string;
+  mitglieder: number[];
+  /** Wer austritt und wann es gilt */
+  austritt: [number, number][];
+}
+/** Beitritt zu einer Allianz, über den die Mitglieder abstimmen */
+export interface Antrag {
+  id: number;
+  bund: number;
+  staat: number;
+  bis: number;
+  ja: number[];
+  nein: number[];
+}
+/** Geschlossener Friedensvertrag, zum Nachlesen */
+export interface Friede {
+  id: number;
+  stunde: number;
+  a: number;
+  b: number;
+  /** Zellen, die dadurch zu a und zu b gekommen sind */
+  zellen: [number, number];
+  vertrag: Vertrag;
 }
 export type Spielart = "dauerwelt" | "spielabend";
 export interface Zustand {
@@ -471,6 +509,8 @@ export interface Zustand {
   spieler: Record<string, Spieler>;
   /** Staat, der eine Zelle beherrscht */
   besitz: Uint8Array;
+  /** Rechtmäßiger Staat je Zelle. Nur Verträge ändern ihn. Wer das tut, legt ein neues Feld an. */
+  recht: Uint8Array;
   /** Ausgebaute Stellungen je Zelle, 0 bis 100 */
   bau: Uint8Array;
   staaten: StaatLage[];
@@ -514,6 +554,15 @@ export interface Zustand {
   /** Handelssperren: wer, gegen wen, 1 nur Technik oder 2 alles, 1 = vom Stab verhängt */
   sanktionen: [number, number, number, number][];
   lieferungen: Lieferung[];
+  /** Widerstand je Region mit besetztem Land, 0 bis 100. Wird bei jeder Änderung neu angelegt. */
+  widerstand: Record<string, number>;
+  buende: Bund[];
+  antraege: Antrag[];
+  /** Wer wem wie viel Prozent seiner Rüstung liefert, bis zu welcher Stunde */
+  reparationen: [number, number, number, number][];
+  /** Zur Neutralität verpflichtet bis zu dieser Stunde */
+  neutral: [number, number][];
+  frieden: Friede[];
 }
 
 const BRIGADENFELDER = [
@@ -539,30 +588,42 @@ const BRIGADENFELDER = [
 ] as const satisfies readonly (keyof Brigade)[];
 
 /** Brigaden als Zeilen ohne Feldnamen, Besitz als Unterschied zum Kartenstart. Rund ein Drittel der Größe. */
-export function packe(z: Zustand, start: Uint8Array): string {
-  const besitz: number[] = [];
-  for (let i = 0; i < start.length; i++) if (z.besitz[i] !== start[i]) besitz.push(i, z.besitz[i] as number);
+export function packe(z: Zustand, start: Uint8Array, startRecht: Uint8Array): string {
+  const unterschied = (neu: Uint8Array, alt: Uint8Array) => {
+    const l: number[] = [];
+    for (let i = 0; i < alt.length; i++) if (neu[i] !== alt[i]) l.push(i, neu[i] as number);
+    return l;
+  };
+  const besitz = unterschied(z.besitz, start);
+  const recht = unterschied(z.recht, startRecht);
   const bau: number[] = [];
   for (let i = 0; i < start.length; i++) if (z.bau[i]) bau.push(i, z.bau[i] as number);
-  return JSON.stringify({ ...z, besitz, bau, brigaden: z.brigaden.map((b) => BRIGADENFELDER.map((f) => b[f])) });
+  return JSON.stringify({ ...z, besitz, recht, bau, brigaden: z.brigaden.map((b) => BRIGADENFELDER.map((f) => b[f])) });
 }
 /** Bringt alte Spielstände auf den heutigen Aufbau. Jede Änderung an `Zustand` braucht hier einen Schritt. */
 export function entpacke(
   roh: unknown,
   start: Uint8Array,
+  startRecht: Uint8Array,
   hebe1: (alt: Alt1) => Zustand,
   hebe4: (z: Zustand) => void,
   hebe5: (z: Zustand) => void,
   hebe6: (z: Zustand) => void,
+  hebe8: (z: Zustand) => void,
 ): Zustand {
   const z = roh as Zustand & { besitz: unknown; brigaden: unknown };
   if (!z || typeof z !== "object" || !Number.isInteger(z.version) || !Number.isInteger(z.stunde) || !z.spieler)
     throw new Spielfehler("Das ist kein Spielstand von Weltlage.");
   if (z.version > SCHEMA) throw new Spielfehler("Dieser Spielstand stammt aus einer neueren Version.");
   if (z.version === 1) return hebe1(roh as Alt1);
-  const besitz = Uint8Array.from(start);
-  const l = z.besitz as unknown as number[];
-  for (let i = 0; i < l.length; i += 2) besitz[l[i] as number] = l[i + 1] as number;
+  const mit = (alt: Uint8Array, l: number[]) => {
+    const neu = Uint8Array.from(alt);
+    for (let i = 0; i < l.length; i += 2) neu[l[i] as number] = l[i + 1] as number;
+    return neu;
+  };
+  const besitz = mit(start, z.besitz as unknown as number[]);
+  // Vor Version 8 gab es keine Verträge: Rechtmäßig war, was die Karte sagt
+  const recht = mit(startRecht, (z.recht ?? []) as unknown as number[]);
   const bau = new Uint8Array(start.length);
   const v = z.bau as unknown as number[];
   for (let i = 0; i < v.length; i += 2) bau[v[i] as number] = v[i + 1] as number;
@@ -571,10 +632,13 @@ export function entpacke(
   );
   if (z.version === 2) hebe2(z, brigaden);
   if (z.version === 3) hebe3(z);
-  const fertig: Zustand = { ...z, besitz, bau, brigaden };
+  const fertig: Zustand = { ...z, besitz, recht, bau, brigaden };
+  // Zuerst, weil die folgenden Schritte schon mit Allianzen und Rückhalt rechnen
+  if (fertig.version < 8) hebe8(fertig);
   if (fertig.version === 4) hebe4(fertig);
   if (fertig.version === 5) hebe5(fertig);
   if (fertig.version === 6) hebe6(fertig);
+  fertig.version = SCHEMA;
   return fertig;
 }
 /** Gefechtsverlauf, Einzelbefehle, Armeegruppen und Angriffspläne kamen dazu */

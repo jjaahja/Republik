@@ -8,6 +8,7 @@ import { ersteZufuhr, foerdere, industrieVorgaben, startSanktionen } from "./ind
 import { ordne } from "./front.ts";
 import { stab } from "./ki.ts";
 import { Lage, type Rahmen, soll } from "./lage.ts";
+import { leerePolitik, rueckhaltVorgaben } from "./rueckhalt.ts";
 import { luftVorgaben, mitDrohnen, stelleLuftAuf } from "./luftstart.ts";
 import { bestand } from "./nachschub.ts";
 import {
@@ -86,6 +87,7 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
     zaehler: o.alt?.zaehler ?? 0,
     spieler: o.alt?.spieler ?? {},
     besitz: Uint8Array.from(k.kontrolle),
+    recht: r.recht.slice(),
     bau: new Uint8Array(k.n),
     staaten: [],
     brigaden: [],
@@ -108,6 +110,7 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
     ...leeresMeer(r),
     sanktionen: startSanktionen(r),
     lieferungen: [],
+    ...leerePolitik(r),
   };
   const erster = Date.parse(z.start);
   for (const [a, b, seit] of KRIEGE) {
@@ -128,7 +131,10 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
     paare.add(key);
     z.pakte.push([Math.min(x, y), Math.max(x, y), 0]);
   };
-  for (const b of BLOECKE) for (const x of b.staaten) for (const y of b.staaten) if (x < y) pakt(x, y);
+  for (const b of BLOECKE) {
+    const mitglieder = b.staaten.map((id) => nr.get(id)).filter((x) => x !== undefined);
+    z.buende.push({ id: ++z.zaehler, name: b.name, mitglieder: mitglieder.sort((x, y) => x - y), austritt: [] });
+  }
   for (const [a, b] of VERTRAEGE) pakt(a, b);
 
   const t = c.bataillone;
@@ -159,6 +165,7 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
       sichtungen: {},
       meldungen: [],
       kapituliert: false,
+      ...rueckhaltVorgaben(r, imKrieg.has(s)),
     };
     z.staaten.push(st);
   }
