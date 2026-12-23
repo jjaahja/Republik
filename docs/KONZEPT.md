@@ -327,10 +327,10 @@ Der Ausschnitt zeigt die Form, die Werte sind Beispiele. Weitere Gruppen: Nachfr
 
 | Nr. | Entscheidung | Grund |
 |---|---|---|
-| E1 | **Vorschlag, wartet auf Okay:** Durable-Object-Klasse über `exports` mit `"storage": "sqlite"` statt über `migrations`/`new_sqlite_classes` | Die Doku führt `migrations` inzwischen als Altverfahren. Beides wird unterstützt, aber nur eines pro Worker. Der Wechsel von `migrations` zu `exports` geht später, zurück nicht |
-| E2 | **Vorschlag, wartet auf Okay:** Förderkredit und Anteilsverkauf (bis 49 %) schon in Phase 1 | Die ersten 15 Minuten verlangen eine Expansion per Kredit oder Anteilsverkauf |
-| E3 | **Vorschlag, wartet auf Okay:** In Phase 1 nur die Herkünfte Erbe und Ökonom. Wer früh startet, darf einmal neu wählen, sobald weitere erscheinen | Die anderen drei hätten noch keine Wirkung und wären Attrappen |
-| E4 | **Vorschlag, wartet auf Okay:** Durable Object fest in der EU (`jurisdiction("eu")`) | Kurze Wege, Daten in der EU. Später nur mit Umzug der Welt änderbar |
+| E1 | Durable-Object-Klasse über `exports` mit `"storage": "sqlite"` statt über `migrations`/`new_sqlite_classes` | Die Doku führt `migrations` inzwischen als Altverfahren. Beides wird unterstützt, aber nur eines pro Worker. Der Wechsel von `migrations` zu `exports` geht später, zurück nicht |
+| E2 | Förderkredit und Anteilsverkauf (bis 49 %) schon in Phase 1 | Die ersten 15 Minuten verlangen eine Expansion per Kredit oder Anteilsverkauf |
+| E3 | In Phase 1 nur die Herkünfte Erbe und Ökonom. Wer früh startet, darf einmal neu wählen, sobald weitere erscheinen | Die anderen drei hätten noch keine Wirkung und wären Attrappen |
+| E4 | Durable Object fest in der EU (`jurisdiction("eu")`) | Kurze Wege, Daten in der EU. Später nur mit Umzug der Welt änderbar |
 | E5 | „100 Spieltage“ im Langzeittest heißt 100 echte Tage, also 28.800 Ticks | Das ist ein ganzes Leben. 100 Tage Spielzeit wären nur gut 13 echte Stunden |
 | E6 | Aktionen als Journal, voller Zustand nur pro Tick. Nach Ruhezustand wird der letzte Stand geladen und das Journal nachgespielt | Zwei geschriebene Zeilen pro Aktion inklusive Löschen, siehe KOSTEN.md |
 | E7 | Eine Welt anlegen geht nur mit einem Einrichtungsgeheimnis (`wrangler secret`) | Sonst könnten Fremde das Gratis-Kontingent verbrauchen |
