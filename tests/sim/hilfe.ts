@@ -1,5 +1,6 @@
 import { spiel } from "../../spiel.config.ts";
 import { leseKarte } from "../../scripts/karte/lesen.ts";
+import { KEIN_NACHBAR } from "../../src/shared/karte.ts";
 import heere from "../../src/shared/streitkraefte.json" with { type: "json" };
 import type { Streitkraft } from "../../src/shared/streitkraefte.ts";
 import { type Aktion, erstelleSim, type Zustand } from "../../src/sim/index.ts";
@@ -24,3 +25,34 @@ export const lauf = (z: Zustand, stunden: number, s = sim) => {
 export const tu = (z: Zustand, id: string | undefined, a: Aktion) => sim.applyAction(z, id as string, a);
 export const heer = (z: Zustand, staat: string) => z.brigaden.filter((b) => b.staat === nr(staat));
 export const armeen = (z: Zustand, staat: string) => z.armeen.filter((a) => a.staat === nr(staat));
+
+export const haupt = (id: string) => karte.staaten[nr(id)]?.haupt ?? -1;
+export const R = nr("RUS");
+export const U = nr("UKR");
+export const kopie = (z: Zustand) => sim.entpacke(sim.packe(z));
+export const ausgeglichen = (z: Zustand) =>
+  sim
+    .bilanz(z)
+    .flat()
+    .every((x) => x === 0);
+export const nachbarn = (i: number) => [0, 1, 2, 3, 4, 5].map((e) => karte.nachbarn[i * 6 + e] as number).filter((m) => m !== KEIN_NACHBAR);
+/** Russland und Ukraine an der Front, die KI führt niemanden mehr */
+export function front() {
+  const { z, ids } = partie(["RUS", "UKR"]);
+  const [r, u] = ids as [string, string];
+  const da = armeen(z, "RUS").filter((a) => a.auftrag === "front");
+  return { z, r, u, da, id: da.map((a) => a.id) as [number, number, number, number] };
+}
+/** Eine russische Brigade neben einer leeren ukrainischen Zelle */
+export function luecke() {
+  const f = front();
+  const { z } = f;
+  for (const b of heer(z, "RUS")) {
+    const m = nachbarn(b.ort).find((i) => z.besitz[i] === U);
+    if (m === undefined) continue;
+    for (const x of heer(z, "UKR")) if (x.ort === m || nachbarn(m).includes(x.ort)) x.ort = haupt("UKR");
+    return { ...f, b, m };
+  }
+  throw new Error("keine Lücke");
+}
+export type Armee = Zustand["armeen"][number];

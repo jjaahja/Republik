@@ -3,7 +3,8 @@
 /**
  * Eigene Brigade als Zeile, Anteile in Prozent:
  * Ort, nächste Zelle, letztes Ziel (je -1), Armee, Vorlage, Soldaten, Ausrüstung, Fahrzeuge, Panzer, Geschütze, Granaten,
- * Kampffähigkeit, Stellung, Vorrat, Nachschub, Lage (0 normal, 1 Rückzug, 2 auf See), Art, bereit ab, von Hand, im Gefecht
+ * Kampffähigkeit, Stellung, Vorrat, Nachschub, Lage (0 normal, 1 Rückzug, 2 auf See), Art, bereit ab, von Hand, im Gefecht,
+ * Befehl (1 unterstützt nur, 2 hält um jeden Preis), Vorstoß in die nächste feindliche Zelle in Prozent
  */
 export type Truppe = number[];
 export const T = {
@@ -27,4 +28,35 @@ export const T = {
   bereit: 17,
   hand: 18,
   kampf: 19,
+  befehl: 20,
+  vorstoss: 21,
+} as const;
+
+/**
+ * Laufendes Gefecht aus unserer Sicht. Alles über den Gegner ist geschätzt und gerundet, was wir nicht wissen können, ist -1:
+ * Zelle, aus der angegriffen wird, wir greifen an (1) oder verteidigen (0), Gegner, Aussicht in Prozent, Richtung (-1, 0, 1),
+ * Beginn, unsere Brigaden und davon im Einsatz, ihre Brigaden, Verluste beider Seiten, Wirkung im Verhältnis in Prozent,
+ * Deckung des Verteidigers, Vorbereitung, Anteil über einen Fluss, Aufklärung beider Seiten, unser Vorrat, Richtungen des Angriffs
+ */
+export type Kampf = number[];
+export const G = {
+  von: 0,
+  angriff: 1,
+  gegner: 2,
+  stand: 3,
+  trend: 4,
+  seit: 5,
+  wir: 6,
+  wirVorn: 7,
+  sie: 8,
+  verlustWir: 9,
+  verlustSie: 10,
+  wirkung: 11,
+  deckung: 12,
+  plan: 13,
+  fluss: 14,
+  aufWir: 15,
+  aufSie: 16,
+  vorrat: 17,
+  richtungen: 18,
 } as const;

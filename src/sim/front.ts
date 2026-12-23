@@ -3,7 +3,7 @@ import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { grenze, streu } from "./basis.ts";
 import { FEIND, kampfkraft, type Lage, OFFEN, soll } from "./lage.ts";
 import type { Gebiet } from "./netz.ts";
-import { type Armee, AUF_SEE, type Brigade, RUECKZUG } from "./zustand.ts";
+import { type Armee, AUF_SEE, type Brigade, BREIT, DURCHBRUCH, FESSELN, RUECKZUG, STUETZEN } from "./zustand.ts";
 
 /** Wo ein Staat marschieren darf. In besetztem Land und direkt an der Front fährt keine Bahn. */
 export function marschrecht(l: Lage, staat: number): Gebiet {
@@ -36,6 +36,8 @@ interface Angriffsfeld {
   /** Zehntelstunden bis zum Ziel */
   dauer: Map<number, number>;
   weg: Map<number, number[]>;
+  /** Kürzeste Dauer einer eigenen Zelle: die Spitze des Angriffs */
+  kuerzeste: number;
 }
 
 /** Ring im eigenen Hinterland, so viele Zellen hinter den genannten */
@@ -75,12 +77,13 @@ function frontabschnitt(l: Lage, a: Armee, zahl: number): number[] {
   const andere = new Map<number, number>();
   for (const b of l.jeStaat[a.staat] ?? []) if (b.armee !== a.id && b.posten >= 0) andere.set(b.posten, (andere.get(b.posten) ?? 0) + 1);
   const mitAbstand = f.map((i) => [netz.km(i, a.anker), i] as const);
-  let nah = mitAbstand.filter(([d]) => d <= c.armee.kmVonFrontAnker);
+  const weit = c.armee.kmVonFrontAnker * (c.angriff.abschnittAnteil[a.abschnitt] as number);
+  let nah = mitAbstand.filter(([d]) => d <= weit);
   if (!nah.length) {
     // Die Front ist weitergezogen: Der Ankerpunkt wandert mit
     const naechste = mitAbstand.reduce((x, y) => (y[0] < x[0] ? y : x));
     a.anker = naechste[1];
-    nah = f.map((i) => [netz.km(i, a.anker), i] as const).filter(([d]) => d <= c.armee.kmVonFrontAnker);
+    nah = f.map((i) => [netz.km(i, a.anker), i] as const).filter(([d]) => d <= weit);
   }
   return (
     nah
@@ -111,10 +114,12 @@ function zielfeld(l: Lage, a: Armee, zellen: number[]): Angriffsfeld {
   const dauer = new Map<number, number>();
   const weg = new Map<number, number[]>();
   const nb = l.r.k.nachbarn;
+  let kuerzeste = Infinity;
   for (const i of zellen) {
     const d = netz.dauer(i);
     if (d < 0) continue;
     dauer.set(i, d);
+    if (d < kuerzeste) kuerzeste = d;
     for (let e = i * 6; e < i * 6 + 6; e++) {
       const m = nb[e] as number;
       if (m === KEIN_NACHBAR || dauer.has(m) || l.darf(a.staat, m) !== FEIND) continue;
@@ -124,7 +129,29 @@ function zielfeld(l: Lage, a: Armee, zellen: number[]): Angriffsfeld {
       weg.set(m, netz.zurueck(m).slice(0, 4));
     }
   }
-  return { dauer, weg };
+  return { dauer, weg, kuerzeste };
+}
+/** Zum Fesseln zählt kein Ziel, nur was direkt vor der eigenen Linie liegt */
+function nachbarfeld(l: Lage, a: Armee, zellen: number[]): Angriffsfeld {
+  const nb = l.r.k.nachbarn;
+  const dauer = new Map(zellen.map((i) => [i, 0]));
+  for (const i of zellen)
+    for (let e = i * 6; e < i * 6 + 6; e++) {
+      const m = nb[e] as number;
+      if (m !== KEIN_NACHBAR && l.darf(a.staat, m) === FEIND) dauer.set(m, 0);
+    }
+  return { dauer, weg: new Map(), kuerzeste: 0 };
+}
+/** Flankenschutz zieht mit der Armee, der er folgt */
+function folge(l: Lage, a: Armee) {
+  const v = l.armeen.get(a.folgt);
+  if (!v || v.staat !== a.staat || v === a) {
+    a.auftrag = "front";
+    a.folgt = 0;
+  } else if (v.auftrag !== "reserve") {
+    a.anker = v.anker;
+    a.gegner = v.gegner;
+  }
 }
 
 /** Ordnet eine Armee neu. Läuft im Krieg alle paar Stunden, im Frieden täglich. */
@@ -133,6 +160,9 @@ export function ordne(l: Lage, a: Armee) {
   const alle = l.jeArmee.get(a.id) ?? [];
   const br = alle.filter((b) => !b.hand && b.lage !== AUF_SEE && b.bereit <= l.z.stunde && !l.tot.has(b));
   if (!br.length) return;
+  for (const b of br) if (b.befehl) b.befehl = 0;
+  if (a.auftrag === "flanke") folge(l, a);
+  const fesselt = a.art === FESSELN;
   if (l.darf(a.staat, a.anker) !== OFFEN && a.auftrag === "reserve") {
     a.anker = heimat(l, a.staat, a.anker);
     if (a.anker < 0) return;
@@ -150,9 +180,10 @@ export function ordne(l: Lage, a: Armee) {
       muede = br.filter((b) => !frisch.includes(b));
     }
     const voll = a.los ? c.armee.brigadenJeZelleAngriff : c.armee.brigadenJeZelle;
-    if (zellen.length && a.ziel >= 0) feld = zielfeld(l, a, zellen);
+    if (zellen.length && fesselt) feld = a.los ? nachbarfeld(l, a, zellen) : null;
+    else if (zellen.length && a.ziel >= 0) feld = zielfeld(l, a, zellen);
     const nb = k.nachbarn;
-    if (feld && a.los && feld.dauer.size) {
+    if (feld && a.los && !fesselt && feld.dauer.size) {
       let kuerzeste = Infinity;
       let spitze = a.anker;
       for (const i of zellen) {
@@ -164,7 +195,7 @@ export function ordne(l: Lage, a: Armee) {
       }
       a.anker = spitze;
       const dauer = feld.dauer;
-      const S = c.armee.schwerpunkt;
+      const S = c.armee.schwerpunkt[a.art] as number;
       zellen.sort((x, y) => (dauer.get(x) ?? 1e9) - (dauer.get(y) ?? 1e9) || x - y);
       posten = teileAuf(zellen, vorn.length, (i) => 0.3 + S * Math.exp(-((dauer.get(i) ?? 1e9) - kuerzeste) / 150), voll);
     } else
@@ -207,7 +238,7 @@ export function ordne(l: Lage, a: Armee) {
     posten = teileAuf(zellen, br.length, () => 1);
   }
   verteile(l, a.staat, vorn, posten);
-  if (a.los && a.ziel >= 0 && feld) greifeAn(l, a, vorn, feld);
+  if (a.los && feld) greifeAn(l, a, vorn, feld);
 }
 
 /** Bringt jede Brigade auf den nächsten freien Posten */
@@ -320,6 +351,11 @@ function greifeAn(l: Lage, a: Armee, br: Brigade[], feld: Angriffsfeld) {
     if (x) x.push(b);
     else frei.set(b.ort, [b]);
   }
+  const fesselt = a.art === FESSELN;
+  // Der Durchbruch hält einen schmalen Korridor, der breite Angriff nimmt, was sich bietet
+  const korridor = a.art === DURCHBRUCH ? feld.kuerzeste + c.angriff.korridorStunden * 10 : Infinity;
+  const umweg = a.art === BREIT ? Infinity : 40;
+  const verhaeltnis = fesselt ? c.angriff.fesselnVerhaeltnis : (c.armee.mindestVerhaeltnis[a.haltung] as number);
   const ziele = new Map<number, number[]>();
   for (const [i] of frei) {
     const hier = feld.dauer.get(i);
@@ -327,7 +363,7 @@ function greifeAn(l: Lage, a: Armee, br: Brigade[], feld: Angriffsfeld) {
     for (let e = i * 6; e < i * 6 + 6; e++) {
       const m = nb[e] as number;
       const d = m === KEIN_NACHBAR ? undefined : feld.dauer.get(m);
-      if (d === undefined || d > hier + 40 || l.darf(a.staat, m) !== FEIND) continue;
+      if (d === undefined || d > hier + umweg || d > korridor || l.darf(a.staat, m) !== FEIND) continue;
       const x = ziele.get(m);
       if (x) x.push(i);
       else ziele.set(m, [i]);
@@ -348,6 +384,7 @@ function greifeAn(l: Lage, a: Armee, br: Brigade[], feld: Angriffsfeld) {
       .map(([b, i]) => [kampfkraft(l, b) * ((k.fluss[i] as number) & (1 << netz.kante(i, m)) ? c.kampf.flussAngriff : 1), b, i] as const)
       .sort((x, y) => y[0] - x[0] || x[1].id - y[1].id);
     let los: Brigade[] = [];
+    if (ab === 0 && fesselt) continue;
     if (ab === 0) los = [(kraft.find((x) => x[1].weg[0] === m) ?? kraft[0])?.[1] as Brigade];
     else {
       const breit = (c.kampf.frontbreite + c.kampf.frontbreiteWeitere * (von.length - 1)) * (c.kampf.platz[g] as number);
@@ -361,13 +398,14 @@ function greifeAn(l: Lage, a: Armee, br: Brigade[], feld: Angriffsfeld) {
         voll += w;
         los.push(b);
       }
-      if (an / ab < (c.armee.mindestVerhaeltnis[a.haltung] as number)) {
+      if (an / ab < verhaeltnis) {
         for (const b of los) if (b.weg[0] === m) setzeWeg(b, []);
         los = [];
       }
     }
     for (const b of los) {
       setzeWeg(b, [m, ...(feld.weg.get(m) ?? [])]);
+      if (fesselt) b.befehl = STUETZEN;
       const x = frei.get(b.ort) as Brigade[];
       x.splice(x.indexOf(b), 1);
     }

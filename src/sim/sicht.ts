@@ -1,16 +1,17 @@
 /** Einziger Weg, auf dem Spieldaten den Server verlassen. Was hier nicht steht, sieht niemand. */
 import { artVon, sichtfeld, sichtungen } from "./aufklaerung.ts";
-import { Spielfehler } from "./basis.ts";
+import { Spielfehler, streu } from "./basis.ts";
 import { aufstellbar } from "./befehle.ts";
-import type { Lage } from "./lage.ts";
+import { FEIND, type Lage } from "./lage.ts";
 import { sollVon } from "./nachschub.ts";
 import { produktion, ruestungProTag } from "./ruestung.ts";
-import type { Truppe } from "./sichtfelder.ts";
+import type { Kampf, Truppe } from "./sichtfelder.ts";
 import { type Stand, werte } from "./wertung.ts";
 import {
   AUF_SEE,
   type Angebot,
   type Armee,
+  type Gefecht,
   type Krieg,
   leer,
   type Material,
@@ -56,7 +57,14 @@ export interface Ansicht {
   besitz: Record<string, number>;
   truppen: Record<string, Truppe>;
   fremde: Record<string, Fremde>;
+  /** Ganzer Weg der von Hand geführten Brigaden, wenn er länger als ein Schritt ist */
+  wege: Record<string, number[]>;
   armeen: Record<string, ArmeeSicht>;
+  gruppen: { id: number; name: string }[];
+  /** Laufende Gefechte mit eigener oder verbündeter Beteiligung, je Zelle */
+  gefechte: Record<string, Kampf>;
+  /** Jüngste Gebietswechsel in unseren Kriegen: Spielstunde, vorheriger Besitzer, eigene Armee oder 0 */
+  bewegt: Record<string, [number, number, number]>;
   heer: HeerSicht | null;
   welt: {
     kriege: Omit<Krieg, "bewegung">[];
@@ -73,6 +81,35 @@ export interface Ansicht {
 }
 
 const p = (x: number) => Math.round(x * 100);
+const runde = (x: number, auf: number) => Math.round(x / auf) * auf;
+
+/** Unser Bild von einem Gefecht. Der Gegner erscheint geschätzt, seine Vorbereitung und Versorgung gar nicht. */
+function kampf(l: Lage, ich: number, g: Gefecht, angriff: boolean): Kampf {
+  const f = 1 + (streu(g.zelle, ich, g.seit) - 0.5) * 2 * l.r.c.aufklaerung.fehlerNah;
+  const stand = angriff ? g.stand : 1 - g.stand;
+  const weg = angriff ? g.stand - g.mittel : g.mittel - g.stand;
+  return [
+    g.von,
+    angriff ? 1 : 0,
+    (angriff ? g.d : g.a)[0] as number,
+    runde(p(stand), 5),
+    weg > 0.03 ? 1 : weg < -0.03 ? -1 : 0,
+    g.seit,
+    angriff ? g.brA : g.brD,
+    angriff ? g.imA : g.imD,
+    Math.max(1, Math.round((angriff ? g.brD : g.brA) * f)),
+    runde(angriff ? g.verlustA : g.verlustD, 10),
+    runde((angriff ? g.verlustD : g.verlustA) * f, 50),
+    runde(p(angriff ? g.q : 1 / Math.max(0.01, g.q)), 10),
+    angriff ? runde(p(g.grab), 10) : p(g.grab),
+    angriff ? p(g.plan) : -1,
+    p(g.fluss),
+    (angriff ? g.aufA : g.aufD) ? 1 : 0,
+    (angriff ? g.aufD : g.aufA) ? 1 : 0,
+    p(angriff ? g.vorratA : g.vorratD),
+    g.richtungen,
+  ];
+}
 
 export function sicht(l: Lage, id: string): Ansicht {
   const { z } = l;
@@ -98,8 +135,12 @@ export function sicht(l: Lage, id: string): Ansicht {
     })),
     besitz: l.gewechselt(),
     truppen: {},
+    wege: {},
     fremde: {},
     armeen: {},
+    gruppen: [],
+    gefechte: {},
+    bewegt: {},
     heer: null,
     welt: {
       kriege: z.kriege.map(({ bewegung: _, ...w }) => w),
@@ -127,6 +168,17 @@ export function sicht(l: Lage, id: string): Ansicht {
       const { staat: _s, id: nummer, ...rest } = x;
       a.armeen[nummer] = { ...rest, plan: Math.round(rest.plan * 50) / 50 };
     }
+
+  a.gruppen = z.gruppen.filter((g) => g.staat === ich).map(({ id, name }) => ({ id, name }));
+  const freund = (s: number) => l.freund[ich * l.S + s] === 1;
+  for (const g of z.gefechte) {
+    const angriff = g.a.some(freund);
+    if (angriff || g.d.some(freund)) a.gefechte[g.zelle] = kampf(l, ich, g, angriff);
+  }
+  const eigene = new Set(z.armeen.filter((x) => x.staat === ich).map((x) => x.id));
+  for (const [i, stunde, vorher, armee] of z.bewegt) {
+    if (freund(vorher) || freund(z.besitz[i] as number)) a.bewegt[i] = [stunde, vorher, eigene.has(armee) ? armee : 0];
+  }
 
   const will = leer();
   const hat = leer();
@@ -157,7 +209,10 @@ export function sicht(l: Lage, id: string): Ansicht {
       b.bereit > z.stunde ? b.bereit : 0,
       b.hand,
       b.kampf === z.stunde && z.stunde > 0 ? 1 : 0,
+      b.befehl,
+      b.fort > 0 && b.weg.length && l.darf(ich, b.weg[0] as number) === FEIND ? runde(p(b.fort), 10) : 0,
     ];
+    if (b.hand && b.weg.length > 1) a.wege[b.id] = b.weg;
   }
   a.heer = {
     reserve: st.reserve,

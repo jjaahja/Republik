@@ -3,7 +3,8 @@ import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { ganz, grenze, r4 } from "./basis.ts";
 import { heimat } from "./front.ts";
 import { FEIND, feuer, haerte, type Lage, OFFEN, soll, zustand } from "./lage.ts";
-import { AUF_SEE, AUSR, type Brigade, FZG, GES, GRA, NORMAL, PZ, RUECKZUG } from "./zustand.ts";
+import { zermuerbe } from "./operation.ts";
+import { AUF_SEE, AUSR, type Brigade, FZG, type Gefecht, GES, GRA, HALTEN, NORMAL, PZ, RUECKZUG, STUETZEN } from "./zustand.ts";
 
 export function bewegeUndKaempfe(l: Lage) {
   const { z } = l;
@@ -38,12 +39,18 @@ export function bewegeUndKaempfe(l: Lage) {
       else angriffe.set(m, [nr]);
       continue;
     }
+    // Unterstützung greift nur an, das Nachrücken ist Sache der anderen
+    if (b.befehl === STUETZEN && recht === FEIND) {
+      b.weg = [];
+      b.fort = 0;
+      continue;
+    }
     const k = b.ort * 6 + e;
     const zug = netz.bahn[k] as number;
     const strasse = netz.marsch[k] as number;
     const zeit =
       recht === FEIND
-        ? (strasse / w.feindesland) * (1 + w.feindNaehe * Math.min(4, bedrohung(l, b.staat, m)))
+        ? (strasse / w.feindesland) * (1 + w.feindNaehe * bedrohung(l, b.staat, m))
         : zug && !maske[b.ort] && !maske[m] && z.besitz[m] === l.r.k.kontrolle[m]
           ? Math.min(zug, strasse)
           : strasse;
@@ -58,7 +65,11 @@ export function bewegeUndKaempfe(l: Lage) {
       nimmEin(l, b, m);
     }
   }
-  for (const [m, an] of angriffe) gefecht(l, m, an);
+  if (angriffe.size || z.gefechte.length) {
+    const laufend = new Map(z.gefechte.map((g) => [g.zelle, g]));
+    for (const [m, an] of angriffe) gefecht(l, m, an, laufend);
+    z.gefechte = [...laufend.values()].filter((g) => z.stunde - g.zuletzt < c.angriff.gefechtEnde);
+  }
   stellungsfeuer(l);
   for (let nr = 0; nr < n; nr++) {
     const b = z.brigaden[nr] as Brigade;
@@ -75,19 +86,20 @@ export function bewegeUndKaempfe(l: Lage) {
   }
 }
 
-/** Kampffähige Feinde rund um eine Zelle. Sie nehmen jeden unter Feuer, der in eine Lücke stößt. */
+/** Kampffähige Feinde rund um eine Zelle, höchstens vier. Sie nehmen jeden unter Feuer, der in eine Lücke stößt. Wer selbst angegriffen wird, hat dafür kaum Kräfte frei. */
 function bedrohung(l: Lage, staat: number, m: number): number {
   const nb = l.r.k.nachbarn;
+  const { gebunden } = l.r.c.bewegung;
   let n = 0;
   for (let e = m * 6; e < m * 6 + 6; e++) {
     const x = nb[e] as number;
     if (x === KEIN_NACHBAR) continue;
     for (let i = l.kopf[x] as number; i >= 0; i = l.naechste[i] as number) {
       const b = l.z.brigaden[i] as Brigade;
-      if (b.lage === NORMAL && b.menschen > 0 && l.verfeindet(staat, b.staat)) n++;
+      if (b.lage === NORMAL && b.menschen > 0 && l.verfeindet(staat, b.staat)) n += b.kampf >= l.z.stunde - 1 ? gebunden : 1;
     }
   }
-  return n;
+  return Math.min(4, n);
 }
 
 function landen(l: Lage, nr: number) {
@@ -128,6 +140,10 @@ export function nimmEin(l: Lage, b: Brigade, m: number) {
   const recht = l.r.k.kontrolle[m] as number;
   const neu = recht !== b.staat && l.freund[b.staat * l.S + recht] && !l.staat(recht).kapituliert ? recht : b.staat;
   z.bau[m] = Math.round((z.bau[m] as number) * l.r.c.armee.bauErobert);
+  const seit = z.stunde - l.r.c.angriff.gelaendeStunden;
+  z.bewegt = z.bewegt.filter((x) => x[0] !== m && x[1] > seit);
+  z.bewegt.push([m, z.stunde, alt, b.armee]);
+  z.gefechte = z.gefechte.filter((g) => g.zelle !== m);
   l.erobere(m, neu);
   for (const w of z.kriege)
     if ((w.a.includes(b.staat) && w.b.includes(alt)) || (w.b.includes(b.staat) && w.a.includes(alt))) w.bewegung = r4(w.bewegung + 1);
@@ -212,7 +228,7 @@ function stelleAuf(l: Lage, nummern: number[], platz: number, zuschlag: (b: Brig
   return s;
 }
 
-function gefecht(l: Lage, m: number, an: number[]) {
+function gefecht(l: Lage, m: number, an: number[], laufend: Map<number, Gefecht>) {
   const { z } = l;
   const { c, k, netz } = l.r;
   const kc = c.kampf;
@@ -239,20 +255,36 @@ function gefecht(l: Lage, m: number, an: number[]) {
   const wirkA = (A.weich * (1 - D.haerte) + A.hart * D.haerte) * lageA;
   const wirkD = (D.weich * (1 - A.haerte) + D.hart * A.haerte) * lageD;
   const q = grenze(wirkA / Math.max(0.01, wirkD * schutz), 0.05, 20);
+  let verlustA = 0;
+  let verlustD = 0;
+  let schwundA = 0;
+  let schwundD = 0;
   for (const [nr, anteil] of D.l) {
     const b = z.brigaden[nr] as Brigade;
+    verlustD += b.menschen;
+    schwundD += b.orga;
     const offen = ((1 - kc.deckungEingegraben * deckung(b)) * anteil * wirkA) / schutz;
     treffe(l, b, kc.verlustMenschen * offen, kc.verlustFahrzeuge * offen, kc.verlustGeschuetze * A.geschuetze * anteil);
     b.orga = r4(Math.max(0, b.orga - kc.orgaJeStunde * grenze(q, 0.2, 5) * (0.6 + 0.4 * Math.min(1, anteil * D.l.length))));
     b.kampf = z.stunde;
+    verlustD -= b.menschen;
+    schwundD -= b.orga;
   }
   for (const [nr, anteil] of A.l) {
     const b = z.brigaden[nr] as Brigade;
+    verlustA += b.menschen;
+    schwundA += b.orga;
     const offen = kc.angreiferOffen * anteil * wirkD;
     treffe(l, b, kc.verlustMenschen * offen, kc.verlustFahrzeuge * offen, kc.verlustGeschuetze * D.geschuetze * anteil);
     b.orga = r4(Math.max(0, b.orga - kc.orgaAngriff - kc.orgaJeStunde * grenze(1 / q, 0.2, 5)));
     b.grab = r4(Math.max(0, b.grab - kc.grabVerlustAngriff));
     b.kampf = z.stunde;
+    verlustA -= b.menschen;
+    schwundA -= b.orga;
+  }
+  halteFest(l, m, an, ab, laufend, { A, D, q, richtungen, deckung, verlustA, verlustD, schwundA, schwundD });
+  for (const [nr] of A.l) {
+    const b = z.brigaden[nr] as Brigade;
     if (b.menschen < 200) l.vernichte(nr);
     else if (b.orga <= kc.rueckzugOrga * 1.5) {
       b.weg = [];
@@ -262,8 +294,71 @@ function gefecht(l: Lage, m: number, an: number[]) {
   for (const [nr] of D.l) {
     const b = z.brigaden[nr] as Brigade;
     if (b.menschen < 200) l.vernichte(nr);
-    else if (b.orga <= kc.rueckzugOrga) weiche(l, nr, m);
+    else if (b.orga <= (b.befehl === HALTEN ? c.angriff.haltenOrga : kc.rueckzugOrga)) weiche(l, nr, m);
   }
+}
+
+interface Kampfstunde {
+  A: Seite;
+  D: Seite;
+  q: number;
+  richtungen: number;
+  deckung: (b: Brigade) => number;
+  verlustA: number;
+  verlustD: number;
+  /** Verlorene Kampffähigkeit aller eingesetzten Brigaden in dieser Stunde */
+  schwundA: number;
+  schwundD: number;
+}
+const r2 = (x: number) => Math.round(x * 100) / 100;
+/** Führt Buch über das Gefecht. Daran liest die Karte ab, wer gewinnt, die Regeln benutzen es nicht. */
+function halteFest(l: Lage, m: number, an: number[], ab: number[], laufend: Map<number, Gefecht>, x: Kampfstunde) {
+  const { z } = l;
+  const { c, k, netz } = l.r;
+  const br = (n: number[]) => n.map((nr) => z.brigaden[nr] as Brigade);
+  const sieA = br(an);
+  const sieD = br(ab);
+  const staaten = (l: Brigade[]) => {
+    const n = new Map<number, number>();
+    for (const b of l) n.set(b.staat, (n.get(b.staat) ?? 0) + 1);
+    return [...n].sort((x, y) => y[1] - x[1] || x[0] - y[0]).map((e) => e[0]);
+  };
+  // Wie viele Stunden hält jede Seite noch durch, Reserven vor Ort eingerechnet?
+  const grund = c.kampf.rueckzugOrga;
+  const vorrat = (l: Brigade[], bis: number) => l.reduce((s, b) => s + Math.max(0, b.orga - bis), 0);
+  const zeitA = vorrat(sieA, grund * 1.5) / Math.max(1e-6, x.schwundA);
+  const zeitD = vorrat(sieD, grund) / Math.max(1e-6, x.schwundD);
+  const stand = zeitA + zeitD > 0 ? zeitA / (zeitA + zeitD) : 0.5;
+  const alt = laufend.get(m);
+  const mittelwert = (l: Brigade[], f: (b: Brigade) => number) => (l.length ? l.reduce((s, b) => s + f(b), 0) / l.length : 0);
+  const orte = new Map<number, number>();
+  for (const b of sieA) orte.set(b.ort, (orte.get(b.ort) ?? 0) + 1);
+  const drin = (s: Seite) => s.l.map(([nr]) => z.brigaden[nr] as Brigade);
+  laufend.set(m, {
+    zelle: m,
+    seit: alt?.seit ?? z.stunde,
+    zuletzt: z.stunde,
+    von: [...orte].reduce((p, q) => (q[1] > p[1] ? q : p))[0],
+    a: staaten(sieA),
+    d: staaten(sieD),
+    stand: r2(stand),
+    mittel: r2(alt ? alt.mittel * 0.85 + stand * 0.15 : stand),
+    brA: an.length,
+    brD: ab.length,
+    imA: x.A.l.length,
+    imD: x.D.l.length,
+    verlustA: (alt?.verlustA ?? 0) + x.verlustA,
+    verlustD: (alt?.verlustD ?? 0) + x.verlustD,
+    q: r2(x.q),
+    grab: r2(mittelwert(drin(x.D), x.deckung)),
+    plan: r2(mittelwert(drin(x.A), (b) => (l.armeen.get(b.armee)?.los ? (l.armeen.get(b.armee)?.plan ?? 0) : 0))),
+    fluss: r2(mittelwert(drin(x.A), (b) => ((k.fluss[b.ort] as number) & (1 << netz.kante(b.ort, m)) ? 1 : 0))),
+    aufA: x.A.aufklaerer,
+    aufD: x.D.aufklaerer,
+    vorratA: r2(mittelwert(sieA, (b) => b.vorrat)),
+    vorratD: r2(mittelwert(sieD, (b) => b.vorrat)),
+    richtungen: x.richtungen,
+  });
 }
 
 /** Rückzug in die günstigste Nachbarzelle. Gibt es keine, ist die Brigade eingekesselt und geht verloren. */
@@ -324,9 +419,15 @@ function stellungsfeuer(l: Lage) {
         if (t-- <= 0) break;
       }
       if (!ziel) continue;
-      const [, n] = schiesse(l, b, kc.granatenStellung);
+      // Vor einem Angriff feuert die Artillerie der Armee mit allem, was sie hat
+      const trommel = (l.armeen.get(b.armee)?.feuerBis ?? -1) >= 0;
+      const [, n] = schiesse(l, b, trommel ? c.angriff.feuerGranaten : kc.granatenStellung);
       const x = (n * kc.verlustJeGranate * (1 - kc.deckungEingegraben * ziel.grab)) / (kc.gelaende[k.gelaende[m] as number] as number);
       treffe(l, ziel, x, x * 0.03, x * 0.01);
+      if (trommel) {
+        zermuerbe(l, ziel, n);
+        z.bau[m] = Math.max(0, (z.bau[m] as number) - ganz(z, n * c.angriff.feuerBau));
+      }
       break;
     }
   }

@@ -315,6 +315,7 @@ export class Lage {
       lage: 0,
       hand: 0,
       kampf: -1,
+      befehl: 0,
     };
     const nr = this.z.brigaden.push(b) - 1;
     if (nr >= this.naechste.length) {

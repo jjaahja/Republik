@@ -19,6 +19,7 @@ const nr = zahl(1, 1e12);
 const staatNr = zahl(0, 255);
 const zelle = zahl(0, 1e6);
 const brigaden = v.pipe(v.array(nr), v.minLength(1), v.maxLength(2000));
+const armeen = v.pipe(v.array(nr), v.minLength(1), v.maxLength(200));
 const prozent = zahl(0, 100);
 const typ = <T extends string>(t: T) => v.literal(t);
 
@@ -37,10 +38,39 @@ export const aktionSchema = v.variant("typ", [
     gegner: zahl(-1, 255),
     abstand: zahl(0, 10),
   }),
+  /** Neben einer anderen Armee stehen, ihre Flanken decken und mit ihr ziehen */
+  v.strictObject({ typ: typ("armee.flanke"), armee: nr, folgt: nr }),
+  /** Mehrere Armeen nebeneinander auf eine Front verteilen, ausgehend von dieser Zelle */
+  v.strictObject({ typ: typ("armee.verteilen"), armeen, anker: zelle, gegner: zahl(-1, 255) }),
   /** Angriffsziel setzen oder streichen (-1) */
   v.strictObject({ typ: typ("armee.ziel"), armee: nr, ziel: zahl(-1, 1e6) }),
   v.strictObject({ typ: typ("armee.los"), armee: nr, los: v.boolean() }),
   v.strictObject({ typ: typ("armee.haltung"), armee: nr, haltung: zahl(0, 2) }),
+  /** Angriffsplan für eine oder mehrere Armeen. Was fehlt, bleibt, wie es ist. */
+  v.strictObject({
+    typ: typ("plan.setzen"),
+    armeen,
+    /** Ziele der Reihe nach, das erste zuerst. Leer streicht den Angriff. */
+    ziele: v.optional(v.pipe(v.array(zelle), v.maxLength(20))),
+    /** 0 ausgewogen, 1 Durchbruch, 2 breit, 3 fesseln */
+    art: v.optional(zahl(0, 3)),
+    haltung: v.optional(zahl(0, 2)),
+    /** Art (0 sofort, 1 nach Stunden, 2 ab Vorbereitung in Prozent, 3 wenn eine Armee so viele Etappen erreicht hat), Wert, Armee */
+    start: v.optional(v.strictTuple([zahl(0, 3), zahl(0, 1000), zahl(0, 1e12)])),
+    feuer: v.optional(zahl(0, 96)),
+    sammeln: v.optional(v.boolean()),
+    abbruch: v.optional(zahl(0, 90)),
+    abschnitt: v.optional(zahl(0, 2)),
+  }),
+  /** Operation beginnen: Jede Armee schlägt los, sobald ihre Startbedingung erfüllt ist, frühestens in so vielen Stunden */
+  v.strictObject({ typ: typ("angriff.start"), armeen, in: zahl(0, 720) }),
+  v.strictObject({ typ: typ("angriff.stopp"), armeen }),
+
+  v.strictObject({ typ: typ("gruppe.neu"), name: nameSchema, armeen }),
+  /** gruppe 0 = keine Gruppe */
+  v.strictObject({ typ: typ("gruppe.zuteilen"), armeen, gruppe: zahl(0, 1e12) }),
+  v.strictObject({ typ: typ("gruppe.name"), gruppe: nr, name: nameSchema }),
+  v.strictObject({ typ: typ("gruppe.aufloesen"), gruppe: nr }),
   v.strictObject({ typ: typ("armee.name"), armee: nr, name: nameSchema }),
   v.strictObject({ typ: typ("armee.neu"), name: nameSchema, brigaden }),
   /** Ihre Brigaden bleiben ohne Armee stehen */
@@ -48,7 +78,17 @@ export const aktionSchema = v.variant("typ", [
 
   v.strictObject({ typ: typ("brigade.zuteilen"), brigaden, armee: zahl(0, 1e12) }),
   /** Von Hand führen: Der General lässt diese Brigaden dann in Ruhe */
-  v.strictObject({ typ: typ("brigade.marsch"), brigaden, ziel: zelle }),
+  v.strictObject({
+    typ: typ("brigade.marsch"),
+    brigaden,
+    ziel: zelle,
+    /** An den bisherigen Weg anhängen statt ihn zu ersetzen */
+    dann: v.optional(v.boolean()),
+  }),
+  /** anhalten, halten um jeden Preis, aus der Front zurücknehmen */
+  v.strictObject({ typ: typ("brigade.befehl"), brigaden, befehl: v.picklist(["anhalten", "halten", "zurueck"]) }),
+  /** Eine Nachbarzelle angreifen, ohne nachzurücken */
+  v.strictObject({ typ: typ("brigade.stuetzen"), brigaden, ziel: zelle }),
   v.strictObject({ typ: typ("brigade.freigeben"), brigaden }),
   v.strictObject({ typ: typ("brigade.aufstellen"), vorlage: nr, zahl: zahl(1, 50), armee: zahl(0, 1e12) }),
   v.strictObject({ typ: typ("brigade.umruesten"), brigaden, vorlage: nr }),

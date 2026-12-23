@@ -3,12 +3,13 @@
  * Den Alltag der Front erledigt derselbe General wie bei Menschen, hier fallen nur die großen Entscheidungen.
  */
 import { KEIN_NACHBAR } from "../shared/karte.ts";
-import { r4, streu, zufall } from "./basis.ts";
+import { streu, zufall } from "./basis.ts";
 import { ANGEBOT, aufstellbar, stelleAuf, vonHand } from "./befehle.ts";
 import { kriegGegen, paktVon, partner, pruefeKriegsgrund, ruheBis, schliesse, verkuende } from "./diplomatie.ts";
 import { heimat } from "./front.ts";
 import { FEIND, type Lage, OFFEN, soll } from "./lage.ts";
 import { sollVon } from "./nachschub.ts";
+import { streiche } from "./operation.ts";
 import { setzeLinien } from "./ruestung.ts";
 import { type Armee, AUF_SEE, type Brigade, GES, GRA, type Krieg, leer, type Material } from "./zustand.ts";
 
@@ -96,7 +97,10 @@ const eigeneArmeen = (l: Lage, s: number) => l.z.armeen.filter((a) => a.staat ==
 /** Kein Krieg: Truppen vom fremden oder ehemaligen Frontgebiet zurück in die Heimat */
 function heimwaerts(l: Lage, s: number) {
   for (const a of eigeneArmeen(l, s)) {
-    if (a.auftrag !== "reserve" && a.gegner < 0) Object.assign(a, { auftrag: "reserve", ziel: -1, los: false, plan: 0 });
+    if (a.auftrag !== "reserve" && a.gegner < 0) {
+      a.auftrag = "reserve";
+      streiche(a);
+    }
     if (a.auftrag === "reserve" && l.z.besitz[a.anker] !== s) {
       const h = heimat(l, s, l.r.k.staaten[s]?.haupt ?? a.anker);
       if (h >= 0) a.anker = h;
@@ -150,7 +154,8 @@ function besetze(l: Lage, s: number, front: readonly number[], gegner: number, a
         best = i;
       }
     }
-    Object.assign(a, { auftrag: "front", gegner, anker: best, ziel: -1, los: false, plan: 0 });
+    Object.assign(a, { auftrag: "front", gegner, anker: best });
+    streiche(a);
     steht.push(a);
     da += l.jeArmee.get(a.id)?.length ?? 0;
   }
@@ -309,7 +314,7 @@ function entscheide(l: Lage, a: Armee) {
   const begann = l.z.kriege.some((w) => w.a.includes(a.staat));
   const ab = c.ki.angriffAb * (begann ? c.ki.eiferAngreifer : 1);
   if (q < ab || orga < 0.8) {
-    if (q < ab * 0.8 && a.ziel >= 0) Object.assign(a, { ziel: -1, plan: 0 });
+    if (q < ab * 0.8 && a.ziel >= 0) streiche(a);
     return;
   }
   if (a.ziel >= 0 && l.darf(a.staat, a.ziel) === FEIND) {
@@ -420,15 +425,4 @@ function beginneStreit(l: Lage, s: number) {
   }
   l.z.ultimaten.push({ von: s, an: best, ab: l.z.stunde + l.r.c.diplomatie.vorlaufStunden });
   verkuende(l, `Ultimatum: ${l.name(s)} droht ${l.name(best)} mit Krieg.`, [s, best]);
-}
-/** Vorbereitung und Verbrauch des Planungsbonus, dazu erreichte Ziele. Stündlich für jede Armee. */
-export function plane(l: Lage, a: Armee) {
-  const { c, netz } = l.r;
-  if (a.ziel < 0) return;
-  if (l.darf(a.staat, a.ziel) === OFFEN) {
-    l.melde(a.staat, "kampf", `${a.name}: Angriffsziel ${netz.ortsname(a.ziel)} erreicht.`, a.ziel);
-    Object.assign(a, { ziel: -1, los: false, plan: 0 });
-    return;
-  }
-  a.plan = r4(a.los ? Math.max(0, a.plan - c.armee.planVerfallJeStunde) : Math.min(1, a.plan + 1 / c.armee.planStunden));
 }

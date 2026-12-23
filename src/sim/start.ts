@@ -7,6 +7,7 @@ import { bestand } from "./nachschub.ts";
 import {
   type Alt1,
   type Armee,
+  armeeVorgaben,
   type Auftrag,
   type Bataillone,
   type Bilanz,
@@ -55,10 +56,7 @@ export function neueArmee(z: Zustand, staat: number, name: string, auftrag: Auft
     anker,
     gegner,
     abstand: 2,
-    ziel: -1,
-    los: false,
-    plan: 0,
-    haltung: 1,
+    ...armeeVorgaben(),
   };
   z.armeen.push(a);
   return a;
@@ -83,6 +81,9 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
     staaten: [],
     brigaden: [],
     armeen: [],
+    gruppen: [],
+    gefechte: [],
+    bewegt: [],
     kriege: [],
     ultimaten: [],
     pakte: [],

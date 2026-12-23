@@ -1,7 +1,7 @@
 /** Der Spielstand: Aufbau, Packen für den Speicher, Migration. Kennt keine Regeln. */
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 2;
+export const SCHEMA = 3;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -60,8 +60,25 @@ export interface Brigade {
   hand: number;
   /** Spielstunde des letzten Gefechts oder -1 */
   kampf: number;
+  /** Zusatz zum Befehl: siehe STUETZEN und HALTEN */
+  befehl: number;
 }
-export type Auftrag = "reserve" | "front" | "linie";
+/** Greift die Nachbarzelle an, rückt aber nicht nach */
+export const STUETZEN = 1;
+/** Weicht erst, wenn fast nichts mehr geht */
+export const HALTEN = 2;
+/** flanke: hält die Front neben einer anderen Armee und zieht mit ihr */
+export type Auftrag = "reserve" | "front" | "linie" | "flanke";
+/** Angriffsart: Kräfte vor dem Ziel gebündelt, schmaler Keil, ganze Breite, nur binden ohne Vorrücken */
+export const AUSGEWOGEN = 0;
+export const DURCHBRUCH = 1;
+export const BREIT = 2;
+export const FESSELN = 3;
+/** Wann eine Armee losschlägt, nachdem die Operation begonnen hat */
+export const SOFORT = 0;
+export const NACH_STUNDEN = 1;
+export const NACH_VORBEREITUNG = 2;
+export const NACH_ARMEE = 3;
 export interface Armee {
   id: number;
   staat: number;
@@ -81,6 +98,85 @@ export interface Armee {
   plan: number;
   /** 0 vorsichtig, 1 normal, 2 entschlossen */
   haltung: number;
+  /** Armeegruppe oder 0 */
+  gruppe: number;
+  /** Auftrag „flanke“: Nummer der Armee, der sie folgt */
+  folgt: number;
+  /** Weitere Ziele nach `ziel`, der Reihe nach */
+  etappen: number[];
+  art: number;
+  /** Startbedingung: Art, Wert (Stunden, Prozent oder Etappen) und Armee, auf die gewartet wird */
+  start: [number, number, number];
+  /** Frühester Beginn als Spielstunde, wenn die Operation läuft und diese Armee noch wartet, sonst -1 */
+  ab: number;
+  /** Stunden Artilleriefeuer vor dem Angriff */
+  feuer: number;
+  /** Spielstunde, in der das laufende Vorbereitungsfeuer endet, sonst -1 */
+  feuerBis: number;
+  /** An jeder Etappe Kräfte sammeln */
+  sammeln: boolean;
+  /** Unter dieser mittleren Kampffähigkeit in Prozent hält der Angriff an, 0 = nie */
+  abbruch: number;
+  /** Hält gerade an und greift von selbst weiter an */
+  pause: boolean;
+  /** Breite des Frontabschnitts: 0 schmal, 1 mittel, 2 breit */
+  abschnitt: number;
+  /** Seit Beginn der Operation erreichte Etappen */
+  erreicht: number;
+}
+/** Kein Angriff geplant */
+export const ohneAngriff = () => ({ ziel: -1, etappen: [] as number[], los: false, plan: 0, ab: -1, feuerBis: -1, pause: false });
+/** Was eine neue Armee mitbringt, solange niemand plant */
+export const armeeVorgaben = () => ({
+  ...ohneAngriff(),
+  haltung: 1,
+  gruppe: 0,
+  folgt: 0,
+  art: AUSGEWOGEN,
+  start: [SOFORT, 0, 0] as [number, number, number],
+  feuer: 0,
+  sammeln: false,
+  abbruch: 0,
+  abschnitt: 2,
+  erreicht: 0,
+});
+export interface Gruppe {
+  id: number;
+  staat: number;
+  name: string;
+}
+/** Laufendes Gefecht um eine Zelle, Stand der letzten Kampfstunde */
+export interface Gefecht {
+  zelle: number;
+  seit: number;
+  zuletzt: number;
+  /** Zelle, aus der die meisten angreifen */
+  von: number;
+  /** Beteiligte Staaten, der größte Anteil zuerst */
+  a: number[];
+  d: number[];
+  /** Aussicht des Angreifers 0 bis 1: wem geht zuerst die Kampffähigkeit aus */
+  stand: number;
+  /** Geglättete Aussicht der letzten Stunden, daraus folgt die Richtung */
+  mittel: number;
+  /** Brigaden vor Ort und davon im Einsatz */
+  brA: number;
+  brD: number;
+  imA: number;
+  imD: number;
+  verlustA: number;
+  verlustD: number;
+  /** Wirkung des Angreifers im Verhältnis zum Verteidiger, nach allen Zuschlägen */
+  q: number;
+  /** Deckung des Verteidigers, Vorbereitung des Angreifers, Anteil über einen Fluss */
+  grab: number;
+  plan: number;
+  fluss: number;
+  aufA: boolean;
+  aufD: boolean;
+  vorratA: number;
+  vorratD: number;
+  richtungen: number;
 }
 export interface Bilanz {
   anfang: Material;
@@ -168,6 +264,10 @@ export interface Zustand {
   staaten: StaatLage[];
   brigaden: Brigade[];
   armeen: Armee[];
+  gruppen: Gruppe[];
+  gefechte: Gefecht[];
+  /** Jüngste Gebietswechsel: Zelle, Spielstunde, vorheriger Besitzer, Armee, die sie nahm */
+  bewegt: [number, number, number, number][];
   kriege: Krieg[];
   ultimaten: Ultimatum[];
   /** Paare mit gegenseitiger Beistandspflicht, dritte Zahl: gekündigt zum (0 = ungekündigt) */
@@ -198,6 +298,7 @@ const BRIGADENFELDER = [
   "lage",
   "hand",
   "kampf",
+  "befehl",
 ] as const satisfies readonly (keyof Brigade)[];
 
 /** Brigaden als Zeilen ohne Feldnamen, Besitz als Unterschied zum Kartenstart. Rund ein Drittel der Größe. */
@@ -224,7 +325,17 @@ export function entpacke(roh: unknown, start: Uint8Array, hebe1: (alt: Alt1) => 
   const brigaden = (z.brigaden as unknown as unknown[][]).map(
     (w) => Object.fromEntries(BRIGADENFELDER.map((f, i) => [f, w[i]])) as unknown as Brigade,
   );
+  if (z.version === 2) hebe2(z, brigaden);
   return { ...z, besitz, bau, brigaden };
+}
+/** Gefechtsverlauf, Einzelbefehle, Armeegruppen und Angriffspläne kamen dazu */
+function hebe2(z: Zustand, brigaden: Brigade[]) {
+  z.version = 3;
+  z.gruppen = [];
+  z.gefechte = [];
+  z.bewegt = [];
+  z.armeen = z.armeen.map((a) => ({ ...armeeVorgaben(), ...a }));
+  for (const b of brigaden) b.befehl = 0;
 }
 /** Spielstand aus Phase 0: nur Uhr und Spieler */
 export interface Alt1 {

@@ -57,10 +57,26 @@ export const spiel = {
     brigadenJeZelleAngriff: 9, //       im Angriff, erlaubt 1 bis 50 [sofort]
     befehlAlleStunden: 4, //            so oft ordnet ein General im Krieg seine Brigaden neu, erlaubt 1 bis 24 [sofort]
     kmVonFrontAnker: 250, //            so weit vom Ankerpunkt gehört eine Frontzelle noch zur Armee, erlaubt 50 bis 5000 [sofort]
-    schwerpunkt: 3, //                  Bündelung vor dem Angriffsziel, 0 = gleichmäßig verteilt, erlaubt 0 bis 20 [sofort]
+    /** Bündelung vor dem Ziel je Angriffsart: ausgewogen, Durchbruch, breit. 0 = gleichmäßig verteilt */
+    schwerpunkt: [3, 9, 0.4], //        erlaubt 0 bis 50 [sofort]
     /** Je Haltung vorsichtig, normal, entschlossen */
     mindestVerhaeltnis: [1.5, 1.05, 0.7], //    geschätzte Übermacht, ab der angegriffen wird, erlaubt 0 bis 10 [sofort]
     mindestOrga: [0.75, 0.55, 0.35], //         Kampffähigkeit, ab der angegriffen wird, erlaubt 0 bis 1 [sofort]
+  },
+
+  angriff: {
+    abschnittAnteil: [0.35, 0.65, 1], // schmaler, mittlerer, breiter Abschnitt als Teil von kmVonFrontAnker, erlaubt 0.1 bis 3 [sofort]
+    korridorStunden: 8, //              Durchbruch: nur Zellen, die höchstens so viele Marschstunden weiter vom Ziel liegen, erlaubt 0 bis 200 [sofort]
+    fesselnVerhaeltnis: 0.5, //         ab dieser geschätzten Stärke greift eine Armee an, die nur binden soll, erlaubt 0 bis 10 [sofort]
+    weiterAbOrga: 0.8, //               nach einer Pause geht der Angriff ab dieser Kampffähigkeit weiter, erlaubt 0 bis 1 [sofort]
+    feuerGranaten: 0.9, //              Vorbereitungsfeuer: Schuss je Geschütz und Stunde, erlaubt 0 bis 50 [sofort]
+    feuerOrga: 0.00025, //              Kampffähigkeit, die ein Schuss kostet, erlaubt 0 bis 0.1 [sofort]
+    feuerOrgaRest: 0.35, //             tiefer drückt Feuer allein die Kampffähigkeit nicht, erlaubt 0 bis 1 [sofort]
+    feuerStellung: 0.0004, //           Teil der Stellung, den ein Schuss der getroffenen Brigade nimmt, erlaubt 0 bis 0.1 [sofort]
+    feuerBau: 0.008, //                 Punkte von 100, die ein Schuss vom Ausbau der Zelle nimmt, erlaubt 0 bis 1 [sofort]
+    haltenOrga: 0.02, //                „Halten um jeden Preis“ weicht erst hier statt bei rueckzugOrga, erlaubt 0 bis 0.9 [sofort]
+    gefechtEnde: 3, //                  so viele Stunden ohne Angriff, dann gilt ein Gefecht als beendet, erlaubt 1 bis 100 [sofort]
+    gelaendeStunden: 72, //             so lange zeigt die Karte Geländegewinne und -verluste, erlaubt 0 bis 1000 [sofort]
   },
 
   bewegung: {
@@ -70,6 +86,7 @@ export const spiel = {
     querfeldein: 0.4, //                ohne Straße, erlaubt 0.05 bis 1 [sofort]
     feindesland: 0.3, //                Vormarsch durch unverteidigtes Feindgebiet, erlaubt 0.05 bis 1 [sofort]
     feindNaehe: 1, //                   je Feindbrigade neben einer Lücke dauert der Vorstoß so viel länger (bis vier), erlaubt 0 bis 20 [sofort]
+    gebunden: 0.25, //                  so viel davon zählt, wer selbst angegriffen wird, erlaubt 0 bis 1 [sofort]
     flussStunden: 6, //                 Aufenthalt an einem großen Fluss, erlaubt 0 bis 100 [sofort]
     /** Tempo im Gelände: Flachland, Hügel, Gebirge, Wald, Großstadt, Wüste, Sumpf, Tundra, Eis */
     gelaende: [1, 0.75, 0.4, 0.65, 0.7, 0.85, 0.4, 0.6, 0.3], // erlaubt 0.05 bis 1 [sofort]
@@ -199,6 +216,8 @@ export const spiel = {
     aktionenProSekunde: 5, //           je Spieler, erlaubt 1 bis 50 [sofort]
     aktionenStoss: 20, //               kurzzeitig erlaubt, erlaubt 1 bis 200 [sofort]
     brigadenJeStaat: 400, //            erlaubt 10 bis 2000 [sofort]
+    gruppenJeStaat: 20, //              Armeegruppen je Staat, erlaubt 1 bis 200 [sofort]
+    etappenJeArmee: 6, //               Ziele nacheinander in einem Angriffsplan, erlaubt 1 bis 20 [sofort]
     armeenJeStaat: 40, //               erlaubt 1 bis 200 [sofort]
     vorlagenJeStaat: 12, //             erlaubt 3 bis 50 [sofort]
     meldungenJeStaat: 60, //            erlaubt 5 bis 500 [sofort]

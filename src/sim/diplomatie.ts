@@ -2,6 +2,7 @@
 import { Spielfehler } from "./basis.ts";
 import { heimat } from "./front.ts";
 import { type Lage, OFFEN } from "./lage.ts";
+import { streiche } from "./operation.ts";
 import { AUF_SEE, type Angebot, type Krieg } from "./zustand.ts";
 
 const paar = (a: number, b: number, x: number, y: number) => (a === x && b === y) || (a === y && b === x);
@@ -93,12 +94,7 @@ export function beendeKrieg(l: Lage, w: Krieg, grund: string) {
   l.z.kriege = l.z.kriege.filter((x) => x !== w);
   l.beziehungen();
   l.frontVeraltet();
-  for (const a of l.z.armeen)
-    if ((w.a.includes(a.staat) || w.b.includes(a.staat)) && (a.los || a.ziel >= 0)) {
-      a.los = false;
-      a.ziel = -1;
-      a.plan = 0;
-    }
+  for (const a of l.z.armeen) if (w.a.includes(a.staat) || w.b.includes(a.staat)) streiche(a);
   holeHeim(l);
   verkuende(l, grund, [...w.a, ...w.b]);
 }

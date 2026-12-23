@@ -12,10 +12,11 @@ import { fuehreAus, vonHand } from "./befehle.ts";
 import { verlangeGueltigeConfig } from "./config-pruefung.ts";
 import { fristen, kapitulationen } from "./diplomatie.ts";
 import { ordne } from "./front.ts";
-import { denke, plane } from "./ki.ts";
+import { denke } from "./ki.ts";
 import { baueRahmen, Lage } from "./lage.ts";
 import { baueStellungen, bewegeUndKaempfe } from "./kampf.ts";
 import { frischeAuf, versorge } from "./nachschub.ts";
+import { plane } from "./operation.ts";
 import { bilanzfehler, tagesarbeit } from "./ruestung.ts";
 import { sicht } from "./sicht.ts";
 import { neueWelt } from "./start.ts";
@@ -23,7 +24,7 @@ import { entpacke, type Material, packe, SCHEMA, type Spielart, type Zustand } f
 
 export type { Aktion };
 export type { Ansicht, ArmeeSicht, Fremde, HeerSicht } from "./sicht.ts";
-export { T, type Truppe } from "./sichtfelder.ts";
+export { G, type Kampf, T, type Truppe } from "./sichtfelder.ts";
 export type { Stand } from "./wertung.ts";
 export type { Angebot, Bataillone, Krieg, Material, Meldung, Spieler, Spielart, Vorlage, Zustand } from "./zustand.ts";
 export { SCHEMA, Spielfehler };
@@ -65,6 +66,7 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
     }
     if (t % 24 === 0) {
       baueStellungen(l);
+      z.bewegt = z.bewegt.filter((x) => t - x[1] < c.angriff.gelaendeStunden);
       kapitulationen(l);
     }
     l.raeumeAuf();

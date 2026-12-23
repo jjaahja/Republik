@@ -1,0 +1,123 @@
+/** Angriffspläne: Etappen, Vorbereitung, Feuer, Zeitplan. Wer wo steht und angreift, entscheidet danach der General in front.ts. */
+import { grenze, r4 } from "./basis.ts";
+import { FEIND, type Lage, OFFEN } from "./lage.ts";
+import { type Armee, AUF_SEE, type Brigade, FESSELN, NACH_ARMEE, NACH_VORBEREITUNG, ohneAngriff } from "./zustand.ts";
+
+/** Streicht den Angriff. Art, Abschnitt und Startbedingung bleiben für den nächsten Plan. */
+export const streiche = (a: Armee) => void Object.assign(a, ohneAngriff());
+/** Hat diese Armee etwas, womit sie losschlagen kann? Zum Fesseln genügt die Front selbst. */
+export const hatPlan = (a: Armee) => a.auftrag === "front" && (a.ziel >= 0 || a.art === FESSELN);
+
+/** Hält den laufenden Angriff an. Truppen im Vormarsch bleiben stehen. */
+export function halteAn(l: Lage, a: Armee) {
+  a.los = false;
+  for (const b of l.jeArmee.get(a.id) ?? [])
+    if (!b.hand && b.weg.length && l.darf(a.staat, b.weg[0] as number) === FEIND) {
+      b.weg = [];
+      b.fort = 0;
+    }
+}
+/** Mittlere Kampffähigkeit der Brigaden, die der General führt */
+export function mittlereOrga(br: readonly Brigade[]): number {
+  let n = 0;
+  let s = 0;
+  for (const b of br) {
+    if (b.hand || b.lage === AUF_SEE || b.menschen <= 0) continue;
+    n++;
+    s += b.orga;
+  }
+  return n ? s / n : 1;
+}
+const kriegsziel = (l: Lage, a: Armee) =>
+  a.art === FESSELN
+    ? l.front(a.staat, a.gegner).length > 0 && (a.gegner < 0 || l.verfeindet(a.staat, a.gegner))
+    : l.darf(a.staat, a.ziel) === FEIND;
+
+/** Vorbereitung und Verbrauch des Planungsbonus, erreichte Etappen, Beginn nach Plan. Stündlich für jede Armee. */
+export function plane(l: Lage, a: Armee) {
+  if (a.ziel < 0 && a.art !== FESSELN) return;
+  if (!hatPlan(a)) return;
+  const { c, netz } = l.r;
+  if (a.ziel >= 0 && l.darf(a.staat, a.ziel) === OFFEN && !erreiche(l, a)) return;
+  if (a.ab >= 0) warte(l, a);
+  if (a.los && a.abbruch > 0 && mittlereOrga(l.jeArmee.get(a.id) ?? []) * 100 < a.abbruch) {
+    halteAn(l, a);
+    a.pause = true;
+    l.melde(a.staat, "kampf", `${a.name}: Angriff angehalten, die Truppe ist erschöpft.`, a.anker);
+  } else if (a.pause && mittlereOrga(l.jeArmee.get(a.id) ?? []) >= c.angriff.weiterAbOrga) {
+    a.pause = false;
+    a.los = true;
+    l.melde(a.staat, "kampf", `${a.name}: Der Angriff geht weiter${a.ziel >= 0 ? `, Richtung ${netz.ortsname(a.ziel)}` : ""}.`, a.anker);
+  }
+  a.plan = r4(a.los ? Math.max(0, a.plan - c.armee.planVerfallJeStunde) : Math.min(1, a.plan + 1 / c.armee.planStunden));
+}
+/** Ziel genommen: nächste Etappe. Falsch, wenn es keine mehr gibt. */
+function erreiche(l: Lage, a: Armee): boolean {
+  const ort = l.r.netz.ortsname(a.ziel);
+  const hier = a.ziel;
+  a.erreicht++;
+  while (a.etappen.length && l.darf(a.staat, a.etappen[0] as number) === OFFEN) {
+    a.etappen.shift();
+    a.erreicht++;
+  }
+  const naechste = a.etappen.shift();
+  if (naechste === undefined) {
+    l.melde(a.staat, "kampf", `${a.name}: Angriffsziel ${ort} erreicht.`, hier);
+    streiche(a);
+    return false;
+  }
+  a.ziel = naechste;
+  const sammelt = a.sammeln && a.los;
+  l.melde(
+    a.staat,
+    "kampf",
+    `${a.name}: Etappe ${ort} erreicht. ${sammelt ? "Die Armee sammelt sich" : "Weiter"} Richtung ${l.r.netz.ortsname(naechste)}.`,
+    hier,
+  );
+  if (sammelt) {
+    halteAn(l, a);
+    a.pause = true;
+  }
+  return true;
+}
+/** Die Operation läuft, aber diese Armee ist noch nicht dran */
+function warte(l: Lage, a: Armee) {
+  const { z } = l;
+  if (a.feuerBis >= 0) {
+    if (z.stunde < a.feuerBis) return;
+  } else {
+    if (z.stunde < a.ab || !kriegsziel(l, a)) return;
+    const [art, wert, wer] = a.start;
+    if (art === NACH_VORBEREITUNG && a.plan * 100 < wert) return;
+    // Gibt es die andere Armee nicht mehr, wartet niemand ewig auf sie
+    if (art === NACH_ARMEE && (l.armeen.get(wer)?.erreicht ?? Infinity) < wert) return;
+    if (a.feuer > 0) {
+      a.feuerBis = z.stunde + a.feuer;
+      l.melde(a.staat, "kampf", `${a.name} eröffnet das Vorbereitungsfeuer, ${a.feuer} Stunden.`, a.anker);
+      warne(l, a);
+      return;
+    }
+  }
+  a.ab = -1;
+  a.feuerBis = -1;
+  a.los = true;
+  l.melde(a.staat, "kampf", `${a.name} greift an${a.ziel >= 0 ? `, Ziel ${l.r.netz.ortsname(a.ziel)}` : ""}.`, a.anker);
+}
+/** Trommelfeuer bleibt niemandem verborgen: Der Gegner weiß, wo es gleich losgeht */
+function warne(l: Lage, a: Armee) {
+  const nb = l.r.k.nachbarn;
+  const wer = new Set<number>();
+  for (let e = a.anker * 6; e < a.anker * 6 + 6; e++) {
+    const m = nb[e] as number;
+    if (m < l.r.k.n && l.darf(a.staat, m) === FEIND) wer.add(l.z.besitz[m] as number);
+  }
+  for (const s of wer)
+    l.melde(s, "kampf", `Schweres Artilleriefeuer bei ${l.r.netz.ortsname(a.anker)}. Dort steht ein Angriff bevor.`, a.anker);
+}
+
+/** Wirkung des Vorbereitungsfeuers auf Truppe und Stellung */
+export function zermuerbe(l: Lage, b: Brigade, granaten: number) {
+  const w = l.r.c.angriff;
+  b.orga = r4(Math.max(w.feuerOrgaRest, b.orga - granaten * w.feuerOrga));
+  b.grab = r4(b.grab * grenze(1 - granaten * w.feuerStellung, 0, 1));
+}

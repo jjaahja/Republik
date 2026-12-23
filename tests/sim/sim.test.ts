@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { spiel } from "../../spiel.config.ts";
 import { pruefeConfig } from "../../src/sim/config-pruefung.ts";
-import { erstelleSim, T } from "../../src/sim/index.ts";
+import { erstelleSim, SCHEMA, T } from "../../src/sim/index.ts";
 import { armeen, HEERE, heer, karte, lauf, nr, partie, sim, tu } from "./hilfe.ts";
 
 describe("Konfiguration", () => {
@@ -91,7 +91,7 @@ describe("Speichern", () => {
       spieler: { s1: { id: "s1", name: "Anna", staat: "FRA", aktionen: ["abcdefgh"] } },
     };
     const z = sim.entpacke(JSON.stringify(alt));
-    expect(z.version).toBe(2);
+    expect(z.version).toBe(SCHEMA);
     expect(z.stunde).toBe(500);
     expect(sim.viewFor(z, "s1").ich.staat).toBe("FRA");
     expect(new Set([...z.brigaden.map((b) => b.id), 9]).size).toBe(z.brigaden.length + 1);
