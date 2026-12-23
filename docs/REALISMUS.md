@@ -1,4 +1,4 @@
-# Realismus: Woran sich der Landkrieg messen lassen muss
+# Realismus: Woran sich das Spiel messen lassen muss
 
 Die Bandbreiten standen fest, bevor an den Werten gedreht wurde. `npm run realismus` spielt die Szenarien durch und vergleicht. Alle Kriegszahlen sind umstritten: Beide Seiten zählen parteiisch, unabhängige Schätzungen liegen weit auseinander. Darum sind die Bänder breit.
 
@@ -35,6 +35,46 @@ Gleiche mechanisierte Brigaden, flaches Land, voll eingegraben, volle Versorgung
 | 3 gegen 1 | verbreitete Faustregel für den Durchbruch | Zelle fällt in 1 bis 10 Tagen |
 | Verluste Angreifer zu Verteidiger bei 1 gegen 1 | Angriff auf Stellungen ist teurer | 1,5 bis 5 zu 1 |
 
+## 4. Fernschläge und Abwehr: Ukraine 2025
+
+Festgelegt am 23.12.2026, bevor Luftkrieg und Fernwaffen gebaut waren. Gemessen im Stellungskrieg aus Szenario 1.
+
+| Größe | Vorbild | Zielband |
+|---|---|---|
+| Abgefangene Angriffsdrohnen | 80 bis 89 % im Monat [9][10] | 70 bis 92 % |
+| Abgefangene Marschflugkörper | 70 bis 88 % [9][10] | 55 bis 90 % |
+| Abgefangene ballistische Raketen | 33 bis 44 % [9][10] | 15 bis 50 % |
+| Russische Drohnen je Tag | über 100.000 im Jahr [9], also rund 270. Das zählt Täuschkörper und kleinere Typen mit | 60 bis 350 |
+| Russische Raketen je Tag | 2.400 im Jahr [9], also 6 bis 7 | 2 bis 12 |
+| Leere Vorräte | Ohne Abfangraketen kommt jede Rakete durch (Logik, keine Messung) | Abfangquote gegen Raketen 0 % |
+
+## 5. Luftmacht gegen ein Heer im offenen Gelände: Golfkrieg 1991
+
+38 Tage Luftkrieg vor der Bodenoffensive, im Mittel 2.500 Flüge am Tag [11][12]. Nachgestellt mit den USA und einem Heer von der Größe des irakischen, veralteter Luftabwehr und offener Wüste.
+
+| Größe | Vorbild | Zielband |
+|---|---|---|
+| Panzer, aus der Luft zerstört | 1.688 oder 39 % vor Beginn der Bodenoffensive [12] | 20 bis 55 % |
+| Geschütze, aus der Luft zerstört | 1.452 oder 47 % [12] | 20 bis 60 % |
+| Eigene Verluste an Flugzeugen | 75 Maschinen, davon 37 Starrflügler im Kampf [11] | 15 bis 150 |
+| Luftüberlegenheit | nach wenigen Tagen | über 90 % ab Tag 7 |
+
+## 6. Drohnen gegen gepanzerte Verbände: Bergkarabach 2020
+
+44 Tage, Aserbaidschan gegen Armenien.
+
+| Größe | Vorbild | Zielband |
+|---|---|---|
+| Schweres Gerät, das Armenien verlor | Fotozählung: 185 Panzer, 90 Schützenpanzer, 182 Geschütze, 73 Raketenwerfer, zusammen rund 530 [13][14] | 200 bis 900 |
+| Davon durch Drohnen und Luftangriffe | mindestens 563 sichere Treffer aller Art, etwa 13 am Tag [13] | mindestens 40 % |
+| Ergebnis | rund ein Viertel des Gebiets im Kampf verloren [15] | Aserbaidschan gewinnt Gelände |
+
+Im Spiel gehört das Gebiet schon Aserbaidschan. Das Szenario kämpft deshalb an der heutigen Grenze und prüft nur Verluste und Richtung.
+
+## 7. Drohnen an der Front
+
+Offizielle ukrainische Angaben nennen 60 bis 80 % aller Treffer, andere Schätzungen aus der Armee 25 bis 50 % [16][17]. Zielband für den Anteil der Frontdrohnen an den Verlusten im Stellungskrieg: **25 bis 80 %**.
+
 ## Ergebnis
 
 Stand Phase 1, je Szenario drei Startwerte. Nachmessen: `npm run realismus -- 3`.
@@ -58,5 +98,14 @@ Luftwaffe, Marschflugkörper und Drohnenschwärme kommen in Phase 2. Bis dahin s
 6. [LIGA zu Granaten 2025](https://news.liga.net/en/amp/politics/news/russians-use-27-000-artillery-shells-every-day-a-year-ago-it-was-one-and-a-half-times-more)
 7. [Nowaja Gaseta Europa, Februar 2023](https://novayagazeta.eu/en/articles/2023/02/28/dead-end-en)
 8. [Meduza, März 2022](https://meduza.io/en/feature/2022/03/12/has-russia-s-invasion-stalled)
+9. [Nowaja Gaseta Europa, Jahresauswertung der Luftangriffe 2025](https://novayagazeta.eu/en/articles/2025/12/31/analysts-record-huge-rise-in-russian-glide-bomb-missile-and-drone-strikes-on-ukraine-in-2025-en-news)
+10. Konrad-Adenauer-Stiftung, Monitor Luftkrieg [Folge X](https://www.kas.de/en/web/ukraine/blickpunkt-ukraine/detail/-/content/ukraine-air-war-monitor-vol-x) und [Folge XIII](https://www.kas.de/en/web/ukraine/blickpunkt-ukraine/detail/-/content/ukraine-air-war-monitor-vol-xiii)
+11. [GulfLink, Zahlen zum Golfkrieg](https://gulflink.health.mil/timeline/fast_facts.htm)
+12. [Air Force Magazine, April 1998](https://airandspaceforces.com/PDF/MagazineArchive/Magazine%20Documents/1998/April%201998/0498storm.pdf), stützt sich auf die Auswertung der US-Luftwaffe von 1993
+13. [Military Strategy Magazine zu Drohnen in Bergkarabach](https://www.militarystrategymagazine.com/article/drones-in-the-nagorno-karabakh-war-analyzing-the-data/)
+14. [Gulf News/AP](https://gulfnews.com/world/europe/azerbaijans-drones-owned-the-battlefield-in-nagorno-karabakh---and-showed-future-of-warfare-1.75294614)
+15. [USC Institute of Armenian Studies](https://dornsife.usc.edu/armenian/2020/12/01/second-karabakh-war-outcomes/)
+16. [Ukrajinska Prawda, Dezember 2025](https://www.pravda.com.ua/eng/news/2025/12/09/8011113)
+17. [Kyiv Post](https://www.kyivpost.com/analysis/49712)
 
 Ausgewertet wurden Zusammenfassungen der Suchmaschine, nicht jeder Artikel im Volltext.

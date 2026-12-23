@@ -504,6 +504,8 @@ const felder: Record<(typeof FELDER)[number][0], ArrayBufferView> = {
   schiene,
   fluss,
   anlagen,
+  // Kommt im nächsten Schritt, siehe zonen.ts
+  zone: new Uint16Array(N),
 };
 const teile: Uint8Array[] = [];
 const lage = {} as WeltDatei["lage"];
@@ -517,7 +519,7 @@ for (const [name] of FELDER) {
   o += f.byteLength + rest;
 }
 mkdirSync(ZIEL, { recursive: true });
-const welt: WeltDatei = { version: 1, n: N, lage, staaten, regionen, orte: staedte };
+const welt: WeltDatei = { version: 2, n: N, lage, staaten, regionen, orte: staedte, zonen: [] };
 const bin = gzipSync(Buffer.concat(teile), { level: 9 });
 writeFileSync(`${ZIEL}zellen.dat`, bin);
 // Der Server braucht nur Kürzel und Namen, um Befehle zu prüfen

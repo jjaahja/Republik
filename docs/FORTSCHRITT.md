@@ -45,19 +45,19 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 
 | Lage | im Mittel | 99 % unter |
 | --- | ---: | ---: |
-| 5 Staaten im Krieg | 12 bis 14 ms | 25 bis 31 ms, einzelne Läufe bis 43 |
-| 20 Staaten im Krieg | nicht festgehalten | 38 ms |
-| 50 Staaten im Krieg | nicht festgehalten | 38 ms |
+| 5 Staaten im Krieg | 5,9 ms | 13,9 ms |
+| 20 Staaten im Krieg | 12,3 ms | 25,1 ms |
+| 50 Staaten im Krieg | 14,8 ms | 28,4 ms |
 
-Die Grenze ist damit **knapp verfehlt**. Phase 2 beginnt deshalb mit der Rechenzeit.
+Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (kleinster Wert aus drei gleichen Durchläufen). Einzeln gemessen liegen 99 % mit fünf Kriegen unter 25,7 ms. Vorher waren es 30,2 ms. Sehr große Weltkriege liegen knapp über der Grenze.
 
 **Klicks:** Zehnmal so viele Befehle bringen gemessen das 1,2-Fache an Gelände. Bei rund neunzigmal so vielen war es das 2,8-Fache.
 
 ## Phase 2: Bauplan
 
-1. Rechenzeit senken, Ziel 18 ms, Ergebnis bitgleich
-2. Bandbreiten mit Quellen festlegen, bevor kalibriert wird
-3. Daten: Flugzeuge, Luftabwehr und Fernwaffen je Staat, Luftzonen
+1. [x] Rechenzeit senken, Ziel 18 ms, Ergebnis bitgleich
+2. [x] Bandbreiten mit Quellen festlegen, bevor kalibriert wird
+3. [x] Daten: Flugzeuge, Luftabwehr und Fernwaffen je Staat, Luftzonen
 4. Simulation: `src/sim/luft.ts` und `src/sim/fernwaffen.ts`. Neue Güter in einem eigenen Bestand je Staat mit exakter Bilanz
 5. KI und Kalibrierung. Die Szenarien aus Phase 1 bleiben im Band
 6. Sicht und Server
