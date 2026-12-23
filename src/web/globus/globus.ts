@@ -48,6 +48,19 @@ import {
   VERSORGUNG,
   verkehr,
 } from "./netz.ts";
+import {
+  type Luftbild,
+  OHNE,
+  PLATZHOCH,
+  type PlatzDa,
+  ring,
+  stelle,
+  zeichneEinschlag,
+  zeichneFlug,
+  zeichneHimmel,
+  zeichneKreis,
+  zeichnePlatz,
+} from "./luftbild.ts";
 import { breiteVon, gruppiere, HOCH, type Marke, type Pfeil, type Trupp, zeichne, zeichnePfeil } from "./marken.ts";
 import { KUGEL, LINIEN, ZELLEN } from "./shader.ts";
 import {
@@ -63,14 +76,16 @@ import {
   zeichneWeg,
 } from "./zeichen.ts";
 
-export type Ebene = "staaten" | "nachschub" | "gelaende" | "menschen" | "verkehr";
-export type { Gefechtszeichen, Marke, Pfeil, Trupp, Wechsel, Weg };
+export type Ebene = "staaten" | "luft" | "nachschub" | "gelaende" | "menschen" | "verkehr";
+export type { Gefechtszeichen, Luftbild, Marke, Pfeil, Trupp, Wechsel, Weg };
 /** Was unter Finger oder Mauszeiger liegt */
 export interface Tipp {
   zelle: number | null;
   marke: Marke | null;
   /** Umkämpfte Zelle, wenn ein Gefechtszeichen getroffen ist */
   gefecht: number | null;
+  /** Flugplatz, nur auf der Ebene „Luft“ */
+  platz: PlatzDa | null;
   /** Mit Umschalt- oder Steuerungstaste */
   dazu: boolean;
 }
@@ -93,10 +108,14 @@ const NACHT = [new Vector4(0.72, 0.88, 0.92, 0.13), new Vector4(0.72, 0.88, 0.92
 const LANDSCHRIFT = '600 semi-expanded SIZEpx "Archivo Variable", sans-serif';
 const ORTSCHRIFT = '"Archivo Variable", sans-serif';
 export const SCHRIFTEN = [LANDSCHRIFT.replace("SIZE", "16"), `600 12px ${ORTSCHRIFT}`];
-const NACHTS: Ebene[] = ["menschen", "verkehr", "nachschub"];
+const NACHTS: Ebene[] = ["luft", "menschen", "verkehr", "nachschub"];
 const WEGE: Ebene[] = ["verkehr", "nachschub"];
 /** So oft werden Farbsaum und Ländernamen nach Besitzwechseln höchstens nachgezogen */
 const NACHZUG_MS = 6000;
+/** Lufthoheit: Feind, umkämpft, wir */
+const LUFTSCHLECHT = farbeVon("#d8705a");
+const LUFTMITTE = farbeVon("#5f747c");
+const LUFTGUT = farbeVon("#55a9d4");
 const START = { b: 47, l: 14, h: 2.2 };
 /** Buchstabenbreiten für Ländernamen, einmal gemessen */
 function messeMit(s: CanvasRenderingContext2D) {
@@ -185,6 +204,8 @@ export class Globus {
   private nacht = { value: 0 };
   private gitter = new Map<number, number[]>();
   private ebene: Ebene = "staaten";
+  private luft: Luftbild | null = null;
+  private plaetzeDa: PlatzDa[] = [];
   private fuehrung = new Map<string, string>();
 
   private blick: Blick = { b: 18, l: -42, h: 99 };
@@ -471,6 +492,27 @@ export class Globus {
     this.versorgung = v;
     if (this.ebene === "nachschub") this.faerbe();
   }
+  setzeLuft(l: Luftbild | null) {
+    const vorher = this.luft;
+    this.luft = l;
+    if (this.ebene === "luft" && (vorher?.zone !== l?.zone || !l || l.himmel.some((x, i) => x !== vorher?.himmel[i]))) this.faerbe();
+    else this.male();
+  }
+  /** Blau, wo der Himmel uns gehört, rot, wo dem Gegner. Zonengrenzen als hellere Zellen. */
+  private luftfarbe(z: number, ton: Rgb): Rgb {
+    const k = this.karte;
+    const zone = k.zone[z] as number;
+    const x = this.luft?.himmel[zone] ?? OHNE;
+    const misch = (a: Rgb, b: Rgb, t: number) => a.map((y, i) => y + ((b[i] as number) - y) * t) as Rgb;
+    const c =
+      x === OHNE || !this.seiten[this.besitz[z] as number] ? ton : misch(LUFTMITTE, x > 0 ? LUFTGUT : LUFTSCHLECHT, Math.abs(x) / 100);
+    if (this.luft?.zone === zone) return misch(c, [255, 255, 255], 0.28);
+    for (let e = z * 6; e < z * 6 + 6; e++) {
+      const m = k.nachbarn[e] as number;
+      if (m !== KEIN_NACHBAR && k.zone[m] !== zone) return misch(c, [255, 255, 255], 0.13);
+    }
+    return c;
+  }
   private faerbe() {
     const k = this.karte;
     const f = this.farben.image.data as Uint8Array;
@@ -485,7 +527,8 @@ export class Globus {
     // Ist ein Staat gewählt, tritt der Rest der Welt zurück
     const ton = this.palette.map((p, i) => {
       const c = this.seiten[i] ? (seite[this.seiten[i] as number] as Rgb) : p;
-      if (WEGE.includes(this.ebene)) return misch(NACHTLAND, c, this.ebene === "nachschub" ? 0.04 : this.seiten[i] ? 0.3 : 0.1);
+      if (WEGE.includes(this.ebene) || this.ebene === "luft")
+        return misch(NACHTLAND, c, this.ebene === "nachschub" ? 0.04 : this.seiten[i] ? 0.3 : 0.1);
       return this.gewaehlt < 0 || i === this.gewaehlt ? c : misch(c, [38, 66, 76], 0.42);
     });
     s.fill(0);
@@ -498,9 +541,11 @@ export class Globus {
           ? gelaende[k.gelaende[z] as number]
           : this.ebene === "menschen"
             ? dichte[dichteStufe(k.bev[z] as number)]
-            : v
-              ? stufen[v - 1]
-              : ton[st];
+            : this.ebene === "luft"
+              ? this.luftfarbe(z, ton[st] as Rgb)
+              : v
+                ? stufen[v - 1]
+                : ton[st];
       f.set([...(c as Rgb), 255], i * 4);
       const recht = k.regionen[k.region[z] as number]?.staat;
       if (this.ebene === "staaten" && recht !== undefined && recht !== st) s.set([...(ton[recht] as Rgb), 255], i * 4);
@@ -675,9 +720,18 @@ export class Globus {
     }
     return best;
   }
+  private platzBei(x: number, y: number, luft: number): PlatzDa | null {
+    return this.plaetzeDa.find((z) => Math.abs(z.x - x) <= z.b / 2 + luft && Math.abs(z.y - y) <= PLATZHOCH / 2 + luft) ?? null;
+  }
   private unter(x: number, y: number, luft: number, dazu: boolean): Tipp {
     const t = this.treffer(x, y);
-    return { zelle: t && this.zelleBei(t.b, t.l), marke: this.markeBei(x, y, luft), gefecht: this.gefechtBei(x, y, luft / 2), dazu };
+    return {
+      zelle: t && this.zelleBei(t.b, t.l),
+      marke: this.markeBei(x, y, luft),
+      gefecht: this.gefechtBei(x, y, luft / 2),
+      platz: this.platzBei(x, y, luft),
+      dazu,
+    };
   }
   fliege(b: number, l: number, h?: number, dauer = 900) {
     const nach = {
@@ -989,7 +1043,15 @@ export class Globus {
       s.fillStyle = "#0b2a39";
       s.fillText(name, x, y + 1);
     }
+    for (const z of this.plaetzeDa) belegt.push([z.x - z.b / 2 - 2, z.y - PLATZHOCH / 2 - 2, z.x + z.b / 2 + 2, z.y + PLATZHOCH / 2 + 2]);
+    const inLuft = this.ebene === "luft";
+    if (inLuft) this.zeichneLuft(km);
     if (km >= 0.09) this.beschrifteOrte(km, belegt, frei);
+    if (inLuft) {
+      this.zeichneSchlaege(km);
+      for (const z of this.plaetzeDa) zeichnePlatz(s, z);
+      return;
+    }
     for (const p of this.pfeile) {
       const von = this.aufsicht(p.von) > 0.05 && this.projiziere(p.von);
       const nach = this.aufsicht(p.nach) > 0.05 && this.projiziere(p.nach);
@@ -1007,6 +1069,7 @@ export class Globus {
         const o = this.aufsicht(w.p) > 0.12 && this.aufBild(w.p);
         if (o) zeichneWechsel(s, w, o.x, o.y, km > 0.35 ? 4.5 : km > 0.12 ? 3.2 : 2.2);
       }
+    this.zeichneSchlaege(km);
     for (const { g, x, y } of this.gefechteDa) zeichneGefecht(s, g, x, y);
     for (const p of this.pfeile) {
       const o = p.zaehlt && this.aufsicht(p.nach) > 0.05 && this.projiziere(p.nach);
@@ -1019,6 +1082,34 @@ export class Globus {
       s.lineWidth = 2;
       s.fillRect(r.x0, r.y0, r.x - r.x0, r.y - r.y0);
       s.strokeRect(r.x0, r.y0, r.x - r.x0, r.y - r.y0);
+    }
+  }
+  private sicher = (p: Rgb) => (this.aufsicht(p) > 0.05 ? this.projiziere(p) : null);
+  /** Schutzkreise, Reichweiten und der Stand je Zone */
+  private zeichneLuft(km: number) {
+    const s = this.schrift;
+    const k = this.karte;
+    const l = this.luft;
+    if (!l) return;
+    if (km > 0.05) for (const x of l.kreise) zeichneKreis(s, x, ring(x.mitte, x.km).map(this.sicher));
+    if (km < 0.06) return;
+    k.zonen.forEach((z, i) => {
+      const wert = l.himmel[i] ?? OHNE;
+      if (wert === OHNE) return;
+      const o = this.sicher(punkt(breite(k, z.mitte), laenge(k, z.mitte)));
+      if (!o) return;
+      // Steht ein Flugplatz in der Mitte der Zone, rückt die Zahl darunter
+      const eng = this.plaetzeDa.some((p) => Math.abs(p.x - o.x) < p.b / 2 + 24 && Math.abs(p.y - o.y) < 23);
+      zeichneHimmel(s, o.x, o.y + (eng ? 27 : 0), wert, i === l.zone);
+    });
+  }
+  private zeichneSchlaege(km: number) {
+    const s = this.schrift;
+    if (!this.luft || km < 0.03) return;
+    for (const f of this.luft.fluege) zeichneFlug(s, f, f.punkte.map(this.sicher));
+    for (const e of this.luft.einschlaege) {
+      const o = this.aufsicht(e.p) > 0.12 && this.aufBild(e.p);
+      if (o) zeichneEinschlag(s, e, o.x, o.y, km > 0.35 ? 10 : km > 0.12 ? 7.5 : 5);
     }
   }
   /** Gruppen gelten für eine Maßstabsstufe, dazwischen wird nur neu projiziert */
@@ -1034,11 +1125,17 @@ export class Globus {
       this.marken.sort((a, b) => rang(a) - rang(b) || a.brigaden - b.brigaden);
     }
     this.aufBildschirm = [];
+    this.gefechteDa = [];
+    this.plaetzeDa = [];
+    // Auf der Ebene „Luft“ stehen Flugplätze statt der Truppen
+    if (this.ebene === "luft") {
+      if (km > 0.03 && this.luft) this.plaetzeDa = stelle(this.luft.plaetze, (p) => (this.aufsicht(p) > 0.12 ? this.aufBild(p) : null));
+      return;
+    }
     for (const m of this.marken) {
       const o = this.aufsicht(m.p) > 0.12 && this.aufBild(m.p);
       if (o) this.aufBildschirm.push({ m, ...o, b: breiteVon(m) });
     }
-    this.gefechteDa = [];
     // Aus dem All wären es nur noch bunte Flecken
     if (km > 0.03)
       for (const g of this.gefechtsgruppen) {

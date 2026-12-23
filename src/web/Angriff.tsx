@@ -375,6 +375,15 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
           Sinkt die Armee darunter, hält sie an und greift ab {Math.round(spiel.angriff.weiterAbOrga * 100)} % von selbst weiter an. 0 heißt
           nie.
         </p>
+        <Schalter an={l.every(([, x]) => x.luft)} setze={(x) => setze({ luft: x })} text="Luftunterstützung anfordern" />
+        <p className="leise">
+          Geschwader mit dem Auftrag „Unterstützung“ greifen zuerst die Truppen vor dieser Front an, solange die Operation läuft.
+        </p>
+        <Schalter an={l.every(([, x]) => x.schlag)} setze={(x) => setze({ schlag: x })} text="Zum Beginn Depots beschießen" />
+        <p className="leise">
+          Drohnen und Raketen treffen die nächsten Depots hinter der Front. Das kostet bis zu {Math.round(spiel.fern.planAnteil * 100)} %
+          des Vorrats.
+        </p>
         {l.length === 1 && hatPlan(erste) && <Balken n={erste.los ? "Schwung" : "Vorbereitung"} wert={erste.plan} gut={0.5} />}
       </section>
     </>

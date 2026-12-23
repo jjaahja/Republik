@@ -357,6 +357,8 @@ export function lohnendeZiele(k: Karte, a: Ansicht, seiten: Uint8Array, von: num
     .filter((i) => !namen.has(wo(k, i)) && namen.add(wo(k, i)))
     .slice(0, 5);
 }
+/** Städte, die als Depot dienen */
+export const depotsVon = (k: Karte) => netzVon(k).depots;
 export const kmZwischen = (k: Karte, x: number, y: number) => netzVon(k).km(x, y);
 /** Angriffe von dieser Zelle auf einen feindlichen Nachbarn möglich? */
 export function amFeind(k: Karte, a: Pick<Ansicht, "besitz">, seiten: Uint8Array, zelle: number): boolean {

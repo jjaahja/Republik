@@ -13,6 +13,8 @@ import type { Ebene, Globus, Tipp } from "./globus/globus.ts";
 import { DICHTE, GELAENDEFARBE, SEITENFARBE, VERSORGUNG } from "./globus/netz.ts";
 import { GUT, SCHLECHT } from "./globus/zeichen.ts";
 import { Armee, Gruppe, Heer } from "./Heer.tsx";
+import { Batterie, GeschwaderTafel, Luft, Schlagplan, Zone } from "./Luft.tsx";
+import { flugplaetzeVon, luftbildVon, naechster, radius, zielorte } from "./luftlage.ts";
 import {
   abschnitteVon,
   besitzVon,
@@ -32,7 +34,7 @@ import {
 } from "./lage.ts";
 import { Ort } from "./Ort.tsx";
 import { Ruestung } from "./Ruestung.tsx";
-import { armeenIm, brigadenIm, type Modus, type Steuerung, type Tafel } from "./steuerung.ts";
+import { armeenIm, brigadenIm, inDerLuft, type Modus, type Steuerung, type Tafel } from "./steuerung.ts";
 import { Tempo } from "./Tempo.tsx";
 import { PROBE, Zeichen } from "./teile.tsx";
 import { Auswahl } from "./Verband.tsx";
@@ -41,6 +43,7 @@ import { type Lage, useLage, useTakt, welt } from "./welt.ts";
 const GlobusBild = lazy(() => import("./GlobusBild.tsx"));
 const EBENEN: [Ebene, string][] = [
   ["staaten", "Staaten"],
+  ["luft", "Luft"],
   ["nachschub", "Nachschub"],
   ["gelaende", "Gelände"],
   ["menschen", "Menschen"],
@@ -48,6 +51,7 @@ const EBENEN: [Ebene, string][] = [
 ];
 const TAFELN = [
   ["heer", "Heer"],
+  ["luft", "Luft"],
   ["ruestung", "Rüstung"],
   ["aussen", "Außenpolitik"],
   ["meldungen", "Meldungen"],
@@ -70,6 +74,14 @@ function frageText(m: Modus): string {
       return m.dann ? "Tippe die nächsten Wegpunkte an" : "Tippe auf das Ziel. Feindliches Gebiet heißt Angriff.";
     case "stuetzen":
       return "Tippe auf die feindliche Zelle nebenan. Sie greifen an, rücken aber nicht vor.";
+    case "luftzone":
+      return "Tippe auf die Luftzone. Der Kreis zeigt, wie weit sie fliegen.";
+    case "flugplatz":
+      return "Tippe auf einen Flugplatz in eigener oder verbündeter Hand";
+    case "abwehr":
+      return `Tippe auf den Ort, den ${m.zahl === 1 ? "die Batterie" : `die ${m.zahl} Batterien`} schützen ${m.zahl === 1 ? "soll" : "sollen"}`;
+    case "schlagziel":
+      return "Tippe auf ein Ziel im Feindesland. Städte und Flughäfen lohnen sich.";
     case "waehlen":
       return `Verbände antippen oder mit einem Finger einrahmen. Gewählt: ${m.ids.length}`;
   }
@@ -80,6 +92,10 @@ const TITEL: Record<string, string> = {
   gruppe: "Armeegruppe",
   auswahl: "Auswahl",
   gefecht: "Gefecht",
+  zone: "Luftzone",
+  geschwader: "Geschwader",
+  batterie: "Luftabwehr",
+  schlag: "Fernschlag",
   plan: "Angriffsplan",
 };
 const hexVon = (c: readonly number[]) => `rgb(${c.join(" ")})`;
@@ -171,6 +187,32 @@ function Legende({ ebene, seiten, krieg }: { ebene: Ebene; seiten: Uint8Array | 
         : ebene === "nachschub"
           ? VERSORGUNG.map((d) => [d.farbe, d.text])
           : [];
+  if (ebene === "luft")
+    return (
+      <p className="legende">
+        <strong>Wem gehört der Himmel? 100 heißt ganz uns, -100 ganz dem Gegner.</strong>
+        {(
+          [
+            ["#55a9d4", "wir"],
+            ["#5f747c", "umkämpft"],
+            ["#d8705a", "Gegner"],
+          ] as const
+        ).map(([f, n]) => (
+          <span key={n}>
+            <i style={{ background: f }} /> {n}
+          </span>
+        ))}
+        <span>
+          <i className="kreis-zeichen" /> Schutz durch Luftabwehr
+        </span>
+        <span>
+          <i className="rund-zeichen" style={{ background: "#d23b2f" }} /> Einschlag bei uns
+        </span>
+        <span>
+          <i className="rund-zeichen" style={{ background: "#fff1b8" }} /> beim Gegner
+        </span>
+      </p>
+    );
   return (
     <p className="legende">
       {ebene === "menschen" && <strong>Einwohner je km²</strong>}
@@ -229,13 +271,15 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
   const wenigBewegung = useMedium("(prefers-reduced-motion: reduce)");
   const [ruhigWahl, setzeRuhig] = useState(() => lies("ruhig"));
   const ruhig = ruhigWahl === null ? wenigBewegung : ruhigWahl === "1";
-  const [ebene, setzeEbene] = useState<Ebene>("staaten");
+  const [ebeneWahl, setzeEbene] = useState<Ebene>("staaten");
   const [ebenenAuf, setzeEbenenAuf] = useState(false);
   const [tafel, setzeTafel] = useState<Tafel | null>(null);
   const [modus, setzeModus] = useState<Modus | null>(null);
   const [fenster, setzeFenster] = useState<"suche" | "leute" | "einstellungen" | null>(null);
   const [da, setzeDa] = useState<{ globus: Globus; karte: Karte } | null>(null);
   const zu = useCallback(() => setzeFenster(null), []);
+  // Tafeln zum Luftkrieg bringen ihre Karte mit. Befehle an Bodentruppen brauchen die Truppen darauf.
+  const ebene: Ebene = inDerLuft(tafel, modus) ? "luft" : ebeneWahl === "luft" && modus ? "staaten" : ebeneWahl;
   const k = da?.karte;
 
   const namen = a.spieler
@@ -274,9 +318,20 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
     [k, seiten, ebene, besitz, durchmarsch],
   );
 
+  const { geschwader, stellungen, fremdeLuft, schlaege, himmel, einschlaege } = a;
+  const luft = useMemo(() => {
+    if (!k || !seiten) return null;
+    const ids =
+      modus?.art === "luftzone" || modus?.art === "flugplatz" ? modus.ids : !modus && tafel?.art === "geschwader" ? tafel.ids : [];
+    const zone = modus ? -1 : tafel?.art === "zone" ? tafel.zone : ids.length === 1 ? (geschwader[ids[0] as number]?.zone ?? -1) : -1;
+    const g = geschwader[ids[0] as number];
+    const kreis = g && ids.every((n) => geschwader[n]?.ort === g.ort) ? { ort: g.ort, km: radius(g.art) } : null;
+    return luftbildVon(k, { geschwader, stellungen, fremdeLuft, schlaege, himmel, einschlaege, zeit }, seiten, zone, kreis);
+  }, [k, seiten, tafel, modus, geschwader, stellungen, fremdeLuft, schlaege, himmel, einschlaege, zeit]);
+
   const ichNr = k ? staatNr(k, a.ich.staat) : -1;
   const mein = k?.staaten[ichNr];
-  if (!mein && ebene === "nachschub") setzeEbene("staaten");
+  if (!mein && (ebeneWahl === "nachschub" || ebeneWahl === "luft")) setzeEbene("staaten");
   if (!mein && tafel && tafel.art !== "ort" && tafel.art !== "aussen") setzeTafel(null);
 
   // Beim ersten Öffnen zum eigenen Staat, sonst nach Europa
@@ -307,7 +362,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
     setzeEbenenAuf(false);
     setzeTafel(t);
   };
-  const zeige = (zelle: number) => da?.globus.fliegeZuZelle(zelle, 0.16);
+  const zeige = (zelle: number, hoehe = 0.16) => da?.globus.fliegeZuZelle(zelle, hoehe);
   const marschiere = async (ids: number[], zelle: number, dann: boolean) => {
     if (!k || !seiten) return false;
     const feind = seiten[besitzVon(k, a, zelle)] === FEIND;
@@ -351,6 +406,33 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
         // Beim Anhängen von Wegpunkten folgt oft gleich der nächste
         if (modus.dann) return;
         break;
+      case "luftzone": {
+        const zone = k.zone[zelle] as number;
+        const text = `Auftrag über ${k.zonen[zone]?.name}.`;
+        ok = (await welt.tu({ typ: "luft.auftrag", geschwader: modus.ids.slice(0, 200), auftrag: modus.auftrag, zone, ziel: -1 }, text)).ok;
+        break;
+      }
+      case "flugplatz": {
+        const plaetze = seiten.reduce<number[]>(
+          (l, x, i) => (x === ICH || x === FREUND ? l.concat(flugplaetzeVon({ k, a, seiten }, i)) : l),
+          [],
+        );
+        ok = (await welt.tu({ typ: "luft.verlegen", geschwader: modus.ids.slice(0, 200), ort: naechster(k, zelle, plaetze) })).ok;
+        break;
+      }
+      case "abwehr": {
+        const { stellung, zahl, typ } = modus;
+        ok = (
+          await welt.tu(
+            stellung ? { typ: "abwehr.verlegen", stellung, zahl, ort: zelle } : { typ: "abwehr.aufstellen", art: typ, zahl, ort: zelle },
+          )
+        ).ok;
+        break;
+      }
+      case "schlagziel":
+        // Bahnlinien trifft man genau, Städte und Flughäfen dürfen etwas daneben liegen
+        oeffne({ art: "schlag", zelle: naechster(k, zelle, zielorte({ k, a, seiten }), 40) });
+        return;
       case "stuetzen":
         ok = (await welt.tu({ typ: "brigade.stuetzen", brigaden: modus.brigaden, ziel: zelle })).ok;
         break;
@@ -377,7 +459,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
     }
     if (ok) setzeModus(null);
   };
-  const tippe = ({ zelle, marke, gefecht, dazu }: Tipp) => {
+  const tippe = ({ zelle, marke, gefecht, platz, dazu }: Tipp) => {
     setzeEbenenAuf(false);
     const unsere = marke?.seite === ICH ? marke.ids : [];
     if (modus?.art === "waehlen") {
@@ -392,8 +474,14 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
     }
     if (modus) {
       // Zeichen stehen auf kleinem Maßstab neben ihrer Zelle: Gemeint ist, was sie zeigen
-      const ziel = "armeen" in modus && modus.art !== "ziel" ? zelle : (gefecht ?? marke?.zelle ?? zelle);
+      const ziel = "armeen" in modus && modus.art !== "ziel" ? zelle : (gefecht ?? marke?.zelle ?? platz?.zelle ?? zelle);
       if (ziel !== null) void antworte(ziel);
+      return;
+    }
+    if (ebene === "luft" && k) {
+      const ort = platz?.zelle ?? zelle;
+      if (platz?.ids.length) oeffne({ art: "geschwader", ids: platz.ids });
+      else oeffne(ort === null || !mein ? null : { art: "zone", zone: k.zone[ort] as number });
       return;
     }
     if (dazu && unsere.length) {
@@ -474,6 +562,16 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
         return <Plan key={t.armeen.join()} s={x} armeen={t.armeen} />;
       case "heer":
         return <Heer s={x} />;
+      case "luft":
+        return <Luft s={x} />;
+      case "zone":
+        return <Zone key={t.zone} s={x} zone={t.zone} />;
+      case "geschwader":
+        return <GeschwaderTafel key={t.ids.join()} s={x} ids={t.ids} />;
+      case "batterie":
+        return <Batterie key={t.id} s={x} id={t.id} />;
+      case "schlag":
+        return <Schlagplan key={t.zelle} s={x} zelle={t.zelle} />;
       case "ruestung":
         return <Ruestung s={x} />;
       case "aussen":
@@ -490,7 +588,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
       <Suspense fallback={<div className="globus" />}>
         <GlobusBild
           ebene={ebene}
-          zelle={tafel?.art === "ort" ? tafel.zelle : null}
+          zelle={tafel?.art === "ort" || tafel?.art === "schlag" ? tafel.zelle : null}
           fuehrung={fuehrung}
           seiten={seiten}
           besitz={besitz}
@@ -502,6 +600,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
           wege={wege}
           rahmen={modus?.art === "waehlen"}
           versorgung={versorgung}
+          luft={luft}
           ruhig={ruhig}
           links={offen && breit ? 384 : 0}
           unten={offen && !breit ? Math.round(innerHeight * 0.46) : 0}
@@ -556,9 +655,18 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
         <div className={`ebenenblock${ebenenAuf ? " auf" : ""}`} id="ebenen">
           <Legende ebene={ebene} seiten={seiten} krieg={!!seiten?.includes(FEIND)} />
           <div className="ebenen" role="radiogroup" aria-label="Kartenebene">
-            {EBENEN.filter(([x]) => mein || x !== "nachschub").map(([x, n]) => (
+            {EBENEN.filter(([x]) => mein || (x !== "nachschub" && x !== "luft")).map(([x, n]) => (
               // biome-ignore lint/a11y/useSemanticElements: Knöpfe mit Radiorolle, damit sie sich wie eine Leiste gestalten lassen
-              <button key={x} type="button" role="radio" aria-checked={x === ebene} onClick={() => setzeEbene(x)}>
+              <button
+                key={x}
+                type="button"
+                role="radio"
+                aria-checked={x === ebene}
+                onClick={() => {
+                  setzeEbene(x);
+                  if (x !== "luft" && inDerLuft(tafel, modus)) oeffne(null);
+                }}
+              >
                 {n}
               </button>
             ))}
@@ -582,13 +690,13 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
             <button
               key={x}
               type="button"
-              aria-pressed={tafel?.art === x}
+              aria-pressed={tafel?.art === x || (x === "luft" && inDerLuft(tafel, null))}
               aria-label={zahl ? `${n}, ${zahl} neu` : n}
               onClick={() => oeffne(tafel?.art === x ? null : { art: x })}
             >
               <Zeichen n={x} />
               <span className="lang">{n}</span>
-              <span className="kurz">{x === "aussen" ? "Außen" : n}</span>
+              <span className="kurz">{x === "aussen" ? "Außen" : x === "meldungen" ? "Neues" : n}</span>
               {zahl > 0 && <b className="ziffern">{zahl > 99 ? "99+" : zahl}</b>}
             </button>
           );

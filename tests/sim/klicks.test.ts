@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { type Aktion, Spielfehler } from "../../src/sim/index.ts";
-import { armeen, haupt, heer, lauf, nachbarn, nr, partie, sim, tu } from "./hilfe.ts";
+import { HUB } from "../../src/sim/zustand.ts";
+import { armeen, haupt, heer, karte, lauf, nachbarn, nr, partie, sim, tu } from "./hilfe.ts";
 
 /** Türkei gegen Syrien, ein Bewegungskrieg. Wer viel klickt, sieht jede Zelle und schickt zuerst Truppen dorthin, wo niemand steht. */
 function krieg(vielfaches: number, tage: number) {
@@ -43,6 +44,11 @@ function krieg(vielfaches: number, tage: number) {
         if (ziel !== undefined) m.set(ziel, [...(m.get(ziel) ?? []), b.id]);
       }
       const reihe = [...m].sort((x, y) => (wehr.get(x[0]) ?? 0) / x[1].length - (wehr.get(y[0]) ?? 0) / y[1].length);
+      // Dazu ständig neue Aufträge für jedes Geschwader, dorthin, wo am meisten gekämpft wird
+      const zone = karte.zone[(reihe[0]?.[0] ?? haupt("SYR")) as number] as number;
+      for (const g of z.geschwader)
+        if (g.staat === wir && befehle < erlaubt && t % 24 === 0)
+          befiehl({ typ: "luft.auftrag", geschwader: [g.id], auftrag: g.art === HUB || g.id % 3 ? 2 : 1, zone, ziel: -1 });
       for (const [ziel, brigaden] of reihe) if (befehle < erlaubt) befiehl({ typ: "brigade.marsch", brigaden, ziel });
     }
     sim.tick(z);

@@ -12,10 +12,15 @@ import {
   type Angebot,
   type Armee,
   type Gefecht,
+  type Geschwader,
+  JET,
   type Krieg,
   leer,
   type Material,
   type Meldung,
+  MITTEL,
+  type Schlag,
+  type Stellung,
   type Ultimatum,
   type Vorlage,
   type Vorrat,
@@ -49,6 +54,20 @@ export interface HeerSicht {
   verbraucht: Vorrat;
   kapituliert: boolean;
 }
+/** Fremde Luftwaffe und Flugabwehr an einem Ort: Zelle, Staat, Kampfflugzeuge, Hubschrauber, Batterien mittel und weit */
+export type FremdeLuft = [number, number, number, number, number, number];
+export type GeschwaderSicht = Omit<Geschwader, "id" | "staat">;
+export type StellungSicht = Omit<Stellung, "id" | "staat">;
+export interface LuftSicht {
+  luftstab: boolean;
+  fernstab: boolean;
+  feuer: number;
+  /** Gegen uns gestartet und davon abgefangen, je Drohnen, Marschflugkörper, ballistische Raketen */
+  abwehr: number[];
+  /** Von uns gestartet und davon durchgekommen */
+  fern: number[];
+  ursache: number[];
+}
 export type ArmeeSicht = Omit<Armee, "staat" | "id">;
 export interface Ansicht {
   zeit: { start: string; stunde: number; ende: number; art: string };
@@ -67,6 +86,18 @@ export interface Ansicht {
   /** Jüngste Gebietswechsel in unseren Kriegen: Spielstunde, vorheriger Besitzer, eigene Armee oder 0 */
   bewegt: Record<string, [number, number, number]>;
   heer: HeerSicht | null;
+  luft: LuftSicht | null;
+  geschwader: Record<string, GeschwaderSicht>;
+  stellungen: Record<string, StellungSicht>;
+  fremdeLuft: Record<string, FremdeLuft>;
+  /** Eigene Fernschläge, die noch nicht angekommen sind */
+  schlaege: Omit<Schlag, "staat">[];
+  /** Unser Vorteil in der Luft je Zone, -100 bis 100 */
+  himmel: Record<string, number>;
+  /** Schäden in Prozent je Zelle: Depot, Bahn, Flugplatz, Rüstungsbetriebe. Beim Gegner auf Zehner geschätzt. */
+  schaeden: Record<string, number[]>;
+  /** Jüngste Einschläge: Zelle, Spielstunde, Angreifer, gestartet, durchgekommen, Zielart */
+  einschlaege: Record<string, number[]>;
   welt: {
     kriege: Omit<Krieg, "bewegung">[];
     pakte: [number, number, number][];
@@ -143,6 +174,14 @@ export function sicht(l: Lage, id: string): Ansicht {
     gefechte: {},
     bewegt: {},
     heer: null,
+    luft: null,
+    geschwader: {},
+    stellungen: {},
+    fremdeLuft: {},
+    schlaege: [],
+    himmel: {},
+    schaeden: {},
+    einschlaege: {},
     welt: {
       kriege: z.kriege.map(({ bewegung: _, ...w }) => w),
       pakte: z.pakte,
@@ -244,6 +283,7 @@ export function sicht(l: Lage, id: string): Ansicht {
   for (const [i, x] of Object.entries(st.sichtungen))
     if (!feld[Number(i)]) a.fremde[`${i}:${x[1]}`] = [Number(i), x[1], x[2], x[3], 0, x[0]];
   for (const x of sichtungen(l, ich, feld)) a.fremde[`${x[0]}:${x[1]}`] = [...x, z.stunde - (z.stunde % 24)];
+  luftlage(l, a, ich, feld);
   // Verbündete teilen ihr Lagebild
   for (const b of z.brigaden) {
     if (b.staat === ich || !l.freund[ich * l.S + b.staat] || b.lage === AUF_SEE || b.menschen <= 0) continue;
@@ -255,4 +295,49 @@ export function sicht(l: Lage, id: string): Ansicht {
     x[4] = Math.max(x[4], artVon(b));
   }
   return a;
+}
+
+function luftlage(l: Lage, a: Ansicht, ich: number, feld: Uint8Array) {
+  const { z } = l;
+  const st = l.staat(ich);
+  const { luftbildAb, fehlerNah } = l.r.c.aufklaerung;
+  const freund = (s: number) => l.freund[ich * l.S + s] === 1;
+  const bekannt = (i: number) => feld[i] !== 0 || l.vorteil(ich, i) > luftbildAb;
+  const { luftstab, fernstab, feuer, abwehr, fern, ursache } = st;
+  a.luft = { luftstab, fernstab, feuer, abwehr, fern, ursache };
+  const tag = Math.floor(z.stunde / 24);
+  /** Verbündete genau, alle anderen geschätzt und nur, wo jemand hinsieht */
+  const fremd = (ort: number, staat: number, art: number, n: number) => {
+    const x = (a.fremdeLuft[`${ort}:${staat}`] ??= [ort, staat, 0, 0, 0, 0]);
+    x[art] = (x[art] as number) + n;
+  };
+  for (const { id, staat, ...g } of z.geschwader) {
+    if (staat === ich) a.geschwader[id] = g;
+    else if (freund(staat)) fremd(g.ort, staat, g.art === JET ? 2 : 3, g.zahl + g.kaputt);
+    else if (bekannt(g.ort)) {
+      const f = 1 + (streu(id, ich, tag) - 0.5) * 4 * fehlerNah;
+      fremd(g.ort, staat, g.art === JET ? 2 : 3, Math.max(5, runde((g.zahl + g.kaputt) * f, 5)));
+    }
+  }
+  for (const { id, staat, ...x } of z.stellungen) {
+    if (staat === ich) a.stellungen[id] = x;
+    else if (freund(staat) || bekannt(x.ort)) fremd(x.ort, staat, x.art === MITTEL ? 4 : 5, x.zahl);
+  }
+  a.schlaege = z.schlaege.filter((x) => x.staat === ich).map(({ staat: _, ...x }) => x);
+  for (const [zone, da] of Object.entries(z.himmel)) {
+    const x = da.find((y) => y[0] === ich);
+    if (x) a.himmel[zone] = x[1];
+  }
+  const getroffen = new Set<number>();
+  for (const x of z.einschlaege) {
+    const wir = freund(x[2]);
+    if (!wir && !freund(z.besitz[x[0]] as number)) continue;
+    if (wir) getroffen.add(x[0]);
+    a.einschlaege[`${x[0]}:${x[1]}:${x[2]}:${x[5]}`] = x;
+  }
+  for (const [i, x] of Object.entries(z.schaeden)) {
+    const zelle = Number(i);
+    if (freund(z.besitz[zelle] as number)) a.schaeden[i] = x.map((y) => Math.round(y));
+    else if (getroffen.has(zelle) || bekannt(zelle)) a.schaeden[i] = x.map((y) => runde(y, 10));
+  }
 }

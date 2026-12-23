@@ -12,6 +12,13 @@ export type Tafel =
   | { art: "gefecht"; zelle: number }
   | { art: "plan"; armeen: number[] }
   | { art: "heer" }
+  | { art: "luft" }
+  /** Luftzone mit allem, was darin fliegt */
+  | { art: "zone"; zone: number }
+  | { art: "geschwader"; ids: number[] }
+  | { art: "batterie"; id: number }
+  /** Fernschlag auf einen Ort planen */
+  | { art: "schlag"; zelle: number }
   | { art: "ruestung" }
   | { art: "aussen" }
   | { art: "meldungen" };
@@ -23,7 +30,19 @@ export type Modus =
   | { art: "ziel"; armeen: number[]; vorschau: number | null }
   | { art: "marsch"; brigaden: number[]; dann: boolean }
   | { art: "stuetzen"; brigaden: number[] }
-  | { art: "waehlen"; ids: number[] };
+  | { art: "waehlen"; ids: number[] }
+  /** Zone für diese Geschwader */
+  | { art: "luftzone"; ids: number[]; auftrag: number }
+  | { art: "flugplatz"; ids: number[] }
+  /** Batterien verlegen (stellung) oder aus dem Lager aufstellen (typ: 0 mittel, 1 weit) */
+  | { art: "abwehr"; stellung: number; typ: number; zahl: number }
+  | { art: "schlagziel" };
+
+/** Tafeln und Fragen, zu denen die Ebene „Luft“ gehört */
+export const inDerLuft = (tafel: Tafel | null, modus: Modus | null) =>
+  modus
+    ? modus.art === "luftzone" || modus.art === "flugplatz" || modus.art === "abwehr" || modus.art === "schlagziel"
+    : tafel?.art === "luft" || tafel?.art === "zone" || tafel?.art === "geschwader" || tafel?.art === "batterie" || tafel?.art === "schlag";
 
 export interface Steuerung {
   k: Karte;
@@ -33,7 +52,7 @@ export interface Steuerung {
   oeffne: (t: Tafel | null) => void;
   frage: (m: Modus) => void;
   /** Karte zu einer Zelle bewegen */
-  zeige: (zelle: number) => void;
+  zeige: (zelle: number, hoehe?: number) => void;
   zeigeStaat: (staat: number) => void;
 }
 /** Eigene Armeen, um die es gerade geht */

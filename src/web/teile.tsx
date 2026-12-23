@@ -14,6 +14,7 @@ const PFADE = {
   regler: "M4 7h9M17 7h3M15 5v4M4 12h3M11 12h9M9 10v4M4 17h9M17 17h3M15 15v4",
   heer: "M4 6.5h16v11H4ZM4 6.5l16 11M20 6.5l-16 11",
   ruestung: "M4 20V9l5 3.2V9l5 3.2V4h6v16ZM8 16h2M13 16h2",
+  luft: "M12 2.5 13.6 9.5 21 15v2l-7.6-2.2-.4 3.7 2.5 1.8v1.2L12 20.6l-3.5.9v-1.2l2.5-1.8-.4-3.7L3 17v-2l7.4-5.5Z",
   aussen: "M5 21V4M5 5h12l-2.5 4L17 13H5",
   meldungen: "M4 5h16v11H11l-4 4v-4H4ZM8 9h8M8 12h5",
   ebenen: "M12 4 3 9l9 5 9-5ZM3.5 13.5 12 18.3l8.5-4.8",

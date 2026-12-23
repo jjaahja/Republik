@@ -343,7 +343,7 @@ function Aufstellen({ s, imAufbau }: { s: Steuerung; imAufbau: number }) {
   );
 }
 
-const BATAILLONE = ["Infanterie", "Mechanisiert", "Panzer", "Artillerie", "Drohnenaufklärung"];
+const BATAILLONE = ["Infanterie", "Mechanisiert", "Panzer", "Artillerie", "Aufklärung", "Angriffsdrohnen", "Funkstörung"];
 function Vorlagen({ s }: { s: Steuerung }) {
   const h = s.a.heer as NonNullable<Steuerung["a"]["heer"]>;
   const [offen, setze] = useState<Vorlage | null>(null);
@@ -396,6 +396,12 @@ function Editor({ v, fertig, benutzt, einzige }: { v: Vorlage; fertig: () => voi
           setze={(x) => setzeBat(bat.map((y, j) => (j === i ? x : y)) as Bataillone)}
         />
       ))}
+      {(bat[5] > 0 || bat[6] > 0) && (
+        <p className="leise">
+          {bat[5] > 0 && "Angriffsdrohnen treffen Truppen und Gerät im Gefecht und verbrauchen täglich Nachschub an Drohnen. "}
+          {bat[6] > 0 && "Funkstörung lässt feindliche Drohnen abstürzen und erschwert dem Gegner die Aufklärung."}
+        </p>
+      )}
       <p className="leise">
         {n} von {max} Bataillonen. {zahl(w.menschen)} Soldaten, {zahl(w.mat[1])} Fahrzeuge, {zahl(w.mat[2])} Panzer, {zahl(w.mat[3])}{" "}
         Geschütze, {zahl(w.tonnen)} Tonnen Nachschub am Tag, Frontbreite {w.breite}.

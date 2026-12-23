@@ -184,8 +184,8 @@ function ruecke(l: Marke[], d: number) {
 
 // ---------- Zeichnung ----------
 
-const TINTE = "#0b2a39";
-const GRUND = { [NEUTRAL]: "#f3ead0", [ICH]: "#c4ebff", [FREUND]: "#cdf0ea", [FEIND]: "#ffb09c" } as Record<number, string>;
+export const TINTE = "#0b2a39";
+export const GRUND = { [NEUTRAL]: "#f3ead0", [ICH]: "#c4ebff", [FREUND]: "#cdf0ea", [FEIND]: "#ffb09c" } as Record<number, string>;
 export const HOCH = 24;
 const SINNBILD = 27;
 const anzahl = (m: Marke) => `${m.geschaetzt ? "~" : ""}${m.brigaden}`;
@@ -193,7 +193,7 @@ const bilder = new Map<string, HTMLCanvasElement>();
 let bilderDichte = 0;
 
 /** Rahmen eines Zeichens: eigene und verbündete rechteckig, feindliche mit Spitzen, damit man sie auch ohne Farbe unterscheidet */
-function rahmen(s: CanvasRenderingContext2D, x: number, y: number, b: number, h: number, feind: boolean) {
+export function rahmen(s: CanvasRenderingContext2D, x: number, y: number, b: number, h: number, feind: boolean) {
   s.beginPath();
   if (feind) {
     const e = 6;

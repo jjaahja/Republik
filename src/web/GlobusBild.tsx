@@ -6,6 +6,7 @@ import {
   type Ebene,
   type Gefechtszeichen,
   Globus,
+  type Luftbild,
   type Pfeil,
   SCHRIFTEN,
   type Trupp,
@@ -31,6 +32,7 @@ export default function GlobusBild(p: {
   /** Ein Finger zieht einen Rahmen auf */
   rahmen: boolean;
   versorgung: Uint8Array | null;
+  luft: Luftbild | null;
   ruhig: boolean;
   links: number;
   unten: number;
@@ -93,6 +95,7 @@ export default function GlobusBild(p: {
   useEffect(() => void globus?.setzeBesitz(p.besitz), [globus, p.besitz]);
   useEffect(() => void (p.seiten && globus?.setzeSeiten(p.seiten)), [globus, p.seiten]);
   useEffect(() => void globus?.setzeVersorgung(p.versorgung), [globus, p.versorgung]);
+  useEffect(() => void globus?.setzeLuft(p.luft), [globus, p.luft]);
   useEffect(() => void globus?.setzeEbene(p.ebene), [globus, p.ebene]);
   useEffect(() => void globus?.setzeTrupps(p.trupps), [globus, p.trupps]);
   useEffect(() => void globus?.setzeWahl(p.wahl), [globus, p.wahl]);

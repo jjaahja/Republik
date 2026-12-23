@@ -58,7 +58,7 @@ async function suche(p: Page, was: string) {
   await expect(p.getByRole("dialog")).toHaveCount(0);
 }
 /** Tafel über die Leiste öffnen. Am Handy verdeckt eine offene Tafel die Leiste. */
-async function tafel(p: Page, name: "Heer" | "Rüstung" | "Außenpolitik" | "Meldungen") {
+async function tafel(p: Page, name: "Heer" | "Luft" | "Rüstung" | "Außenpolitik" | "Meldungen") {
   const zu = p.getByRole("complementary").getByRole("button", { name: "Schließen" });
   if (await zu.count()) await zu.click();
   await p.getByRole("navigation", { name: "Führung" }).getByRole("button", { name }).click();
@@ -354,11 +354,65 @@ test("Armeegruppe führen und Brigaden einzeln befehligen", async () => {
   await knopf(anna, "Schließen").click();
 });
 
+test("Luftwaffe führen und einen Fernschlag planen", async () => {
+  await tafel(anna, "Luft");
+  const luft = anna.getByRole("complementary", { name: "Luft" });
+  await expect(luft).toContainText("Kampfflugzeuge");
+  await expect(anna.getByRole("radio", { name: "Luft", exact: true, includeHidden: true })).toHaveAttribute("aria-checked", "true");
+  await passt(anna);
+  await bild(anna, "11-luft");
+  // Alle Kampfflugzeuge mit derselben Aufgabe führen: erst ein Auftrag über Moldau, dann ein Umzug
+  await luft
+    .locator("section")
+    .filter({ has: anna.getByRole("heading", { name: "Geschwader" }) })
+    .locator(".armeen button")
+    .first()
+    .click();
+  const staffel = anna.getByRole("complementary", { name: "Geschwader" });
+  await expect(staffel).toContainText("Auftrag");
+  await passt(anna);
+  await staffel
+    .getByRole("button", { name: /^(Überlegenheit|Unterstützung)$/ })
+    .first()
+    .click();
+  await expect(anna.getByRole("status").filter({ hasText: "Luftzone" })).toBeVisible();
+  await suche(anna, "chișinău");
+  await expect(staffel).toContainText(/(Überlegenheit|Unterstützung) über/);
+  await expect(knopf(anna, "An den Stab")).toBeVisible();
+  await bild(anna, "11-geschwader");
+  await knopf(anna, "Zurück").click();
+  // Eine Zone öffnen und dort ein Geschwader anfordern
+  await knopf(anna, "Schließen").click();
+  await ebene(anna, "Luft");
+  await suche(anna, "chișinău");
+  await knopf(anna, "Schließen").click();
+  await anna.waitForTimeout(1200);
+  const { width: b, height: h } = anna.viewportSize() ?? { width: 0, height: 0 };
+  await anna.mouse.click(b / 2 + 40, h / 2 - 60);
+  await expect(anna.getByRole("complementary", { name: "Luftzone" })).toContainText("Geschwader schicken");
+  await passt(anna);
+  await bild(anna, "11-zone");
+  // Der Ort bietet einen Fernschlag an, das Lager entscheidet über die Waffen
+  await knopf(anna, "Schließen").click();
+  await ebene(anna, "Staaten");
+  await suche(anna, "chișinău");
+  await knopf(anna, "Fernschlag planen").click();
+  const schlag = anna.getByRole("complementary", { name: "Fernschlag" });
+  await expect(schlag).toContainText("Republik Moldau");
+  await schlag.getByLabel(/^Ziel/).selectOption({ label: "Bahn" });
+  await expect(schlag).toContainText("schnell geflickt");
+  await passt(anna);
+  await bild(anna, "11-schlag");
+  await knopf(anna, "Schließen").click();
+});
+
 test("Rüstung umstellen und Vorlage anlegen", async () => {
   await tafel(anna, "Rüstung");
   await anna.getByRole("radio", { name: "Wehrpflicht" }).click();
   await expect(anna.getByRole("radio", { name: "Wehrpflicht" })).toHaveAttribute("aria-checked", "true");
   await anna.getByRole("slider", { name: "Granaten" }).fill("40");
+  await anna.locator("summary").filter({ hasText: "Luftabwehr" }).click();
+  await anna.getByRole("slider", { name: "Abfangraketen weit" }).fill("20");
   await knopf(anna, "Umstellen").click();
   await expect(knopf(anna, "Umstellen")).toHaveCount(0);
   await passt(anna);

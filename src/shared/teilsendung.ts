@@ -2,7 +2,22 @@
 import type { Ansicht } from "../sim/index.ts";
 
 /** Diese Abschnitte sind Verzeichnisse und werden je Eintrag verglichen, alle anderen als Ganzes. */
-export const VERZEICHNISSE = ["besitz", "bewegt", "truppen", "wege", "fremde", "armeen", "gefechte", "meldungen"] as const;
+export const VERZEICHNISSE = [
+  "besitz",
+  "bewegt",
+  "truppen",
+  "wege",
+  "fremde",
+  "armeen",
+  "gefechte",
+  "meldungen",
+  "geschwader",
+  "stellungen",
+  "fremdeLuft",
+  "himmel",
+  "schaeden",
+  "einschlaege",
+] as const;
 type Verzeichnis = (typeof VERZEICHNISSE)[number];
 /** Einträge, die es nicht mehr gibt */
 export type Weg = Partial<Record<Verzeichnis, string[]>>;

@@ -1,10 +1,12 @@
 /** Auskunft zum angetippten Ort: Staat, Region und Zelle. */
 import { spiel } from "../../spiel.config.ts";
 import { breite, GELAENDE, type Karte, laenge } from "../shared/karte.ts";
+import { HUB, JET } from "../sim/zustand.ts";
 import { T } from "../sim/sichtfelder.ts";
 import { Beziehung } from "./Aussen.tsx";
 import { dollar, menschen, zahl } from "./format.ts";
-import { besitzVon, FREUND, gemeldet, nameVon, wo } from "./lage.ts";
+import { besitzVon, FEIND, FREUND, gemeldet, nameVon, wo } from "./lage.ts";
+import { batterien, maschinen, ZIELARTEN, zielartenVon } from "./luftlage.ts";
 import type { Steuerung } from "./steuerung.ts";
 import { Knopf, Kopf, Wert } from "./teile.tsx";
 import { welt } from "./welt.ts";
@@ -34,6 +36,11 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
   const hier = Object.entries(a.truppen).flatMap(([n, t]) => (t[T.ort] === i && t[T.lage] !== 2 ? [[Number(n), t] as const] : []));
   const fremde = Object.values(a.fremde).filter((x) => x[0] === i);
   const g = meiner ? null : gemeldet(a, nr);
+  const flieger = Object.entries(a.geschwader).flatMap(([n, x]) => (x.ort === i ? [[Number(n), x] as const] : []));
+  const wehr = Object.entries(a.stellungen).filter(([, x]) => x.ort === i);
+  const fremdeLuft = Object.values(a.fremdeLuft).filter((x) => x[0] === i);
+  const schaden = (a.schaeden[i] ?? []).flatMap((x, art) => (x > 0 ? [`${ZIELARTEN[art]} ${x} %`] : []));
+  const angreifbar = zielartenVon(s, i).length > 0;
   const armeen = [...new Set(hier.map(([, t]) => t[T.armee] as number))];
   return (
     <>
@@ -95,7 +102,7 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
       </section>
       <section>
         <h3>Diese Zelle</h3>
-        {(hier.length > 0 || fremde.length > 0) && (
+        {hier.length + fremde.length + flieger.length + wehr.length + fremdeLuft.length > 0 && (
           <ul className="liste">
             {hier.length > 0 && (
               <li>
@@ -106,6 +113,44 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
                 <Knopf tu={() => s.oeffne({ art: "auswahl", ids: hier.map(([n]) => n) })}>Führen</Knopf>
               </li>
             )}
+            {flieger.length > 0 && (
+              <li>
+                <div>
+                  <strong>Eigene Luftwaffe</strong>
+                  <span>
+                    {[JET, HUB]
+                      .flatMap((art) => {
+                        const x = flieger.reduce((m, [, g]) => m + (g.art === art ? g.zahl + g.kaputt : 0), 0);
+                        return x ? [maschinen(art, x)] : [];
+                      })
+                      .join(", ")}
+                  </span>
+                </div>
+                <Knopf tu={() => s.oeffne({ art: "geschwader", ids: flieger.map(([n]) => n) })}>Führen</Knopf>
+              </li>
+            )}
+            {wehr.length > 0 && (
+              <li>
+                <div>
+                  <strong>Eigene Luftabwehr</strong>
+                  <span>{batterien(wehr.reduce((m, [, x]) => m + x.zahl, 0))}</span>
+                </div>
+                <Knopf tu={() => s.oeffne({ art: "batterie", id: Number(wehr[0]?.[0]) })}>Führen</Knopf>
+              </li>
+            )}
+            {fremdeLuft.map(([, staat, jets, hubs, m, w]) => (
+              <li key={`luft${staat}`}>
+                <div>
+                  <strong>{nameVon(k, staat)}: Luftwaffe</strong>
+                  <span>
+                    {seiten[staat] === FREUND ? "" : "etwa "}
+                    {[jets && maschinen(JET, jets), hubs && maschinen(HUB, hubs), m + w && `${batterien(m + w)} Luftabwehr`]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </span>
+                </div>
+              </li>
+            ))}
             {fremde.map(([, staat, n, soldaten, art, gesehen]) => {
               const alter = Math.floor((a.zeit.stunde - gesehen) / 24);
               const genau = seiten[staat] === FREUND;
@@ -133,7 +178,9 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
           </Wert>
           <Wert n="Einwohner">{menschen(k.bev[i] as number)}</Wert>
           <Wert n="Verkehr">{wege.length ? wege.join(", ") : "nichts Größeres"}</Wert>
+          {schaden.length > 0 && <Wert n="Schäden">{schaden.join(", ")}</Wert>}
         </dl>
+        {seiten[nr] === FEIND && angreifbar && <Knopf tu={() => s.oeffne({ art: "schlag", zelle: i })}>Fernschlag planen</Knopf>}
       </section>
     </>
   );
