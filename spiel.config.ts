@@ -66,6 +66,7 @@ export const spiel = {
 
   angriff: {
     abschnittAnteil: [0.35, 0.65, 1], // schmaler, mittlerer, breiter Abschnitt als Teil von kmVonFrontAnker, erlaubt 0.1 bis 3 [sofort]
+    abschnittFangKm: 200, //            so nah an der Front muss man tippen, um einen Abschnitt zu ziehen, erlaubt 10 bis 5000 [sofort]
     korridorStunden: 8, //              Durchbruch: nur Zellen, die höchstens so viele Marschstunden weiter vom Ziel liegen, erlaubt 0 bis 200 [sofort]
     fesselnVerhaeltnis: 0.5, //         ab dieser geschätzten Stärke greift eine Armee an, die nur binden soll, erlaubt 0 bis 10 [sofort]
     weiterAbOrga: 0.8, //               nach einer Pause geht der Angriff ab dieser Kampffähigkeit weiter, erlaubt 0 bis 1 [sofort]

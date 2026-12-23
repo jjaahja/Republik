@@ -14,6 +14,7 @@ import { DICHTE, GELAENDEFARBE, SEITENFARBE, VERSORGUNG } from "./globus/netz.ts
 import { GUT, SCHLECHT } from "./globus/zeichen.ts";
 import { Armee, Gruppe, Heer } from "./Heer.tsx";
 import {
+  abschnitteVon,
   besitzVon,
   FEIND,
   FREUND,
@@ -61,6 +62,8 @@ function frageText(m: Modus): string {
       return "Tippe auf den Abschnitt, hinter dem sie sich eingraben soll";
     case "reserve":
       return "Tippe auf den Ort, an dem sie warten soll";
+    case "abschnitt":
+      return m.von === null ? "Tippe auf den Anfang des Abschnitts an der Front" : "Tippe jetzt auf das Ende des Abschnitts";
     case "ziel":
       return m.vorschau === null ? "Tippe auf das Angriffsziel" : "Übernehmen oder ein anderes Ziel antippen";
     case "marsch":
@@ -261,10 +264,11 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
   const wechsel = useMemo(() => (k && seiten ? wechselVon(k, { bewegt, besitz, zeit }, seiten) : []), [k, seiten, bewegt, besitz, zeit]);
   // Wege nur für einzeln Gewählte, bei ganzen Armeen wäre die Karte voll davon
   const einzeln = modus ? "brigaden" in modus || modus.art === "waehlen" : tafel?.art === "auswahl";
-  const wege = useMemo(
-    () => (k && seiten && einzeln ? wegeVon(k, { truppen, wege: marsch, besitz }, seiten, wahl) : []),
-    [k, seiten, einzeln, truppen, marsch, besitz, wahl],
-  );
+  const wege = useMemo(() => {
+    if (!k || !seiten) return [];
+    if (einzeln) return wegeVon(k, { truppen, wege: marsch, besitz }, seiten, wahl);
+    return abschnitteVon(k, { armeen, besitz }, seiten, armeenIm(tafel, modus, { armeen }), modus?.art === "abschnitt" ? modus.von : null);
+  }, [k, seiten, einzeln, truppen, marsch, besitz, wahl, armeen, tafel, modus]);
   const versorgung = useMemo(
     () => (k && seiten && ebene === "nachschub" ? versorgungVon(k, { besitz, durchmarsch }, seiten) : null),
     [k, seiten, ebene, besitz, durchmarsch],
@@ -319,6 +323,26 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
     switch (modus.art) {
       case "waehlen":
         return;
+      case "abschnitt": {
+        if (modus.von === null) {
+          setzeModus({ ...modus, von: zelle });
+          return;
+        }
+        const nachbar = [s, besitzVon(k, a, modus.von)].find((x) => seiten[x] !== ICH && seiten[x] !== FREUND);
+        if (nachbar === undefined && !seiten.includes(FEIND)) {
+          welt.hinweis("Ihr seid in keinem Krieg. Tippe Anfang und Ende auf der Seite des Nachbarn an.", false);
+          setzeModus({ ...modus, von: null });
+          return;
+        }
+        // Im Krieg gilt der Abschnitt gegen alle Feinde, die dort stehen
+        const gegner = nachbar === undefined || seiten[nachbar] === FEIND ? -1 : nachbar;
+        ok = (await welt.tu({ typ: "armee.abschnitt", armeen: modus.armeen, von: modus.von, bis: zelle, gegner })).ok;
+        if (!ok) {
+          setzeModus({ ...modus, von: null });
+          return;
+        }
+        break;
+      }
       case "ziel":
         setzeModus({ ...modus, vorschau: zelle });
         return;

@@ -66,6 +66,7 @@ const schema = v.strictObject({
   }),
   angriff: v.strictObject({
     abschnittAnteil: l(3, z(0.1, 3)),
+    abschnittFangKm: z(10, 5000),
     korridorStunden: z(0, 200),
     fesselnVerhaeltnis: z(0, 10),
     weiterAbOrga: z(0, 1),

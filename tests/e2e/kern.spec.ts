@@ -311,6 +311,15 @@ test("Armeegruppe führen und Brigaden einzeln befehligen", async () => {
   await bild(anna, "10-gruppe");
   await knopf(anna, "Front aufteilen").click();
   await suche(anna, "chișinău");
+  // Front mit zwei Tippern selbst ziehen, beide Punkte liegen auf der Grenze zu Moldau
+  await knopf(anna, "Front ziehen").click();
+  await suche(anna, "chișinău");
+  await expect(anna.getByRole("status").filter({ hasText: "Ende des Abschnitts" })).toBeVisible();
+  await anna.waitForTimeout(1000);
+  const bild1 = anna.viewportSize() ?? { width: 0, height: 0 };
+  await anna.mouse.click(bild1.width / 2 - 60, bild1.height / 2 - 100);
+  await expect(anna.getByText(/2 Armeen teilen sich \d+ km Front/)).toBeVisible();
+  await bild(anna, "10-front-gezogen");
   await knopf(anna, "Angriff planen").click();
   // Die zweite Armee bekommt eine eigene Aufgabe, die erste behält ihren Plan
   await anna.locator(".beteiligt button").nth(2).click();

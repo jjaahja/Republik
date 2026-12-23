@@ -24,7 +24,8 @@ export interface Wechsel {
 }
 export interface Weg {
   punkte: Rgb[];
-  art: "marsch" | "angriff" | "stuetzen";
+  /** front: selbst gezogener Abschnitt */
+  art: "marsch" | "angriff" | "stuetzen" | "front";
 }
 
 const TINTE = "#0b2a39";
@@ -145,7 +146,7 @@ export function zeichneWechsel(s: CanvasRenderingContext2D, w: Wechsel, x: numbe
   s.fill();
   s.globalAlpha = 1;
 }
-const WEGFARBE = { marsch: "#0b5f92", angriff: "#b3261e", stuetzen: "#8a5a00" };
+const WEGFARBE = { marsch: "#0b5f92", angriff: "#b3261e", stuetzen: "#8a5a00", front: "#0b2a39" };
 /** Weg eines Verbands. Lücken entstehen, wo der Weg hinter dem Horizont liegt. */
 export function zeichneWeg(s: CanvasRenderingContext2D, w: Weg, p: ({ x: number; y: number } | null)[]) {
   const linie = () => {
@@ -164,11 +165,12 @@ export function zeichneWeg(s: CanvasRenderingContext2D, w: Weg, p: ({ x: number;
   s.lineJoin = "round";
   s.lineCap = "round";
   s.strokeStyle = "rgb(255 255 255 / 0.9)";
-  s.lineWidth = 5;
+  s.lineWidth = w.art === "front" ? 9 : 5;
   linie();
   s.strokeStyle = WEGFARBE[w.art];
-  s.lineWidth = 2.4;
-  if (w.art === "stuetzen") s.setLineDash([2, 6]);
+  s.lineWidth = w.art === "front" ? 4 : 2.4;
+  if (w.art === "front") s.setLineDash([]);
+  else if (w.art === "stuetzen") s.setLineDash([2, 6]);
   else s.setLineDash([9, 5]);
   linie();
   s.setLineDash([]);

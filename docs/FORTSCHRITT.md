@@ -1,14 +1,14 @@
 # Fortschritt
 
-**Jetzt: Phase 1 ist in Arbeit.** Es ist nichts deployt.
+**Jetzt: Phase 2 ist in Arbeit.** Phase 1 ist gebaut. Es ist nichts deployt.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
 | Phase | Inhalt | Fertig, wenn | Stand |
 | --- | --- | --- | --- |
 | **0. Umbau und Karte** | Republik entfernen, neues Konzept, Datenbau, Globus mit Staaten und Zellen | Karte läuft flüssig bei 360 und 1280 px, 3.000 Brigaden unter 25 ms pro Tick | gebaut, siehe „Offen“ |
-| 1. Landkrieg | Brigaden, Fronten und Pläne, Kampf, Nachschub, einfache Aufklärung und Rüstung, KI, Kriegserklärung, Bündnis, Waffenstillstand, beide Spielarten | Fünf Freunde spielen einen Abend und starten eine Dauerwelt | offen |
-| 2. Luft und Fernwaffen | Luftzonen, Luftabwehr, Raketen, Drohnen, elektronische Kampfführung, Handy- und PC-Apps | Sättigungsangriffe und Luftüberlegenheit wirken wie in den Vergleichsfällen | offen |
+| 1. Landkrieg | Brigaden, Fronten und Pläne, Kampf, Nachschub, einfache Aufklärung und Rüstung, KI, Kriegserklärung, Bündnis, Waffenstillstand, beide Spielarten | Fünf Freunde spielen einen Abend und starten eine Dauerwelt | gebaut, noch nicht mit Freunden gespielt |
+| 2. Luft und Fernwaffen | Luftzonen, Luftabwehr, Raketen, Drohnen, elektronische Kampfführung, Handy- und PC-Apps | Sättigungsangriffe und Luftüberlegenheit wirken wie in den Vergleichsfällen | in Arbeit |
 | 3. See | Flotten, U-Boote, Blockaden, Landungen, Seehandel | Blockade trifft die Versorgung messbar | offen |
 | 4. Industrie | Rohstoffe, Chips, Energie, Handel, Sanktionen, Mobilmachung, Forschung, Instandsetzung | Langer Krieg wird an der Industrie entschieden | offen |
 | 5. Politik | Allianzen mit Beistandspflicht, Verhandlungen, Friedensschluss, Rückhalt, Besatzung und Widerstand | Partien enden durch Verträge, nicht nur durch Eroberung | offen |
@@ -28,15 +28,55 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 - Alter Hänger im Browsertest: Nicht der Einladungslink war schuld, sondern der Chat. `scrollTo` liefert in neuen Chrome-Versionen ein Promise, React hielt es für eine Aufräumfunktion und die Seite stürzte bei der nächsten Nachricht ab. In der alten Fassung stand an derselben Stelle `scrollIntoView`.
 - Die Krim zählte bei den Einwohnern Russlands und der Ukraine doppelt.
 
+## Phase 1: Ergebnis
+
+- [x] Landkrieg: Brigaden aus Bataillonen, Vorlagen, Armeen, Kampf, Nachschub, Aufklärung, Rüstung, KI für alle Staaten ohne Spieler
+- [x] Politik für den Anfang: Ultimatum, Krieg, Beistandspflicht, Durchmarsch, Waffenruhe, Wertung am Ende
+- [x] Zwei Spielarten: Dauerwelt und Spielabend mit Pause und vier Tempi. Konten und Partienliste liegen in einem eigenen Objekt
+- [x] Realismus gegen belegte Bandbreiten geprüft (`REALISMUS.md`)
+- [x] **Landkrieg vertieft (Wunsch vom 23.12.2026):**
+  - Gefechte als runde Zeichen von 0 bis 100 in Grün, Gelb und Rot mit Trend, dazu Punkte und Rauten für gewonnenes und verlorenes Gelände
+  - Brigaden einzeln führen: antippen oder einrahmen, Marsch über Wegpunkte, unterstützen, halten, zurückziehen
+  - Armeegruppen mit gemeinsamem Start, jede Armee mit eigener Aufgabe
+  - Angriffsplan: bis zu sechs Etappen, vier Angriffsarten, Zeitplan, Vorbereitungsfeuer, Abbruch bei Erschöpfung, Flankenschutz
+  - Frontabschnitt mit zwei Tippern selbst ziehen, auch für mehrere Armeen zugleich. Er wandert mit der Front
+
+**Rechenzeit**, gemessen in dieser Umgebung und nicht auf Cloudflare. Grenze sind 25 ms für 99 % der Ticks:
+
+| Lage | im Mittel | 99 % unter |
+| --- | ---: | ---: |
+| 5 Staaten im Krieg | 12 bis 14 ms | 25 bis 31 ms, einzelne Läufe bis 43 |
+| 20 Staaten im Krieg | nicht festgehalten | 38 ms |
+| 50 Staaten im Krieg | nicht festgehalten | 38 ms |
+
+Die Grenze ist damit **knapp verfehlt**. Phase 2 beginnt deshalb mit der Rechenzeit.
+
+**Klicks:** Zehnmal so viele Befehle bringen gemessen das 1,2-Fache an Gelände. Bei rund neunzigmal so vielen war es das 2,8-Fache.
+
+## Phase 2: Bauplan
+
+1. Rechenzeit senken, Ziel 18 ms, Ergebnis bitgleich
+2. Bandbreiten mit Quellen festlegen, bevor kalibriert wird
+3. Daten: Flugzeuge, Luftabwehr und Fernwaffen je Staat, Luftzonen
+4. Simulation: `src/sim/luft.ts` und `src/sim/fernwaffen.ts`. Neue Güter in einem eigenen Bestand je Staat mit exakter Bilanz
+5. KI und Kalibrierung. Die Szenarien aus Phase 1 bleiben im Band
+6. Sicht und Server
+7. Oberfläche: Tafel und Ebene „Luft“, Luftunterstützung und Schläge im Angriffsplan
+8. Apps für Handy und PC
+9. Abschluss: alle Prüfungen, Doku, Probierseite
+
 ## Offen
 
-- **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Gemessen ist der Skriptanteil: rund 2 ms je Bild bei vierfach gebremstem Prozessor. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die die Bildrate anzeigt.
-- Belastungsprobe lief nicht auf Cloudflare, und ihre Regeln sind vereinfacht.
+- **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die beim Ziehen der Karte die Bildrate anzeigt.
+- **Rechenzeit auf Cloudflare** ist nicht gemessen. Das geht erst mit einem Deploy.
+- **Verluste im Stellungskrieg** sind auf beiden Seiten etwa gleich. Die meisten Schätzungen sehen die russischen deutlich höher.
 - Umstrittene Gebiete außer der Ukraine sind nicht einzeln geprüft (`DATEN.md`).
-- Kein Test mit 50 gleichzeitigen Verbindungen. Der kommt mit Phase 1.
+- 50 gleichzeitige Verbindungen sind nur im Test auf einem Rechner geprüft, nicht über das Internet.
 - Safari und Firefox sind nicht getestet.
+- Beim Absturz des Servers kann ein Spielabend bis zu 20 Sekunden zurückspringen.
 
 ## Verlauf
 
 - **22.12.2026:** Vorgängerprojekt „Die Republik“ gebaut und verworfen. Plan für „Weltlage“ freigegeben.
 - **23.12.2026:** Phase 0 gebaut. Soloversion zum Ausprobieren als private Seite angelegt. Karte neu gestaltet. Freigabe, alle weiteren Phasen am Stück zu bauen.
+- **23.12.2026:** Phase 1 gebaut. Danach auf Wunsch den Landkrieg vertieft: Gefechtszeichen, Führung einzelner Brigaden, Armeegruppen, mehrstufige Angriffspläne, selbst gezogene Front.

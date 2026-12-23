@@ -1,4 +1,5 @@
 /** Übersetzt die eigene Sicht in das, was Karte und Tafeln brauchen. Reine Funktionen ohne React. */
+import { frontlinie, naechste } from "../shared/abschnitt.ts";
 import { spiel } from "../../spiel.config.ts";
 import { breite, KEIN_NACHBAR, type Karte, laenge } from "../shared/karte.ts";
 import type { Ansicht, ArmeeSicht, Truppe } from "../sim/index.ts";
@@ -178,6 +179,47 @@ export function wegeVon(k: Karte, a: Pick<Ansicht, "truppen" | "wege" | "besitz"
     if (m.size >= 80) break;
   }
   return [...m.values()];
+}
+/** Frontzellen, auf denen eigene Truppen stehen könnten. gegner -1 = gegen alle Feinde */
+function frontVon(k: Karte, a: Pick<Ansicht, "besitz">, seiten: Uint8Array, gegner: number): number[] {
+  const besitz = besitzFeld(k, a);
+  const krieg = gegner < 0 || seiten[gegner] === FEIND;
+  const l: number[] = [];
+  for (let i = 0; i < k.n; i++) {
+    const s = seiten[besitz[i] as number];
+    if (s !== ICH && !(krieg && s === FREUND)) continue;
+    for (let e = i * 6; e < i * 6 + 6; e++) {
+      const m = k.nachbarn[e] as number;
+      if (m === KEIN_NACHBAR) continue;
+      const x = besitz[m] as number;
+      if (gegner < 0 ? seiten[x] === FEIND : x === gegner) {
+        l.push(i);
+        break;
+      }
+    }
+  }
+  return l;
+}
+/** Selbst gezogene Abschnitte dieser Armeen als Linien, dazu der erste Punkt eines neuen */
+export function abschnitteVon(
+  k: Karte,
+  a: Pick<Ansicht, "armeen" | "besitz">,
+  seiten: Uint8Array,
+  ids: readonly number[],
+  neu: number | null,
+): Weg[] {
+  const fronten = new Map<number, number[]>();
+  const l: Weg[] = neu === null ? [] : [{ punkte: [stelle(k, neu)], art: "front" }];
+  const luft = (p: number, q: number) => netzVon(k).km(p, q);
+  for (const id of ids) {
+    const x = a.armeen[id];
+    if (!x || x.von < 0) continue;
+    let f = fronten.get(x.gegner);
+    if (!f) fronten.set(x.gegner, (f = frontVon(k, a, seiten, x.gegner)));
+    const zellen = frontlinie(k.nachbarn, f, naechste(f, x.von, luft), naechste(f, x.bis, luft));
+    if (zellen.length) l.push({ punkte: zellen.map((i) => stelle(k, i)), art: "front" });
+  }
+  return l;
 }
 /** Nächste Stadt, wenn sie nah genug liegt, sonst die Region */
 export function wo(k: Karte, i: number): string {

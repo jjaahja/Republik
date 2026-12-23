@@ -9,7 +9,8 @@ Das Repository heißt noch „Republik“, nach dem Vorgängerprojekt. Dessen le
 1. `docs/FORTSCHRITT.md`: Was ist fertig, was ist dran?
 2. `docs/KONZEPT.md`: Teil A Auftrag, Teil B Entwurf, Teil C Entscheidungen
 3. `docs/KOSTEN.md`: Limits und Verbrauch
-4. `docs/DATEN.md`: Herkunft, Lizenzen und Schwächen der Kartendaten
+4. `docs/DATEN.md`: Herkunft, Lizenzen und Schwächen der Karten- und Militärdaten
+5. `docs/REALISMUS.md`: Bandbreiten mit Quellen und Messergebnis
 
 ## Arbeitsregeln
 
@@ -25,7 +26,7 @@ Das Repository heißt noch „Republik“, nach dem Vorgängerprojekt. Dessen le
 ## Harte technische Regeln
 
 - **Simulation:** `src/sim` importiert nichts von Cloudflare, kein `Date.now()`, kein `Math.random()`. Zeit, Seed und Konfiguration kommen von außen. Ein Tick ist eine Spielstunde. Gleicher Startwert und gleiche Befehle ergeben denselben Zustand.
-- **Material (ab Phase 1):** Gerät und Munition entstehen nur in der Produktion und verschwinden nur durch Verbrauch oder Verlust. Die Bilanz geht nach jedem Tick exakt auf.
+- **Material:** Gerät und Munition entstehen nur in der Produktion und verschwinden nur durch Verbrauch oder Verlust. Die Bilanz geht nach jedem Tick exakt auf.
 - **Konfiguration:** Jede Spielzahl steht in `spiel.config.ts`, nie im übrigen Code. Neue Werte mit deutschem Namen, Kommentar, erlaubtem Bereich und Wirkung (`[sofort]`, `[neue Partie]`), dazu ein Eintrag in `src/sim/config-pruefung.ts`. Raten pro Spieltag oder Spielstunde, nie pro echter Zeit.
 - **Sichtrechte:** Daten gehen nur über `viewFor(z, spielerId)` an den Browser. Verborgenes verlässt den Server nie.
 - **Speichern vor Senden.** Aktionen prüfen (Schema, Grenzen, Berechtigung) und über eindeutige ID nur einmal ausführen. `applyAction` prüft alles, bevor es etwas ändert.
@@ -40,12 +41,16 @@ Das Repository heißt noch „Republik“, nach dem Vorgängerprojekt. Dessen le
 ```
 spiel.config.ts   alle Stellschrauben des Spiels
 src/sim/          reine Simulation: erstelleSim(config, staaten) mit tick, applyAction, viewFor
-src/worker/       Worker, Durable Object „Partie“, Zugang, Speicher
-src/shared/       Aktionsschema, Nachrichten, Kartenformat, Staatenliste (erzeugt)
-src/web/          React-Oberfläche, src/web/globus/ zeichnet mit Three.js
+                  front.ts verteilt Brigaden, operation.ts führt Angriffspläne, ki.ts denkt für Staaten ohne Spieler
+src/worker/       Worker, Durable Objects „Partie“ und „Verzeichnis“ (Konten, Partienliste), Zugang, Speicher
+src/shared/       Aktionsschema, Nachrichten, Deltas (teilsendung.ts), Kartenformat, Frontabschnitte, Politik,
+                  Staatenliste und Streitkräfte (erzeugt)
+src/web/          React-Oberfläche: Spiel.tsx (Karte und Kartenmodi), Heer, Angriff, Verband, Gefecht, Ruestung, Aussen.
+                  src/web/globus/ zeichnet die Karte mit Three.js und die Zeichen darüber auf einer 2D-Ebene
 src/probe/        Soloversion ohne Server zum Ausprobieren, kein Teil des ausgelieferten Spiels
 scripts/karte/    baut public/karte aus offenen Rohdaten
-scripts/belastung.ts  Rechenzeitprobe für den Landkrieg, kein Teil des Spiels
+scripts/belastung.ts  Rechenzeit der echten Simulation im Krieg
+scripts/realismus.ts  spielt Szenarien und vergleicht mit docs/REALISMUS.md
 tests/            sim (Regeln, Karte), worker (Durable Object), e2e (Playwright)
 ```
 
@@ -58,7 +63,8 @@ npm run lint         Biome, "npm run format" behebt Formatierung
 npm test             Simulation und Karte
 npm run test:worker  Durable Object im echten Workers-Laufzeitsystem
 npm run test:e2e     Build und Browsertests bei 360 und 1280 px
-npm run belastung    3.000 Brigaden, Grenze 25 ms pro Tick
+npm run belastung    Rechenzeit mit Kriegen, Grenze 25 ms pro Tick
+npm run realismus    Szenarien gegen die Bandbreiten, „-- 3“ für drei Startwerte
 npm run probe        Soloversion als statische Seite nach dist-probe/
 npm run karte        Karte neu bauen, lädt rund 250 MB Rohdaten nach .daten/
 ```

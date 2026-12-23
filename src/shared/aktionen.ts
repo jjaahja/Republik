@@ -42,6 +42,8 @@ export const aktionSchema = v.variant("typ", [
   v.strictObject({ typ: typ("armee.flanke"), armee: nr, folgt: nr }),
   /** Mehrere Armeen nebeneinander auf eine Front verteilen, ausgehend von dieser Zelle */
   v.strictObject({ typ: typ("armee.verteilen"), armeen, anker: zelle, gegner: zahl(-1, 255) }),
+  /** Abschnitt selbst ziehen. Mehrere Armeen teilen ihn sich nach ihrer Stärke. */
+  v.strictObject({ typ: typ("armee.abschnitt"), armeen, von: zelle, bis: zelle, gegner: zahl(-1, 255) }),
   /** Angriffsziel setzen oder streichen (-1) */
   v.strictObject({ typ: typ("armee.ziel"), armee: nr, ziel: zahl(-1, 1e6) }),
   v.strictObject({ typ: typ("armee.los"), armee: nr, los: v.boolean() }),

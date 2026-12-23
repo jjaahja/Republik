@@ -33,7 +33,7 @@ Ein Spieler führt einen Staat, große Staaten können sich später mehrere teil
 
 |           | Dauerwelt                                                                       | Spielabend                                    |
 | --------- | ------------------------------------------------------------------------------- | --------------------------------------------- |
-| Tempo     | 1 echte Stunde = 1 Spieltag, ein Tick (1 Spielstunde) alle 2,5 min              | 0,5 bis 6 Spielstunden pro Sekunde, Pause     |
+| Tempo     | 1 echte Stunde = 1 Spieltag, ein Tick (1 Spielstunde) alle 2,5 min              | 0,5 bis 4 Spielstunden pro Sekunde, Pause     |
 | Dauer     | etwa 8 Wochen, rund 3,7 Spieljahre                                              | 3 bis 5 Stunden, speicher- und fortsetzbar    |
 | Abwesende | Generäle führen Pläne und Dauerbefehle aus, Verbündete dürfen vertreten         | KI übernimmt oder Pause                       |
 | Schutz    | Ultimatum und Mobilmachung brauchen Vorlauf, Meldung aufs Handy später          | Tempo gilt nur, wenn niemand Veto einlegt     |
@@ -73,8 +73,8 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 
 ## B4. Technik
 
-- **Ein Durable Object je Partie.** Ab Phase 1 zusätzlich ein Objekt „Verzeichnis“ für Konten, Sitzungen und Partienliste.
-- **Zwei Taktgeber, eine Simulation:** Dauerwelt per Wecker mit Ruhezustand, Spielabend per `setTimeout`-Kette, solange jemand verbunden ist (ab Phase 1).
+- **Ein Durable Object je Partie.** Zusätzlich ein Objekt „Verzeichnis“ für Konten, Sitzungen und Partienliste.
+- **Zwei Taktgeber, eine Simulation:** Dauerwelt per Wecker mit Ruhezustand, Spielabend per `setTimeout`-Kette, solange jemand verbunden ist.
 - **Journal nach Spielstunde.** Jede Aktion wird mit der Spielstunde gespeichert, zu der sie galt. Nach einem Neustart spielt der Server das Journal nach und erreicht exakt denselben Zustand, auch wenn das Tempo gewechselt hat.
 - **Karte als statische Datei.** Im Spielstand steht nur, was sich ändert.
 - **Globus:** Der Schattierer berechnet für jeden Bildpunkt Länge und Breite auf der Kugel und liest dort Relief und Zelle. Grenzen und Wege sind Linien mit fester Bildschirmbreite. Gezeichnet wird nur, wenn sich etwas ändert.
@@ -83,17 +83,27 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 
 | Nr. | Entscheidung | Grund |
 | --- | --- | --- |
-| W1 | H3-Auflösung 4 mit 78.172 Landzellen | Fein genug für Fronten, der Tick bleibt weit unter 25 ms |
+| W1 | H3-Auflösung 4 mit 78.172 Landzellen | Fein genug für Fronten. Die Rechenzeit pro Tick liegt damit nahe an der Grenze von 25 ms |
 | W2 | Staat wählen schon in Phase 0, sonst erst Phase 1 | Ohne diese Aktion ließe sich der übernommene Mehrspielerteil nicht prüfen |
 | W3 | 1.695 statt rund 1.000 Regionen | Folgt echten Verwaltungsgrenzen. Kleine Regionen werden zusammengelegt |
 | W4 | Seezonen erst mit Phase 3 | Vorher hätten sie keine Funktion |
 | W5 | Zwergstaaten beim Nachbarn, abhängige Gebiete beim Mutterland | Sie sind kleiner als eine Zelle oder führen keine eigene Außenpolitik |
-| W6 | Bis Phase 1 eine einzige Partie, nur mit der Uhr der Dauerwelt | Verzeichnis und Spielabend lohnen erst mit Spielinhalt |
+| W6 | Ein Objekt „Verzeichnis“ für Konten, Sitzungen und Partienliste, ein Objekt je Partie | Seit Phase 1. Bis dahin gab es nur eine einzige Partie |
 | W7 | Krim und besetzte Gebiete: rechtlich Ukraine, Kontrolle Russland, schraffiert | Anspruch und Kontrolle sind getrennte Größen |
-| W8 | Rechenkern in TypeScript, kein WebAssembly | Die Belastungsprobe lässt genug Reserve |
-| W9 | Farben zeigen keine Bündnisse, nur Nachbarn unterscheidbar | Bündnisse kommen in Phase 1, vorher wäre es Dekoration mit falscher Aussage |
+| W8 | Rechenkern in TypeScript, kein WebAssembly | Einfacher zu prüfen. Die Reserve ist seit Phase 1 aufgebraucht, zuerst werden die Abläufe schneller gemacht |
+| W9 | Sobald man einen Staat führt, zeigen Farben die Seiten: eigene blau, Verbündete türkis, Feinde rot | Löst die Regel aus Phase 0 ab, nach der Farben keine Bündnisse zeigten |
+| W10 | Regionswirtschaft nach Einwohneranteil | Einfach und offen als Schätzung gekennzeichnet, genauer in Phase 4 |
 | W11 | Eigener Staat blau, alle anderen in gedeckten Erdtönen. Dunkles Bedienfeld über heller Karte, „Menschen“ und „Verkehr“ als Nachtansicht | Blau steht auf Lagekarten für eigene Kräfte und fällt so sofort auf |
 | W12 | Schattierung und Meeresboden aus Höhendaten selbst gerechnet statt fertigem Rasterbild | Schärfer, kleiner, Farben frei wählbar |
 | W13 | Ländernamen laufen gebogen durch ihr Land | Lesbar in jeder Größe ohne Kästen über der Karte |
 | W14 | Phasen werden ohne Zwischenfreigabe nacheinander gebaut (Wunsch vom 23.12.2026) | Nach jeder Phase: testen, sichern, zeigen, weiterbauen. Deployment braucht weiter Zustimmung |
-| W10 | Regionswirtschaft nach Einwohneranteil | Einfach und offen als Schätzung gekennzeichnet, genauer in Phase 4 |
+| W15 | Kampfzeichen, Verbände und Pfeile auf einer 2D-Ebene über dem Globus | Schrift bleibt scharf und Zeichen lassen sich nach Bedarf zusammenfassen |
+| W16 | Fünfte Ebene „Nachschub“ | Versorgung entscheidet Feldzüge, darum muss man sie sehen |
+| W17 | Stellungen werden je Zelle ausgebaut und bleiben, wenn die Truppe wechselt | Erklärt den Stellungskrieg besser als Eingraben je Brigade |
+| W18 | Verbündete teilen ihre Aufklärung | Üblich, und es macht Bündnisse sofort nützlich |
+| W19 | Am Spielabend gilt das langsamste gewünschte Tempo | Niemand wird überfahren |
+| W20 | Spielabend sichert den ganzen Stand alle 20 Sekunden | Spart Schreibzeilen. Ein Absturz kostet höchstens diese 20 Sekunden |
+| W21 | Brigaden lassen sich einzeln führen, der General übernimmt den Rest | Feinsteuerung ist möglich, aber nicht nötig: zehnfache Klicks bringen das 1,2-Fache an Gelände |
+| W22 | Angriffsplan mit bis zu sechs Etappen, Startbedingungen und Bezug auf andere Armeen | Mehrstufige Operationen lassen sich vorbereiten und gemeinsam auslösen |
+| W23 | Eine Feindbrigade neben einer Lücke bremst den Vorstoß, wer selbst angegriffen wird, nur zu einem Viertel (`gebunden`) | Fesselnde Angriffe öffnen so Lücken, ohne den Stellungskrieg zu kippen |
+| W24 | Selbst gezogene Abschnitte werden über zwei Frontzellen beschrieben | Zieht die Front weiter, rücken die Enden auf die nächste Frontzelle. Mehrere Armeen teilen sich die Linie nach Stärke |

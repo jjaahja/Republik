@@ -189,6 +189,7 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
   const art = gleich(l, (x) => x.art);
   const haltung = gleich(l, (x) => x.haltung);
   const abschnitt = gleich(l, (x) => x.abschnitt);
+  const gezogen = l.some(([, x]) => x.von >= 0);
   const start = gleich(l, (x) => x.start[0]);
   const [, wert, wer] = erste.start;
   const ab = ziele.at(-1) ?? erste.anker;
@@ -268,12 +269,10 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
         )}
       </section>
       <section>
-        <h3>Art des Angriffs</h3>
-        <Wahl name="Art des Angriffs" wert={art} werte={ARTEN} setze={(x) => setze({ art: x })} />
-        {art >= 0 && <p className="leise">{ARTTEXT[art]}</p>}
+        <h3>Abschnitt</h3>
         <Wahl
           name="Breite des Abschnitts"
-          wert={abschnitt}
+          wert={gezogen ? -1 : abschnitt}
           werte={[
             [0, "Schmal"],
             [1, "Mittel"],
@@ -281,6 +280,15 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
           ]}
           setze={(x) => setze({ abschnitt: x })}
         />
+        <Knopf tu={() => s.frage({ art: "abschnitt", armeen: ids, von: null })}>
+          {gezogen ? "Neu ziehen" : "Selbst auf der Karte ziehen"}
+        </Knopf>
+        {gezogen && <p className="leise">Selbst gezogen. Der Abschnitt wandert mit der Front, eine Breite oben hebt ihn auf.</p>}
+      </section>
+      <section>
+        <h3>Art des Angriffs</h3>
+        <Wahl name="Art des Angriffs" wert={art} werte={ARTEN} setze={(x) => setze({ art: x })} />
+        {art >= 0 && <p className="leise">{ARTTEXT[art]}</p>}
         <Wahl
           name="Haltung im Angriff"
           wert={haltung}

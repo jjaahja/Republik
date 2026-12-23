@@ -1,4 +1,4 @@
-# Kartendaten
+# Karten- und Militärdaten
 
 `npm run karte` baut aus offenen Rohdaten die Dateien in `public/karte/` und `src/shared/staaten.json`. Die Namensnennung steht im Spiel unter Einstellungen, „Quellen der Karte“, und muss dort bleiben.
 
@@ -11,6 +11,7 @@
 | Bodenbedeckung 2021 | [ESA WorldCover](https://github.com/awslabs/open-data-registry/blob/main/datasets/esa-worldcover-vito.yaml) | CC BY 4.0 |
 | Höhen, Meerestiefen, daraus Schattierung und Meeresboden | [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) von Mapzen | eigene Namensnennung je Quelle |
 | Einwohner je Staat | [Weltbank SP.POP.TOTL](https://github.com/datasets/population) | CC BY 4.0 |
+| Soldaten und Militärausgaben je Staat | Weltbank, letzter verfügbarer Wert je Staat | CC BY 4.0 |
 | Wirtschaftsleistung je Staat | [Weltbank NY.GDP.MKTP.CD](https://github.com/datasets/gdp) | CC BY 4.0 |
 
 ## Ergebnis
@@ -27,9 +28,17 @@ Alle stehen in `scripts/karte/lage-2026.ts`:
 - **Wirtschaft je Region:** Anteil an den Einwohnern des Staats. Reiche und arme Regionen unterscheiden sich dadurch noch nicht.
 - **Zwergstaaten** sind dem Nachbarn zugeordnet: Vatikan und San Marino zu Italien, Monaco zu Frankreich, Liechtenstein zur Schweiz. Überseegebiete gehören zum Mutterland.
 
+## Streitkräfte
+
+`scripts/karte/streitkraefte.ts` baut `src/shared/streitkraefte.json`. Soldaten und Ausgaben kommen von der Weltbank, wo kein Eintrag etwas anderes festlegt. **Zahl und Art der Brigaden, Güte und Granatenvorrat sind eigene Schätzungen** aus allgemein bekannten Größenordnungen, nicht aus einer Militärdatenbank. Jeder Staat trägt eine geschätzte Unsicherheit, bei Syrien, Jemen und Nordkorea liegt sie bei 50 bis 60 %.
+
+## Politische Ausgangslage
+
+`src/shared/politik.ts` enthält nur Verträge mit ausdrücklicher Beistandspflicht, dazu den Krieg zwischen Russland und der Ukraine und Truppen, die schon im Frieden an einer Grenze stehen. **Lücken:** Partnerschaften ohne Beistandspflicht, Garantien einzelner Staaten und Bürgerkriege fehlen. Milizen und nichtstaatliche Gruppen kommen nicht vor.
+
 ## Bekannte Schwächen
 
-- Andere Gebiete mit umstrittener oder geteilter Kontrolle folgen Natural Earth und sind nicht einzeln geprüft, etwa Syrien, Jemen, Libyen, Sudan, Myanmar, Gaza und der Osten des Kongo. Vor Phase 1 braucht jedes davon eine eigene Entscheidung.
+- Andere Gebiete mit umstrittener oder geteilter Kontrolle folgen Natural Earth und sind nicht einzeln geprüft, etwa Syrien, Jemen, Libyen, Sudan, Myanmar, Gaza und der Osten des Kongo. Dort herrscht im Spiel der anerkannte Staat.
 - 4,0 Millionen der rund 8 Milliarden Einwohner aus den Rohdaten liegen in Zellen, die keinem Land zugeordnet wurden, meist an Küsten und auf Inseln. Die Summe je Staat wird danach auf die Zahl der Weltbank gebracht.
 - 18 Zellen haben keine Angabe zur Bodenbedeckung, 12 keine zur Höhe.
 - Straßen und Schienen von Natural Earth sind in Europa und Nordamerika vollständiger als anderswo. Fernstraßen fehlen teils auch in Europa.

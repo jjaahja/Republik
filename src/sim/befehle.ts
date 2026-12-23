@@ -1,4 +1,5 @@
 /** Aktionen der Spielenden. Jede prüft alles, bevor sie etwas ändert. */
+import { abschnitt, naechste } from "../shared/abschnitt.ts";
 import type { Aktion } from "../shared/aktionen.ts";
 import { Spielfehler } from "./basis.ts";
 import { holeHeim, kriegGegen, paktVon, pruefeKriegsgrund, schliesse, trittBei, verkuende } from "./diplomatie.ts";
@@ -120,6 +121,8 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
           );
         anker = f.reduce((p, q) => (netz.km(q, a.anker) < netz.km(p, a.anker) ? q : p));
       }
+      // Nur wer an eine andere Stelle geht, gibt seinen gezogenen Abschnitt auf
+      if (a.anker !== x.anker || a.auftrag === "reserve" || a.gegner !== x.gegner) Object.assign(x, { von: -1, bis: -1 });
       Object.assign(x, { auftrag: a.auftrag, anker, gegner: a.auftrag === "reserve" ? -1 : a.gegner, abstand: a.abstand });
       if (a.auftrag !== "front") streiche(x);
       for (const b of l.jeArmee.get(x.id) ?? []) b.posten = -1;
@@ -138,7 +141,7 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
       if (v === x) throw new Spielfehler("Eine Armee kann nicht sich selbst decken.");
       if (v.auftrag !== "front") throw new Spielfehler(`${v.name} steht selbst nicht an der Front.`);
       streiche(x);
-      Object.assign(x, { auftrag: "flanke", folgt: v.id, anker: v.anker, gegner: v.gegner });
+      Object.assign(x, { auftrag: "flanke", folgt: v.id, anker: v.anker, gegner: v.gegner, von: -1, bis: -1 });
       for (const b of l.jeArmee.get(x.id) ?? []) b.posten = -1;
       return `${x.name} deckt jetzt die Flanken von ${v.name}.`;
     }
@@ -162,10 +165,46 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
         const x = offen.reduce((q, y) => (netz.km(y.anker, p) < netz.km(q.anker, p) ? y : q));
         offen.splice(offen.indexOf(x), 1);
         if (x.auftrag !== "front") streiche(x);
-        Object.assign(x, { auftrag: "front", anker: p, gegner: a.gegner });
+        Object.assign(x, { auftrag: "front", anker: p, gegner: a.gegner, von: -1, bis: -1 });
         for (const b of l.jeArmee.get(x.id) ?? []) b.posten = -1;
       }
       return `${l2.length === 1 ? "Eine Armee steht" : `${l2.length} Armeen stehen`} jetzt an der Front.`;
+    }
+    case "armee.abschnitt": {
+      const l2 = mehrere(l, ich, a.armeen);
+      zelle(l, a.von);
+      zelle(l, a.bis);
+      if (a.gegner >= l.S || a.gegner === ich) throw new Spielfehler("Diesen Gegner gibt es nicht.");
+      const f = l.front(ich, a.gegner);
+      if (!f.length)
+        throw new Spielfehler(a.gegner < 0 ? "Ihr habt gerade keine Front." : `Ihr habt keine gemeinsame Grenze mit ${l.name(a.gegner)}.`);
+      const km = (x: number, y: number) => netz.km(x, y);
+      const [von, bis] = [naechste(f, a.von, km), naechste(f, a.bis, km)];
+      if (Math.max(km(von, a.von), km(bis, a.bis)) > c.angriff.abschnittFangKm)
+        throw new Spielfehler("Dort verläuft keine Front. Tippe näher an die Linie.");
+      const zellen = abschnitt(l.r.k.nachbarn, f, von, bis);
+      if (!zellen.length) throw new Spielfehler("Zwischen diesen Punkten ist die Front unterbrochen.");
+      // Wer schon links steht, bekommt den linken Teil: So laufen die Armeen nicht durcheinander
+      const platz = new Map(l2.map((x) => [x, zellen.indexOf(naechste(zellen, x.anker, km))]));
+      const reihe = [...l2].sort((x, y) => (platz.get(x) as number) - (platz.get(y) as number) || x.id - y.id);
+      const staerke = (x: Armee) => Math.max(1, l.jeArmee.get(x.id)?.length ?? 0);
+      const summe = reihe.reduce((s, x) => s + staerke(x), 0);
+      let bisher = 0;
+      for (const x of reihe) {
+        const erste = Math.min(zellen.length - 1, Math.floor((bisher / summe) * zellen.length));
+        bisher += staerke(x);
+        const letzte = Math.max(erste, Math.ceil((bisher / summe) * zellen.length) - 1);
+        if (x.auftrag !== "front" && x.auftrag !== "linie") streiche(x);
+        Object.assign(x, {
+          auftrag: x.auftrag === "linie" ? "linie" : "front",
+          anker: zellen[Math.floor((erste + letzte) / 2)],
+          gegner: a.gegner,
+          von: zellen[erste],
+          bis: zellen[letzte],
+        });
+        for (const b of l.jeArmee.get(x.id) ?? []) b.posten = -1;
+      }
+      return `${l2.length === 1 ? "Die Armee übernimmt" : `${l2.length} Armeen teilen sich`} ${Math.round(km(von, bis))} km Front.`;
     }
     case "plan.setzen": {
       const alle = mehrere(l, ich, a.armeen);
@@ -205,8 +244,8 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
         if (a.feuer !== undefined) x.feuer = a.feuer;
         if (a.sammeln !== undefined) x.sammeln = a.sammeln;
         if (a.abbruch !== undefined) x.abbruch = a.abbruch;
-        if (a.abschnitt !== undefined && a.abschnitt !== x.abschnitt) {
-          x.abschnitt = a.abschnitt;
+        if (a.abschnitt !== undefined && (a.abschnitt !== x.abschnitt || x.von >= 0)) {
+          Object.assign(x, { abschnitt: a.abschnitt, von: -1, bis: -1 });
           for (const b of l.jeArmee.get(x.id) ?? []) if (!b.hand) b.posten = -1;
         }
       }

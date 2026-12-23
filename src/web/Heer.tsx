@@ -235,6 +235,7 @@ export function Gruppe({ s, id }: { s: Steuerung; id: number }) {
             Angriff planen
           </Knopf>
           <Knopf tu={() => s.frage({ art: "front", armeen: ids })}>Front aufteilen</Knopf>
+          <Knopf tu={() => s.frage({ art: "abschnitt", armeen: ids, von: null })}>Front ziehen</Knopf>
           <Knopf tu={() => s.frage({ art: "linie", armeen: ids })}>Rückfalllinie</Knopf>
           <Knopf tu={() => s.frage({ art: "reserve", armeen: ids })}>In Reserve</Knopf>
         </div>
@@ -546,6 +547,7 @@ function Befehle({ s, id, x }: { s: Steuerung; id: number; x: ArmeeSicht }) {
               {plan ? "Plan ändern" : "Angriff planen"}
             </Knopf>
             <Knopf tu={() => s.frage({ art: "front", armeen: [id] })}>Anderer Abschnitt</Knopf>
+            <Knopf tu={() => s.frage({ art: "abschnitt", armeen: [id], von: null })}>Front ziehen</Knopf>
           </>
         ) : (
           <Knopf art="haupt" tu={() => s.frage({ art: "front", armeen: [id] })}>

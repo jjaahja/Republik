@@ -1,7 +1,7 @@
 /** Der Spielstand: Aufbau, Packen für den Speicher, Migration. Kennt keine Regeln. */
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 3;
+export const SCHEMA = 4;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -121,6 +121,9 @@ export interface Armee {
   pause: boolean;
   /** Breite des Frontabschnitts: 0 schmal, 1 mittel, 2 breit */
   abschnitt: number;
+  /** Selbst gezogener Abschnitt: Frontzellen an beiden Enden, sonst -1. Geht der Breite vor. */
+  von: number;
+  bis: number;
   /** Seit Beginn der Operation erreichte Etappen */
   erreicht: number;
 }
@@ -138,6 +141,8 @@ export const armeeVorgaben = () => ({
   sammeln: false,
   abbruch: 0,
   abschnitt: 2,
+  von: -1,
+  bis: -1,
   erreicht: 0,
 });
 export interface Gruppe {
@@ -326,6 +331,7 @@ export function entpacke(roh: unknown, start: Uint8Array, hebe1: (alt: Alt1) => 
     (w) => Object.fromEntries(BRIGADENFELDER.map((f, i) => [f, w[i]])) as unknown as Brigade,
   );
   if (z.version === 2) hebe2(z, brigaden);
+  if (z.version === 3) hebe3(z);
   return { ...z, besitz, bau, brigaden };
 }
 /** Gefechtsverlauf, Einzelbefehle, Armeegruppen und Angriffspläne kamen dazu */
@@ -336,6 +342,11 @@ function hebe2(z: Zustand, brigaden: Brigade[]) {
   z.bewegt = [];
   z.armeen = z.armeen.map((a) => ({ ...armeeVorgaben(), ...a }));
   for (const b of brigaden) b.befehl = 0;
+}
+/** Abschnitte lassen sich seitdem selbst ziehen */
+function hebe3(z: Zustand) {
+  z.version = 4;
+  z.armeen = z.armeen.map((a) => ({ ...a, von: -1, bis: -1 }));
 }
 /** Spielstand aus Phase 0: nur Uhr und Spieler */
 export interface Alt1 {

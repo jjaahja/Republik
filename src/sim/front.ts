@@ -1,4 +1,5 @@
 /** Der General: verteilt die Brigaden einer Armee auf ihre Posten und wählt, wo angegriffen wird. */
+import { abschnitt, naechste } from "../shared/abschnitt.ts";
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { grenze, streu } from "./basis.ts";
 import { FEIND, kampfkraft, type Lage, OFFEN, soll } from "./lage.ts";
@@ -61,6 +62,18 @@ function hinter(l: Lage, staat: number, zellen: readonly number[], tiefe: number
   return ring;
 }
 
+/** Zellen des selbst gezogenen Abschnitts. Seine Enden folgen der Front. */
+function gezogen(l: Lage, a: Armee): number[] {
+  const { netz, k } = l.r;
+  const km = (x: number, y: number) => netz.km(x, y);
+  const f = l.front(a.staat, a.gegner);
+  a.von = naechste(f, a.von, km);
+  a.bis = naechste(f, a.bis, km);
+  const z = abschnitt(k.nachbarn, f, a.von, a.bis);
+  if (z.length && !z.includes(a.anker)) a.anker = naechste(z, a.anker, km);
+  return z;
+}
+
 /** Zellen, auf die sich eine Armee an der Front stützt, die nächsten zum Ankerpunkt zuerst */
 function frontabschnitt(l: Lage, a: Armee, zahl: number): number[] {
   const { netz, c } = l.r;
@@ -71,6 +84,16 @@ function frontabschnitt(l: Lage, a: Armee, zahl: number): number[] {
     if (eigen.length && l.z.besitz[a.anker] === a.staat) f = eigen;
   }
   if (!f.length) return [];
+  const hoechstens = Math.max(1, Math.floor(zahl * c.armee.zellenJeBrigade));
+  if (a.von >= 0) {
+    const eigener = gezogen(l, a);
+    if (eigener.length) {
+      const hier = a.auftrag === "linie" && a.abstand > 0 ? hinter(l, a.staat, eigener, a.abstand) : eigener;
+      if (hier.length <= hoechstens) return [...hier];
+      // Zu lang für diese Armee: Die Brigaden stehen dann mit gleichen Lücken über die ganze Länge
+      return Array.from({ length: hoechstens }, (_, i) => hier[Math.floor(((i + 0.5) * hier.length) / hoechstens)] as number);
+    }
+  }
   if (a.auftrag === "linie" && a.abstand > 0) {
     f = hinter(l, a.staat, f, a.abstand);
   }
@@ -90,7 +113,7 @@ function frontabschnitt(l: Lage, a: Armee, zahl: number): number[] {
       // Unbewachte Zellen gehen vor, sonst klaffen zwischen zwei Armeen Lücken
       .map(([d, i]) => [d + (andere.has(i) ? 200 + 60 * (andere.get(i) as number) : 0), i] as const)
       .sort((x, y) => x[0] - y[0] || x[1] - y[1])
-      .slice(0, Math.max(1, Math.floor(zahl * c.armee.zellenJeBrigade)))
+      .slice(0, hoechstens)
       .map((x) => x[1])
   );
 }

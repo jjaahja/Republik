@@ -18,6 +18,8 @@ export type Tafel =
 /** Der nächste Fingertipp auf die Karte beantwortet diese Frage. Danach erscheint wieder die offene Tafel. */
 export type Modus =
   | { art: "front" | "linie" | "reserve"; armeen: number[] }
+  /** Zwei Tipper: Anfang und Ende eines Frontabschnitts */
+  | { art: "abschnitt"; armeen: number[]; von: number | null }
   | { art: "ziel"; armeen: number[]; vorschau: number | null }
   | { art: "marsch"; brigaden: number[]; dann: boolean }
   | { art: "stuetzen"; brigaden: number[] }

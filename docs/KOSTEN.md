@@ -2,7 +2,7 @@
 
 Ziel ist der Gratis-Tarif von Cloudflare. Limits gelesen im Quell-Repository der Doku ([cloudflare/cloudflare-docs](https://github.com/cloudflare/cloudflare-docs)) am 22. und 23.12.2026.
 
-**Ergebnis: Phase 0 passt bequem in den Gratis-Tarif.** Das ist eine Rechnung, keine Messung auf Cloudflare. Es ist noch nichts deployt.
+**Ergebnis: Eine Dauerwelt und mehrere Spielabende passen in den Gratis-Tarif.** Das ist eine Rechnung, keine Messung auf Cloudflare. Es ist noch nichts deployt.
 
 ## Verbrauch pro Tag, eine Dauerwelt mit 50 aktiven Spielern
 
@@ -19,9 +19,10 @@ Statische Dateien wie Karte und Bilder zählen nicht als Worker-Anfragen.
 
 ## Ausblick
 
-- **Spielabend (Phase 1):** Vier Stunden ohne Ruhezustand brauchen rechnerisch rund 1.850 GB-s. Eine schlafende Dauerwelt und mehrere Abende passen zusammen, eine nie schlafende Dauerwelt plus Spielabend wird knapp.
-- **Rechenzeit:** Die Belastungsprobe braucht im Mittel 5 ms pro Tick mit 3.000 Brigaden, gemessen hier und nicht auf Cloudflare. Vor dem ersten Deploy mit Landkrieg wird auf Cloudflare nachgemessen.
-- **Zustand:** Die Probe hält rund 160 KB pro Tick. Bei 576 Ticks ist das unkritisch, beim Spielabend wird seltener gesichert.
+- **Spielabend:** Er schläft nicht, solange jemand spielt. Das sind rund 460 GB-s je Stunde (3.600 s × 0,128 GB) oder 1.850 GB-s für vier Stunden. Eine schlafende Dauerwelt und mehrere Abende passen zusammen, eine nie schlafende Dauerwelt plus Spielabend wird knapp.
+- **Rechenzeit:** Der echte Landkrieg braucht mit 5 Staaten im Krieg im Mittel 12 bis 14 ms pro Tick, 99 % der Ticks liegen unter 25 bis 31 ms. Gemessen ist das hier und nicht auf Cloudflare. Beim ersten Deploy wird dort nachgemessen.
+- **Zustand:** In der Dauerwelt wird er nach jedem Tick in einer gebündelten Zeile gesichert, am Spielabend alle 20 Sekunden.
+- **Nachrichten:** Je Tick gehen im Schnitt rund 11 KB an jeden Spieler. Ausgehende Nachrichten sind frei.
 - **Geteilte Limits:** Alle Limits gelten pro Cloudflare-Konto, nicht pro Projekt.
 
 Wird ein Limit gerissen, schlagen Aufrufe bis 00:00 UTC fehl. Die Partie steht dann und holt die Zeit danach nach. Ab 80 % der Schreibzeilen sieht die Spielleitung eine Warnung.
