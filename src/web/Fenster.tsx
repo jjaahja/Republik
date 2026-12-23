@@ -5,6 +5,7 @@ import type { AdminStatus, ServerStand } from "../shared/nachrichten.ts";
 import type { Ansicht } from "../sim/index.ts";
 import { einladungslink, sende, teile } from "./api.ts";
 import { prozent, zahl } from "./format.ts";
+import { APP, letzterServer, serverAdresse, zumServer } from "./huelle.ts";
 import { Bestaetigen, Blatt, Knopf, PROBE, Schalter, Wert, Zeichen } from "./teile.tsx";
 import { useLage, welt } from "./welt.ts";
 
@@ -223,6 +224,53 @@ function Einladen() {
   );
 }
 
+/** Nur in der App: öffnet den Server im selben Fenster */
+function MitFreunden() {
+  const [text, setze] = useState(letzterServer);
+  const [fehler, setzeFehler] = useState(false);
+  const id = useId();
+  return (
+    <section>
+      <h3>Mit Freunden spielen</h3>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const u = serverAdresse(text);
+          if (u) zumServer(u);
+          else setzeFehler(true);
+        }}
+      >
+        <div className="feld">
+          <label htmlFor={id}>Einladungslink oder Adresse des Servers</label>
+          <input
+            id={id}
+            inputMode="url"
+            autoCapitalize="none"
+            autoComplete="off"
+            spellCheck={false}
+            required
+            value={text}
+            onChange={(e) => {
+              setze(e.target.value);
+              setzeFehler(false);
+            }}
+          />
+          {fehler ? (
+            <p className="fehler" role="alert">
+              Das ist keine gültige Adresse. Sie beginnt mit https://.
+            </p>
+          ) : (
+            <p className="leise">Deine Partie gegen die KI bleibt auf diesem Gerät gespeichert.</p>
+          )}
+        </div>
+        <button type="submit" className="knopf">
+          Server öffnen
+        </button>
+      </form>
+    </section>
+  );
+}
+
 // ---------- Einstellungen ----------
 
 export function Einstellungen(p: {
@@ -259,12 +307,13 @@ export function Einstellungen(p: {
           <li>Rot gerahmte Zeichen kämpfen gerade. Eine Tilde vor der Zahl heißt: geschätzt.</li>
         </ol>
       </section>
+      {APP && <MitFreunden />}
       {PROBE && (
         <section>
-          <h3>Probepartie</h3>
+          <h3>{APP ? "Partie gegen die KI" : "Probepartie"}</h3>
           <Bestaetigen
             knopf="Von vorn beginnen"
-            frage="Der jetzige Stand geht verloren. Er liegt nur in diesem Browser."
+            frage={`Der jetzige Stand geht verloren. Er liegt nur ${APP ? "auf diesem Gerät" : "in diesem Browser"}.`}
             tu={async () => {
               await sende("neu");
               p.zu();

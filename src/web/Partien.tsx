@@ -5,6 +5,7 @@ import type { StatusAntwort } from "../shared/nachrichten.ts";
 import type { Spielart } from "../sim/index.ts";
 import { ausLink, linkBenutzt, Zeile } from "./Anmeldung.tsx";
 import { sende } from "./api.ts";
+import { ausApp, zurApp } from "./huelle.ts";
 import { Knopf, Zeichen } from "./teile.tsx";
 
 const tageJe = spiel.zeit.spieltageProStunde;
@@ -123,6 +124,7 @@ export function Partien(p: { status: StatusAntwort; oeffne: (id: string) => Prom
           </p>
         )}
         <div className="reihe">
+          {ausApp() && <Knopf tu={zurApp}>Partie gegen die KI</Knopf>}
           {!neu && (
             <Knopf
               tu={() => {

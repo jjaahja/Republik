@@ -10,3 +10,6 @@ playwright-report/
 worker-configuration.d.ts
 .daten/
 dist-probe/
+dist-app/
+native/pc/target/
+native/pc/gen/

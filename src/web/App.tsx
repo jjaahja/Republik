@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { StatusAntwort } from "../shared/nachrichten.ts";
 import { Anmeldung, ausLink } from "./Anmeldung.tsx";
+import { ausApp, zurApp } from "./huelle.ts";
 import { Partien } from "./Partien.tsx";
 import { Spiel } from "./Spiel.tsx";
 import { Knopf } from "./teile.tsx";
@@ -68,6 +69,7 @@ export function App() {
         <Knopf art="haupt" tu={lade}>
           Noch einmal versuchen
         </Knopf>
+        {ausApp() && <Knopf tu={zurApp}>Partie gegen die KI</Knopf>}
       </main>
     );
   if (!status) return <main className="warten" aria-busy="true" />;

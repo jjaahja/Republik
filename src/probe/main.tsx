@@ -1,6 +1,6 @@
 /**
  * Soloversion ohne Server: dieselbe Oberfläche und dieselbe Simulation als Spielabend gegen die KI. Den Server ersetzt
- * eine Leitung im Browser. Bauen mit "npm run probe". Kein Teil des ausgelieferten Spiels.
+ * eine Leitung im Browser. "npm run probe" baut daraus die Probierseite, "npm run app" den Inhalt der Apps.
  */
 import { spiel } from "../../spiel.config.ts";
 import type { Aktion } from "../shared/aktionen.ts";
@@ -10,10 +10,12 @@ import type { Streitkraft } from "../shared/streitkraefte.ts";
 import { Merker } from "../shared/teilsendung.ts";
 import { erstelleSim, type Sim, Spielfehler, type Zustand } from "../sim/index.ts";
 import { ladeZellen } from "../web/globus/laden.ts";
+import { APP } from "../web/huelle.ts";
 import "./probe.css";
 
 declare const __BAU__: string;
 const FACH = "weltlage-probe-2";
+const NAME = APP ? "Partie gegen die KI" : "Probepartie";
 const STUFEN = spiel.zeit.abendStufen;
 
 /** Entsteht mit dem ersten Verbindungsaufbau, sobald die Karte geladen ist */
@@ -51,6 +53,8 @@ function sichere() {
   }
 }
 addEventListener("pagehide", sichere);
+// Handys beenden Apps im Hintergrund ohne weitere Meldung
+document.addEventListener("visibilitychange", () => document.hidden && sichere());
 
 class Leitung {
   readyState = 0;
@@ -112,7 +116,7 @@ class Leitung {
       ...this.merker.vergleiche(sim.viewFor(z, id)),
       server: {
         bau: __BAU__,
-        partie: "Probepartie",
+        partie: NAME,
         admin: false,
         pausiert: !stufe || this.vorbei,
         aufholen: false,
@@ -171,7 +175,7 @@ window.fetch = async (ziel, o) => {
     bau: __BAU__,
     eingerichtet: true,
     konto: { name: "Du" },
-    partien: [{ id: "probe", name: "Probepartie", art: "spielabend", leitung: false, seit: 0 }],
+    partien: [{ id: "probe", name: NAME, art: "spielabend", leitung: false, seit: 0 }],
   };
   return Response.json(s);
 };
@@ -218,6 +222,6 @@ function miss(t: number) {
   }
   if (t < bewegtBis) requestAnimationFrame(miss);
 }
-for (const a of ["pointermove", "wheel"]) window.addEventListener(a, bewegt, { capture: true, passive: true });
+if (!APP) for (const a of ["pointermove", "wheel"]) window.addEventListener(a, bewegt, { capture: true, passive: true });
 
 await import("../web/main.tsx");

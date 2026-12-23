@@ -2,6 +2,7 @@
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 import type { StatusAntwort } from "../shared/nachrichten.ts";
 import { sende } from "./api.ts";
+import { ausApp, zurApp } from "./huelle.ts";
 
 /** Einladungscode aus dem Link, nach der Benutzung verschwindet er aus der Adresse */
 export const ausLink = () => new URLSearchParams(location.hash.slice(1)).get("einladung") ?? "";
@@ -125,6 +126,11 @@ export function Anmeldung({ status, fertig }: { status: StatusAntwort; fertig: (
                   </button>
                 ))}
             </div>
+          )}
+          {ausApp() && (
+            <button type="button" className="textknopf" onClick={zurApp}>
+              Zurück zur Partie gegen die KI
+            </button>
           )}
         </form>
       </div>
