@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
+    "probe": "vite build --config vite.probe.config.ts",
     "typen": "wrangler types > /dev/null && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json",
     "lint": "biome check .",
     "format": "biome check --write .",

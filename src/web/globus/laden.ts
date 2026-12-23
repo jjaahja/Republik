@@ -7,7 +7,7 @@ export interface Weltdaten {
   land: ImageBitmap;
 }
 async function hole(name: string): Promise<Response> {
-  const r = await fetch(`/karte/${name}`);
+  const r = await fetch(`${import.meta.env.BASE_URL}karte/${name}`);
   if (!r.ok) throw new Error(`${name}: ${r.status}`);
   return r;
 }

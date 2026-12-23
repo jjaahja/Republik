@@ -1,4 +1,8 @@
 /** Kleine Bausteine der Oberfläche. */
+/** Soloversion ohne Server (src/probe): blendet aus, was Mitspieler oder einen Server braucht */
+declare const __PROBE__: boolean;
+export const PROBE = __PROBE__;
+
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 const PFADE = {

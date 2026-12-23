@@ -4,6 +4,7 @@
     "includes": [
       "**",
       "!dist",
+      "!dist-probe",
       "!.daten",
       "!test-results",
       "!node_modules",

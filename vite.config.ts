@@ -6,7 +6,7 @@ import { defineConfig } from "vite";
 const bau = new Date().toISOString().slice(0, 16);
 
 export default defineConfig({
-  define: { __BAU__: JSON.stringify(bau) },
+  define: { __BAU__: JSON.stringify(bau), __PROBE__: "false" },
   plugins: [react(), cloudflare()],
   server: { port: 5173, strictPort: true },
 });

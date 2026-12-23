@@ -17,5 +17,5 @@
     "skipLibCheck": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["spiel.config.ts", "src/sim", "src/shared", "src/web", "scripts", "tests/sim", "tests/e2e", "*.config.ts"]
+  "include": ["spiel.config.ts", "src/sim", "src/shared", "src/web", "src/probe", "scripts", "tests/sim", "tests/e2e", "*.config.ts"]
 }

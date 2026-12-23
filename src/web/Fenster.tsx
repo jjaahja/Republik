@@ -5,7 +5,7 @@ import type { AdminStatus, ServerStand } from "../shared/nachrichten.ts";
 import type { Ansicht } from "../sim/index.ts";
 import { einladungslink, sende, teile } from "./api.ts";
 import { prozent, zahl } from "./format.ts";
-import { Blatt, Knopf, Schalter, Zeichen } from "./teile.tsx";
+import { PROBE, Blatt, Knopf, Schalter, Zeichen } from "./teile.tsx";
 import { useLage, welt } from "./welt.ts";
 
 // ---------- Suche ----------
@@ -237,40 +237,46 @@ export function Einstellungen(p: {
   return (
     <Blatt titel="Einstellungen" zu={p.zu}>
       <Schalter an={p.ruhig} setze={p.setzeRuhig} text="Kamera ohne Schwung und Flug" />
-      <section>
-        <h3>Weiteres Gerät</h3>
-        {code ? (
-          <>
-            <p className="codeanzeige">{code}</p>
+      {!PROBE && (
+        <>
+          <section>
+            <h3>Weiteres Gerät</h3>
+            {code ? (
+              <>
+                <p className="codeanzeige">{code}</p>
+                <p>
+                  Öffne auf dem anderen Gerät {location.host}, wähle „Ich spiele schon“ und gib den Code ein. Er gilt zehn Minuten und nur
+                  einmal.
+                </p>
+              </>
+            ) : (
+              <Knopf
+                tu={async () => {
+                  const r = await sende<{ code: string }>("geraetecode");
+                  if (r.ok) setzeCode(r.d.code);
+                  else welt.hinweis(r.fehler, false);
+                }}
+              >
+                Code erzeugen
+              </Knopf>
+            )}
+          </section>
+          <section>
+            <h3>Abmelden</h3>
             <p>
-              Öffne auf dem anderen Gerät {location.host}, wähle „Ich spiele schon“ und gib den Code ein. Er gilt zehn Minuten und nur
-              einmal.
+              Du spielst als {p.a.ich.name}. Nach dem Abmelden kommst du nur mit einem Gerätecode von einem anderen Gerät wieder hinein.
             </p>
-          </>
-        ) : (
-          <Knopf
-            tu={async () => {
-              const r = await sende<{ code: string }>("geraetecode");
-              if (r.ok) setzeCode(r.d.code);
-              else welt.hinweis(r.fehler, false);
-            }}
-          >
-            Code erzeugen
-          </Knopf>
-        )}
-      </section>
-      <section>
-        <h3>Abmelden</h3>
-        <p>Du spielst als {p.a.ich.name}. Nach dem Abmelden kommst du nur mit einem Gerätecode von einem anderen Gerät wieder hinein.</p>
-        <Bestaetigen
-          knopf="Abmelden"
-          frage="Hast du noch ein anderes angemeldetes Gerät? Sonst ist dein Zugang verloren."
-          tu={async () => {
-            await sende("abmelden");
-            location.reload();
-          }}
-        />
-      </section>
+            <Bestaetigen
+              knopf="Abmelden"
+              frage="Hast du noch ein anderes angemeldetes Gerät? Sonst ist dein Zugang verloren."
+              tu={async () => {
+                await sende("abmelden");
+                location.reload();
+              }}
+            />
+          </section>
+        </>
+      )}
       {p.server.admin && <Verwaltung a={p.a} karte={p.karte} />}
       <section>
         <h3>Quellen der Karte</h3>

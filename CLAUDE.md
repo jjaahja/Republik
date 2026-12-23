@@ -43,6 +43,7 @@ src/sim/          reine Simulation: erstelleSim(config, staaten) mit tick, apply
 src/worker/       Worker, Durable Object „Partie“, Zugang, Speicher
 src/shared/       Aktionsschema, Nachrichten, Kartenformat, Staatenliste (erzeugt)
 src/web/          React-Oberfläche, src/web/globus/ zeichnet mit Three.js
+src/probe/        Soloversion ohne Server zum Ausprobieren, kein Teil des ausgelieferten Spiels
 scripts/karte/    baut public/karte aus offenen Rohdaten
 scripts/belastung.ts  Rechenzeitprobe für den Landkrieg, kein Teil des Spiels
 tests/            sim (Regeln, Karte), worker (Durable Object), e2e (Playwright)
@@ -58,5 +59,6 @@ npm test             Simulation und Karte
 npm run test:worker  Durable Object im echten Workers-Laufzeitsystem
 npm run test:e2e     Build und Browsertests bei 360 und 1280 px
 npm run belastung    3.000 Brigaden, Grenze 25 ms pro Tick
+npm run probe        Soloversion als statische Seite nach dist-probe/
 npm run karte        Karte neu bauen, lädt rund 370 MB Rohdaten nach .daten/
 ```

@@ -29,7 +29,7 @@ Es wird immer nur die nächste offene Phase gebaut: kurz planen, bauen, testen, 
 
 ## Offen
 
-- **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Gemessen ist der Skriptanteil: rund 2 ms je Bild bei vierfach gebremstem Prozessor. Bitte auf einem Handy ausprobieren.
+- **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Gemessen ist der Skriptanteil: rund 2 ms je Bild bei vierfach gebremstem Prozessor. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die die Bildrate anzeigt.
 - Belastungsprobe lief nicht auf Cloudflare, und ihre Regeln sind vereinfacht.
 - Umstrittene Gebiete außer der Ukraine sind nicht einzeln geprüft (`DATEN.md`).
 - Kein Test mit 50 gleichzeitigen Verbindungen. Der kommt mit Phase 1.
@@ -38,4 +38,4 @@ Es wird immer nur die nächste offene Phase gebaut: kurz planen, bauen, testen, 
 ## Verlauf
 
 - **22.12.2026:** Vorgängerprojekt „Die Republik“ gebaut und verworfen. Plan für „Weltlage“ freigegeben.
-- **23.12.2026:** Phase 0 gebaut.
+- **23.12.2026:** Phase 0 gebaut. Soloversion zum Ausprobieren als private Seite angelegt.

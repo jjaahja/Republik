@@ -9,3 +9,4 @@ playwright-report/
 *.tsbuildinfo
 worker-configuration.d.ts
 .daten/
+dist-probe/

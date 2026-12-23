@@ -8,7 +8,7 @@ import { datum, datumKurz, uhrzeit } from "./format.ts";
 import type { Ebene, Globus } from "./globus/globus.ts";
 import { DICHTE, GELAENDEFARBE } from "./globus/netz.ts";
 import { Ort } from "./Ort.tsx";
-import { Zeichen } from "./teile.tsx";
+import { PROBE, Zeichen } from "./teile.tsx";
 import { type Lage, useLage, useTakt, welt } from "./welt.ts";
 
 const GlobusBild = lazy(() => import("./GlobusBild.tsx"));
@@ -210,10 +210,17 @@ function Drin({ l, a }: { l: Lage; a: Ansicht }) {
           <button type="button" className="rund" aria-label="Suche" disabled={!da} onClick={() => setzeFenster("suche")}>
             <Zeichen n="suche" />
           </button>
-          <button type="button" className="rund" aria-label={neu ? "Leute, neue Nachricht" : "Leute"} onClick={() => setzeFenster("leute")}>
-            <Zeichen n="leute" />
-            {neu && <b />}
-          </button>
+          {!PROBE && (
+            <button
+              type="button"
+              className="rund"
+              aria-label={neu ? "Leute, neue Nachricht" : "Leute"}
+              onClick={() => setzeFenster("leute")}
+            >
+              <Zeichen n="leute" />
+              {neu && <b />}
+            </button>
+          )}
           <button type="button" className="rund" aria-label="Einstellungen" onClick={() => setzeFenster("einstellungen")}>
             <Zeichen n="regler" />
           </button>
