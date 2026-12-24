@@ -46,7 +46,9 @@ Alle stehen in `scripts/karte/lage-2026.ts`:
 
 ## Politische Ausgangslage
 
-`src/shared/politik.ts` enthält nur Verträge mit ausdrücklicher Beistandspflicht, dazu den Krieg zwischen Russland und der Ukraine und Truppen, die schon im Frieden an einer Grenze stehen. **Lücken:** Partnerschaften ohne Beistandspflicht, Garantien einzelner Staaten und Bürgerkriege fehlen. Milizen und nichtstaatliche Gruppen kommen nicht vor.
+`src/shared/politik.ts` enthält nur Verträge mit ausdrücklicher Beistandspflicht, dazu den Krieg zwischen Russland und der Ukraine und Truppen, die schon im Frieden an einer Grenze stehen. **Lücken:** Partnerschaften ohne Beistandspflicht, Garantien einzelner Staaten und Bürgerkriege fehlen. Milizen und nichtstaatliche Gruppen kommen nicht vor. Bekannte Bündnisse starten als Allianz mit gemeinsamer Beistandspflicht, einzelne Verträge als Pakt zwischen zwei Staaten.
+
+**Rückhalt:** Alle Staaten beginnen mit demselben Wert, kriegführende etwas darunter. Umfragen je Land sind nicht eingearbeitet.
 
 **Sanktionen** (`src/shared/rohstoffe.ts`) sind stark vereinfacht: westliche Staaten gegen Russland, Belarus, Nordkorea und Iran sowie Technikbeschränkungen einzelner Staaten gegen China. Ausnahmen, Fristen und kleinere Regelwerke fehlen.
 

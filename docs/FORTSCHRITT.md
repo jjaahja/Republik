@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Jetzt: Phase 5 (Politik).** Phase 4 ist gebaut. Es ist nichts deployt.
+**Jetzt: Phase 6 (Eskalation).** Phase 5 ist gebaut. Es ist nichts deployt.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -11,8 +11,8 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 2. Luft und Fernwaffen | Luftzonen, Luftabwehr, Raketen, Drohnen, elektronische Kampfführung, Handy- und PC-Apps | Sättigungsangriffe und Luftüberlegenheit wirken wie in den Vergleichsfällen | gebaut, Apps nicht auf echten Geräten getestet |
 | 3. See | Flotten, U-Boote, Blockaden, Landungen, Seehandel | Blockade trifft die Versorgung messbar | gebaut |
 | 4. Industrie | Rohstoffe, Chips, Energie, Handel, Sanktionen, Mobilmachung, Forschung, Instandsetzung | Langer Krieg wird an der Industrie entschieden | gebaut |
-| 5. Politik | Allianzen mit Beistandspflicht, Verhandlungen, Friedensschluss, Rückhalt, Besatzung und Widerstand | Partien enden durch Verträge, nicht nur durch Eroberung | offen |
-| 6. Eskalation | Cyber, Satelliten, Geheimdienste, Abschreckung mit Atomwaffen | Zufälliger Atomkrieg der KI ist im Dauertest ausgeschlossen | offen |
+| 5. Politik | Allianzen mit Beistandspflicht, Verhandlungen, Friedensschluss, Rückhalt, Besatzung und Widerstand | Partien enden durch Verträge, nicht nur durch Eroberung | gebaut |
+| 6. Eskalation | Cyber, Satelliten, Geheimdienste, Abschreckung mit Atomwaffen | Zufälliger Atomkrieg der KI ist im Dauertest ausgeschlossen | im Bau |
 
 ## Phase 0: Ergebnis
 
@@ -124,12 +124,33 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 4. [x] Sicht und Oberfläche
 5. [x] Abschluss: alle Prüfungen, Doku, Apps, Probierseite
 
-## Phase 5: Bauplan
+## Phase 5: Ergebnis
 
-1. Bandbreiten in `REALISMUS.md`, Abschnitte 17 bis 19
-2. Simulation: `frieden.ts` (Verträge), `rueckhalt.ts`, `besatzung.ts`, Allianzen in `diplomatie.ts`, rechtmäßiger Staat je Zelle, `SCHEMA` 8 mit Migration
-3. KI bewertet Verträge, macht Angebote und Gegenangebote. Alte Szenarien laufen mit
-4. Sicht und Oberfläche: Außenpolitik mit Verträgen, Allianzen und Besatzung, Regionen auf der Karte wählen
+- [x] Friedensverträge: Land je Region, Reparationen, Neutralität, Handel, Dauer der Waffenruhe. Angebot, Gegenangebot und Vorschau der neuen Grenzen auf der Karte
+- [x] Rückhalt im Land: Verluste, Dauer, Mangel und verlorenes Gebiet zehren, sinkende Werte bremsen Rekruten, Rüstung und Truppe
+- [x] Besatzung mit drei Arten der Verwaltung, Widerstand, Anschlägen und Ertrag
+- [x] Allianzen mit Beistandspflicht, Einladung, Abstimmung und Austritt mit Frist
+- [x] Tafel „Außenpolitik“ mit Lage, Verträgen und Besatzung
+- [x] **Ziel erreicht:** Von 73 beendeten KI-Kriegen aus drei Läufen enden 32 % durch Sieg, 68 % durch Vertrag oder Waffenruhe
+
+**Gefundene Fehler:** Verlor ein Staat im Krieg seine letzte Stadt, brach die Simulation ab, weil die KI dort Truppen aufstellen wollte. Die KI schloss anfangs Verträge, in denen der Sieger Reparationen zahlte.
+
+**Rechenzeit**, 99 % der Ticks, im Wechsel mit dem Stand vor Phase 5 gemessen: 5 Staaten 19,1 ms (vorher 21,5), 20 Staaten 24,7 und **26,5 ms** (vorher 22,1 und 22,2), 50 Staaten **36,0 ms** (vorher 36,0). Mit 20 Staaten liegt das an der Grenze von 25 ms, mit 50 darüber.
+
+## Phase 5: Bauplan (erledigt)
+
+1. [x] Bandbreiten in `REALISMUS.md`, Abschnitte 17 bis 19
+2. [x] Simulation: `frieden.ts` (Verträge), `rueckhalt.ts`, `besatzung.ts`, Allianzen in `diplomatie.ts`, rechtmäßiger Staat je Zelle, `SCHEMA` 8 mit Migration
+3. [x] KI bewertet Verträge, macht Angebote und Gegenangebote. Alte Szenarien laufen mit
+4. [x] Sicht und Oberfläche: Außenpolitik mit Verträgen, Allianzen und Besatzung, Regionen auf der Karte wählen
+5. [x] Prüfungen, Doku, Apps, Probierseite
+
+## Phase 6: Bauplan
+
+1. Bandbreiten in `REALISMUS.md`, Abschnitte 20 bis 23, Startdaten in `src/shared/atommaechte.ts`
+2. Simulation: `dienste.ts` (Netze, Abwehr, Cyber), `satelliten.ts`, `abschreckung.ts` (Leiter, Einsatz, Gegenschlag, Ende ohne Sieger), `SCHEMA` 9 mit Migration
+3. KI: `dienststab.ts`, Leiter und Gegenschlag ohne Zufallszahl. Dauertest mit 40 Partien ohne Atomschlag, Szenario „Untergang einer Atommacht“
+4. Sicht und Oberfläche: Reiter „Dienste“, Leiter in der Auskunft, Warnband, Schalter beim Anlegen der Partie, Schlussbildschirm
 5. Prüfungen, Doku, Apps, Probierseite
 
 ## Offen
@@ -137,8 +158,8 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die beim Ziehen der Karte die Bildrate anzeigt.
 - **Rechenzeit auf Cloudflare** ist nicht gemessen. Das geht erst mit einem Deploy.
 - **Bergkarabach:** Im Vergleichsfall gewinnt Aserbaidschan kein Gelände (`REALISMUS.md`).
-- **Vier Werte knapp neben dem Band** in einzelnen Läufen: ukrainische Verluste, Anteil der Frontdrohnen, zweimal ein russisches Schiff zu viel (`REALISMUS.md`).
-- **Sehr große Weltkriege** ab etwa 20 kriegführenden Staaten überschreiten in den langsamsten Ticks die 25 ms.
+- **Ein Wert knapp neben dem Band:** In einem von drei Läufen verliert Russland 16 statt höchstens 15 Schiffe (`REALISMUS.md`). Im Bergkarabach-Szenario gewinnt Aserbaidschan weiter kein Gelände.
+- **Sehr große Weltkriege:** Mit 20 kriegführenden Staaten liegen die langsamsten Ticks an der Grenze von 25 ms, mit 50 bei 36 ms.
 - **Apps** liefen noch auf keinem echten Handy, keinem Windows- und keinem Mac-Rechner.
 - **Verluste im Stellungskrieg** liegen näher beieinander, als die meisten Schätzungen sagen.
 - Umstrittene Gebiete außer der Ukraine sind nicht einzeln geprüft (`DATEN.md`).
@@ -154,3 +175,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **23.12.2026:** Phase 2 gebaut: Luftkrieg, Fernwaffen, Luftabwehr, Frontdrohnen, Apps.
 - **23.12.2026:** Phase 3 gebaut: Flotten, Blockade, Seehandel, Engstellen, Landungen.
 - **23.12.2026:** Phase 4 gebaut: Rohstoffe, Sanktionen, Mobilmachung, Forschung, Werkstätten, Waffenlieferungen.
+- **24.12.2026:** Phase 5 gebaut: Friedensverträge, Rückhalt, Besatzung, Allianzen.

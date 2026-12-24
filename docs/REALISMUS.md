@@ -173,29 +173,71 @@ Als Faustregel gelten 20 Soldaten je 1.000 Einwohner für ein unruhiges Land [44
 | Widerstand nach einem Jahr ohne Truppen | über 50 von 100 |
 | mit 20 Soldaten je 1.000 Einwohner | unter 25 von 100 |
 
+## 20. Spionage: Wie lange bleibt ein Netz unentdeckt?
+
+Einbrüche zur Spionage blieben 2025 im Median 122 Tage unentdeckt [46]. Vor dem Angriff auf den Mobilfunkbetreiber Kyivstar im Dezember 2023 waren die Angreifer seit mindestens Mai im System [47], vor dem Stromausfall 2015 ebenfalls Monate [48]. Zu menschlichen Quellen gibt es keine vergleichbare Statistik. Das Spiel nimmt für beides denselben Maßstab.
+
+| Messgröße | Band |
+| --- | --- |
+| Tage bis zur Entdeckung, Median bei mittlerer Abwehr | 80 bis 200 |
+| Tage, bis ein Netz für einen Cyberangriff reicht | 90 bis 240 |
+
+## 21. Folgen von Cyberangriffen
+
+Der Angriff auf das ukrainische Stromnetz 2015 traf rund 225.000 Kunden für eine bis sechs Stunden [49]. Nach dem Angriff auf Kyivstar kam die Telefonie am Folgetag zurück, alle Dienste nach acht Tagen [50].
+
+| Messgröße | Band |
+| --- | --- |
+| Dauer einer Störung des Stroms | höchstens 2 Tage |
+| Dauer einer Störung von Funk und Aufklärung | 2 bis 8 Tage |
+| Wirkung | vorübergehend, kein Angriff entscheidet allein einen Krieg |
+
+Die Stärke im Spiel ist höher als in den belegten Fällen, sonst wäre sie nicht spürbar.
+
+## 22. Satelliten
+
+Kommerzielle Anbieter nennen bis zu 15 Überflüge am Tag, viele ältere Aufklärungssatelliten kommen nur zweimal am Tag vorbei [51][52]. Die USA betreiben 643 Satelliten zur Erdbeobachtung und Wetterbeobachtung, China über 510 zur Aufklärung [53]. Satelliten abgeschossen haben bisher vier Staaten: USA, Russland, China und Indien. Der russische Test 2021 hinterließ über 1.500 verfolgbare Trümmerteile und wurde breit verurteilt [54].
+
+| Messgröße | Band |
+| --- | --- |
+| Neue Bilder für große Raumfahrtstaaten | 2 bis 15 am Tag |
+| Folge eines Abschusses | Trümmer schaden allen, andere Staaten reagieren |
+
+## 23. Atomwaffen
+
+SIPRI schätzt für Januar 2026 rund 12.187 Sprengköpfe, davon 9.745 in Militärbeständen [55]. Seit 1945 wurde keiner eingesetzt, auch nicht in den vielen Kriegen, an denen Atommächte beteiligt waren. Die russische Doktrin von 2024 nennt als Schwelle eine kritische Bedrohung der Souveränität oder der territorialen Unversehrtheit [56].
+
+| Messgröße, mindestens 40 Partien der KI über ein Jahr | Band |
+| --- | --- |
+| Atomschläge | 0 |
+
 ## Ergebnis
 
-Stand Phase 4, je Szenario drei Startwerte. Nachmessen: `npm run realismus -- 3`.
+Stand Phase 5, je Szenario drei Startwerte. Nachmessen: `npm run realismus -- 3`.
 
 | Szenario | Messung | Urteil |
 |---|---|---|
-| Stellungskrieg | Saldo der Front nach 180 Tagen 3 Zellen. Verluste 850 bis 1.300 (Russland) und 800 bis 1.040 (Ukraine) am Tag | im Band, **ukrainische Verluste einmal über 900** |
-| Abwehr | 71 bis 73 % der Drohnen, 62 bis 66 % der Marschflugkörper und 20 bis 22 % der ballistischen Raketen abgefangen. 110 bis 120 Drohnen und 10 bis 11 Raketen am Tag | im Band, bei Drohnen am unteren Rand |
-| Frontdrohnen | 24 bis 34 % der Verluste | zweimal im Band, **einmal knapp darunter** |
-| Bewegungskrieg | 65 bis 82 Zellen in 30 Tagen | im Band |
-| Einzelgefecht | 1 gegen 1 hält, 3 gegen 1 bricht nach 3,4 Tagen durch | im Band |
-| Golfkrieg | rund 24 % der Panzer und 39 % der Geschütze aus der Luft zerstört, 20 bis 24 eigene Maschinen verloren | im Band, Panzer am unteren Rand |
+| Stellungskrieg | Saldo der Front nach 180 Tagen 2 Zellen. Verluste 850 bis 920 (Russland) und 780 bis 900 (Ukraine) am Tag | im Band, ukrainische Verluste einmal genau am Rand |
+| Abwehr | 72 bis 75 % der Drohnen, 63 bis 67 % der Marschflugkörper und 20 bis 23 % der ballistischen Raketen abgefangen. 109 bis 116 Drohnen und 10 bis 11 Raketen am Tag | im Band, bei Drohnen am unteren Rand |
+| Frontdrohnen | 32 bis 34 % der Verluste | im Band |
+| Bewegungskrieg | 64 bis 80 Zellen in 30 Tagen | im Band |
+| Einzelgefecht | 1 gegen 1 hält, 3 gegen 1 bricht nach 3,5 Tagen durch | im Band |
+| Golfkrieg | 27 bis 28 % der Panzer und rund 42 % der Geschütze aus der Luft zerstört, 17 bis 32 eigene Maschinen verloren | im Band |
 | Leere Abwehr | Ohne Abfangraketen und Jäger kommt jede Rakete durch | erfüllt |
-| Bergkarabach | 230 bis 278 schwere Geräte verloren, rund 90 % davon durch Drohnen und Luft | im Band |
+| Bergkarabach | 243 bis 258 schwere Geräte verloren, rund 90 % davon durch Drohnen und Luft | im Band |
 | Bergkarabach, Gelände | **Aserbaidschan gewinnt nichts** | **außerhalb** |
-| Schwarzes Meer | 13 bis 16 russische Schiffe verloren, ukrainischer Seehandel bei 53 bis 56 % | Handel im Band, **Schiffe zweimal um eins über 15** |
-| Vollständige Blockade | Handel ab Tag 14 bei 8 bis 12 %, Rüstung sinkt um 12 bis 14 % | im Band |
-| Rotes Meer | Durchfahrten minus 78 bis 79 %, ägyptischer Seehandel minus 12 %, deutscher kaum betroffen | im Band, Durchfahrten am oberen Rand |
-| Falkland | 5 bis 7 britische Schiffe versenkt, Sieg 29 bis 58 Tage nach der Landung | im Band |
-| Raffinerien | 17 bis 22 % der Kapazität fallen aus, die Ölmenge sinkt um 3 bis 9 % | im Band |
+| Schwarzes Meer | 14 bis 16 russische Schiffe verloren, ukrainischer Seehandel bei 47 bis 53 % | Handel im Band, **Schiffe einmal um eins über 15** |
+| Vollständige Blockade | Handel ab Tag 14 bei 8 bis 12 %, Rüstung sinkt um 10 bis 17 % | im Band |
+| Rotes Meer | Durchfahrten minus 71 bis 78 %, ägyptischer Seehandel minus 12 %, deutscher kaum betroffen | im Band |
+| Falkland | 5 bis 8 britische Schiffe versenkt, Sieg 33 bis 39 Tage nach der Landung | im Band |
+| Raffinerien | 18 bis 23 % der Kapazität fallen aus, die Ölmenge sinkt um 4 bis 10 % | im Band |
 | Technische Sanktionen | Russland deckt 69 % seines Bedarfs an Chips (ein Startwert) | im Band |
-| Kraftwerke | 32 bis 43 % der Leistung fallen aus, die Rüstung sinkt dadurch um 8 bis 15 % | im Band |
-| Langer Krieg | Mit Handel gewinnt Russland in einem Jahr 4 bis 5 Zellen. Ohne Handel sinkt die ukrainische Rüstung auf ein Viertel und Russland gewinnt 72 bis 118 Zellen | erfüllt |
+| Kraftwerke | 37 bis 51 % der Leistung fallen aus, die Rüstung sinkt dadurch um 11 bis 21 % | im Band |
+| Langer Krieg | Ohne Handel gewinnt Russland in einem Jahr 16, 125 und 129 Zellen mehr als mit Handel | im Band, **ein Startwert knapp** |
+| Rückhalt | sinkt in einem Jahr Krieg um 10 bis 13 Punkte (Ukraine) und 8 bis 9 (Russland) | im Band |
+| Wie Kriege enden | 73 beendete Kriege der KI aus drei Startwerten: 32 % durch Kapitulation, 68 % durch Vertrag oder Waffenruhe, im Mittel nach 127 Tagen. 45 Kriege liefen am Ende noch. Einzelne Startwerte lagen beim Kalibrieren zwischen 26 und 39 % Kapitulation | im Band |
+
+**Zu den Kriegsenden:** In drei Kalibrierläufen dieses Szenarios endete auch der Krieg zwischen Russland und der Ukraine durch Vertrag, an Tag 71, 86 und 99. Im Ergebnislauf wurde das nicht einzeln mitgeschrieben. Im Szenario „Langer Krieg“ ist der Friedenswille der KI abgeschaltet.
 
 **Zur Industrie:** Die Mengen in den Szenarien 11 und 13 sind gesetzt: 60 Drohnen am Tag gegen eine Raffinerie, 55 Drohnen und 5 Raketen gegen eine Stadt. Wirkung und Reparaturdauer wurden so eingestellt, dass die Bänder passen. Die Streuung zwischen den Startwerten ist groß.
 
@@ -252,5 +294,16 @@ Die Abweichung aus Phase 1, dass beide Seiten in der Ukraine gleich viel verlier
 43. [Gallup 2025](https://news.gallup.com/poll/693203/ukrainian-support-war-effort-collapses.aspx)
 44. [Quinlivan, The Burden of Victory, RAND](https://www.rand.org/pubs/reprints/RP479.html)
 45. [Kyiv Independent zu Anschlägen hinter der Front](https://kyivindependent.com/chart-of-the-week-ukraines-shadow-war-behind-enemy-lines-is-picking-up)
+46. [Mandiant, M-Trends 2026](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)
+47. [Moscow Times zum Angriff auf Kyivstar, Januar 2024](https://themoscowtimes.com/2024/01/04/ukraine-says-russian-hackers-breached-telecom-giant-months-ahead-of-cyberattack-reuters-a83638)
+48. [eWeek zum Stromausfall 2015](https://www.eweek.com/de/security/hackers-infiltrated-ukrainian-power-grid-months-before-cyber-attack/)
+49. [CISA zum Stromausfall 2015](https://cisa.gov/news-events/ics-alerts/ir-alert-h-16-056-01) und [Wikipedia](https://en.wikipedia.org/wiki/2015_Ukraine_power_grid_hack)
+50. [Ukrajinska Prawda zur Wiederherstellung bei Kyivstar](https://pravda.com.ua/eng/news/2023/12/20/7433886)
+51. [Maxar zu WorldView Legion](https://Maxar.com/worldview-legion)
+52. [Breaking Defense zu Überflügen, 2019](https://breakingdefense.com/?p=108482)
+53. [Breaking Defense zum Bericht der DIA, Oktober 2026](https://breakingdefense.com/2026/10/dia-china-has-tripled-its-satellite-fleet-since-2018-as-expansion-continues/)
+54. [Arms Control Association zum russischen Test 2021](https://www.armscontrol.org/act/2021-12/news/russian-asat-test-creates-massive-debris)
+55. [SIPRI, Pressemitteilung zum Jahrbuch 2026](https://www.sipri.org/media/press-release/2026/increasing-focus-nuclear-weapons-amid-heightened-escalation-risks-new-sipri-yearbook-out-now)
+56. [Carnegie zur russischen Doktrin, November 2024](https://carnegieendowment.org/emissary/2024/11/russia-nuclear-doctrine-update-weapons-use-sovereignty?lang=en)
 
 Ausgewertet wurden Zusammenfassungen der Suchmaschine, nicht jeder Artikel im Volltext.

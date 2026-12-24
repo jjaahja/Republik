@@ -77,6 +77,10 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 
 **Vereinfacht in der Industrie:** Eine Bezahlung gibt es nicht, nur Mengen. Was nicht gebaut werden kann, weil Rohstoff fehlt, ist verloren und wird nicht umgeplant. Die Standorte der Raffinerien sind Spielgrößen in großen Städten, keine echten Anlagen. Kriegsschiffe fahren auch ohne Treibstoff. Die KI verschickt keine Waffen.
 
+**Politik:** Jede Zelle hat einen Besitzer und einen rechtmäßigen Staat. Eroberung ändert nur den Besitz, erst ein Vertrag ändert das Recht. Bis dahin nutzt besetztes Land nur zum Teil, und Widerstand kostet Truppen und Nachschub. Ein Krieg endet durch Kapitulation, Waffenruhe oder Friedensvertrag. Der Rückhalt im Land sinkt mit Dauer, Verlusten, Mangel und verlorenem Gebiet und bremst Rekruten, Rüstung und Kampfkraft. Allianzen verpflichten alle Mitglieder zum Beistand, über neue Mitglieder wird abgestimmt.
+
+**Vereinfacht in der Politik:** Der Rückhalt erzwingt nie einen Vertrag. Regierungswechsel, Wahlen, Bürgerkriege und Flucht gibt es nicht. Im Vertrag verhandeln nur die beiden Hauptgegner, ihre Verbündeten sind mitgebunden.
+
 **Streitkräfte:** eigene Schätzungen aus frei zugänglichen Angaben, je Wert mit Quelle und Unsicherheit.
 
 ## B4. Technik
@@ -144,3 +148,10 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W50 | Raffinerien haben eigene Trefferwirkung | Sie fallen schon nach wenigen Treffern aus, anders als Depots |
 | W51 | Waffenlieferungen gehen aus dem Lager, brauchen eine Woche und einen offenen Weg. Schiffe lassen sich nicht liefern | Die Bilanz beider Staaten bleibt exakt |
 | W52 | Rüstung, Wirtschaft und Forschung teilen sich eine Tafel | Die Leiste am Handy ist voll |
+| W53 | Niedriger Rückhalt erzwingt keinen Frieden, er macht den Krieg nur teurer. Die KI sucht dann selbst Verträge | Niemand soll seine Partie durch einen Schwellenwert verlieren |
+| W54 | Reparationen und Neutralität gesteht nur zu, wer den Frieden nötiger hat. Maßstab ist die Wirtschaft des kleineren Staats | Sonst zahlte der Sieger, und große Staaten gaben Eroberungen für nichts zurück |
+| W55 | Besetztes Land bleibt besetzt, bis ein Vertrag es überträgt. Auch eine Waffenruhe ändert das Recht nicht | So lohnt sich der Friedensschluss nach dem Ende der Kämpfe |
+| W56 | Allianzen entscheiden mit Mehrheit über neue Mitglieder. Wer austritt, bleibt bis zum Ende der Frist gebunden | Kein Austritt in dem Moment, in dem der Beistand fällig wird |
+| W57 | Weit überlegene Angreifer rücken auch mit knappem Nachschub vor | Sonst blieben Siege gegen kleine Staaten aus |
+| W58 | Die Tagesarbeit der Staaten verteilt sich über 24 Stunden | Keine Spielstunde wird viel teurer als die anderen |
+| W59 | Der Vertragsentwurf zeigt die neuen Grenzen sofort auf der Karte | Regionsnamen allein sagen wenig |
