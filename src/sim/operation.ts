@@ -1,6 +1,7 @@
 /** Angriffspläne: Etappen, Vorbereitung, Feuer, Zeitplan. Wer wo steht und angreift, entscheidet danach der General in front.ts. */
 import { grenze, r4 } from "./basis.ts";
 import { schlageVor } from "./fernwaffen.ts";
+import { raeumeWeiter } from "./kessel.ts";
 import { FEIND, type Lage, OFFEN } from "./lage.ts";
 import { type Armee, AUF_SEE, type Brigade, FESSELN, LANDUNG, NACH_ARMEE, NACH_VORBEREITUNG, ohneAngriff } from "./zustand.ts";
 
@@ -37,6 +38,7 @@ const kriegsziel = (l: Lage, a: Armee) =>
 
 /** Vorbereitung und Verbrauch des Planungsbonus, erreichte Etappen, Beginn nach Plan. Stündlich für jede Armee. */
 export function plane(l: Lage, a: Armee) {
+  if (a.raeumt && !raeumeWeiter(l, a)) return;
   if (a.ziel < 0 && a.art !== FESSELN) return;
   if (!hatPlan(a)) return;
   const { c, netz } = l.r;
@@ -66,7 +68,8 @@ function erreiche(l: Lage, a: Armee): boolean {
   // Der Brückenkopf steht: Ab hier kämpft die Armee an Land weiter
   if (a.art === LANDUNG) Object.assign(a, { art: 0, auftrag: "front", gegner: -1, anker: hier, von: -1, bis: -1 });
   if (naechste === undefined) {
-    l.melde(a.staat, "kampf", `${a.name}: Angriffsziel ${ort} erreicht.`, hier);
+    // Der andere Arm der Zange kommt in derselben Stunde selbst hier vorbei
+    l.melde(a.staat, "kampf", a.zange ? `${a.name}: Treffpunkt ${ort} erreicht.` : `${a.name}: Angriffsziel ${ort} erreicht.`, hier);
     streiche(a);
     return false;
   }

@@ -2,7 +2,7 @@
 import type { Vertrag } from "../shared/vertrag.ts";
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 9;
+export const SCHEMA = 10;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -261,8 +261,13 @@ export const STUETZEN = 1;
 export const HALTEN = 2;
 /** Auf See unterwegs zu einer feindlichen Küste */
 export const LANDEN = 3;
-/** flanke: hält die Front neben einer anderen Armee und zieht mit ihr */
-export type Auftrag = "reserve" | "front" | "linie" | "flanke";
+/** Bricht mit seiner Brigade aus einem Kessel aus. Der General lässt sie bis dahin in Ruhe. */
+export const AUSBRUCH = 4;
+/**
+ * flanke: hält die Front neben einer anderen Armee und zieht mit ihr. staffel: steht hinter einer anderen Armee, löst sie ab
+ * und stößt durch. eingreif: steht hinter einem Abschnitt und fährt dorthin, wo der Gegner einbricht.
+ */
+export type Auftrag = "reserve" | "front" | "linie" | "flanke" | "staffel" | "eingreif";
 /** Angriffsart: Kräfte vor dem Ziel gebündelt, schmaler Keil, ganze Breite, nur binden ohne Vorrücken, über See an eine feindliche Küste */
 export const AUSGEWOGEN = 0;
 export const DURCHBRUCH = 1;
@@ -295,7 +300,7 @@ export interface Armee {
   haltung: number;
   /** Armeegruppe oder 0 */
   gruppe: number;
-  /** Auftrag „flanke“: Nummer der Armee, der sie folgt */
+  /** Aufträge „flanke“ und „staffel“: Nummer der Armee, der sie folgt */
   folgt: number;
   /** Weitere Ziele nach `ziel`, der Reihe nach */
   etappen: number[];
@@ -324,9 +329,23 @@ export interface Armee {
   bis: number;
   /** Seit Beginn der Operation erreichte Etappen */
   erreicht: number;
+  /** Zange: Nummer der Armee, die den anderen Arm führt, sonst 0 */
+  zange: number;
+  /** Räumt diesen Kessel, sonst 0 */
+  raeumt: number;
 }
 /** Kein Angriff geplant */
-export const ohneAngriff = () => ({ ziel: -1, etappen: [] as number[], los: false, plan: 0, ab: -1, feuerBis: -1, pause: false });
+export const ohneAngriff = () => ({
+  ziel: -1,
+  etappen: [] as number[],
+  los: false,
+  plan: 0,
+  ab: -1,
+  feuerBis: -1,
+  pause: false,
+  zange: 0,
+  raeumt: 0,
+});
 /** Was eine neue Armee mitbringt, solange niemand plant */
 export const armeeVorgaben = () => ({
   ...ohneAngriff(),
@@ -349,6 +368,22 @@ export interface Gruppe {
   id: number;
   staat: number;
   name: string;
+  /** Armee am Schwerpunkt oder 0. Die anderen geben ihr nach und nach Brigaden ab. */
+  schwer: number;
+  /** Wie stark gebündelt wird, 0 bis 2 */
+  stufe: number;
+}
+/** Eingeschlossene Truppen eines Staats. Wird täglich neu gesucht. */
+export interface Kessel {
+  id: number;
+  staat: number;
+  seit: number;
+  zellen: number[];
+  /** Die Eingeschlossenen brechen aus */
+  ausbruch: boolean;
+  /** Hier soll der Ring reißen, -1 = noch nicht gewählt. Bis zur Stunde `sammeln` rücken alle dorthin auf. */
+  tor: number;
+  sammeln: number;
 }
 /** Laufendes Gefecht um eine Zelle, Stand der letzten Kampfstunde */
 export interface Gefecht {
@@ -458,7 +493,9 @@ export interface StaatLage {
   /** Die KI führt den Staat, obwohl jemand ihn übernommen hat */
   vertretung: boolean;
   vorlagen: Vorlage[];
+  /** Alle Verluste an Soldaten, dazu der Teil davon, der in Gefangenschaft ging */
   gefallen: number;
+  gefangen: number;
   /** Truppe beim Start, Maßstab für die Wertung */
   anfangstruppe: number;
   /** Alte Sichtungen fremder Truppen: Zelle zu Stunde, Staat, geschätzte Brigaden, geschätzte Soldaten */
@@ -567,6 +604,7 @@ export interface Zustand {
   brigaden: Brigade[];
   armeen: Armee[];
   gruppen: Gruppe[];
+  kessel: Kessel[];
   gefechte: Gefecht[];
   /** Jüngste Gebietswechsel: Zelle, Spielstunde, vorheriger Besitzer, Armee, die sie nahm */
   bewegt: [number, number, number, number][];
@@ -705,8 +743,16 @@ export function entpacke(
   if (fertig.version === 4) hebe4(fertig);
   if (fertig.version === 5) hebe5(fertig);
   if (fertig.version === 6) hebe6(fertig);
+  if (fertig.version < 10) hebe10(fertig);
   fertig.version = SCHEMA;
   return fertig;
+}
+/** Schwerpunkt, Zange und Kessel kamen dazu */
+function hebe10(z: Zustand) {
+  z.kessel = [];
+  z.armeen = z.armeen.map((a) => ({ ...a, zange: 0, raeumt: 0 }));
+  z.gruppen = z.gruppen.map((g) => ({ ...g, schwer: 0, stufe: 1 }));
+  for (const s of z.staaten) s.gefangen = 0;
 }
 /** Gefechtsverlauf, Einzelbefehle, Armeegruppen und Angriffspläne kamen dazu */
 function hebe2(z: Zustand, brigaden: Brigade[]) {

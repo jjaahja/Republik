@@ -291,6 +291,37 @@ export const spiel = {
     meldenStunden: 240, //              so lange zeigt die Karte versenkte Schiffe, erlaubt 0 bis 5000 [sofort]
   },
 
+  /** Schwerpunkt, Staffeln, Eingreifreserve und Zange */
+  operation: {
+    abgabeAmTag: 4, //                  so viele Brigaden bekommt der Schwerpunkt einer Armeegruppe täglich, erlaubt 0 bis 50 [sofort]
+    /** Teil aller Brigaden der Gruppe, der am Schwerpunkt stehen soll: leicht, deutlich, alles auf eine Karte */
+    anteil: [0.35, 0.5, 0.65], //       erlaubt 0.05 bis 0.95 [sofort]
+    mindestJeZelle: 0.4, //             so viele Brigaden je Frontzelle behält, wer abgibt, erlaubt 0 bis 10 [sofort]
+    mindestGegen: 0.6, //               und mindestens diesen Teil der Soldaten, die ihm gegenüber gesichtet sind, erlaubt 0 bis 5 [sofort]
+    staffelTiefe: 2, //                 so viele Zellen hinter der Front stehen Staffel und Eingreifreserve, erlaubt 1 bis 10 [sofort]
+    abloesenJeBefehl: 2, //             so viele erschöpfte Brigaden löst eine Staffel auf einmal ab, erlaubt 0 bis 50 [sofort]
+    durchbruchZellen: 3, //             so viele Zellen muss die vordere Armee nehmen, damit die Staffel nachstößt, erlaubt 1 bis 50 [sofort]
+    durchbruchStunden: 48, //           in dieser Zeit, erlaubt 1 bis 1000 [sofort]
+    eingreifKm: 300, //                 so weit fährt eine Eingreifreserve, erlaubt 50 bis 5000 [sofort]
+    eingreifStand: 0.6, //              sie kommt, sobald der Angreifer in einem Gefecht so klar vorn liegt, erlaubt 0.5 bis 1 [sofort]
+    zangeAbstandKm: 60, //              so weit müssen die Arme einer Zange mindestens auseinander beginnen, erlaubt 0 bis 2000 [sofort]
+    zangeEtappeAbKm: 120, //            ab dieser Länge bekommt ein Arm eine Zwischenetappe, erlaubt 20 bis 5000 [sofort]
+  },
+  kessel: {
+    aufgabeAb: 0.1, //                  unter diesem Vorrat beginnen Eingeschlossene aufzugeben, erlaubt 0 bis 1 [sofort]
+    aufgabeJeTag: 0.08, //              Wahrscheinlichkeit je Brigade und Tag bei mittlerer Güte, erlaubt 0 bis 1 [sofort]
+    aufgabeStadt: 0.3, //               in einer Großstadt nur dieser Teil davon, erlaubt 0 bis 1 [sofort]
+    ausbruchGeraet: 0.5, //             Teil der Fahrzeuge, Panzer und Geschütze, der beim Ausbruch zurückbleibt, erlaubt 0 bis 1 [sofort]
+    ausbruchVerbrauch: 0.4, //          ohne Tross verbrauchen Ausbrechende nur diesen Teil des Nachschubs, erlaubt 0 bis 5 [sofort]
+    ausbruchTempo: 0.7, //              Marsch durch die Lücke, wie feindesland. Wer nur durch will, sichert kein Gelände, erlaubt 0.05 bis 1 [sofort]
+    ausbruchNaehe: 0.25, //             wie feindNaehe, für Ausbrechende, erlaubt 0 bis 20 [sofort]
+    sammelStunden: 18, //               so lange sammeln sich die Ausbrechenden höchstens vor dem Stoß, erlaubt 0 bis 500 [sofort]
+    ausbruchGegner: 6, //               so viele Marschstunden Umweg ist jede gesichtete Brigade im Ring wert, erlaubt 0 bis 200 [sofort]
+    ausbruchEinzeln: 12, //             Umweg in Stunden, den ein Tor wert ist, das aus mehreren Richtungen angreifbar ist, erlaubt 0 bis 200 [sofort]
+    ausbruchEnde: 0.4, //               Wahrscheinlichkeit je Tag, dass sich eine Brigade ohne jeden Vorrat beim Ausbruch auflöst, erlaubt 0 bis 1 [sofort]
+    sickernKm: 120, //                  so nah an der eigenen Linie schlagen sich Reste zu Fuß durch, erlaubt 0 bis 1000 [sofort]
+    sickernAnteil: 0.5, //              so viele von ihnen kommen an, erlaubt 0 bis 1 [sofort]
+  },
   nachschub: {
     alleStunden: 6, //                  so oft wird Nachschub verteilt, erlaubt 1 bis 24 [sofort]
     tonnenJeGranate: 0.05, //           erlaubt 0 bis 1 [sofort]

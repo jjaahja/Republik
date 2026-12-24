@@ -3,10 +3,12 @@ import { abschnitt, naechste } from "../shared/abschnitt.ts";
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { grenze, streu } from "./basis.ts";
 import { FEIND, kampfkraft, type Lage, OFFEN, soll } from "./lage.ts";
+import { amKessel } from "./kessel.ts";
 import { ordneLandung } from "./landung.ts";
 import type { Gebiet } from "./netz.ts";
+import { fuehreReserve, fuehreStaffel } from "./schwerpunkt.ts";
 import { type Route, schiffeEin, seeroute } from "./seewege.ts";
-import { type Armee, AUF_SEE, type Brigade, BREIT, DURCHBRUCH, FESSELN, LANDEN, LANDUNG, RUECKZUG, STUETZEN } from "./zustand.ts";
+import { type Armee, AUF_SEE, AUSBRUCH, type Brigade, BREIT, DURCHBRUCH, FESSELN, LANDEN, LANDUNG, RUECKZUG, STUETZEN } from "./zustand.ts";
 
 /** Wo ein Staat marschieren darf. In besetztem Land und direkt an der Front fährt keine Bahn. */
 export function marschrecht(l: Lage, staat: number): Gebiet {
@@ -44,7 +46,7 @@ interface Angriffsfeld {
 }
 
 /** Ring im eigenen Hinterland, so viele Zellen hinter den genannten */
-function hinter(l: Lage, staat: number, zellen: readonly number[], tiefe: number): readonly number[] {
+export function hinter(l: Lage, staat: number, zellen: readonly number[], tiefe: number): readonly number[] {
   const nb = l.r.k.nachbarn;
   const da = new Set(zellen);
   const maske = l.frontmaske();
@@ -79,6 +81,10 @@ function gezogen(l: Lage, a: Armee): number[] {
 /** Zellen, auf die sich eine Armee an der Front stützt, die nächsten zum Ankerpunkt zuerst */
 function frontabschnitt(l: Lage, a: Armee, zahl: number): number[] {
   const { netz, c } = l.r;
+  if (a.raeumt) {
+    const am = amKessel(l, a);
+    if (am.length) return am;
+  }
   let f = l.front(a.staat, a.gegner);
   // Wer eine eigene Front hat, steht zuerst dort und erst dann bei Verbündeten
   if (a.gegner < 0) {
@@ -121,7 +127,7 @@ function frontabschnitt(l: Lage, a: Armee, zahl: number): number[] {
 }
 
 /** Verteilt `zahl` Brigaden nach Gewicht, jede Zelle bekommt zuerst eine */
-function teileAuf(zellen: readonly number[], zahl: number, gewicht: (i: number) => number, hoechstens = Infinity): Posten[] {
+export function teileAuf(zellen: readonly number[], zahl: number, gewicht: (i: number) => number, hoechstens = Infinity): Posten[] {
   const p = zellen.slice(0, zahl).map((zelle) => ({ zelle, platz: 1, g: gewicht(zelle) }));
   for (let rest = zahl - p.length; rest > 0 && p.length; rest--) {
     // Volle Zellen kommen erst wieder dran, wenn alle voll sind
@@ -183,8 +189,10 @@ function folge(l: Lage, a: Armee) {
 export function ordne(l: Lage, a: Armee) {
   const { c, k, netz } = l.r;
   const alle = l.jeArmee.get(a.id) ?? [];
-  const br = alle.filter((b) => !b.hand && b.lage !== AUF_SEE && b.bereit <= l.z.stunde && !l.tot.has(b));
+  const br = alle.filter((b) => !b.hand && b.lage !== AUF_SEE && b.bereit <= l.z.stunde && b.befehl !== AUSBRUCH && !l.tot.has(b));
   if (!br.length) return;
+  if (a.auftrag === "staffel" && fuehreStaffel(l, a, br)) return;
+  if (a.auftrag === "eingreif" && fuehreReserve(l, a, br)) return;
   for (const b of br) if (b.befehl) b.befehl = 0;
   if (a.auftrag === "flanke") folge(l, a);
   if (a.art === LANDUNG && a.los) return ordneLandung(l, a, br);
@@ -198,7 +206,7 @@ export function ordne(l: Lage, a: Armee) {
   // Erschöpfte Brigaden lösen sich ab, solange genug frische die Linie halten
   let vorn = br;
   let muede: Brigade[] = [];
-  if (a.auftrag !== "reserve") {
+  if (a.auftrag !== "reserve" && a.auftrag !== "eingreif") {
     const zellen = frontabschnitt(l, a, br.length);
     const frisch = br.filter((b) => b.lage !== RUECKZUG && b.orga >= c.armee.abloesenUnter);
     if (zellen.length && frisch.length < br.length && frisch.length >= zellen.length) {
@@ -267,7 +275,7 @@ export function ordne(l: Lage, a: Armee) {
 }
 
 /** Bringt jede Brigade auf den nächsten freien Posten */
-function verteile(l: Lage, staat: number, br: Brigade[], posten: Posten[]) {
+export function verteile(l: Lage, staat: number, br: Brigade[], posten: Posten[]) {
   const { netz } = l.r;
   const frei = new Map(posten.map((p) => [p.zelle, p.platz]));
   const nimm = (z: number) => {

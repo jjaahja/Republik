@@ -3,11 +3,13 @@ import { DROHNENTECHNIK, HEERESTECHNIK, stufe } from "./industrie.ts";
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { ganz, grenze, r4 } from "./basis.ts";
 import { heimat } from "./front.ts";
+import { ergibSich } from "./kessel.ts";
 import { FEIND, feuer, haerte, type Lage, OFFEN, soll, zustand } from "./lage.ts";
 import { zermuerbe } from "./operation.ts";
 import { fahreWeiter, kehreUm } from "./seewege.ts";
 import {
   AUF_SEE,
+  AUSBRUCH,
   AUSR,
   type Brigade,
   DROHNENBAT,
@@ -70,7 +72,9 @@ export function bewegeUndKaempfe(l: Lage) {
     const strasse = netz.marsch[k] as number;
     const zeit =
       recht === FEIND
-        ? (strasse / w.feindesland) * (1 + w.feindNaehe * bedrohung(l, b.staat, m))
+        ? b.befehl === AUSBRUCH
+          ? (strasse / c.kessel.ausbruchTempo) * (1 + c.kessel.ausbruchNaehe * bedrohung(l, b.staat, m))
+          : (strasse / w.feindesland) * (1 + w.feindNaehe * bedrohung(l, b.staat, m))
         : zug && !maske[b.ort] && !maske[m] && z.besitz[m] === l.r.k.kontrolle[m]
           ? Math.min(zug, strasse)
           : strasse;
@@ -185,7 +189,7 @@ export function baueStellungen(l: Lage) {
 }
 
 /** Zelle wechselt den Besitzer. Verbündetes Land bekommt der Verbündete zurück. */
-export function nimmEin(l: Lage, b: Brigade, m: number) {
+export function nimmEin(l: Lage, b: Pick<Brigade, "staat" | "armee">, m: number) {
   const { z } = l;
   const alt = z.besitz[m] as number;
   const recht = z.recht[m] as number;
@@ -461,8 +465,7 @@ function weiche(l: Lage, nr: number, m: number) {
     }
   }
   if (best < 0) {
-    l.melde(b.staat, "kampf", `Eine Brigade ist eingekesselt und verloren: ${l.r.netz.ortsname(m)}.`, m);
-    l.vernichte(nr);
+    ergibSich(l, nr, m);
     return;
   }
   const v = l.staat(b.staat).bilanz.verloren;

@@ -64,8 +64,17 @@ export function luecke() {
   }
   throw new Error("keine Lücke");
 }
+/** Macht aus einem gepackten Spielstand einen von vor Schwerpunkt, Zange und Kessel */
+export function ohneOperation(o: Record<string, unknown>) {
+  o.version = 9;
+  delete o.kessel;
+  for (const a of o.armeen as Record<string, unknown>[]) for (const f of ["zange", "raeumt"]) delete a[f];
+  for (const g of o.gruppen as Record<string, unknown>[]) for (const f of ["schwer", "stufe"]) delete g[f];
+  for (const s of o.staaten as Record<string, unknown>[]) delete s.gefangen;
+}
 /** Macht aus einem gepackten Spielstand einen von vor der Eskalation */
 export function ohneEskalation(o: Record<string, unknown>) {
+  ohneOperation(o);
   o.version = 8;
   for (const f of ["atom", "netze", "enttarnt", "stoerungen", "drohungen", "vergeltung", "atomschlaege", "verwuestet", "ausgang"])
     delete o[f];

@@ -211,6 +211,41 @@ SIPRI schätzt für Januar 2026 rund 12.187 Sprengköpfe, davon 9.745 in Militä
 | --- | --- |
 | Atomschläge | 0 |
 
+## 24. Kessel
+
+| Fall | Eingeschlossen | Dauer | Ausgang |
+| --- | --- | --- | --- |
+| Tscherkassy-Korsun 1944 [57] | 56.000 bis 60.000 | gut drei Wochen | Ausbruch mit Entsatz von außen: rund zwei Drittel kommen durch, fast das ganze schwere Gerät bleibt zurück |
+| Ilowajsk 2014 [58] | 1.200 bis 1.400 | 3 bis 5 Tage bis zum Ausbruch | 366 Tote nach amtlicher Zählung, 128 Gefangene, 158 Vermisste. Andere Quellen nennen mehr |
+| Debalzewe 2015 [59] | bis 8.000, umstritten | wenige Tage bis zum Rückzug | rund 2.500 ziehen ab, amtlich 13 Tote, 90 Gefangene, 82 Vermisste. Überlebende berichten von mehr |
+| Mariupol 2022 [60] | 3.500 bis 8.000 | 82 bis 86 Tage | einer Brigade geht nach etwa sechs Wochen die Munition aus. Am Ende laut Russland 2.439 Gefangene |
+
+**Band für das Spiel, gesetzt nach diesen Fällen:** Ein Kessel ohne Entsatz fällt nach 10 bis 90 Tagen. Wer früh ausbricht, bringt 40 bis 80 % der Leute heraus und verliert mindestens die Hälfte des schweren Geräts. Vier Fälle sind eine dünne Grundlage, das Band ist deshalb weit.
+
+## 25. Kräfteverhältnis und Erfolg eines Angriffs
+
+Eine Sammlung von 752 Gefechten auf Divisionsebene von 1904 bis 1991 [61]:
+
+| Angreifer zu Verteidiger | Angreifer gewinnt |
+| --- | ---: |
+| 0,25 bis 0,49 zu 1 | 22 % |
+| 0,5 bis 0,99 zu 1 | 42 % |
+| 1 bis 1,49 zu 1 | über 50 %, im Zweiten Weltkrieg 63 % |
+| ab 3 zu 1 (Westeuropa 1944, 48 Fälle) | alle |
+
+**Band:** Die Aussicht steigt mit dem Kräfteverhältnis stetig an, ohne Sprung bei 3 zu 1. Die Prozentwerte lassen sich nicht übertragen: Dort zählt ein einzelnes Gefecht, im Spiel ein Ziel in 30 Tagen.
+
+**Prüfung im Spiel:** Die angezeigte Aussicht muss stimmen. Von allen Angriffen mit einer Aussicht um 60 % müssen 50 bis 70 % gelingen.
+
+## 26. Durchbruch und Eingreifreserve
+
+| Fall | Übermacht | Tempo | Antwort |
+| --- | --- | --- | --- |
+| Charkiw, September 2022 [62] | 8 zu 1 am Ort, laut dem russisch eingesetzten Verwalter | Balaklija am dritten, Kupjansk am vierten bis fünften Tag. Dazwischen liegen rund 70 km | keine Reserve in der Nähe, die Front bricht zusammen |
+| Kursk, August 2024 [63] | überraschend, Zahlen unsicher | 28 bis 35 km Tiefe in der ersten Woche | Truppen aus anderen Abschnitten treffen nach etwa einer Woche ein, danach steht die Front |
+
+**Band:** Nach einem Durchbruch 4 bis 20 km am Tag. Steht eine Reserve bereit, bleibt der Einbruch deutlich flacher als ohne.
+
 ## Ergebnis
 
 Stand Phase 6, je Szenario drei Startwerte, sofern nicht anders angegeben. Nachmessen: `npm run realismus -- 3`.
@@ -314,5 +349,12 @@ Die Abweichung aus Phase 1, dass beide Seiten in der Ukraine gleich viel verlier
 54. [Arms Control Association zum russischen Test 2021](https://www.armscontrol.org/act/2021-12/news/russian-asat-test-creates-massive-debris)
 55. [SIPRI, Pressemitteilung zum Jahrbuch 2026](https://www.sipri.org/media/press-release/2026/increasing-focus-nuclear-weapons-amid-heightened-escalation-risks-new-sipri-yearbook-out-now)
 56. [Carnegie zur russischen Doktrin, November 2024](https://carnegieendowment.org/emissary/2024/11/russia-nuclear-doctrine-update-weapons-use-sovereignty?lang=en)
+57. [Warfare History Network zu Korsun-Tscherkassy](https://warfarehistorynetwork.com/article/battle-of-korsun-cherkassy-breaking-out-of-hell/) und [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Korsun%E2%80%93Cherkassy)
+58. [Wikipedia zu Ilowajsk](https://en.wikipedia.org/wiki/Battle_of_Ilovaisk) und [Hromadske zum Bericht der Militärstaatsanwaltschaft](https://hromadske.ua/en/posts/mistakes-and-mass-desertion-report-identifies-causes-of-ukraines-largest-military-defeat)
+59. [Wikipedia zu Debalzewe](https://en.wikipedia.org/wiki/Battle_of_Debaltseve) und [Small Wars Journal](https://archive.smallwarsjournal.com/node/138348)
+60. [Al Jazeera zum Ende in Mariupol](https://www.aljazeera.com/news/2022/5/21/russia-azovstal-siege-over-full-control-ukraines-mariupol), [Kyiv Post, ein Jahr danach](https://www.kyivpost.com/amp/post/17148) und [Kyiv Post zum Ausbruch der 36. Brigade](https://www.kyivpost.com/ukraine-politics/ukrainian-marines-attempt-breakout-from-mariupol-siege-azov-regiment-remains-to-fight-on.html)
+61. Dupuy Institute zu [752 Gefechten](https://dupuyinstitute.org/2019/10/31/tests-using-the-752-case-division-level-data-base/) und zu [Westeuropa 1944](https://dupuyinstitute.org/2019/10/22/the-u-s-army-three-to-one-rule/)
+62. [Al Jazeera zur Übermacht bei Charkiw](https://www.aljazeera.com/news/2022/9/12/ukraine-troops-outnumbered-russias-8-times-in-counterattack) und [Jamestown Foundation zum Ablauf](https://jamestown.org/ukrainian-balakliya-kupyansk-offensive-sequence-of-events-mechanics-and-consequences/)
+63. [Kyiv Independent, zehn Tage Kursk](https://kyivindependent.com/10-days-of-kursk-from-first-shot-to-capture-of-sudzha) und [PBS zu den Gebietsgewinnen](https://www.pbs.org/newshour/world/ukraine-controls-nearly-400-square-miles-of-russias-kursk-region-top-commander-says)
 
 Ausgewertet wurden Zusammenfassungen der Suchmaschine, nicht jeder Artikel im Volltext.

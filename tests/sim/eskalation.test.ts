@@ -8,7 +8,7 @@ import { stromausfall } from "../../src/sim/industrie.ts";
 import { Lage } from "../../src/sim/lage.ts";
 import type { StaatLage, Zustand } from "../../src/sim/zustand.ts";
 import { ausgeglichen, haupt, HEERE, karte, kopie, lauf, nr, ohneEskalation, partie, R, sim, tu, U } from "./hilfe.ts";
-import { erstelleSim } from "../../src/sim/index.ts";
+import { erstelleSim, SCHEMA } from "../../src/sim/index.ts";
 
 const lage = (z: Zustand) => new Lage(sim.rahmen, z);
 const st = (z: Zustand, s: number) => z.staaten[s] as StaatLage;
@@ -314,7 +314,7 @@ describe("Migration", () => {
     const o = JSON.parse(sim.packe(z));
     ohneEskalation(o);
     const neu = sim.entpacke(JSON.stringify(o));
-    expect(neu.version).toBe(9);
+    expect(neu.version).toBe(SCHEMA);
     expect(neu.atom).toBe(false);
     expect([...neu.besitz]).toEqual([...z.besitz]);
     lauf(neu, 30);

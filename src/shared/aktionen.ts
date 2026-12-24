@@ -43,6 +43,16 @@ export const aktionSchema = v.variant("typ", [
   }),
   /** Neben einer anderen Armee stehen, ihre Flanken decken und mit ihr ziehen */
   v.strictObject({ typ: typ("armee.flanke"), armee: nr, folgt: nr }),
+  /** Hinter einer anderen Armee stehen, sie ablösen und nach einem Durchbruch nachstoßen */
+  v.strictObject({ typ: typ("armee.staffel"), armee: nr, folgt: nr }),
+  /** Hinter diesem Teil der Front bereitstehen und dorthin fahren, wo der Gegner einbricht */
+  v.strictObject({ typ: typ("armee.eingreif"), armee: nr, anker: zelle }),
+  /** Zwei Armeen stoßen von zwei Seiten auf einen Treffpunkt hinter dem Gegner */
+  v.strictObject({ typ: typ("plan.zange"), armeen: v.strictTuple([nr, nr]), treff: zelle }),
+  /** Eingeschlossene: ausbrechen oder halten */
+  v.strictObject({ typ: typ("kessel.ausbruch"), kessel: nr, an: v.boolean() }),
+  /** Belagerer: räumen oder nur abriegeln */
+  v.strictObject({ typ: typ("kessel.raeumen"), kessel: nr, armeen, an: v.boolean() }),
   /** Mehrere Armeen nebeneinander auf eine Front verteilen, ausgehend von dieser Zelle */
   v.strictObject({ typ: typ("armee.verteilen"), armeen, anker: zelle, gegner: zahl(-1, 255) }),
   /** Abschnitt selbst ziehen. Mehrere Armeen teilen ihn sich nach ihrer Stärke. */
@@ -79,6 +89,8 @@ export const aktionSchema = v.variant("typ", [
   v.strictObject({ typ: typ("gruppe.zuteilen"), armeen, gruppe: zahl(0, 1e12) }),
   v.strictObject({ typ: typ("gruppe.name"), gruppe: nr, name: nameSchema }),
   v.strictObject({ typ: typ("gruppe.aufloesen"), gruppe: nr }),
+  /** Armee am Schwerpunkt (0 = keiner) und wie stark gebündelt wird */
+  v.strictObject({ typ: typ("gruppe.schwerpunkt"), gruppe: nr, armee: zahl(0, 1e12), stufe: zahl(0, 2) }),
   v.strictObject({ typ: typ("armee.name"), armee: nr, name: nameSchema }),
   v.strictObject({ typ: typ("armee.neu"), name: nameSchema, brigaden }),
   /** Ihre Brigaden bleiben ohne Armee stehen */

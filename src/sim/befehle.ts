@@ -18,6 +18,7 @@ import {
 import { pruefeVertrag } from "./frieden.ts";
 import { heimat, marschrecht, setzeWeg, verschiffe } from "./front.ts";
 import { FEIND, type Lage, OFFEN } from "./lage.ts";
+import { kesselbefehl } from "./kessel.ts";
 import { istStrand, landungsplatz, waehleHafen } from "./landung.ts";
 import { atombefehl } from "./abschreckung.ts";
 import { dienstbefehl } from "./dienste.ts";
@@ -25,6 +26,7 @@ import { satellitenbefehl } from "./satelliten.ts";
 import { luftbefehl } from "./luftbefehle.ts";
 import { seebefehl } from "./seebefehle.ts";
 import { halteAn, hatPlan, streiche } from "./operation.ts";
+import { andererArm, planeZange } from "./zange.ts";
 import { liefere, sanktioniere } from "./industrie.ts";
 import { setzeLinien } from "./ruestung.ts";
 import { neueArmee, streuePunkte } from "./start.ts";
@@ -201,6 +203,44 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
       for (const b of l.jeArmee.get(x.id) ?? []) b.posten = -1;
       return `${x.name} deckt jetzt die Flanken von ${v.name}.`;
     }
+    case "armee.staffel": {
+      const x = armee(l, ich, a.armee);
+      const v = armee(l, ich, a.folgt);
+      if (v === x) throw new Spielfehler("Eine Armee kann nicht sich selbst folgen.");
+      if (v.auftrag !== "front") throw new Spielfehler(`${v.name} steht selbst nicht an der Front.`);
+      keineLandung(x);
+      halteAn(l, x);
+      streiche(x);
+      Object.assign(x, { auftrag: "staffel", folgt: v.id, anker: v.anker, gegner: v.gegner, von: -1, bis: -1 });
+      for (const b of l.jeArmee.get(x.id) ?? []) b.posten = -1;
+      return `${x.name} folgt ${v.name} als zweite Staffel.`;
+    }
+    case "armee.eingreif": {
+      const x = armee(l, ich, a.armee);
+      const f = l.front(ich, -1);
+      zelle(l, a.anker);
+      if (!f.length) throw new Spielfehler("Ihr habt gerade keine Front.");
+      keineLandung(x);
+      halteAn(l, x);
+      streiche(x);
+      Object.assign(x, {
+        auftrag: "eingreif",
+        folgt: 0,
+        anker: naechste(f, a.anker, (p, q) => netz.km(p, q)),
+        gegner: -1,
+        von: -1,
+        bis: -1,
+      });
+      for (const b of l.jeArmee.get(x.id) ?? []) b.posten = -1;
+      return `${x.name} steht als Eingreifreserve bereit.`;
+    }
+    case "plan.zange": {
+      const [x, y] = [armee(l, ich, a.armeen[0]), armee(l, ich, a.armeen[1])];
+      return planeZange(l, x, y, zelle(l, a.treff));
+    }
+    case "kessel.ausbruch":
+    case "kessel.raeumen":
+      return kesselbefehl(l, ich, a, (ids) => mehrere(l, ich, ids));
     case "armee.verteilen": {
       const l2 = mehrere(l, ich, a.armeen);
       zelle(l, a.anker);
@@ -334,7 +374,13 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
       return;
     }
     case "angriff.start": {
-      const dran = mehrere(l, ich, a.armeen).filter((x) => hatPlan(x) && !x.los);
+      const genannt = mehrere(l, ich, a.armeen);
+      // Eine Zange schlägt mit beiden Armen zugleich los
+      for (const x of [...genannt]) {
+        const y = andererArm(l, x);
+        if (y && !genannt.includes(y)) genannt.push(y);
+      }
+      const dran = genannt.filter((x) => hatPlan(x) && !x.los);
       if (!dran.length) throw new Spielfehler("Keine dieser Armeen hat ein Angriffsziel.");
       for (const x of dran) {
         x.erreicht = 0;
@@ -358,7 +404,7 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
         throw new Spielfehler(`Mehr als ${c.grenzen.gruppenJeStaat} Armeegruppen sind nicht möglich.`);
       const alle = mehrere(l, ich, a.armeen);
       const id = ++z.zaehler;
-      z.gruppen.push({ id, staat: ich, name: a.name });
+      z.gruppen.push({ id, staat: ich, name: a.name, schwer: 0, stufe: 1 });
       for (const x of alle) x.gruppe = id;
       loeseLeereGruppen(l);
       return;
@@ -378,6 +424,16 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
       for (const x of z.armeen) if (x.gruppe === g.id) x.gruppe = 0;
       loeseLeereGruppen(l);
       return;
+    }
+    case "gruppe.schwerpunkt": {
+      const g = gruppe(l, ich, a.gruppe);
+      if (a.armee) {
+        const x = armee(l, ich, a.armee);
+        if (x.gruppe !== g.id) throw new Spielfehler(`${x.name} gehört nicht zu dieser Armeegruppe.`);
+        if (x.auftrag !== "front") throw new Spielfehler(`Weise der Armee zuerst einen Frontabschnitt zu: ${x.name}.`);
+      }
+      Object.assign(g, { schwer: a.armee, stufe: a.stufe });
+      return a.armee ? "Der Schwerpunkt steht. Die Verlegung dauert einige Tage." : "Die Gruppe hat keinen Schwerpunkt mehr.";
     }
     case "armee.los": {
       const x = armee(l, ich, a.armee);

@@ -9,6 +9,7 @@ import type { Streitkraft } from "../shared/streitkraefte.ts";
 import { drohkosten, eskalationsstunde, hebeEskalation, leiterstab } from "./abschreckung.ts";
 import { diensttag } from "./dienste.ts";
 import { dienststab } from "./dienststab.ts";
+import { buendele } from "./schwerpunkt.ts";
 import { satellitentag } from "./satelliten.ts";
 import { merke } from "./aufklaerung.ts";
 import { Spielfehler } from "./basis.ts";
@@ -16,6 +17,7 @@ import { fuehreAus, vonHand } from "./befehle.ts";
 import { verlangeGueltigeConfig } from "./config-pruefung.ts";
 import { fristen, kapitulationen } from "./diplomatie.ts";
 import { ordne } from "./front.ts";
+import { fuehreAusbrueche, kesseltag } from "./kessel.ts";
 import { denke } from "./ki.ts";
 import { baueRahmen, Lage, OFFEN } from "./lage.ts";
 import { baueStellungen, bewegeUndKaempfe } from "./kampf.ts";
@@ -84,6 +86,7 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
       plane(l, a);
       if ((t + a.id) % (l.imKrieg[a.staat] ? c.armee.befehlAlleStunden : 24) === 0) ordne(l, a);
     }
+    fuehreAusbrueche(l);
     bewegeUndKaempfe(l);
     fliege(l);
     fahreFlotten(l);
@@ -108,7 +111,9 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
         frischeAuf(l, s);
         luftstab(l, s);
         seestab(l, s);
+        kesseltag(l, s);
         denke(l, s);
+        buendele(l, s);
         industriestab(l, s, vonHand(l, s));
         leiterstab(l, s);
       }

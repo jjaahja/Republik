@@ -5,7 +5,21 @@ import { marschrecht } from "./front.ts";
 import { treibstoff } from "./industrie.ts";
 import { type Lage, OFFEN, type Soll, soll } from "./lage.ts";
 import { einfuhrausfall, seeanteil } from "./seewege.ts";
-import { AUF_SEE, BORDRAKETE, type Brigade, DROHNE, FZG, GES, GRA, TRAEGER, type Vorrat, Z_BAHN, Z_DEPOT, Z_HAFEN } from "./zustand.ts";
+import {
+  AUF_SEE,
+  AUSBRUCH,
+  BORDRAKETE,
+  type Brigade,
+  DROHNE,
+  FZG,
+  GES,
+  GRA,
+  TRAEGER,
+  type Vorrat,
+  Z_BAHN,
+  Z_DEPOT,
+  Z_HAFEN,
+} from "./zustand.ts";
 
 export function sollVon(l: Lage, b: Brigade): Soll {
   const v = l.staat(b.staat).vorlagen.find((x) => x.id === b.vorlage);
@@ -149,7 +163,9 @@ export function versorge(l: Lage, staat: number) {
   for (const b of br) {
     if (!krieg) b.versorgt = 1;
     if (b.versorgt >= 1 && b.vorrat >= 1 && !b.mat[GES]) continue;
-    const kampf = b.kampf >= 0 && l.z.stunde - b.kampf < 24 ? n.kampfFaktor : 1;
+    // Wer ausbricht, hat den Tross zurückgelassen und trägt nur noch das Nötigste
+    const karg = b.befehl === AUSBRUCH ? c.kessel.ausbruchVerbrauch : 1;
+    const kampf = (b.kampf >= 0 && l.z.stunde - b.kampf < 24 ? n.kampfFaktor : 1) * karg;
     const ziel = Math.min(1, b.versorgt * 1.25);
     b.vorrat = r4(
       b.vorrat < ziel

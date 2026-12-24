@@ -573,12 +573,13 @@ export class Lage {
     if (zuviel > 0) m.splice(0, zuviel);
   }
   /** Brigade geht verloren. Aus der Liste fällt sie am Ende der Spielstunde. */
-  vernichte(nr: number) {
+  vernichte(nr: number, gefangen = false) {
     const b = this.z.brigaden[nr] as Brigade;
     if (this.tot.has(b)) return;
     const s = this.staat(b.staat);
     for (let i = 0; i < 5; i++) s.bilanz.verloren[i] = (s.bilanz.verloren[i] as number) + (b.mat[i] as number);
     s.gefallen += b.menschen;
+    if (gefangen) s.gefangen += b.menschen;
     if (b.lage !== AUF_SEE) this.nimm(nr);
     b.mat = leer();
     b.menschen = 0;

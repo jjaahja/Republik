@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Alle geplanten Phasen sind gebaut.** Es ist nichts deployt. Als Nächstes stünde der erste Deploy an, dafür braucht es eine Zustimmung.
+**Die Phasen 0 bis 6 sind gebaut, Phase 7 läuft.** Es ist nichts deployt, dafür braucht es eine Zustimmung.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -13,6 +13,20 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 4. Industrie | Rohstoffe, Chips, Energie, Handel, Sanktionen, Mobilmachung, Forschung, Instandsetzung | Langer Krieg wird an der Industrie entschieden | gebaut |
 | 5. Politik | Allianzen mit Beistandspflicht, Verhandlungen, Friedensschluss, Rückhalt, Besatzung und Widerstand | Partien enden durch Verträge, nicht nur durch Eroberung | gebaut |
 | 6. Eskalation | Cyber, Satelliten, Geheimdienste, Abschreckung mit Atomwaffen | Zufälliger Atomkrieg der KI ist im Dauertest ausgeschlossen | gebaut |
+| 7. Landkrieg vertiefen | Schwerpunkt, Reserven, Zange, Kessel, Aussicht vor dem Angriff, KI bündelt Kräfte | Eine Operation lässt sich als Ganzes planen, die angezeigte Aussicht stimmt | im Bau |
+
+## Phase 7: Bauplan (läuft)
+
+Landkrieg vertiefen, von dir gewählt am 24.12.2026. Fertig, wenn sich eine Operation mit Schwerpunkt, Reserve und Zange planen lässt, die angezeigte Aussicht stimmt und die KI dieselben Mittel nutzt, ohne dass die Ukraine-Front aus der Bandbreite fällt.
+
+1. [x] Bandbreiten mit Quellen: `REALISMUS.md`, Abschnitte 24 bis 26
+2. [ ] Simulation, `SCHEMA` 10: Schwerpunkt und Staffelung (`schwerpunkt.ts`), Zange (`zange.ts`), Kessel (`kessel.ts`)
+3. [ ] KI bündelt Kräfte und hält eine Eingreifreserve, abschaltbar
+4. [ ] Aussicht (`src/shared/aussicht.ts`), geeicht an simulierten Angriffen
+5. [ ] Sicht und Oberfläche
+6. [ ] Abschluss: Prüfungen, Doku, Apps, Probierseite
+
+Geändert gegenüber dem Plan: Die Aussicht kommt nach der KI. Sie muss an dem Gegner geeicht werden, gegen den man später spielt.
 
 ## Phase 0: Ergebnis
 
