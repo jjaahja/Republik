@@ -1742,6 +1742,11 @@ input::placeholder {
 .meldungen .warnband.ernst {
   background: #ffb7a4;
 }
+.warnband .textknopf {
+  flex: none;
+  min-height: 44px;
+  margin-left: auto;
+}
 .netz .werte dd .staatname {
   display: block;
   margin-left: auto;

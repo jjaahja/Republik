@@ -52,6 +52,16 @@ Alle stehen in `scripts/karte/lage-2026.ts`:
 
 **Sanktionen** (`src/shared/rohstoffe.ts`) sind stark vereinfacht: westliche Staaten gegen Russland, Belarus, Nordkorea und Iran sowie Technikbeschränkungen einzelner Staaten gegen China. Ausnahmen, Fristen und kleinere Regelwerke fehlen.
 
+## Atomwaffen und Satelliten
+
+`src/shared/atommaechte.ts`, Stand Januar 2026.
+
+**Sprengköpfe** folgen den Schätzungen von SIPRI für Militärbestände: Russland rund 4.400, China 620, Frankreich 290, Großbritannien 225, Indien 190, Pakistan 170, Israel 90, Nordkorea 60. Für die USA ist 3.700 aus der Gesamtsumme von 9.745 abgeleitet und gerundet. Die Seite von SIPRI war hier nicht erreichbar, gelesen wurden Zusammenfassungen der Suchmaschine. Die Zahlen aller Staaten sind auch bei SIPRI Schätzungen, am unsichersten sind Israel und Nordkorea. Ausgemusterte Sprengköpfe zählen nicht mit.
+
+**Satelliten** zur Aufklärung: Belegt sind nur Größenordnungen für die USA (643 einschließlich Wetterbeobachtung), China (über 510) und Russland (23 im Jahr 2018). Die Werte der übrigen Staaten sind eigene Schätzungen. Wie oft ein Staat eine Gegend sieht, ist aus der Zahl der Satelliten gerechnet und keine Messung. Kommerzielle Bilder, die Staaten kaufen, fehlen. Deshalb sieht etwa die Ukraine im Spiel weniger als in Wirklichkeit.
+
+**Geheimdienste:** Es gibt keine Daten je Staat. Die Zahl der Gruppen folgt allein der Wirtschaftsleistung.
+
 ## Bekannte Schwächen
 
 - Andere Gebiete mit umstrittener oder geteilter Kontrolle folgen Natural Earth und sind nicht einzeln geprüft, etwa Syrien, Jemen, Libyen, Sudan, Myanmar, Gaza und der Osten des Kongo. Dort herrscht im Spiel der anerkannte Staat.

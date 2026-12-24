@@ -33,6 +33,7 @@ Das Repository heißt noch „Republik“, nach dem Vorgängerprojekt. Dessen le
 - **Speichern vor Senden.** Aktionen prüfen (Schema, Grenzen, Berechtigung) und über eindeutige ID nur einmal ausführen. `applyAction` prüft alles, bevor es etwas ändert.
 - **Durable Object:** ein Objekt pro Partie, SQLite, Hibernation API, kein `setInterval`. Alarme können doppelt kommen, also idempotent arbeiten.
 - **Schreiblimit:** 100.000 Zeilen pro Tag. Zustand pro Tick gebündelt schreiben, Aktionen nur ins Journal. Eine Zeile fasst höchstens 8 MB.
+- **Atomwaffen:** Die Entscheidung der KI hängt nur vom Zustand ab und ruft nie den Zufall auf. Für Menschen schlägt niemand zu. Nach Änderungen an `abschreckung.ts` oder `ki.ts` den Dauertest wiederholen.
 - **Daten überleben Updates:** Jede Änderung am gespeicherten Zustand braucht eine versionierte Migration. Zellnummern sind Teil des Spielstands, sobald Verbände auf Zellen stehen: Danach darf ein neuer Kartenbau die Reihenfolge der Zellen nicht ändern.
 - **Sicherheit:** Spielertexte nur als Text ausgeben, nie als HTML. WebSocket-Herkunft prüfen. Sitzungsgeheimnisse nur als Hash speichern. Geheimnisse nur über `wrangler secret`, nie ins Repository.
 - **React:** Ein Effekt gibt nur Aufräumfunktionen zurück. `scrollTo` und `scrollIntoView` liefern in neuen Browsern ein Promise und bringen React sonst zum Absturz.
@@ -46,20 +47,24 @@ src/sim/          reine Simulation: erstelleSim(config, staaten) mit tick, apply
                   see.ts, seewege.ts, landung.ts Seekrieg, Handel und Landungen, seestab.ts führt ohne Spieler
                   industrie.ts Rohstoffe, Handel, Sanktionen, Mobilmachung, Forschung, Werkstätten, Lieferungen
                   frieden.ts Verträge, rueckhalt.ts, besatzung.ts, diplomatie.ts Kriege und Allianzen
+                  dienste.ts Netze und Cyber, satelliten.ts, abschreckung.ts Leiter und Atomwaffen, dienststab.ts, dienstsicht.ts
                   luft.ts, fernwaffen.ts Luftkrieg und Schläge, luftstab.ts führt beides ohne Spieler, luftbefehle.ts Aktionen
 src/worker/       Worker, Durable Objects „Partie“ und „Verzeichnis“ (Konten, Partienliste), Zugang, Speicher
 src/shared/       Aktionsschema, Nachrichten, Deltas (teilsendung.ts), Kartenformat, Frontabschnitte, Politik,
                   Rohstoffe und Sanktionen (rohstoffe.ts), Friedensverträge (vertrag.ts),
+                  Sprengköpfe, Satelliten und Stufen der Leiter (atommaechte.ts),
                   Staatenliste und Streitkräfte (erzeugt)
 src/web/          React-Oberfläche: Spiel.tsx (Karte und Kartenmodi), Heer, Angriff, Verband, Gefecht, Ruestung, Aussen.
                   Luft.tsx mit luftlage.ts für Geschwader, Abwehr und Fernschläge. huelle.ts verbindet App und Server.
                   Industrie.tsx für Wirtschaft, Forschung, Sanktionen und Waffenlieferungen.
                   See.tsx mit seelage.ts für Flotten, Seezonen und Seehandel. Aussen.tsx und Frieden.tsx für Politik.
+                  Dienste.tsx für Netze, Satelliten, Leiter, Warnband und Schlussbild nach einem Atomkrieg.
                   src/web/globus/ zeichnet die Karte mit Three.js und die Zeichen darüber auf einer 2D-Ebene
 src/probe/        Soloversion ohne Server: Probierseite und Inhalt der Apps
 native/           Hüllen der Apps: android, ios (Capacitor), pc (Tauri)
 scripts/karte/    baut public/karte aus offenen Rohdaten
 scripts/belastung.ts  Rechenzeit der echten Simulation im Krieg
+scripts/dauertest.ts  spielt KI-Partien über ein Jahr und zählt Atomschläge (Ziel: 0)
 scripts/realismus.ts  spielt Szenarien und vergleicht mit docs/REALISMUS.md
 tests/            sim (Regeln, Karte), worker (Durable Object), e2e (Playwright)
 ```
@@ -74,6 +79,7 @@ npm test             Simulation und Karte
 npm run test:worker  Durable Object im echten Workers-Laufzeitsystem
 npm run test:e2e     Build und Browsertests bei 360 und 1280 px
 npm run belastung    Rechenzeit mit Kriegen, Grenze 25 ms pro Tick
+node scripts/dauertest.ts 1 4   Atomschläge in KI-Partien, Startwerte 1 bis 4, „360 zwang“ für Kriege zwischen Atommächten
 npm run realismus    Szenarien gegen die Bandbreiten, „-- 3“ für drei Startwerte
 npm run probe        Soloversion als statische Seite nach dist-probe/
 npm run app          Inhalt der Apps nach dist-app/, bauen siehe docs/APPS.md

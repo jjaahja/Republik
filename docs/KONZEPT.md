@@ -71,7 +71,7 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 
 **See:** Schiffe fahren zwischen Seezonen und bekommen einen Auftrag: Seeherrschaft, Blockade, Geleit, U-Jagd, Landung decken. Gerechnet wird alle sechs Stunden. Wer entdeckt ist, kann beschossen werden. Raketen treffen auf eine Bordabwehr mit begrenztem Vorrat. Küstenraketen, Flugzeuge und Seedrohnen wirken vom Land aus. Eine Blockade senkt den Seehandel, und mit Verzögerung sinken Rüstung und Versorgung. Gelandete Truppen leben vom Seeweg.
 
-**Vereinfacht auf See:** Bordabwehrraketen beschädigter Schiffe gehen verloren. U-Boote halten wenig Handel auf, solange sie Unbeteiligte verschonen. Häfen an Binnenseen sind keine Seehäfen. Minen, Atom-U-Boote mit Atomwaffen und Satelliten gibt es nicht.
+**Vereinfacht auf See:** Bordabwehrraketen beschädigter Schiffe gehen verloren. U-Boote halten wenig Handel auf, solange sie Unbeteiligte verschonen. Häfen an Binnenseen sind keine Seehäfen. Minen gibt es nicht. Atom-U-Boote mit Atomwaffen stehen nur rechnerisch hinter dem Teil der Sprengköpfe, der einen Erstschlag übersteht.
 
 **Industrie:** Jeder Staat verbraucht Öl, Stahl und Chips und braucht Strom. Was er nicht selbst herstellt, kauft er bei Staaten ein, mit denen er weder Krieg noch Handelssperre hat und zu denen ein Weg offen ist. Fehlt etwas, leert sich erst der Vorrat, dann bremst der Mangel: Öl den Nachschub und den Flugbetrieb, Stahl und Chips die Rüstung je nach Gut. Vier Stufen der Mobilmachung tauschen Rüstung gegen Wirtschaft. Forschung in sechs Feldern kostet Rüstung und wirkt nach Monaten. Beschädigtes Gerät kommt in die Werkstatt. Kraftwerke und Raffinerien sind Ziele für Fernschläge.
 
@@ -80,6 +80,14 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 **Politik:** Jede Zelle hat einen Besitzer und einen rechtmäßigen Staat. Eroberung ändert nur den Besitz, erst ein Vertrag ändert das Recht. Bis dahin nutzt besetztes Land nur zum Teil, und Widerstand kostet Truppen und Nachschub. Ein Krieg endet durch Kapitulation, Waffenruhe oder Friedensvertrag. Der Rückhalt im Land sinkt mit Dauer, Verlusten, Mangel und verlorenem Gebiet und bremst Rekruten, Rüstung und Kampfkraft. Allianzen verpflichten alle Mitglieder zum Beistand, über neue Mitglieder wird abgestimmt.
 
 **Vereinfacht in der Politik:** Der Rückhalt erzwingt nie einen Vertrag. Regierungswechsel, Wahlen, Bürgerkriege und Flucht gibt es nicht. Im Vertrag verhandeln nur die beiden Hauptgegner, ihre Verbündeten sind mitgebunden.
+
+**Dienste:** Jeder Staat hat ein bis sechs Gruppen, je nach Wirtschaftskraft. Eine Gruppe baut ein Netz in einem fremden Staat auf oder sucht im eigenen Land nach fremden Netzen. Ein Netz wächst über Monate und meldet je nach Stärke Truppen, Rüstung und Rückhalt, zuletzt auch Angriffspläne. Ab Stärke 60 kann es für ein bis sieben Tage Strom, Aufklärung oder Handel stören und riskiert dabei seine Entdeckung.
+
+**Satelliten:** Sie zeigen Truppen von Kriegsgegnern weit hinter der Front, grob und nur mit einer Wahrscheinlichkeit je Lagebild. Man kann sie für drei Tage stören. Abschießen können vier Staaten. Das schadet durch Trümmer allen, und viele Staaten verkaufen dem Schützen danach keine Technik mehr.
+
+**Abschreckung:** Die Leiter hat fünf öffentliche Stufen: Normal, Warnung, Bereitschaft, letzte Warnung, Einsatz. Jede Stufe nennt Adressat und Forderung, braucht Zeit und lässt sich zurücknehmen. Ein Schlag verwüstet eine Stadt. Danach brechen alle Staaten der KI den Handel mit dem Angreifer ab, seine Bündnisse zerfallen, sein Rückhalt bricht ein. Das Opfer und seine Verbündeten mit Atomwaffen dürfen antworten. Der Gegenschlag beendet die Partie für alle ohne Sieger. Beim Anlegen der Partie lassen sich Atomwaffen abschalten.
+
+**Vereinfacht in der Eskalation:** Sprengköpfe sind alle gleich, ihre Träger werden nicht simuliert und nicht abgefangen. Strahlung und Folgen für das Klima fehlen. Bestände wachsen nicht. Spionage im eigenen Bündnis und Doppelagenten gibt es nicht. Cyberangriffe sind Aufträge ohne technische Einzelheiten.
 
 **Streitkräfte:** eigene Schätzungen aus frei zugänglichen Angaben, je Wert mit Quelle und Unsicherheit.
 
@@ -155,3 +163,10 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W57 | Weit überlegene Angreifer rücken auch mit knappem Nachschub vor | Sonst blieben Siege gegen kleine Staaten aus |
 | W58 | Die Tagesarbeit der Staaten verteilt sich über 24 Stunden | Keine Spielstunde wird viel teurer als die anderen |
 | W59 | Der Vertragsentwurf zeigt die neuen Grenzen sofort auf der Karte | Regionsnamen allein sagen wenig |
+| W60 | Ein einzelner Atomschlag beendet die Partie nicht, erst der Gegenschlag | Eine Person allein kann den anderen das Spiel nicht nehmen (freigegeben mit dem Plan für Phase 6) |
+| W61 | Atomwaffen sind beim Anlegen einer Partie wählbar, Standard ist an. Partien von vor Phase 6 laufen ohne weiter | Wer schon spielt, hat dem nicht zugestimmt |
+| W62 | Die KI entscheidet über Atomwaffen ohne Zufallszahl und schlägt nur zuerst zu, wenn Hauptstadt und fast die Hälfte der Einwohner verloren sind | Zufälliger Atomkrieg soll ausgeschlossen sein, nicht nur selten |
+| W63 | Stab und Vertretung schlagen für einen Menschen nie zu. Ohne Antwort in 48 Spielstunden gilt der Gegenschlag als Verzicht | Diese Entscheidung nimmt niemand einem Menschen ab |
+| W64 | Die KI glaubt einer letzten Warnung nur, wenn der Drohende Land oder Hauptstadt verloren oder schon einmal zugeschlagen hat | Sonst gewinnt jede Atommacht jeden Krieg mit einer leeren Drohung |
+| W65 | Die KI greift Atommächte nicht von sich aus an | Abschreckung wirkt schon vor der ersten Drohung |
+| W66 | Netze gehören nur ihrem Besitzer. Das Ziel erfährt erst davon, wenn es sie aufdeckt | Verdecktes bleibt verdeckt, auch in den Nachrichten des Servers |
