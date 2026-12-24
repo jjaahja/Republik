@@ -24,8 +24,8 @@ let stufe = 0;
 let gesichert = 0;
 let leitung: Leitung | null = null;
 
-function neu(sim: Sim): Zustand {
-  const z = sim.neueWelt({ seed: 1 + Math.floor(Math.random() * 1e6), art: "spielabend" });
+function neu(sim: Sim, atom = true): Zustand {
+  const z = sim.neueWelt({ seed: 1 + Math.floor(Math.random() * 1e6), art: "spielabend", atom });
   sim.applySystem(z, { typ: "beitreten", name: "Du" });
   return z;
 }
@@ -165,7 +165,8 @@ window.fetch = async (ziel, o) => {
   if (ziel === "/api/neu") {
     const { sim } = await lade();
     stufe = 0;
-    spielstand = { sim, z: neu(sim) };
+    const { atom } = JSON.parse(String(o?.body ?? "{}")) as { atom?: boolean };
+    spielstand = { sim, z: neu(sim, atom ?? true) };
     sichere();
     leitung?.neu();
     return Response.json({ ok: true });

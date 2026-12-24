@@ -1730,3 +1730,101 @@ input::placeholder {
 .stoff .balken {
   grid-template-columns: 9.2rem 1fr 3.4rem;
 }
+
+/* ---------- Dienste, Leiter, Atomwaffen ---------- */
+.meldungen .warnband {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--warnung);
+  line-height: 1.35;
+}
+.meldungen .warnband.ernst {
+  background: #ffb7a4;
+}
+.netz .werte dd .staatname {
+  display: block;
+  margin-left: auto;
+}
+.netz > :not(summary) {
+  margin-top: 10px;
+}
+/* Jede Stufe breiter als die davor, damit die Leiter auch ohne Farbe lesbar ist */
+.sprossen {
+  display: grid;
+  gap: 3px;
+  margin: 6px 0;
+}
+.sprossen li {
+  padding: 3px 10px;
+  border-left: 4px solid var(--linie);
+  color: var(--tinte2);
+  font-size: 0.86rem;
+}
+.sprossen li:nth-child(1) {
+  width: 46%;
+}
+.sprossen li:nth-child(2) {
+  width: 62%;
+}
+.sprossen li:nth-child(3) {
+  width: 80%;
+}
+.sprossen .an {
+  border-color: var(--warnung);
+  background: rgb(246 198 103 / 0.16);
+  color: var(--tinte);
+  font-weight: 560;
+}
+.sprossen .an.s3,
+.sprossen .an.s4 {
+  border-color: var(--signal);
+  background: rgb(255 157 132 / 0.18);
+}
+.drohung + .drohung {
+  margin-top: 14px;
+}
+.atomwahl {
+  display: grid;
+  gap: 4px;
+}
+.schlussbild {
+  width: min(560px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  margin: auto;
+  padding: 28px 24px;
+  border: 0;
+  border-radius: 6px;
+  background: #1c1412;
+  color: #fbeee6;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.6);
+  overflow: auto;
+}
+.schlussbild[open] {
+  display: grid;
+  gap: 18px;
+}
+.schlussbild::backdrop {
+  background: rgb(18 6 2 / 0.72);
+}
+.schlussbild h2 {
+  font-size: 1.9rem;
+}
+.schlussbild li {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 0 12px;
+  padding: 9px 0;
+  border-top: 1px solid rgb(251 238 230 / 0.18);
+}
+.schlussbild time,
+.schlussbild li span {
+  color: #d9bfb2;
+  font-size: 0.92rem;
+}
+.schlussbild li span {
+  grid-column: 2;
+}
+.drohung .namen {
+  align-items: center;
+}

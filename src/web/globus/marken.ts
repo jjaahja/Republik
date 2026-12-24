@@ -18,6 +18,8 @@ export interface Trupp {
   kampf: boolean;
   /** Geschätzt statt gezählt */
   geschaetzt: boolean;
+  /** Nur von Satelliten oder Netzen gemeldet */
+  fern: boolean;
   /** Alter der Sichtung in Tagen */
   alter: number;
 }
@@ -31,6 +33,8 @@ export interface Marke {
   orga: number;
   kampf: boolean;
   geschaetzt: boolean;
+  /** Nur von Satelliten oder Netzen gemeldet */
+  fern: boolean;
   alter: number;
   /** Zelle mit den meisten Brigaden dieser Gruppe */
   zelle: number;
@@ -78,6 +82,7 @@ export function gruppiere(
     bekannt: number;
     kampf: boolean;
     geschaetzt: boolean;
+    fern: boolean;
     alter: number;
     arten: [number, number, number];
     zellen: Map<number, number>;
@@ -106,6 +111,7 @@ export function gruppiere(
         bekannt: 0,
         kampf: false,
         geschaetzt: false,
+        fern: true,
         alter: Infinity,
         arten: [0, 0, 0],
         zellen: new Map(),
@@ -126,6 +132,7 @@ export function gruppiere(
     }
     x.kampf ||= t.kampf;
     x.geschaetzt ||= t.geschaetzt;
+    x.fern &&= t.fern;
     x.alter = Math.min(x.alter, t.alter);
     x.arten[t.art] = (x.arten[t.art] ?? 0) + t.brigaden;
     x.zellen.set(t.zelle, (x.zellen.get(t.zelle) ?? 0) + t.brigaden);
@@ -143,6 +150,7 @@ export function gruppiere(
     orga: x.bekannt ? x.orga / x.bekannt : -1,
     kampf: x.kampf,
     geschaetzt: x.geschaetzt,
+    fern: x.fern,
     alter: x.alter,
     zelle: groesster(x.zellen),
     armee: groesster(x.armeen),
@@ -233,7 +241,7 @@ function bildVon(m: Marke, d: number): HTMLCanvasElement {
   }
   const orga = m.orga < 0 ? -1 : Math.round(m.orga / 10);
   const text = anzahl(m);
-  const key = `${m.seite}|${m.art}|${text}|${orga}|${m.gewaehlt}|${m.kampf}`;
+  const key = `${m.seite}|${m.art}|${text}|${orga}|${m.gewaehlt}|${m.kampf}|${m.fern}`;
   const da = bilder.get(key);
   if (da) return da;
   const b = breiteVon(m);
@@ -272,8 +280,10 @@ function bildVon(m: Marke, d: number): HTMLCanvasElement {
   s.restore();
   s.lineWidth = m.kampf ? 2.6 : 1.6;
   s.strokeStyle = m.kampf ? "#b3261e" : TINTE;
+  if (m.fern) s.setLineDash([4, 3]);
   rahmen(s, 0, 0, b, HOCH, feind);
   s.stroke();
+  s.setLineDash([]);
   s.fillStyle = TINTE;
   s.font = '700 13.5px "Archivo Variable", sans-serif';
   s.textAlign = "center";

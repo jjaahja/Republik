@@ -6,7 +6,7 @@ import type { Spielart } from "../sim/index.ts";
 import { ausLink, linkBenutzt, Zeile } from "./Anmeldung.tsx";
 import { sende } from "./api.ts";
 import { ausApp, zurApp } from "./huelle.ts";
-import { Knopf, Zeichen } from "./teile.tsx";
+import { Knopf, Schalter, Zeichen } from "./teile.tsx";
 
 const tageJe = spiel.zeit.spieltageProStunde;
 const ARTEN: [Spielart, string, string][] = [
@@ -27,6 +27,7 @@ export function Partien(p: { status: StatusAntwort; oeffne: (id: string) => Prom
   const { partien, konto } = p.status;
   const [neu, setzeNeu] = useState(!partien.length && !ausLink());
   const [art, setzeArt] = useState<Spielart>("spielabend");
+  const [atom, setzeAtom] = useState(true);
   const [name, setzeName] = useState("");
   const [code, setzeCode] = useState(ausLink);
   const [beitritt, setzeBeitritt] = useState(() => !!ausLink());
@@ -68,7 +69,7 @@ export function Partien(p: { status: StatusAntwort; oeffne: (id: string) => Prom
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              void los("partie", { name, art });
+              void los("partie", { name, art, atom });
             }}
           >
             {partien.length > 0 && <h2>Neue Partie</h2>}
@@ -80,6 +81,15 @@ export function Partien(p: { status: StatusAntwort; oeffne: (id: string) => Prom
                   <span>{text}</span>
                 </label>
               ))}
+            </div>
+            <div className="atomwahl">
+              <Schalter an={atom} setze={setzeAtom} text="Mit Atomwaffen" />
+              <p className="leise">
+                {atom
+                  ? "Neun Staaten haben welche. Einsetzen geht erst nach drei angekündigten Stufen, ein Gegenschlag beendet die Partie ohne Sieger."
+                  : "Niemand kann damit drohen oder sie einsetzen."}{" "}
+                Das lässt sich später nicht ändern.
+              </p>
             </div>
             <Zeile name="Name der Partie">
               {(id) => (

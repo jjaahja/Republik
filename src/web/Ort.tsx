@@ -4,6 +4,7 @@ import { breite, GELAENDE, type Karte, laenge } from "../shared/karte.ts";
 import { HUB, JET } from "../sim/zustand.ts";
 import { T } from "../sim/sichtfelder.ts";
 import { Beziehung } from "./Aussen.tsx";
+import { Verdeckt } from "./Dienste.tsx";
 import { dollar, menschen, zahl } from "./format.ts";
 import { besitzVon, FEIND, FREUND, gemeldet, nameVon, rechtVon, wo } from "./lage.ts";
 import { batterien, maschinen, ZIELARTEN, zielartenVon } from "./luftlage.ts";
@@ -72,6 +73,7 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
         )}
       </div>
       <Beziehung key={nr} s={s} nr={nr} />
+      <Verdeckt key={`v${nr}`} s={s} nr={nr} />
       <dl className="werte">
         {g && g.brigaden > 0 && (
           <Wert n={seiten[nr] === FREUND ? "Truppen" : "Gesichtete Truppen"}>
@@ -178,7 +180,7 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
                 </div>
               </li>
             ))}
-            {fremde.map(([, staat, n, soldaten, art, gesehen]) => {
+            {fremde.map(([, staat, n, soldaten, art, gesehen, quelle]) => {
               const alter = Math.floor((a.zeit.stunde - gesehen) / 24);
               const genau = seiten[staat] === FREUND;
               return (
@@ -190,7 +192,9 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
                     </strong>
                     <span>
                       {genau ? "" : "etwa "}
-                      {zahl(soldaten)} Soldaten{alter > 0 ? `, gesehen vor ${alter === 1 ? "1 Tag" : `${alter} Tagen`}` : `, ${ARTEN[art]}`}
+                      {zahl(soldaten)} Soldaten
+                      {alter > 0 ? `, gesehen vor ${alter === 1 ? "1 Tag" : `${alter} Tagen`}` : quelle ? "" : `, ${ARTEN[art]}`}
+                      {quelle ? `, ${quelle === 1 ? "Satellitenbild" : "Bericht unseres Netzes"}` : ""}
                     </span>
                   </div>
                 </li>
@@ -205,6 +209,7 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
           </Wert>
           <Wert n="Einwohner">{menschen(k.bev[i] as number)}</Wert>
           <Wert n="Verkehr">{wege.length ? wege.join(", ") : "nichts Größeres"}</Wert>
+          {a.welt.atomschlaege.some((x) => x[0] === i) && <Wert n="Zustand">atomar zerstört</Wert>}
           {schaden.length > 0 && <Wert n="Schäden">{schaden.join(", ")}</Wert>}
         </dl>
         {seiten[nr] === FEIND && angreifbar && <Knopf tu={() => s.oeffne({ art: "schlag", zelle: i })}>Fernschlag planen</Knopf>}

@@ -528,7 +528,7 @@ export const spiel = {
     rueckhaltVerlust: 40, //            so viel Rückhalt verliert der Angreifer, erlaubt 0 bis 100 [sofort]
     /** Rest der Einwohner, unter dem die KI warnt, in Bereitschaft geht, zuletzt warnt und ohne Hauptstadt zuschlägt */
     kiAb: [0.85, 0.75, 0.6, 0.55], //   erlaubt 0 bis 1 [sofort]
-    kiVerlust: 0.05, //                 Verlust, ab dem ein Feind vor der Hauptstadt zur Bereitschaft führt, erlaubt 0 bis 1 [sofort]
+    kiVerlust: 0.05, //                 Verlust, ab dem die KI einer letzten Warnung glaubt und ein Feind vor der Hauptstadt zur Bereitschaft führt, erlaubt 0 bis 1 [sofort]
     hauptstadtKm: 150, //               so nah gilt als vor der Hauptstadt, erlaubt 0 bis 2000 [sofort]
   },
   wertung: {

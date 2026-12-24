@@ -146,6 +146,27 @@ export function zeichneWechsel(s: CanvasRenderingContext2D, w: Wechsel, x: numbe
   s.fill();
   s.globalAlpha = 1;
 }
+/** Atomar zerstörte Stadt: das genormte Warnzeichen für Strahlung */
+export function zeichneAtomschlag(s: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  s.beginPath();
+  s.arc(x, y, r, 0, 7);
+  s.fillStyle = "#f6c667";
+  s.fill();
+  s.lineWidth = 2;
+  s.strokeStyle = TINTE;
+  s.stroke();
+  s.fillStyle = TINTE;
+  for (let i = 0; i < 3; i++) {
+    const w = -Math.PI / 2 + Math.PI / 3 + (i * 2 * Math.PI) / 3;
+    s.beginPath();
+    s.arc(x, y, r * 0.8, w - Math.PI / 6, w + Math.PI / 6);
+    s.arc(x, y, r * 0.3, w + Math.PI / 6, w - Math.PI / 6, true);
+    s.fill();
+  }
+  s.beginPath();
+  s.arc(x, y, r * 0.18, 0, 7);
+  s.fill();
+}
 const WEGFARBE = { marsch: "#0b5f92", angriff: "#b3261e", stuetzen: "#8a5a00", front: "#0b2a39" };
 /** Weg eines Verbands. Lücken entstehen, wo der Weg hinter dem Horizont liegt. */
 export function zeichneWeg(s: CanvasRenderingContext2D, w: Weg, p: ({ x: number; y: number } | null)[]) {

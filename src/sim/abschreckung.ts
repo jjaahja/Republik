@@ -46,9 +46,20 @@ export function hebeEskalation(r: Rahmen, z: Zustand) {
 
 export const atommacht = (l: Lage, s: number) => l.z.atom && l.staat(s).sprengkoepfe > 0 && !l.staat(s).kapituliert;
 export const drohungVon = (l: Lage, von: number, an: number) => l.z.drohungen.find((x) => x.von === von && x.an === an);
-/** Richtet jemand eine letzte Warnung an diesen Staat oder seine Seite? Liefert, wer droht, sonst -1. */
+/**
+ * Glaubt die KI einer letzten Warnung? Nur wenn der Drohende seine Hauptstadt oder einen spürbaren Teil seines Landes verloren
+ * oder schon einmal zugeschlagen hat. Sonst ließe sich mit leeren Drohungen jeder Krieg gewinnen.
+ */
+export function glaubhaft(l: Lage, von: number): boolean {
+  if (l.z.atomschlaege.some((x) => x[2] === von)) return true;
+  const haupt = l.r.k.staaten[von]?.haupt ?? -1;
+  const rest = (l.zaehlung().bev[von] as number) / Math.max(1, l.r.startBev[von] as number);
+  return (haupt >= 0 && l.z.besitz[haupt] !== von) || rest < 1 - l.r.c.abschreckung.kiVerlust;
+}
+/** Richtet jemand eine glaubhafte letzte Warnung an diesen Staat oder seine Seite? Liefert, wer droht, sonst -1. */
 export function gewarnt(l: Lage, s: number): number {
-  for (const x of l.z.drohungen) if (x.stufe >= LETZTE && l.verfeindet(s, x.von) && (x.an === s || l.freund[s * l.S + x.an])) return x.von;
+  for (const x of l.z.drohungen)
+    if (x.stufe >= LETZTE && l.verfeindet(s, x.von) && (x.an === s || l.freund[s * l.S + x.an]) && glaubhaft(l, x.von)) return x.von;
   return -1;
 }
 /** Hat die Gegenseite getan, was verlangt war? */

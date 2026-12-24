@@ -1,7 +1,7 @@
 /** Geheimdienste, Cyber, Satelliten, Eskalationsleiter und Atomwaffen */
 import { describe, expect, it, vi } from "vitest";
 import { spiel } from "../../spiel.config.ts";
-import { eskalationsstunde, hoch, leiterstab, schlage, sollstufe } from "../../src/sim/abschreckung.ts";
+import { eskalationsstunde, gewarnt, hoch, leiterstab, schlage, sollstufe } from "../../src/sim/abschreckung.ts";
 import * as basis from "../../src/sim/basis.ts";
 import { diensttag, fernbild, satellitenblick } from "../../src/sim/dienste.ts";
 import { stromausfall } from "../../src/sim/industrie.ts";
@@ -283,12 +283,20 @@ describe("Atomwaffen der KI", () => {
   });
   it("Angreifer der KI halten nach einer letzten Warnung an und suchen Frieden", () => {
     const { z, ids } = partie(["RUS"]);
+    verliereLand(z, R, U, 0.9, false);
     drohe(z, ids[0] as string, U);
     lauf(z, 48);
     expect(z.armeen.filter((a) => a.staat === U && a.los)).toEqual([]);
     expect(z.angebote.some((x) => x.art === "waffenruhe" && x.von === U && x.an === R) || !z.kriege.some((w) => w.b.includes(U))).toBe(
       true,
     );
+  });
+  it("Leeren Drohungen glaubt die KI nicht", () => {
+    const { z, ids } = partie(["RUS"]);
+    drohe(z, ids[0] as string, U);
+    expect(gewarnt(lage(z), U)).toBe(-1);
+    verliereLand(z, R, U, 0.9, false);
+    expect(gewarnt(lage(z), U)).toBe(R);
   });
   it("Prüft alles, bevor sich etwas ändert", () => {
     const z = sim.neueWelt({ seed: 1 });

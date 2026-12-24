@@ -286,6 +286,7 @@ export function Einstellungen(p: {
   zu: () => void;
 }) {
   const [code, setzeCode] = useState<string | null>(null);
+  const [atom, setzeAtom] = useState(p.a.welt.atom);
   return (
     <Blatt titel="Einstellungen" zu={p.zu}>
       <Schalter an={p.ruhig} setze={p.setzeRuhig} text="Kamera ohne Schwung und Flug" />
@@ -314,11 +315,12 @@ export function Einstellungen(p: {
       {PROBE && (
         <section>
           <h3>{APP ? "Partie gegen die KI" : "Probepartie"}</h3>
+          <Schalter an={atom} setze={setzeAtom} text="Nächste Partie mit Atomwaffen" />
           <Bestaetigen
             knopf="Von vorn beginnen"
             frage={`Der jetzige Stand geht verloren. Er liegt nur ${APP ? "auf diesem Gerät" : "in diesem Browser"}.`}
             tu={async () => {
-              await sende("neu");
+              await sende("neu", { atom });
               p.zu();
             }}
           />

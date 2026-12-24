@@ -3,10 +3,12 @@ import { spiel } from "../../spiel.config.ts";
 import { useState } from "react";
 import { regionZellen, VERWALTUNG } from "../shared/vertrag.ts";
 import type { Angebot, Bund, Krieg } from "../sim/index.ts";
+import { Dienste } from "./Dienste.tsx";
 import { datumKurz, menschen, prozent, zahl } from "./format.ts";
 import { bedingungen, leererVertrag } from "./Frieden.tsx";
 import { Handel } from "./Industrie.tsx";
 import { besitzVon, FEIND, FREUND, nameVon, rechtVon, staatNr } from "./lage.ts";
+import { spieldatum } from "./spieldatum.ts";
 import type { Steuerung } from "./steuerung.ts";
 import { Auswahlfeld, Balken, Bestaetigen, Knopf, Kopf, Wahl, Wert, Zeichen } from "./teile.tsx";
 import { welt } from "./welt.ts";
@@ -27,7 +29,6 @@ const tage = (stunden: number) => {
   const t = Math.max(1, Math.ceil(stunden / 24));
   return t === 1 ? "1 Tag" : `${t} Tage`;
 };
-export const spieldatum = (start: string, stunde: number) => new Date(Date.parse(`${start}T00:00Z`) + stunde * 3_600_000);
 
 function StaatKnopf({ s, nr }: { s: Steuerung; nr: number }) {
   return (
@@ -46,13 +47,13 @@ function Reihe({ s, l }: { s: Steuerung; l: number[] }) {
   );
 }
 
-type Teil = "lage" | "vertraege" | "besatzung";
+type Teil = "lage" | "vertraege" | "besatzung" | "dienste";
 // Merkt sich den Reiter, solange die Seite offen ist: Aus einem Vertrag kommt man dorthin zurück, wo man war
 let zuletzt: Teil = "lage";
 
-export function Aussen({ s }: { s: Steuerung }) {
+export function Aussen({ s, start }: { s: Steuerung; start?: Teil | undefined }) {
   const { a, k } = s;
-  const [teil, setze] = useState<Teil>(zuletzt);
+  const [teil, setze] = useState<Teil>(start ?? zuletzt);
   const ich = staatNr(k, a.ich.staat);
   const mein = ich >= 0;
   zuletzt = teil;
@@ -67,6 +68,7 @@ export function Aussen({ s }: { s: Steuerung }) {
             ["lage", "Lage"],
             ["vertraege", "Verträge"],
             ["besatzung", "Besatzung"],
+            ["dienste", "Dienste"],
           ]}
           setze={setze}
         />
@@ -75,6 +77,8 @@ export function Aussen({ s }: { s: Steuerung }) {
         <Vertraege s={s} ich={ich} />
       ) : mein && teil === "besatzung" ? (
         <Besatzung s={s} ich={ich} />
+      ) : mein && teil === "dienste" ? (
+        <Dienste s={s} />
       ) : (
         <LageTeil s={s} ich={ich} />
       )}
@@ -586,6 +590,13 @@ function Wertung({ s }: { s: Steuerung }) {
   const { a, k } = s;
   if (!a.wertung.length) return null;
   const vorbei = a.zeit.stunde >= a.zeit.ende;
+  if (a.welt.ausgang)
+    return (
+      <section>
+        <h3>Endstand</h3>
+        <p>Der Atomkrieg hat die Partie beendet. Niemand hat gewonnen.</p>
+      </section>
+    );
   return (
     <section>
       <h3>{vorbei ? "Endstand" : "Punkte"}</h3>

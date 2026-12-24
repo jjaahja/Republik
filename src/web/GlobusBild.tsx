@@ -15,6 +15,7 @@ import {
   type Weg,
 } from "./globus/globus.ts";
 import { ladeWelt } from "./globus/laden.ts";
+import type { Rgb } from "./globus/netz.ts";
 import { Knopf } from "./teile.tsx";
 
 export default function GlobusBild(p: {
@@ -30,6 +31,8 @@ export default function GlobusBild(p: {
   wahl: ReadonlySet<number>;
   gefechte: Gefechtszeichen[];
   wechsel: Wechsel[];
+  /** Atomar zerstörte Städte */
+  atomorte: readonly Rgb[];
   wege: Weg[];
   /** Ein Finger zieht einen Rahmen auf */
   rahmen: boolean;
@@ -106,6 +109,7 @@ export default function GlobusBild(p: {
   useEffect(() => void globus?.setzeWahl(p.wahl), [globus, p.wahl]);
   useEffect(() => void globus?.setzeGefechte(p.gefechte), [globus, p.gefechte]);
   useEffect(() => void globus?.setzeWechsel(p.wechsel), [globus, p.wechsel]);
+  useEffect(() => void globus?.setzeAtomorte(p.atomorte), [globus, p.atomorte]);
   useEffect(() => void globus?.setzeMarschwege(p.wege), [globus, p.wege]);
   useEffect(() => {
     if (globus) globus.rahmenModus = p.rahmen;

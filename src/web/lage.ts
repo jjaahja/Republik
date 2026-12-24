@@ -82,10 +82,11 @@ export function truppsVon(a: Pick<Ansicht, "truppen" | "fremde" | "zeit">, seite
       armee: t[T.armee] as number,
       kampf: t[T.kampf] === 1,
       geschaetzt: false,
+      fern: false,
       alter: 0,
     });
   }
-  for (const [zelle, staat, brigaden, soldaten, art, gesehen] of Object.values(a.fremde))
+  for (const [zelle, staat, brigaden, soldaten, art, gesehen, quelle] of Object.values(a.fremde))
     l.push({
       nr: 0,
       zelle,
@@ -98,6 +99,7 @@ export function truppsVon(a: Pick<Ansicht, "truppen" | "fremde" | "zeit">, seite
       armee: 0,
       kampf: false,
       geschaetzt: seiten[staat] !== FREUND,
+      fern: !!quelle,
       alter: Math.max(0, Math.floor((a.zeit.stunde - gesehen) / 24)),
     });
   return l;

@@ -1,17 +1,19 @@
 /** Rahmen: Globus im Hintergrund, Kopfzeile, Tafeln, Ebenen, Fenster. */
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Karte } from "../shared/karte.ts";
-import { GELAENDE, KEINE_SEE } from "../shared/karte.ts";
+import { breite, GELAENDE, KEINE_SEE, laenge } from "../shared/karte.ts";
 import type { Ansicht } from "../sim/index.ts";
 import { T } from "../sim/sichtfelder.ts";
 import { Plan, Zielkarte } from "./Angriff.tsx";
 import { Aussen, Meldungen } from "./Aussen.tsx";
+import { sende } from "./api.ts";
+import { drohungenGegen, Schlussbild, Warnband } from "./Dienste.tsx";
 import { Frieden, schalteRegion } from "./Frieden.tsx";
 import { Einstellungen, Leute, Suche, type Ziel } from "./Fenster.tsx";
 import { datum, datumKurz, uhrzeit } from "./format.ts";
 import { Gefecht } from "./Gefecht.tsx";
 import type { Ebene, Globus, Tipp } from "./globus/globus.ts";
-import { DICHTE, GELAENDEFARBE, SEITENFARBE, VERSORGUNG } from "./globus/netz.ts";
+import { DICHTE, GELAENDEFARBE, punkt, SEITENFARBE, VERSORGUNG } from "./globus/netz.ts";
 import { GUT, SCHLECHT } from "./globus/zeichen.ts";
 import { Armee, Gruppe, Heer } from "./Heer.tsx";
 import { Batterie, GeschwaderTafel, Luft, Schlagplan, Zone } from "./Luft.tsx";
@@ -283,9 +285,10 @@ function Legende({ ebene, seiten, krieg }: { ebene: Ebene; seiten: Uint8Array | 
     </p>
   );
 }
-function Hinweise({ l }: { l: Lage }) {
+function Hinweise({ l, band }: { l: Lage; band: ReactNode }) {
   return (
     <div className="meldungen" aria-live="polite">
+      {band}
       {l.verbindung === "getrennt" && <p className="stoerung">Keine Verbindung. Neuer Versuch läuft.</p>}
       {l.server?.aufholen && <p className="stoerung">Die Partie holt Zeit nach.</p>}
       {l.neueVersion && (
@@ -364,6 +367,8 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
     [k, seiten, ebene, besitz, durchmarsch],
   );
 
+  const { atomschlaege } = politik;
+  const atomorte = useMemo(() => (k ? atomschlaege.map(([i]) => punkt(breite(k, i), laenge(k, i))) : []), [k, atomschlaege]);
   const { geschwader, stellungen, fremdeLuft, schlaege, himmel, einschlaege } = a;
   const luft = useMemo(() => {
     if (!k || !seiten) return null;
@@ -687,7 +692,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
       case "ruestung":
         return <Ruestung s={x} />;
       case "aussen":
-        return <Aussen s={x} />;
+        return <Aussen key={t.teil} s={x} start={t.teil} />;
       case "frieden":
         return <Frieden key={`${t.mit}/${t.angebot ?? 0}`} s={x} mit={t.mit} v={t.v} angebot={t.angebot} />;
       case "meldungen":
@@ -695,7 +700,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
     }
   };
   const tafelTitel = tafel ? { ...Object.fromEntries(TAFELN), ...TITEL }[tafel.art] : undefined;
-  const angebote = a.angebote.filter((g) => g.an === ichNr).length;
+  const angebote = a.angebote.filter((g) => g.an === ichNr).length + drohungenGegen(a, ichNr);
 
   return (
     <div className="spiel">
@@ -712,6 +717,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
           wahl={wahl}
           gefechte={gefechte}
           wechsel={wechsel}
+          atomorte={atomorte}
           wege={wege}
           rahmen={modus?.art === "waehlen"}
           versorgung={versorgung}
@@ -756,7 +762,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
           </nav>
         </div>
       </header>
-      <Hinweise l={l} />
+      <Hinweise l={l} band={s && <Warnband s={s} zeige={() => oeffne({ art: "aussen", teil: "dienste" })} />} />
       {modus ? (
         <div className="aufforderung frage-karte" role="status">
           <span>{frageText(modus)}</span>
@@ -847,6 +853,13 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
           zelle={modus.vorschau}
           see={!!modus.see}
           fertig={(voll) => setzeModus(voll ? null : { ...modus, vorschau: null })}
+        />
+      )}
+      {s && a.welt.ausgang === "atomkrieg" && (
+        <Schlussbild
+          s={s}
+          knopf={PROBE ? "Neue Partie" : "Zu meinen Partien"}
+          weiter={PROBE ? () => sende("neu", { atom: true }) : zurListe}
         />
       )}
       {fenster === "suche" && da && <Suche karte={da.karte} waehle={geheZu} zu={zu} />}

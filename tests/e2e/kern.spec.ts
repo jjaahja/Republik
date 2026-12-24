@@ -649,12 +649,51 @@ test("Verbindungsabbruch: eine verlorene Aktion wird nachgeholt", async () => {
   await bild(ben, "16-kanada");
 });
 
+test("Netz aufbauen, atomar drohen und zurücknehmen", async () => {
+  await suche(ben, "russland");
+  await knopf(ben, "Hierher wechseln").click();
+  await expect(ben.locator(".mein")).toHaveText("Russland");
+  await suche(ben, "rumänien");
+  await knopf(ben, "Netz aufbauen").click();
+  await expect(auskunft(ben)).toContainText("Unser Netz dort");
+  await knopf(ben, "Warnung aussprechen").click();
+  await expect(auskunft(ben)).toContainText("Alle Staaten erfahren davon");
+  await passt(ben);
+  await bild(ben, "16-drohen");
+  await knopf(ben, "Ja, Warnung").click();
+  await expect(knopf(ben, "Eine Stufe zurück")).toBeVisible();
+  await expect(knopf(ben, "Atomwaffe einsetzen")).toHaveCount(0);
+
+  // Anna sieht die Warnung sofort und kommt von dort zur Leiter
+  await expect(anna.locator(".warnband")).toContainText("Warnung von Russland");
+  await knopf(anna, "Ansehen").click();
+  const aussen = anna.getByRole("complementary", { name: "Außenpolitik" });
+  await expect(aussen).toContainText("Atomare Drohungen");
+  await expect(anna.getByRole("radio", { name: "Dienste", exact: true })).toHaveAttribute("aria-checked", "true");
+  await passt(anna);
+  await bild(anna, "16-drohung");
+  await knopf(ben, "Eine Stufe zurück").click();
+  await expect(anna.locator(".warnband")).toHaveCount(0);
+
+  await tafel(ben, "Außenpolitik");
+  await ben.getByRole("radio", { name: "Dienste", exact: true }).click();
+  const dienste = ben.getByRole("complementary", { name: "Außenpolitik" });
+  await expect(dienste).toContainText("4.400 Sprengköpfe");
+  await dienste.locator("summary").filter({ hasText: "Ukraine" }).click();
+  await expect(dienste).toContainText("Entdeckung im nächsten Monat");
+  await passt(ben);
+  await bild(ben, "16-dienste");
+  await knopf(anna, "Schließen").click();
+});
+
 test("Daneben läuft eine Dauerwelt", async () => {
   await knopf(anna, "Einstellungen").click();
   await knopf(anna, "Zu meinen Partien").click();
   await expect(anna.locator(".partien li")).toHaveCount(1);
   await knopf(anna, "Neue Partie").click();
   await anna.getByRole("radio", { name: /Dauerwelt/ }).check({ force: true });
+  await anna.getByRole("switch", { name: "Mit Atomwaffen" }).click();
+  await expect(anna.locator(".atomwahl")).toContainText("Niemand kann damit drohen");
   await anna.getByLabel("Name der Partie").fill("Nebenher");
   await knopf(anna, "Partie anlegen").click();
   await bereit(anna);
@@ -680,6 +719,10 @@ test("Landung vom Meer planen", async () => {
   await suche(anna, "türkei");
   await knopf(anna, "Diesen Staat führen").click();
   await expect(anna.locator(".mein")).toHaveText("Türkei");
+  // Diese Partie läuft ohne Atomwaffen, Geheimdienste gibt es trotzdem
+  await suche(anna, "russland");
+  await expect(knopf(anna, "Netz aufbauen")).toBeVisible();
+  await expect(auskunft(anna).getByRole("heading", { name: "Atomwaffen" })).toHaveCount(0);
   await suche(anna, "georgien");
   await knopf(anna, "Krieg erklären").click();
   await knopf(anna, "Ja, Ultimatum stellen").click();

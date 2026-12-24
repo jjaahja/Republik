@@ -86,6 +86,7 @@ import {
   type Weg,
   zeichneEtappe,
   zeichneGefecht,
+  zeichneAtomschlag,
   zeichneWechsel,
   zeichneWeg,
 } from "./zeichen.ts";
@@ -207,6 +208,7 @@ export class Globus {
   private gefechte: Gefechtszeichen[] = [];
   private gefechtsgruppen: Gefechtsgruppe[] = [];
   private wechsel: Wechsel[] = [];
+  private atomorte: readonly Rgb[] = [];
   private marschwege: Weg[] = [];
   private gefechteDa: { g: Gefechtsgruppe; x: number; y: number }[] = [];
   /** Ein Finger zieht einen Rahmen statt die Karte zu drehen */
@@ -534,6 +536,11 @@ export class Globus {
   }
   setzeWechsel(l: Wechsel[]) {
     this.wechsel = l;
+    this.male();
+  }
+  setzeAtomorte(l: readonly Rgb[]) {
+    if (!l.length && !this.atomorte.length) return;
+    this.atomorte = l;
     this.male();
   }
   setzeMarschwege(l: Weg[]) {
@@ -1180,6 +1187,10 @@ export class Globus {
         if (o) zeichneWechsel(s, w, o.x, o.y, km > 0.35 ? 4.5 : km > 0.12 ? 3.2 : 2.2);
       }
     this.zeichneSchlaege(km);
+    for (const p of this.atomorte) {
+      const o = this.aufsicht(p) > 0.12 && this.aufBild(p);
+      if (o) zeichneAtomschlag(s, o.x, o.y, km > 0.35 ? 13 : 10);
+    }
     for (const { g, x, y } of this.gefechteDa) zeichneGefecht(s, g, x, y);
     for (const p of this.pfeile) {
       const o = p.zaehlt && this.aufsicht(p.nach) > 0.05 && this.projiziere(p.nach);

@@ -24,7 +24,7 @@ export type Tafel =
   | { art: "seezone"; zone: number }
   | { art: "flotte"; ids: number[] }
   | { art: "ruestung" }
-  | { art: "aussen" }
+  | { art: "aussen"; teil?: "dienste" }
   /** Friedensvertrag: Entwurf an diesen Staat, oder mit `angebot` das vorliegende Angebot */
   | { art: "frieden"; mit: number; v: Vertrag; angebot?: number }
   | { art: "meldungen" };
