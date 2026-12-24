@@ -4,6 +4,7 @@
  */
 import type { SpielConfig } from "../../spiel.config.ts";
 import { KEIN_NACHBAR, type Karte } from "../shared/karte.ts";
+import { SATELLITEN } from "../shared/atommaechte.ts";
 import { BLOECKE, VERTRAEGE } from "../shared/politik.ts";
 import type { Streitkraft } from "../shared/streitkraefte.ts";
 import { baueGebiet, type Gebiet, Netz } from "./netz.ts";
@@ -51,6 +52,8 @@ export interface Rahmen {
   istFlugplatz: Uint8Array;
   /** 1 für jede Zelle mit Depot */
   istDepot: Uint8Array;
+  /** Aufklärungssatelliten je Staat zu Spielbeginn */
+  satelliten: readonly number[];
   /** Rechtmäßiger Staat je Zelle zu Spielbeginn */
   recht: Uint8Array;
   /** Was die letzte Spielstunde über das Gebiet ausgerechnet hat, samt dem Stand, zu dem es gilt */
@@ -159,6 +162,7 @@ export function baueRahmen(c: SpielConfig, k: Karte, heere: Record<string, Strei
     istFlugplatz,
     istDepot,
     recht,
+    satelliten: k.staaten.map((s) => SATELLITEN[s.id] ?? 0),
     nr: new Map(k.staaten.map((s, i) => [s.id, i])),
     takt: verteileTakt(c, k, heere, netz.depots),
     wert,
@@ -495,6 +499,15 @@ export class Lage {
       wert[s] = (wert[s] as number) + (w[i] as number) * f;
       zellen[s] = (zellen[s] as number) + 1;
     }
+    // Zerstörte Städte zählen für niemanden mehr viel
+    for (const i of this.z.verwuestet) {
+      const s = besitz[i] as number;
+      const f =
+        (recht[i] === s ? 1 : ertrag(c, this.staat(s).verwaltung, widerstand[k.region[i] as number] ?? c.besatzung.start)) *
+        c.abschreckung.verwuestung;
+      bev[s] = (bev[s] as number) - (einwohner[i] as number) * f;
+      wert[s] = (wert[s] as number) - (w[i] as number) * f;
+    }
     return (this.land.zahlen = { bev, wert, zellen, gilt: widerstand });
   }
   /** Besetztes Land nach Regionen, in fester Reihenfolge */
@@ -546,6 +559,12 @@ export class Lage {
     for (const n of this.r.see.nachbarstaaten[s] ?? [])
       if (this.zugang[s * this.S + n] !== FEIND && !this.staat(n).kapituliert && this.handelssperre(s, n) < 2) return true;
     return false;
+  }
+  /** Stärkste laufende Störung dieser Art, 0 bis 1 */
+  stoerung(staat: number, art: number): number {
+    let x = 0;
+    for (const y of this.z.stoerungen) if (y.an === staat && y.art === art && y.bis > this.z.stunde && y.kraft > x) x = y.kraft;
+    return x;
   }
   melde(staat: number, art: Meldung["art"], text: string, zelle = -1) {
     const m = this.staat(staat).meldungen;

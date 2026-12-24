@@ -19,6 +19,9 @@ import { pruefeVertrag } from "./frieden.ts";
 import { heimat, marschrecht, setzeWeg, verschiffe } from "./front.ts";
 import { FEIND, type Lage, OFFEN } from "./lage.ts";
 import { istStrand, landungsplatz, waehleHafen } from "./landung.ts";
+import { atombefehl } from "./abschreckung.ts";
+import { dienstbefehl } from "./dienste.ts";
+import { satellitenbefehl } from "./satelliten.ts";
 import { luftbefehl } from "./luftbefehle.ts";
 import { seebefehl } from "./seebefehle.ts";
 import { halteAn, hatPlan, streiche } from "./operation.ts";
@@ -86,6 +89,9 @@ export function fuehreAus(l: Lage, s: Spieler, a: Aktion): string | undefined {
     l.z.widerstand = { ...l.z.widerstand };
     return;
   }
+  if (a.typ.startsWith("dienst")) return dienstbefehl(l, ich, st, a);
+  if (a.typ.startsWith("satellit")) return satellitenbefehl(l, ich, st, a);
+  if (a.typ.startsWith("leiter") || a.typ.startsWith("atom")) return atombefehl(l, ich, a);
   if (a.typ.startsWith("bund")) return allianz(l, ich, a);
   return a.typ.startsWith("krieg") || a.typ.startsWith("angebot") || a.typ.startsWith("pakt") || a.typ.startsWith("durchmarsch")
     ? aussen(l, ich, a)

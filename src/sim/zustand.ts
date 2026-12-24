@@ -2,7 +2,7 @@
 import type { Vertrag } from "../shared/vertrag.ts";
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 8;
+export const SCHEMA = 9;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -162,6 +162,48 @@ export interface Flotte {
   hand: number;
   /** Untergetauchte Boote sind dem Gegner bis zu dieser Spielstunde bekannt */
   bekannt: number;
+}
+
+/** Gemerkte feindliche Truppen: Spielstunde, Staat, Brigaden, Soldaten, dazu die Quelle, wenn sie nicht die eigene Truppe ist: 1 Satellit, 2 Netz */
+export type Sichtung = [number, number, number, number, number?];
+/** Störungen: die ersten drei entstehen durch Cyberangriffe, die letzte trifft Satelliten */
+export const S_STROM = 0;
+export const S_AUFKLAERUNG = 1;
+export const S_HANDEL = 2;
+export const S_SATELLIT = 3;
+/** Netz eines Geheimdiensts in einem fremden Staat */
+export interface Netz {
+  id: number;
+  staat: number;
+  in: number;
+  /** 0 bis 100 */
+  staerke: number;
+  seit: number;
+  /** Nächster Cyberangriff frühestens in dieser Spielstunde */
+  bereit: number;
+}
+export interface Stoerung {
+  id: number;
+  von: number;
+  an: number;
+  art: number;
+  /** Wirkung 0 bis 1 */
+  kraft: number;
+  bis: number;
+  /** Weiß das Opfer, wer dahintersteckt? */
+  erkannt: boolean;
+}
+/** Eskalationsleiter eines Staats gegenüber einem anderen */
+export interface Drohung {
+  von: number;
+  an: number;
+  /** 1 Warnung, 2 Bereitschaft, 3 letzte Warnung, 4 Einsatz */
+  stufe: number;
+  /** 0 Krieg beenden, 1 Rückzug aus unserem Land, 2 Vormarsch einstellen */
+  bedingung: number;
+  seit: number;
+  /** Nächster Schritt frühestens in dieser Spielstunde */
+  ab: number;
 }
 
 export interface Spieler {
@@ -420,7 +462,7 @@ export interface StaatLage {
   /** Truppe beim Start, Maßstab für die Wertung */
   anfangstruppe: number;
   /** Alte Sichtungen fremder Truppen: Zelle zu Stunde, Staat, geschätzte Brigaden, geschätzte Soldaten */
-  sichtungen: Record<string, [number, number, number, number]>;
+  sichtungen: Record<string, Sichtung>;
   meldungen: Meldung[];
   kapituliert: boolean;
   /** Rückhalt im Land, 0 bis 100 */
@@ -429,6 +471,14 @@ export interface StaatLage {
   zuletzt: [number, number];
   /** Verwaltung besetzter Gebiete: 0 Selbstverwaltung, 1 Militärverwaltung, 2 harte Hand */
   verwaltung: number;
+  /** Geheimdienste führt der Stab */
+  dienststab: boolean;
+  /** Aufklärungssatelliten in Prozent des Anfangsbestands */
+  satelliten: number;
+  /** Satelliten stören oder abschießen geht wieder ab dieser Spielstunde */
+  satBereit: number;
+  /** Atomare Sprengköpfe. Nachschub gibt es in der Partie nicht. */
+  sprengkoepfe: number;
 }
 export interface Meldung {
   id: number;
@@ -563,6 +613,21 @@ export interface Zustand {
   /** Zur Neutralität verpflichtet bis zu dieser Stunde */
   neutral: [number, number][];
   frieden: Friede[];
+  /** Gibt es in dieser Partie Atomwaffen? */
+  atom: boolean;
+  netze: Netz[];
+  /** Aufgeflogene Netze: wessen, wo, Spielstunde */
+  enttarnt: [number, number, number][];
+  stoerungen: Stoerung[];
+  drohungen: Drohung[];
+  /** Wer auf einen Atomschlag antworten darf, gegen wen und bis wann */
+  vergeltung: { von: number; an: number; bis: number }[];
+  /** Zelle, Spielstunde, Angreifer, Ziel */
+  atomschlaege: [number, number, number, number][];
+  /** Zerstörte Städte. Wird bei jeder Änderung neu angelegt. */
+  verwuestet: number[];
+  /** Leer, solange nach Punkten gewertet wird */
+  ausgang: "" | "atomkrieg";
 }
 
 const BRIGADENFELDER = [
@@ -610,6 +675,7 @@ export function entpacke(
   hebe5: (z: Zustand) => void,
   hebe6: (z: Zustand) => void,
   hebe8: (z: Zustand) => void,
+  hebe9: (z: Zustand) => void,
 ): Zustand {
   const z = roh as Zustand & { besitz: unknown; brigaden: unknown };
   if (!z || typeof z !== "object" || !Number.isInteger(z.version) || !Number.isInteger(z.stunde) || !z.spieler)
@@ -634,6 +700,7 @@ export function entpacke(
   if (z.version === 3) hebe3(z);
   const fertig: Zustand = { ...z, besitz, recht, bau, brigaden };
   // Zuerst, weil die folgenden Schritte schon mit Allianzen und Rückhalt rechnen
+  if (fertig.version < 9) hebe9(fertig);
   if (fertig.version < 8) hebe8(fertig);
   if (fertig.version === 4) hebe4(fertig);
   if (fertig.version === 5) hebe5(fertig);

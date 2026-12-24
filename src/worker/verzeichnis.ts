@@ -191,7 +191,7 @@ export class Verzeichnis extends DurableObject<Env> {
       this.sql("INSERT INTO mitglieder (konto, partie) VALUES (?, ?)", s.konto, id);
     });
     try {
-      await partie(this.env, id).gruenden({ id, name: d.name, art: d.art, einladung, konto: s.konto, spieler: s.name });
+      await partie(this.env, id).gruenden({ id, name: d.name, art: d.art, atom: d.atom, einladung, konto: s.konto, spieler: s.name });
     } catch (e) {
       this.vergiss(id);
       throw e;

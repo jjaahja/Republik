@@ -23,7 +23,8 @@ export function werte(l: Lage, staat: number, mitVerlusten: boolean): Stand {
     wirtschaft: Math.round(wirtschaft * 1000) / 1000,
     einwohner: Math.round(einwohner * 1000) / 1000,
     zellen: jetzt.zellen[staat] as number,
-    punkte: s.kapituliert ? 0 : Math.max(0, Math.round((wirtschaft + einwohner) * 500 - verlust * 10) / 10),
+    // Einen Atomkrieg gewinnt niemand
+    punkte: s.kapituliert || l.z.ausgang ? 0 : Math.max(0, Math.round((wirtschaft + einwohner) * 500 - verlust * 10) / 10),
     kapituliert: s.kapituliert,
   };
 }

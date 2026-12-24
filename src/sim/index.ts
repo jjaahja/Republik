@@ -6,6 +6,10 @@ import type { SpielConfig } from "../../spiel.config.ts";
 import type { Aktion } from "../shared/aktionen.ts";
 import type { Karte } from "../shared/karte.ts";
 import type { Streitkraft } from "../shared/streitkraefte.ts";
+import { drohkosten, eskalationsstunde, hebeEskalation, leiterstab } from "./abschreckung.ts";
+import { diensttag } from "./dienste.ts";
+import { dienststab } from "./dienststab.ts";
+import { satellitentag } from "./satelliten.ts";
 import { merke } from "./aufklaerung.ts";
 import { Spielfehler } from "./basis.ts";
 import { fuehreAus, vonHand } from "./befehle.ts";
@@ -60,6 +64,8 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
     const l = new Lage(r, z);
     const t = z.stunde;
     fristen(l);
+    eskalationsstunde(l);
+    if (z.stunde >= z.ende) return;
     for (const a of z.armeen) {
       plane(l, a);
       if ((t + a.id) % (l.imKrieg[a.staat] ? c.armee.befehlAlleStunden : 24) === 0) ordne(l, a);
@@ -78,6 +84,10 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
       }
       if ((t + (r.takt[s] as number)) % 24 === 0) {
         rueckhaltstag(l, s);
+        drohkosten(l, s);
+        satellitentag(l, s);
+        diensttag(l, s);
+        dienststab(l, s);
         handelstag(l, s);
         industrietag(l, s);
         tagesarbeit(l, s);
@@ -86,6 +96,7 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
         seestab(l, s);
         denke(l, s);
         industriestab(l, s, vonHand(l, s));
+        leiterstab(l, s);
       }
     }
     if (t % 24 === 0) {
@@ -112,7 +123,7 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
 
   return {
     rahmen: r,
-    neueWelt: (o: { seed: number; art?: Spielart }): Zustand => neueWelt(r, o),
+    neueWelt: (o: { seed: number; art?: Spielart; atom?: boolean }): Zustand => neueWelt(r, o),
     /** Eine Spielstunde weiter. Nach dem Ende der Partie passiert nichts mehr. */
     tick,
     applyAction(z: Zustand, spieler: string, a: Aktion): string | undefined {
@@ -153,6 +164,7 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
         (z) => hebeSee(r, z),
         (z) => hebeIndustrie(r, z),
         (z) => hebePolitik(r, z),
+        (z) => hebeEskalation(r, z),
       ),
     /** Abweichung der Materialbilanz je Staat, muss immer null sein */
     bilanz: (z: Zustand): Vorrat[] => {

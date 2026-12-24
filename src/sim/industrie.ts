@@ -3,7 +3,7 @@ import { CHIPS, type Dreier, FORSCHUNG, OEL, rohstoffe, SANKTIONEN, STAHL } from
 import { ganz, grenze, r4, Spielfehler } from "./basis.ts";
 import type { Lage, Rahmen } from "./lage.ts";
 import { einfuhranteil } from "./seewege.ts";
-import { FZG, GUETER, lieferbar, N_GUT, type StaatLage, Z_RAFFINERIE, Z_STROM, type Zustand } from "./zustand.ts";
+import { FZG, GUETER, lieferbar, N_GUT, S_HANDEL, S_STROM, type StaatLage, Z_RAFFINERIE, Z_STROM, type Zustand } from "./zustand.ts";
 
 /** Forschungsfelder */
 export const FERTIGUNG = 0;
@@ -107,10 +107,11 @@ export function stromausfall(l: Lage, s: number): number {
   let aus = 0;
   for (const i in z.schaeden)
     if (z.besitz[Number(i)] === s) aus += ((l.r.k.bev[Number(i)] as number) * ((z.schaeden[i] as number[])[Z_STROM] ?? 0)) / 100;
-  if (!aus) return 0;
+  const cyber = l.stoerung(s, S_STROM);
+  if (!aus) return cyber;
   let summe = 0;
   for (const d of l.r.netz.depots) if (z.besitz[d] === s) summe += l.r.k.bev[d] as number;
-  return summe ? grenze(aus / summe, 0, 1) : 0;
+  return summe ? 1 - (1 - grenze(aus / summe, 0, 1)) * (1 - cyber) : cyber;
 }
 /** Ausfall der Raffinerien, 0 bis 1, vor Abzug der Reserve. Besetzte Anlagen fehlen ganz. */
 export function raffinerieausfall(l: Lage, s: number): number {
@@ -124,8 +125,9 @@ export const strommangel = (l: Lage, s: number) => nachReserve(stromausfall(l, s
 /** Wie gut kommt Ware in dieses Land hinein und heraus, 0 bis 1? */
 export function offenheit(l: Lage, s: number): number {
   const land = l.landweg(s);
-  if (!einfuhranteil(l, s)) return land ? 1 : 0;
-  return Math.max(l.staat(s).einfuhr, land ? l.r.c.industrie.landweg : 0);
+  const frei = 1 - l.stoerung(s, S_HANDEL);
+  if (!einfuhranteil(l, s)) return land ? frei : 0;
+  return frei * Math.max(l.staat(s).einfuhr, land ? l.r.c.industrie.landweg : 0);
 }
 /** Gegenüber wem ist der Handel gesperrt? 0 offen, 1 nur Technik, 2 alles */
 export function sperren(l: Lage, s: number): Uint8Array {

@@ -1,4 +1,5 @@
 /** Eine neue Partie: Truppen an ihre Plätze, Lager füllen, laufende Kriege und Verträge eintragen. */
+import { eskalationVorgaben, leereEskalation } from "./abschreckung.ts";
 import { seelage } from "./see.ts";
 import { stelleBereit } from "./seestab.ts";
 import { leeresMeer, seeVorgaben, stelleFlotteAuf } from "./seestart.ts";
@@ -72,9 +73,10 @@ export function neueArmee(z: Zustand, staat: number, name: string, auftrag: Auft
   return a;
 }
 
-export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt1 }): Zustand {
+export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt1; atom?: boolean }): Zustand {
   const { c, k, nr } = r;
   const art = o.art ?? "dauerwelt";
+  const atom = o.atom ?? !o.alt;
   const stunde = o.alt?.stunde ?? 0;
   const z: Zustand = {
     version: SCHEMA,
@@ -111,6 +113,7 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
     sanktionen: startSanktionen(r),
     lieferungen: [],
     ...leerePolitik(r),
+    ...leereEskalation(atom),
   };
   const erster = Date.parse(z.start);
   for (const [a, b, seit] of KRIEGE) {
@@ -166,9 +169,17 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
       meldungen: [],
       kapituliert: false,
       ...rueckhaltVorgaben(r, imKrieg.has(s)),
+      ...eskalationVorgaben(r, s, atom),
     };
     z.staaten.push(st);
   }
+  // Wer schon Krieg führt, hat längst Leute beim Gegner
+  for (const w of z.kriege)
+    for (const [x, y] of [
+      [w.angreifer, w.verteidiger],
+      [w.verteidiger, w.angreifer],
+    ] as const)
+      z.netze.push({ id: ++z.zaehler, staat: x, in: y, staerke: c.dienste.startNetz, seit: w.seit, bereit: 0 });
   for (const w of z.kriege) (z.staaten[w.verteidiger] as StaatLage).aushebung = 2;
 
   let l = new Lage(r, z);

@@ -64,8 +64,17 @@ export function luecke() {
   }
   throw new Error("keine Lücke");
 }
+/** Macht aus einem gepackten Spielstand einen von vor der Eskalation */
+export function ohneEskalation(o: Record<string, unknown>) {
+  o.version = 8;
+  for (const f of ["atom", "netze", "enttarnt", "stoerungen", "drohungen", "vergeltung", "atomschlaege", "verwuestet", "ausgang"])
+    delete o[f];
+  for (const s of o.staaten as Record<string, unknown>[])
+    for (const f of ["dienststab", "satelliten", "satBereit", "sprengkoepfe"]) delete s[f];
+}
 /** Macht aus einem gepackten Spielstand einen von vor der Politik: Allianzen waren Paare, jedes Land gehörte dem, der es hielt */
 export function ohnePolitik(o: Record<string, unknown>) {
+  ohneEskalation(o);
   o.version = 7;
   const pakte = o.pakte as number[][];
   for (const { mitglieder: m } of o.buende as { mitglieder: number[] }[])

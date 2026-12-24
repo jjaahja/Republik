@@ -1,8 +1,9 @@
 /** Wer sieht was? Verbündete teilen ihr Lagebild. */
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { streu } from "./basis.ts";
+import { fernbild } from "./dienste.ts";
 import type { Lage } from "./lage.ts";
-import { AUF_SEE, type Brigade, FZG, PZ, STOERBAT } from "./zustand.ts";
+import { AUF_SEE, type Brigade, FZG, PZ, S_AUFKLAERUNG, STOERBAT } from "./zustand.ts";
 
 let restfeld = new Int8Array(0);
 /** Entfernung zur nächsten eigenen Beobachtung je Zelle plus eins, 0 = nicht einsehbar */
@@ -71,11 +72,12 @@ export function sichtungen(l: Lage, staat: number, feld: Uint8Array): Sichtung[]
     const a = stapel.get(key) as number[];
     a[artVon(b)] = (a[artVon(b)] as number) + 1;
   }
+  const cyber = l.stoerung(staat, S_AUFKLAERUNG) * c.dienste.cyberFehler;
   for (const [key, x] of m) {
     const fern = (feld[x[0]] as number) > 2;
     const { fehlerFern, fehlerNah, fehlerStoerung } = c.aufklaerung;
-    const fehler = (fern ? fehlerFern : fehlerNah) + (gestoert.has(key) ? fehlerStoerung : 0);
-    const f = 1 + (streu(key, staat, tag) - 0.5) * 2 * fehler;
+    const fehler = (fern ? fehlerFern : fehlerNah) + (gestoert.has(key) ? fehlerStoerung : 0) + cyber;
+    const f = Math.max(0.2, 1 + (streu(key, staat, tag) - 0.5) * 2 * fehler);
     const a = stapel.get(key) as number[];
     x[2] = Math.max(1, Math.round(x[2] * f));
     x[3] = Math.round((x[3] * f) / 500) * 500;
@@ -92,6 +94,8 @@ export function merke(l: Lage, staat: number) {
   for (const [i, x] of Object.entries(s.sichtungen))
     if (stunde - x[0] < l.r.c.aufklaerung.behalten && !feld[Number(i)] && l.verfeindet(staat, x[1])) neu[i] = x;
   for (const x of sichtungen(l, staat, feld)) if (l.verfeindet(staat, x[1])) neu[x[0]] = [stunde, x[1], x[2], x[3]];
+  // Netze und Satelliten sehen weiter, aber nie besser als die eigene Truppe
+  for (const x of fernbild(l, staat, feld)) if (l.verfeindet(staat, x[1])) neu[x[0]] = [stunde, x[1], x[2], x[3], x[4]];
   s.sichtungen = neu;
 }
 

@@ -11,6 +11,7 @@ import {
   AUSR,
   type Brigade,
   DROHNENBAT,
+  S_AUFKLAERUNG,
   FRONTDROHNE,
   STOERBAT,
   FZG,
@@ -320,8 +321,15 @@ function gefecht(l: Lage, m: number, an: number[], laufend: Map<number, Gefecht>
   const schutz = kc.gelaende[g] as number;
   // Störer blenden die Aufklärung der anderen Seite, der Himmel hilft dem, der ihn beherrscht
   const luft = l.vorteil(erster.staat, m);
-  const lageA = (1 + (A.aufklaerer && !D.stoert ? c.aufklaerung.lageBonus : 0)) * (1 + c.luft.kampfBonus * Math.max(0, luft));
-  const lageD = (1 + (D.aufklaerer && !A.stoert ? c.aufklaerung.lageBonus : 0)) * (1 + c.luft.kampfBonus * Math.max(0, -luft));
+  const lageA =
+    (1 + (A.aufklaerer && !D.stoert && !l.stoerung(erster.staat, S_AUFKLAERUNG) ? c.aufklaerung.lageBonus : 0)) *
+    (1 + c.luft.kampfBonus * Math.max(0, luft));
+  const lageD =
+    (1 +
+      (D.aufklaerer && !A.stoert && !l.stoerung((z.brigaden[ab[0] as number] as Brigade).staat, S_AUFKLAERUNG)
+        ? c.aufklaerung.lageBonus
+        : 0)) *
+    (1 + c.luft.kampfBonus * Math.max(0, -luft));
   const wirkA = (A.weich * (1 - D.haerte) + A.hart * D.haerte) * lageA;
   // Über offenem Gelände finden Drohnen jeden, der sich zum Angriff sammelt. Wer eingegraben ist, hat davon weniger zu fürchten.
   const sperre = D.drohnen ? 1 + kc.drohnenSperre * (A.stoert ? 1 - kc.stoerung * 0.5 : 1) : 1;

@@ -479,6 +479,58 @@ export const spiel = {
     friedenAbTagen: 60, //              vorher nimmt sie keine Waffenruhe an, erlaubt 0 bis 3000 [sofort]
   },
 
+  dienste: {
+    plaetzeHoechstens: 6, //            so viele Gruppen hat der größte Staat, für Netze und Abwehr zusammen, erlaubt 1 bis 20 [sofort]
+    plaetzeJeZehnfach: 1.5, //          mehr Gruppen je Verzehnfachung der Wirtschaft, erlaubt 0 bis 5 [sofort]
+    plaetzeAb: 5000, //                 Wirtschaftsleistung in Millionen US-Dollar, ab der gezählt wird, erlaubt 1 bis 1000000 [sofort]
+    wachstum: 0.0061, //                so viel vom Fehlenden baut ein Netz am Tag auf, erlaubt 0 bis 1 [sofort]
+    startNetz: 45, //                   Stärke der Netze zwischen Staaten, die beim Start im Krieg sind, erlaubt 0 bis 100 [neue Partie]
+    entdeckung: 0.0057, //              Wahrscheinlichkeit am Tag, dass ein Netz bei mittlerer Abwehr auffliegt, erlaubt 0 bis 1 [sofort]
+    abwehrGrund: 0.5, //                Teil davon ohne eigene Abwehrgruppen, erlaubt 0 bis 5 [sofort]
+    abwehrJePlatz: 0.25, //             zusätzlich je freier Gruppe, erlaubt 0 bis 5 [sofort]
+    /** Nötige Stärke für Truppen, für Rüstung und Rückhalt, für Angriffspläne */
+    bildAb: [20, 40, 70], //            erlaubt 0 bis 100 [sofort]
+    bildAnteil: 0.5, //                 Teil der Verbände, von denen ein volles Netz am Tag erfährt, erlaubt 0 bis 1 [sofort]
+    bildFehler: 0.3, //                 Fehler der gemeldeten Stärke, erlaubt 0 bis 1 [sofort]
+    cyberAb: 60, //                     Stärke, ab der ein Netz einen Cyberangriff trägt, erlaubt 0 bis 100 [sofort]
+    cyberRisiko: 0.35, //               Wahrscheinlichkeit, dass der Angriff zugeordnet wird und das Netz auffliegt, erlaubt 0 bis 1 [sofort]
+    cyberPauseTage: 45, //              Pause danach, erlaubt 0 bis 1000 [sofort]
+    cyberVerschleiss: 0.25, //          so viel seiner Stärke verliert das Netz dabei, erlaubt 0 bis 1 [sofort]
+    /** Strom, Aufklärung, Handel */
+    cyberStunden: [36, 120, 168], //    Dauer der Störung, erlaubt 1 bis 1000 [sofort]
+    cyberKraft: [0.5, 1, 0.4], //       Ausfall bei voller Stärke, erlaubt 0 bis 1 [sofort]
+    cyberFehler: 0.4, //                zusätzlicher Fehler eigener Sichtungen bei gestörter Aufklärung, erlaubt 0 bis 2 [sofort]
+  },
+  satelliten: {
+    bezug: 300, //                      so viele Satelliten sehen eine Gegend mit 63 % Wahrscheinlichkeit je Lagebild, erlaubt 1 bis 10000 [sofort]
+    fehler: 0.4, //                     Fehler der geschätzten Stärke, erlaubt 0 bis 1 [sofort]
+    stoerenAb: 8, //                    so viele eigene Satelliten setzt das Stören voraus, erlaubt 0 bis 1000 [sofort]
+    stoerenStunden: 72, //              Dauer einer Störung, erlaubt 1 bis 1000 [sofort]
+    stoerenPauseTage: 14, //            Pause danach, erlaubt 0 bis 1000 [sofort]
+    abschussAnteil: 0.25, //            so viel verliert der Gegner durch einen Abschuss, erlaubt 0 bis 1 [sofort]
+    abschussPauseTage: 30, //           Pause danach, erlaubt 0 bis 1000 [sofort]
+    truemmer: 0.03, //                  so viel verlieren dabei alle Staaten, erlaubt 0 bis 1 [sofort]
+    empoerung: 0.5, //                  Teil der übrigen Staaten, die danach keine Technik mehr verkaufen, erlaubt 0 bis 1 [sofort]
+    ersatzAmTag: 0.1, //                Ersatz in Prozent des Anfangsbestands, erlaubt 0 bis 100 [sofort]
+  },
+  abschreckung: {
+    /** Wartezeit nach Warnung, Bereitschaft und letzter Warnung bis zum nächsten Schritt, in Spielstunden */
+    stufenStunden: [48, 72, 96], //     erlaubt 1 bis 2000 [sofort]
+    /** Rückhalt, den eine Drohung am Tag kostet: Warnung, Bereitschaft, letzte Warnung */
+    rueckhaltAmTag: [0, 0.05, 0.25], // erlaubt 0 bis 10 [sofort]
+    ruheStunden: 72, //                 so lange kein Vormarsch, dann gilt er als eingestellt, erlaubt 1 bis 1000 [sofort]
+    pauseStunden: 48, //                Abstand zwischen zwei Einsätzen, erlaubt 1 bis 1000 [sofort]
+    gegenschlagStunden: 6, //           danach schlägt eine Atommacht der KI zurück, erlaubt 1 bis 200 [sofort]
+    bedenkStunden: 48, //               so lange können Menschen über den Gegenschlag entscheiden, erlaubt 1 bis 1000 [sofort]
+    ueberlebt: 0.6, //                  Teil der Sprengköpfe, der einen Erstschlag übersteht, mindestens einer, erlaubt 0 bis 1 [sofort]
+    verwuestung: 0.8, //                so viel von Einwohnern und Wirtschaft der getroffenen Stadt fehlt danach, erlaubt 0 bis 1 [sofort]
+    orgaDanach: 0.2, //                 Kampffähigkeit von Brigaden in der Umgebung, erlaubt 0 bis 1 [sofort]
+    rueckhaltVerlust: 40, //            so viel Rückhalt verliert der Angreifer, erlaubt 0 bis 100 [sofort]
+    /** Rest der Einwohner, unter dem die KI warnt, in Bereitschaft geht, zuletzt warnt und ohne Hauptstadt zuschlägt */
+    kiAb: [0.85, 0.75, 0.6, 0.55], //   erlaubt 0 bis 1 [sofort]
+    kiVerlust: 0.05, //                 Verlust, ab dem ein Feind vor der Hauptstadt zur Bereitschaft führt, erlaubt 0 bis 1 [sofort]
+    hauptstadtKm: 150, //               so nah gilt als vor der Hauptstadt, erlaubt 0 bis 2000 [sofort]
+  },
   wertung: {
     verlustGewicht: 40, //              so stark drücken eigene Verluste die Punkte, erlaubt 0 bis 1000 [sofort]
   },

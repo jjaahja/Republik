@@ -54,6 +54,11 @@ export const kriegGegen = (l: Lage, a: number, b: number) =>
   l.z.kriege.find((w) => (w.a.includes(a) && w.b.includes(b)) || (w.b.includes(a) && w.a.includes(b)));
 export const ruheBis = (l: Lage, a: number, b: number) => l.z.ruhe.find((r) => paar(r[0], r[1], a, b))?.[2] ?? 0;
 
+/** Hat ein Mensch diesen Staat übernommen? Anders als `vonHand` auch dann, wenn die KI ihn gerade vertritt. */
+export function menschlich(l: Lage, s: number): boolean {
+  const id = l.r.k.staaten[s]?.id;
+  return Object.values(l.z.spieler).some((x) => x.staat === id);
+}
 /** Nachricht an alle Staaten, die von Spielern geführt werden, und an die Beteiligten */
 export function verkuende(l: Lage, text: string, beteiligte: number[]) {
   const an = new Set(beteiligte);
@@ -284,6 +289,10 @@ function kapituliere(l: Lage, s: number, sieger: number) {
   z.durchmarsch = z.durchmarsch.filter((p) => p[0] !== s && p[1] !== s);
   z.ultimaten = z.ultimaten.filter((u) => u.von !== s && u.an !== s);
   z.angebote = z.angebote.filter((u) => u.von !== s && u.an !== s);
+  z.netze = z.netze.filter((x) => x.staat !== s && x.in !== s);
+  z.drohungen = z.drohungen.filter((x) => x.von !== s && x.an !== s);
+  z.vergeltung = z.vergeltung.filter((x) => x.von !== s && x.an !== s);
+  l.staat(s).sprengkoepfe = 0;
   verkuende(l, `${l.name(s)} kapituliert vor ${l.name(sieger)}.`, [s, sieger]);
   for (const w of [...z.kriege]) {
     const seite = w.a.includes(s) ? "a" : w.b.includes(s) ? "b" : null;

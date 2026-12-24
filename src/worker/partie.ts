@@ -303,10 +303,10 @@ export class Partie extends DurableObject<Env> {
 
   // ---------- Aufrufe vom Verzeichnis ----------
 
-  async gruenden(d: { id: string; name: string; art: Spielart; einladung: string; konto: string; spieler: string }) {
+  async gruenden(d: { id: string; name: string; art: Spielart; atom: boolean; einladung: string; konto: string; spieler: string }) {
     if (this.z) return;
     const sim = await this.ladeSim();
-    const z = sim.neueWelt({ seed: crypto.getRandomValues(new Uint32Array(1))[0] ?? 1, art: d.art });
+    const z = sim.neueWelt({ seed: crypto.getRandomValues(new Uint32Array(1))[0] ?? 1, art: d.art, atom: d.atom });
     const spieler = sim.applySystem(z, { typ: "beitreten", name: d.spieler }) as string;
     this.z = z;
     this.ctx.storage.transactionSync(() => {

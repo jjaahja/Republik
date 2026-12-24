@@ -1,4 +1,6 @@
 /** Einziger Weg, auf dem Spieldaten den Server verlassen. Was hier nicht steht, sieht niemand. */
+import { type DienstSicht, dienstsicht } from "./dienstsicht.ts";
+import { fernbild } from "./dienste.ts";
 import { artVon, sichtfeld, sichtungen } from "./aufklaerung.ts";
 import { Spielfehler, streu } from "./basis.ts";
 import { aufstellbar } from "./befehle.ts";
@@ -16,6 +18,7 @@ import {
   type Angebot,
   type Antrag,
   type Bund,
+  type Drohung,
   type Friede,
   type Armee,
   type Gefecht,
@@ -34,8 +37,8 @@ import {
   type Vorrat,
 } from "./zustand.ts";
 
-/** Fremde Truppen je Zelle und Staat: Zelle, Staat, Brigaden, Soldaten, Art, gesehen in Spielstunde. Verbündete genau, alle anderen geschätzt. */
-export type Fremde = [number, number, number, number, number, number];
+/** Fremde Truppen je Zelle und Staat: Zelle, Staat, Brigaden, Soldaten, Art, gesehen in Spielstunde, Quelle (1 Satellit, 2 Netz). Verbündete genau, alle anderen geschätzt. */
+export type Fremde = [number, number, number, number, number, number, number?];
 
 export interface HeerSicht {
   reserve: number;
@@ -159,10 +162,19 @@ export interface Ansicht {
     sanktionen: [number, number, number][];
     /** Zellen mit Raffinerie */
     raffinerien: number[];
+    /** Gibt es in dieser Partie Atomwaffen? */
+    atom: boolean;
+    drohungen: Drohung[];
+    /** Zelle, Spielstunde, Angreifer, Ziel */
+    atomschlaege: [number, number, number, number][];
+    ausgang: "" | "atomkrieg";
   };
   /** Nur, was den eigenen Staat betrifft */
   durchmarsch: { wir: number[]; uns: number[] };
   angebote: Angebot[];
+  dienste: DienstSicht | null;
+  /** Gegen wen wir einen Gegenschlag führen könnten und bis wann */
+  vergeltung: { an: number; bis: number }[];
   meldungen: Record<string, Meldung>;
   wertung: Stand[];
 }
@@ -262,9 +274,15 @@ export function sicht(l: Lage, id: string): Ansicht {
       kapituliert: z.staaten.flatMap((x, i) => (x.kapituliert ? [i] : [])),
       sanktionen: z.sanktionen.map(([x, y, wie]) => [x, y, wie]),
       raffinerien: fest(l.r).raffinerien.flat(),
+      atom: z.atom,
+      drohungen: z.drohungen,
+      atomschlaege: z.atomschlaege,
+      ausgang: z.ausgang,
     },
     durchmarsch: { wir: [], uns: [] },
     angebote: [],
+    dienste: null,
+    vergeltung: [],
     meldungen: {},
     wertung: [...gefuehrt.values()].sort((x, y) => y.punkte - x.punkte || x.staat - y.staat),
   };
@@ -276,6 +294,8 @@ export function sicht(l: Lage, id: string): Ansicht {
     uns: z.durchmarsch.filter((x) => x[0] === ich).map((x) => x[1]),
   };
   a.angebote = z.angebote.filter((x) => x.von === ich || x.an === ich);
+  a.dienste = dienstsicht(l, ich);
+  a.vergeltung = z.vergeltung.filter((x) => x.von === ich).map(({ an, bis }) => ({ an, bis }));
   for (const m of st.meldungen) a.meldungen[m.id] = m;
   for (const x of z.armeen)
     if (x.staat === ich) {
@@ -382,7 +402,10 @@ export function sicht(l: Lage, id: string): Ansicht {
   };
   const feld = sichtfeld(l, ich);
   for (const [i, x] of Object.entries(st.sichtungen))
-    if (!feld[Number(i)]) a.fremde[`${i}:${x[1]}`] = [Number(i), x[1], x[2], x[3], 0, x[0]];
+    if (!feld[Number(i)])
+      a.fremde[`${i}:${x[1]}`] = x[4] ? [Number(i), x[1], x[2], x[3], 0, x[0], x[4]] : [Number(i), x[1], x[2], x[3], 0, x[0]];
+  // Netze berichten auch aus Staaten, mit denen wir nicht im Krieg sind
+  for (const x of fernbild(l, ich, feld, true)) a.fremde[`${x[0]}:${x[1]}`] = [x[0], x[1], x[2], x[3], 0, z.stunde - (z.stunde % 24), 2];
   for (const x of sichtungen(l, ich, feld)) a.fremde[`${x[0]}:${x[1]}`] = [...x, z.stunde - (z.stunde % 24)];
   luftlage(l, a, ich, feld);
   seesicht(l, a, ich, (i) => feld[i] !== 0 || l.vorteil(ich, i) > l.r.c.aufklaerung.luftbildAb);

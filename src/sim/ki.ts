@@ -6,6 +6,7 @@ import { KEIN_NACHBAR } from "../shared/karte.ts";
 import type { Vertrag } from "../shared/vertrag.ts";
 import { Spielfehler, streu, zufall } from "./basis.ts";
 import { ANGEBOT, aufstellbar, stelleAuf, vonHand } from "./befehle.ts";
+import { atommacht, gewarnt } from "./abschreckung.ts";
 import { kriegGegen, neutralBis, paar, partner, pruefeKriegsgrund, ruheBis, schliesse, verbuendet, verkuende } from "./diplomatie.ts";
 import { entwurf, friedenswert, nimmtAn, offen, pruefeVertrag, wert } from "./frieden.ts";
 import { heimat } from "./front.ts";
@@ -402,6 +403,11 @@ function gleicheAus(l: Lage, s: number, front: number[], an: Armee[]) {
 
 /** Angreifen, halten oder abbrechen? */
 function entscheide(l: Lage, a: Armee) {
+  // Wer eine letzte Warnung bekommen hat, rückt keinen Schritt weiter vor
+  if (gewarnt(l, a.staat) >= 0) {
+    if (a.los || a.ziel >= 0) streiche(a);
+    return;
+  }
   const { c, netz, k } = l.r;
   const br = (l.jeArmee.get(a.id) ?? []).filter((b) => b.lage !== AUF_SEE && b.menschen > 0 && b.bereit <= l.z.stunde && !l.tot.has(b));
   // Gelandete Truppen sind immer wenige
@@ -477,6 +483,8 @@ function entscheide(l: Lage, a: Armee) {
 /** Steht der Staat in diesem Krieg schlechter da als am Anfang? Anteil der verbliebenen Einwohner. */
 const rest = (l: Lage, s: number) => (l.zaehlung().bev[s] as number) / Math.max(1, l.r.startBev[s] as number);
 
+/** Steht in diesem Krieg eine letzte Warnung im Raum? */
+const atomgefahr = (l: Lage, w: Krieg) => gewarnt(l, w.angreifer) >= 0 || gewarnt(l, w.verteidiger) >= 0;
 /** Ein Krieg muss erst eine Weile gedauert haben, bevor jemand an Frieden denkt */
 function langGenug(l: Lage, w: Krieg): boolean {
   const { c } = l.r;
@@ -559,6 +567,7 @@ function verwalte(l: Lage, s: number) {
 
 function willFrieden(l: Lage, s: number, w: Krieg): boolean {
   const { c } = l.r;
+  if (atomgefahr(l, w)) return true;
   if (!langGenug(l, w)) return false;
   const r = rest(l, s);
   // Wer verliert, will Frieden. Wer vorrückt oder klar stärker ist, nicht. Dazwischen entscheidet, ob sich die Front noch bewegt.
@@ -601,6 +610,11 @@ function aussenpolitik(l: Lage, s: number) {
   for (const w of z.kriege) {
     const an = w.angreifer === s ? w.verteidiger : w.verteidiger === s ? w.angreifer : -1;
     if (an < 0 || z.angebote.some((x) => (x.art === "waffenruhe" || x.art === "frieden") && paar(x.von, x.an, s, an))) continue;
+    if (atomgefahr(l, w)) {
+      z.angebote.push({ id: ++z.zaehler, art: "waffenruhe", von: s, an, bis: z.stunde + c.diplomatie.angebotStunden });
+      l.melde(an, "diplomatie", `${l.name(s)} ${ANGEBOT.waffenruhe}.`);
+      continue;
+    }
     if (c.ki.friedenswille > 0 && langGenug(l, w)) {
       const lust = friedenswert(l, s, an);
       if (lust > 0 && zufall(z) < c.ki.friedenswille * (1 + lust)) {
@@ -642,7 +656,15 @@ function beginneStreit(l: Lage, s: number) {
   let best = -1;
   let wert = 1.5;
   for (const x of nachbarn) {
-    if (x === s || l.freund[s * l.S + x] || l.darf(s, l.r.k.staaten[x]?.haupt ?? 0) === OFFEN || ruheBis(l, s, x) > l.z.stunde) continue;
+    // Eine Atommacht überfällt niemand leichtfertig
+    if (
+      x === s ||
+      atommacht(l, x) ||
+      l.freund[s * l.S + x] ||
+      l.darf(s, l.r.k.staaten[x]?.haupt ?? 0) === OFFEN ||
+      ruheBis(l, s, x) > l.z.stunde
+    )
+      continue;
     const sie = kraft(x) + partner(l, x).reduce((a, y) => a + kraft(y) * 0.6, 0);
     const q = wir / Math.max(1, sie);
     if (q > wert) {

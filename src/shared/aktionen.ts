@@ -186,12 +186,31 @@ export const aktionSchema = v.variant("typ", [
   v.strictObject({ typ: typ("bund.austreten"), bund: nr }),
   /** 0 Selbstverwaltung, 1 Militärverwaltung, 2 harte Hand */
   v.strictObject({ typ: typ("besatzung.verwaltung"), stufe: zahl(0, 2) }),
+
+  v.strictObject({ typ: typ("dienst.stab"), an: v.boolean() }),
+  v.strictObject({ typ: typ("dienst.netz"), in: staatNr }),
+  v.strictObject({ typ: typ("dienst.abziehen"), netz: nr }),
+  /** 0 Strom, 1 Aufklärung, 2 Handel */
+  v.strictObject({ typ: typ("dienst.cyber"), netz: nr, art: zahl(0, 2) }),
+  v.strictObject({ typ: typ("satellit.stoeren"), gegen: staatNr }),
+  v.strictObject({ typ: typ("satellit.abschiessen"), gegen: staatNr }),
+  /** Eskalationsleiter. Bedingung: 0 Krieg beenden, 1 Rückzug aus unserem Land, 2 Vormarsch einstellen */
+  v.strictObject({ typ: typ("leiter.hoch"), an: staatNr, bedingung: zahl(0, 2) }),
+  v.strictObject({ typ: typ("leiter.zurueck"), an: staatNr }),
+  /** Atomwaffen nur mit ausdrücklicher zweiter Bestätigung */
+  v.strictObject({ typ: typ("atom.einsetzen"), an: staatNr, ziel: zelle, bestaetigt: v.literal(true) }),
+  v.strictObject({ typ: typ("atom.gegenschlag"), an: staatNr, bestaetigt: v.literal(true) }),
+  v.strictObject({ typ: typ("atom.verzichten"), an: staatNr }),
 ]);
 export type Aktion = v.InferOutput<typeof aktionSchema>;
 
 /** Wer schon ein Konto hat, tritt ohne Namen bei */
 export const beitrittSchema = v.strictObject({ code: v.pipe(v.string(), v.maxLength(64)), name: v.optional(nameSchema) });
-export const partieSchema = v.strictObject({ name: nameSchema, art: v.picklist(["dauerwelt", "spielabend"]) });
+export const partieSchema = v.strictObject({
+  name: nameSchema,
+  art: v.picklist(["dauerwelt", "spielabend"]),
+  atom: v.optional(v.boolean(), true),
+});
 
 /** Nachrichten vom Browser an den Server. */
 export const eingangSchema = v.variant("t", [
