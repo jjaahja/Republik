@@ -1,7 +1,7 @@
-/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 17] */
+/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 19] */
 import { spiel as grund } from "../spiel.config.ts";
 import heere from "../src/shared/streitkraefte.json" with { type: "json" };
-import { breite, laenge } from "../src/shared/karte.ts";
+import { breite, KEIN_NACHBAR, laenge } from "../src/shared/karte.ts";
 import type { Streitkraft } from "../src/shared/streitkraefte.ts";
 import { diensttag, satellitenblick } from "../src/sim/dienste.ts";
 import { starte, startplatz } from "../src/sim/fernwaffen.ts";
@@ -40,6 +40,9 @@ function zeige(name: string, wert: number, min: number, max: number, einheit = "
     `${ok ? "  passt " : "DANEBEN "} ${name}: ${wert.toLocaleString("de-DE", { maximumFractionDigits: 2 })}${einheit} (Band ${min} bis ${max})`,
   );
 }
+/** Entfernung einer Zelle zu allen Zellen, die Russland vorher an der Front hielt */
+const umkreisFront = (von: Uint8Array, netz: { km: (a: number, b: number) => number }, i: number) =>
+  [...von.keys()].filter((x) => von[x] === R && netz.km(x, i) < 400).map((x) => netz.km(x, i));
 const gewinn = (z: Zustand, von: Uint8Array, s: number) => {
   let n = 0;
   for (let i = 0; i < k.n; i++) n += (z.besitz[i] === s ? 1 : 0) - (von[i] === s ? 1 : 0);
@@ -636,6 +639,121 @@ for (const seed of dran(17) ? saaten : []) {
   zeige("Größter Sprung auf der Leiter", sprung, 1, 1);
   zeige("Atomschläge", z.atomschlaege.length, 0, 0);
   zeige("Stufe am Ende", stufe, 0, 2);
+}
+
+const umkreis = (mitte: number, weit: number) => {
+  const da = new Set([mitte]);
+  for (let t = 0; t < weit; t++)
+    for (const i of [...da]) for (const m of k.nachbarn.subarray(i * 6, i * 6 + 6)) if (m !== KEIN_NACHBAR) da.add(m);
+  return [...da];
+};
+for (const seed of dran(18) ? saaten : []) {
+  console.log(`\n18. Kesselschlacht, Startwert ${seed}`);
+  // Zehn ukrainische Brigaden sitzen dicht hinter der russischen Linie fest. Einmal halten sie aus, einmal brechen sie sofort aus.
+  for (const bricht of [false, true]) {
+    const ki = { ...spiel.ki, friedenswille: 0, ausbruchBisKm: bricht ? 1000 : 0 };
+    const sim = erstelleSim({ ...spiel, ki }, k, basis);
+    const z = sim.neueWelt({ seed });
+    const { netz } = sim.rahmen;
+    const front = [...z.besitz.keys()].filter((i) => z.besitz[i] === U && umkreis(i, 1).some((m) => z.besitz[m] === R));
+    const nah = (i: number) => Math.min(...front.map((g) => netz.km(g, i)));
+    const mitte = [...z.besitz.keys()]
+      .filter((i) => z.besitz[i] === R && nah(i) < 250 && umkreis(i, 2).length === 19 && umkreis(i, 2).every((x) => z.besitz[x] === R))
+      .reduce((p, q) => (nah(q) < nah(p) ? q : p));
+    const zellen = umkreis(mitte, 1);
+    const rand = umkreis(mitte, 2).filter((i) => !zellen.includes(i));
+    const l = new Lage(sim.rahmen, z);
+    const br = (l.jeStaat[U] ?? []).slice(0, 10);
+    const ring = (l.jeStaat[R] ?? []).filter((b) => netz.km(b.ort, mitte) < 500).slice(0, rand.length);
+    for (const i of zellen) z.besitz[i] = U;
+    for (const b of l.jeStaat[R] ?? []) if (zellen.includes(b.ort)) b.ort = rand[0] as number;
+    const setze = { lage: 0, weg: [], posten: -1, orga: 1, vorrat: 1, armee: 0, hand: 1 };
+    for (const [i, b] of br.entries()) Object.assign(b, setze, { ort: zellen[i % zellen.length] });
+    for (const [i, b] of ring.entries()) Object.assign(b, setze, { ort: rand[i] });
+    const da = new Set(br.map((b) => b.id));
+    const rest = () => z.brigaden.filter((b) => da.has(b.id));
+    const leute = () => rest().reduce((n, b) => n + b.menschen, 0);
+    const geraet = () => rest().reduce((n, b) => n + (b.mat[1] as number) + (b.mat[2] as number) + (b.mat[3] as number), 0);
+    const anfang = [leute(), geraet()] as [number, number];
+    let tag = 0;
+    let heraus = 0;
+    let schwer = 0;
+    let zuFuss = 0;
+    for (let t = 1; t <= 120 * 24 && !tag; t++) {
+      const vorher = new Map(rest().map((b) => [b.id, b.menschen]));
+      const gefangen = z.staaten[U]?.gefangen ?? 0;
+      sim.tick(z);
+      // Wer beim Ausbruch die Brigade verliert, kann sich zu Fuß durchschlagen und zählt nicht als Gefangener
+      for (const b of rest()) vorher.delete(b.id);
+      const weg = [...vorher.values()].reduce((n, x) => n + x, 0);
+      if (bricht && weg) zuFuss += Math.max(0, weg - (z.staaten[U]?.gefangen ?? 0) + gefangen);
+      const drin = z.kessel.some((x) => x.staat === U && x.zellen.some((i) => zellen.includes(i)));
+      if (t > 24 && !drin && !rest().some((b) => !b.versorgt && z.besitz[b.ort] !== U)) tag = t / 24;
+      if (bricht) [heraus, schwer] = [leute() + zuFuss, geraet()];
+    }
+    if (bricht) {
+      zeige("Beim Ausbruch entkommen", (100 * heraus) / anfang[0], 40, 80, " %");
+      zeige("Dabei verlorenes schweres Gerät", 100 * (1 - schwer / anfang[1]), 50, 100, " %");
+    } else {
+      zeige("Dauer des Kessels ohne Ausbruch", tag || 999, 10, 90, " Tage");
+      console.log(`         Gefangen: ${Math.round(z.staaten[U]?.gefangen ?? 0)} von ${Math.round(anfang[0])}`);
+    }
+  }
+}
+
+for (const seed of dran(19) ? saaten : []) {
+  console.log(`\n19. Einbruch, einmal ohne und einmal mit Eingreifreserve, Startwert ${seed}`);
+  const tiefe: number[] = [];
+  const zellen: number[] = [];
+  for (const reserve of [false, true]) {
+    const sim = erstelleSim({ ...spiel, ki: { ...spiel.ki, friedenswille: 0 } }, k, basis);
+    const z = sim.neueWelt({ seed });
+    const { netz } = sim.rahmen;
+    const id = sim.applySystem(z, { typ: "beitreten", name: "Ukraine" }) as string;
+    sim.applyAction(z, id, { typ: "staat", staat: "UKR" });
+    for (let t = 1; t <= 24 * 5; t++) sim.tick(z);
+    const vorn = z.armeen.filter((a) => a.staat === U && a.auftrag === "front");
+    const zahl = (a: { id: number }) => z.brigaden.filter((b) => b.armee === a.id).length;
+    const a = vorn.reduce((p, q) => (zahl(q) > zahl(p) ? q : p));
+    const ort = a.anker;
+    // Dieselbe Armee steht einmal hinter der Front bereit und einmal weit weg in Lwiw
+    const lwiw = netz.depots.reduce(
+      (p, q) => (breite(k, q) > 49 && z.besitz[q] === U && laenge(k, q) < laenge(k, p) ? q : p),
+      k.staaten[U]?.haupt ?? 0,
+    );
+    if (reserve) sim.applyAction(z, id, { typ: "armee.eingreif", armee: a.id, anker: ort });
+    else sim.applyAction(z, id, { typ: "armee.auftrag", armee: a.id, auftrag: "reserve", anker: lwiw, gegner: -1, abstand: 0 });
+    for (let t = 1; t <= 24 * 8; t++) sim.tick(z);
+    const von = z.besitz.slice();
+    // Wie bei Charkiw 2022: Auf gut 200 km Breite steht fast niemand mehr, dort greift an, was in der Nähe ist
+    const loch = [...z.besitz.keys()].filter(
+      (i) => z.besitz[i] === U && netz.km(i, ort) < 110 && umkreis(i, 1).some((m) => z.besitz[m] === R),
+    );
+    for (const b of z.brigaden)
+      if (b.staat === U && b.armee !== a.id && netz.km(b.ort, ort) < 170)
+        Object.assign(b, { ort: k.staaten[U]?.haupt, weg: [], armee: 0, hand: 1 });
+    for (const i of loch) z.bau[i] = 0;
+    const ziel = netz.depots
+      .filter((i) => z.besitz[i] === U && netz.km(i, ort) > 120)
+      .reduce((p, q) => (netz.km(q, ort) < netz.km(p, ort) ? q : p));
+    const ru = z.armeen.filter((x) => x.staat === R && x.auftrag === "front").sort((p, q) => netz.km(p.anker, ort) - netz.km(q.anker, ort));
+    for (const x of ru.slice(0, 4)) Object.assign(x, { ziel, etappen: [], los: true, plan: 1, art: 1, haltung: 2, wartet: 0 });
+    let weit = 0;
+    let summe = 0;
+    for (let t = 1; t <= 24 * 14; t++) {
+      sim.tick(z);
+      if (t % 24 === 0) summe += gewinn(z, von, R) / 14;
+      if (t === 24 * 5)
+        for (let i = 0; i < k.n; i++) if (z.besitz[i] === R && von[i] === U) weit = Math.max(weit, Math.min(...umkreisFront(von, netz, i)));
+    }
+    tiefe.push(weit);
+    zellen.push(summe);
+  }
+  console.log(
+    `         Verlorenes Gelände im Mittel über zwei Wochen: ohne Reserve ${(zellen[0] as number).toFixed(1)} Zellen, mit ${(zellen[1] as number).toFixed(1)}. Tiefe nach fünf Tagen ${Math.round(tiefe[0] as number)} und ${Math.round(tiefe[1] as number)} km`,
+  );
+  zeige("Tempo ohne Reserve in den ersten fünf Tagen", (tiefe[0] as number) / 5, 4, 20, " km am Tag");
+  zeige("Einbruch mit Reserve gegenüber ohne", (100 * Math.max(0, zellen[1] as number)) / Math.max(0.1, zellen[0] as number), 0, 70, " %");
 }
 
 console.log(daneben ? `\n${daneben} Werte liegen außerhalb der Bänder.` : "\nAlle Werte liegen in den Bändern.");

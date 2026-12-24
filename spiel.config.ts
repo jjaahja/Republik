@@ -351,7 +351,7 @@ export const spiel = {
     ausbruchEinzeln: 12, //             Umweg in Stunden, den ein Tor wert ist, das aus mehreren Richtungen angreifbar ist, erlaubt 0 bis 200 [sofort]
     ausbruchEnde: 0.4, //               Wahrscheinlichkeit je Tag, dass sich eine Brigade ohne jeden Vorrat beim Ausbruch auflöst, erlaubt 0 bis 1 [sofort]
     sickernKm: 120, //                  so nah an der eigenen Linie schlagen sich Reste zu Fuß durch, erlaubt 0 bis 1000 [sofort]
-    sickernAnteil: 0.5, //              so viele von ihnen kommen an, erlaubt 0 bis 1 [sofort]
+    sickernAnteil: 0.6, //              so viele von ihnen kommen an, erlaubt 0 bis 1 [sofort]
   },
   nachschub: {
     alleStunden: 6, //                  so oft wird Nachschub verteilt, erlaubt 1 bis 24 [sofort]
