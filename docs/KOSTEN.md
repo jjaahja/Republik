@@ -24,6 +24,7 @@ Statische Dateien wie Karte und Bilder zählen nicht als Worker-Anfragen.
   Mit Seekrieg liegen 99 % der Ticks bei 5 Staaten unter 18 bis 22 ms, bei 20 Staaten unter 25 bis 34 ms, bei 50 Staaten unter 30 bis 44 ms.
   Die Industrie (Phase 4) kostet im Mittel rund 1 ms je Tick. Direkt nacheinander gemessen lagen 99 % der Ticks mit 20 Staaten vorher unter 27 bis 29 ms und nachher unter 28 bis 30 ms.
   Mit Politik (Phase 5), im Wechsel mit dem Stand davor gemessen: 5 Staaten unter 19 ms (vorher 22), 20 Staaten unter 25 bis 27 ms (vorher 22), 50 Staaten unter 36 ms (vorher 36).
+  Mit Eskalation (Phase 6), wieder im Wechsel und ohne Störungen der Maschine: 5 Staaten unter 18 ms (vorher 17), 20 Staaten unter 21 bis 24 ms (vorher 21), 50 Staaten unter 33 ms (vorher 32). Mit den Störungen dieser Maschine waren es 24, 36 bis 38 und 58 ms.
 - **Zustand:** In der Dauerwelt wird er nach jedem Tick in einer gebündelten Zeile gesichert, am Spielabend alle 20 Sekunden.
 - **Nachrichten:** Je Tick gehen im Schnitt rund 12 KB an jeden Spieler. Ausgehende Nachrichten sind frei.
 - **Geteilte Limits:** Alle Limits gelten pro Cloudflare-Konto, nicht pro Projekt.

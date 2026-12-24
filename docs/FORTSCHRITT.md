@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Jetzt: Phase 6 (Eskalation).** Phase 5 ist gebaut. Es ist nichts deployt.
+**Alle geplanten Phasen sind gebaut.** Es ist nichts deployt. Als Nächstes stünde der erste Deploy an, dafür braucht es eine Zustimmung.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -12,7 +12,7 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 3. See | Flotten, U-Boote, Blockaden, Landungen, Seehandel | Blockade trifft die Versorgung messbar | gebaut |
 | 4. Industrie | Rohstoffe, Chips, Energie, Handel, Sanktionen, Mobilmachung, Forschung, Instandsetzung | Langer Krieg wird an der Industrie entschieden | gebaut |
 | 5. Politik | Allianzen mit Beistandspflicht, Verhandlungen, Friedensschluss, Rückhalt, Besatzung und Widerstand | Partien enden durch Verträge, nicht nur durch Eroberung | gebaut |
-| 6. Eskalation | Cyber, Satelliten, Geheimdienste, Abschreckung mit Atomwaffen | Zufälliger Atomkrieg der KI ist im Dauertest ausgeschlossen | im Bau |
+| 6. Eskalation | Cyber, Satelliten, Geheimdienste, Abschreckung mit Atomwaffen | Zufälliger Atomkrieg der KI ist im Dauertest ausgeschlossen | gebaut |
 
 ## Phase 0: Ergebnis
 
@@ -145,21 +145,40 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 4. [x] Sicht und Oberfläche: Außenpolitik mit Verträgen, Allianzen und Besatzung, Regionen auf der Karte wählen
 5. [x] Prüfungen, Doku, Apps, Probierseite
 
-## Phase 6: Bauplan
+## Phase 6: Ergebnis
 
-1. Bandbreiten in `REALISMUS.md`, Abschnitte 20 bis 23, Startdaten in `src/shared/atommaechte.ts`
-2. Simulation: `dienste.ts` (Netze, Abwehr, Cyber), `satelliten.ts`, `abschreckung.ts` (Leiter, Einsatz, Gegenschlag, Ende ohne Sieger), `SCHEMA` 9 mit Migration
-3. KI: `dienststab.ts`, Leiter und Gegenschlag ohne Zufallszahl. Dauertest mit 40 Partien ohne Atomschlag, Szenario „Untergang einer Atommacht“
-4. Sicht und Oberfläche: Reiter „Dienste“, Leiter in der Auskunft, Warnband, Schalter beim Anlegen der Partie, Schlussbildschirm
-5. Prüfungen, Doku, Apps, Probierseite
+- [x] Geheimdienste: Netze wachsen über Monate, liefern ein Lagebild und können auffliegen. Eigene Gruppen suchen fremde Netze
+- [x] Cyberangriffe auf Strom, Aufklärung und Handel, zeitlich begrenzt und mit dem Risiko, erkannt zu werden
+- [x] Aufklärungssatelliten, die man stören oder abschießen kann
+- [x] Eskalationsleiter mit fünf öffentlichen Stufen, Atomwaffen für neun Staaten, Gegenschlag, Ende ohne Sieger
+- [x] Schalter „Mit Atomwaffen“ beim Anlegen einer Partie. Partien von vor Phase 6 laufen ohne weiter
+- [x] Oberfläche: Reiter „Dienste“, Leiter in der Auskunft jedes Staats, Warnband, doppelte Bestätigung, Zeichen auf der Karte, Schlussbild
+- [x] **Ziel erreicht:** 44 Partien der KI über je ein Jahr ohne Atomschlag, dazu zehn mit erzwungenen Kriegen von Atommächten. Im Szenario „Untergang einer Atommacht“ steigt und sinkt die Leiter in zehn von zehn Läufen Stufe für Stufe
+- [x] Prüfungen: 138 Regeltests, 21 Servertests, 46 Browsertests bei 360 und 1280 px
+
+**Gefundene Fehler:** Jede Atommacht hätte die KI mit einer leeren Drohung zur Waffenruhe zwingen können. Jetzt glaubt die KI einer letzten Warnung nur, wenn der Drohende wirklich in Gefahr ist oder schon zugeschlagen hat.
+
+**Grenzen des Dauertests:** In den 54 Partien kam es nie zu einer Drohung, weil keine Atommacht in Gefahr geriet. Die Leiter selbst prüfen nur das gestellte Szenario und die Regeltests.
+
+**Rechenzeit**, 99 % der Ticks ohne Störungen der Maschine, im Wechsel mit Phase 5 gemessen: 5 Staaten 18,0 ms (vorher 16,7), 20 Staaten 20,6 und 23,9 ms (vorher 21,4 und 21,2), 50 Staaten **33,1 ms** (vorher 31,5).
+
+## Phase 6: Bauplan (erledigt)
+
+1. [x] Bandbreiten in `REALISMUS.md`, Abschnitte 20 bis 23, Startdaten in `src/shared/atommaechte.ts`
+2. [x] Simulation: `dienste.ts`, `satelliten.ts`, `abschreckung.ts`, `SCHEMA` 9 mit Migration
+3. [x] KI: `dienststab.ts`, Leiter und Gegenschlag ohne Zufallszahl, Dauertest (`scripts/dauertest.ts`)
+4. [x] Sicht und Oberfläche
+5. [x] Prüfungen, Doku, Apps, Probierseite
 
 ## Offen
 
 - **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die beim Ziehen der Karte die Bildrate anzeigt.
 - **Rechenzeit auf Cloudflare** ist nicht gemessen. Das geht erst mit einem Deploy.
 - **Bergkarabach:** Im Vergleichsfall gewinnt Aserbaidschan kein Gelände (`REALISMUS.md`).
-- **Ein Wert knapp neben dem Band:** In einem von drei Läufen verliert Russland 16 statt höchstens 15 Schiffe (`REALISMUS.md`). Im Bergkarabach-Szenario gewinnt Aserbaidschan weiter kein Gelände.
-- **Sehr große Weltkriege:** Mit 20 kriegführenden Staaten liegen die langsamsten Ticks an der Grenze von 25 ms, mit 50 bei 36 ms.
+- **Langer Krieg:** Mit etwa einem von acht Startwerten bricht die ukrainische Front spät im Jahr auch mit Handel. Das war schon in Phase 5 so, fiel dort aber nicht auf (`REALISMUS.md`).
+- **Werte knapp neben dem Band:** je einmal in drei Läufen russische Schiffe (17 statt höchstens 15), ukrainische Verluste (990 statt höchstens 900 am Tag) und die Dauer im Falkland-Szenario (60,2 statt höchstens 60 Tage).
+- **Schluss einer Partie durch Atomkrieg** ist mit gestellten Spielständen und in Regeltests geprüft, nicht in einer Runde mit echten Menschen.
+- **Sehr große Weltkriege:** Mit 20 kriegführenden Staaten liegen die langsamsten Ticks an der Grenze von 25 ms, mit 50 mit 33 bis 36 ms darüber.
 - **Apps** liefen noch auf keinem echten Handy, keinem Windows- und keinem Mac-Rechner.
 - **Verluste im Stellungskrieg** liegen näher beieinander, als die meisten Schätzungen sagen.
 - Umstrittene Gebiete außer der Ukraine sind nicht einzeln geprüft (`DATEN.md`).
@@ -176,3 +195,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **23.12.2026:** Phase 3 gebaut: Flotten, Blockade, Seehandel, Engstellen, Landungen.
 - **23.12.2026:** Phase 4 gebaut: Rohstoffe, Sanktionen, Mobilmachung, Forschung, Werkstätten, Waffenlieferungen.
 - **24.12.2026:** Phase 5 gebaut: Friedensverträge, Rückhalt, Besatzung, Allianzen.
+- **24.12.2026:** Phase 6 gebaut: Geheimdienste, Cyber, Satelliten, Eskalationsleiter, Atomwaffen. Damit sind alle geplanten Phasen gebaut.
