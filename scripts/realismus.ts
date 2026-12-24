@@ -1,8 +1,9 @@
-/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 15] */
+/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 17] */
 import { spiel as grund } from "../spiel.config.ts";
 import heere from "../src/shared/streitkraefte.json" with { type: "json" };
 import { breite, laenge } from "../src/shared/karte.ts";
 import type { Streitkraft } from "../src/shared/streitkraefte.ts";
+import { diensttag, satellitenblick } from "../src/sim/dienste.ts";
 import { starte, startplatz } from "../src/sim/fernwaffen.ts";
 import { ordne } from "../src/sim/front.ts";
 import { fest, raffinerieausfall, stromausfall, strommangel } from "../src/sim/industrie.ts";
@@ -11,7 +12,7 @@ import { bewegeUndKaempfe } from "../src/sim/kampf.ts";
 import { Lage, soll } from "../src/sim/lage.ts";
 import { ruestungProTag } from "../src/sim/ruestung.ts";
 import { neueArmee } from "../src/sim/start.ts";
-import { type Material, type StaatLage, Z_RAFFINERIE, Z_STROM, type Zustand } from "../src/sim/zustand.ts";
+import { type Material, S_SATELLIT, type StaatLage, Z_RAFFINERIE, Z_STROM, type Zustand } from "../src/sim/zustand.ts";
 import { leseKarte } from "./karte/lesen.ts";
 
 /** Probewerte ohne Änderung der Konfiguration, etwa WERTE='{"kampf.eingrabenBonus":1.5}' */
@@ -559,6 +560,82 @@ if (dran(15)) {
   );
   zeige("Ende durch Kapitulation", (100 * zahl.sieg) / Math.max(1, ende), 15, 40, " %");
   zeige("Ende durch Vertrag oder Waffenruhe", (100 * (zahl.vertrag + zahl.ruhe)) / Math.max(1, ende), 50, 100, " %");
+}
+
+if (dran(16)) {
+  console.log("\n16. Geheimdienste, Cyber und Satelliten");
+  const sim = erstelleSim(spiel, k, basis);
+  const z = sim.neueWelt({ seed: 1 });
+  const D = nr("DEU");
+  const l = () => new Lage(sim.rahmen, z);
+  // Netze Deutschlands in Russland, eines nach dem anderen, bis sie auffliegen
+  const frei: number[] = [];
+  const reif: number[] = [];
+  for (let n = 0; n < 200; n++) {
+    z.netze = [{ id: 5000 + n, staat: D, in: R, staerke: 0, seit: z.stunde, bereit: 0 }];
+    let tag = 0;
+    let ab = 0;
+    while (z.netze.length && tag < 1500) {
+      z.stunde += 24;
+      tag++;
+      diensttag(l(), D);
+      if (!ab && (z.netze[0]?.staerke ?? 0) >= spiel.dienste.cyberAb) ab = tag;
+    }
+    frei.push(tag);
+    if (ab) reif.push(ab);
+  }
+  const mitte = (x: number[]) => x.sort((a, b) => a - b)[Math.floor(x.length / 2)] ?? 0;
+  zeige("Netz unentdeckt im Median", mitte(frei), 80, 200, " Tage");
+  zeige("Bis ein Netz einen Cyberangriff trägt", mitte(reif), 90, 240, " Tage");
+  console.log(`         ${reif.length} von 200 Netzen werden so alt`);
+  zeige("Stromausfall durch einen Cyberangriff", (spiel.dienste.cyberStunden[0] as number) / 24, 0.04, 2, " Tage");
+  zeige("Gestörte Aufklärung", (spiel.dienste.cyberStunden[1] as number) / 24, 2, 8, " Tage");
+  z.stoerungen = [];
+  for (const id of ["USA", "CHN", "RUS", "FRA"]) {
+    const b = satellitenblick(l(), nr(id));
+    // Vier Lagebilder am Tag, jedes trifft eine Gegend mit dieser Wahrscheinlichkeit
+    const amTag = 4 * -Math.log(1 - b);
+    if (id === "USA" || id === "CHN") zeige(`Überflüge am Tag, ${id}`, amTag, 2, 15);
+    else console.log(`         Überflüge am Tag, ${id}: ${amTag.toLocaleString("de-DE", { maximumFractionDigits: 2 })}`);
+  }
+  z.stoerungen.push({ id: 1, von: R, an: nr("USA"), art: S_SATELLIT, kraft: 1, bis: z.stunde + 10, erkannt: true });
+  zeige("Blick gestörter Satelliten", satellitenblick(l(), nr("USA")), 0, 0);
+}
+
+for (const seed of dran(17) ? saaten : []) {
+  console.log(`\n17. Untergang einer Atommacht, Startwert ${seed}`);
+  // Pakistan hat fast kein Heer mehr und verliert den Krieg gegen Indien. Beide führt die KI.
+  const [I, P] = [nr("IND"), nr("PAK")];
+  const sim = erstelleSim({ ...spiel, ki: { ...spiel.ki, faengtKriegeAn: false } }, k, basis);
+  const z = sim.neueWelt({ seed });
+  z.kriege.push({ id: ++z.zaehler, seit: 0, angreifer: I, verteidiger: P, a: [I], b: [P], bewegung: 0 });
+  for (const b of z.brigaden) if (b.staat === P) b.orga = 0.05;
+  const l = new Lage(sim.rahmen, z);
+  for (let i = z.brigaden.length - 1, n = 0; i >= 0; i--) if (z.brigaden[i]?.staat === P && n++ % 10) l.vernichte(i);
+  l.raeumeAuf();
+  const weg: string[] = [];
+  let stufe = 0;
+  let sprung = 0;
+  let land = 0;
+  const besitz = z.besitz.slice();
+  for (let t = 1; t <= 240 * 24 && !z.ausgang; t++) {
+    sim.tick(z);
+    const jetzt = z.drohungen.find((x) => x.von === P)?.stufe ?? 0;
+    if (jetzt !== stufe) {
+      weg.push(`Tag ${Math.round(t / 24)}: ${jetzt}`);
+      sprung = Math.max(sprung, jetzt - stufe);
+      stufe = jetzt;
+      if (jetzt === 3) land = -gewinn(z, besitz, P);
+    }
+  }
+  console.log(`         Leiter: ${weg.join(", ") || "bleibt unten"}`);
+  console.log(
+    `         Pakistan verliert ${-gewinn(z, besitz, P)} Zellen, bei der letzten Warnung ${land}. Atomschläge: ${z.atomschlaege.length}. Ausgang: ${z.ausgang || "offen"}`,
+  );
+  console.log(`         Krieg ${z.kriege.some((w) => w.a.includes(I) || w.b.includes(I)) ? "läuft noch" : "beendet"}`);
+  zeige("Größter Sprung auf der Leiter", sprung, 1, 1);
+  zeige("Atomschläge", z.atomschlaege.length, 0, 0);
+  zeige("Stufe am Ende", stufe, 0, 2);
 }
 
 console.log(daneben ? `\n${daneben} Werte liegen außerhalb der Bänder.` : "\nAlle Werte liegen in den Bändern.");
