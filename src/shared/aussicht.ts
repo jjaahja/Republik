@@ -34,6 +34,8 @@ export interface Frage {
 }
 export interface Merkmale {
   wir: number;
+  /** Eigene Soldaten ohne jede Gewichtung */
+  mann: number;
   /** Gemeldet an der Einbruchstelle, am Weg und im weiten Umkreis */
   tor: number;
   weg: number;
@@ -80,6 +82,7 @@ export function merkmale(c: SpielConfig, k: Karte, f: Frage): Merkmale {
   let fluss = 0;
   for (let e = 0; e < 6; e++) if (nb[vor * 6 + e] === am && (k.fluss[vor] as number) & (1 << e)) fluss = 1;
   return {
+    mann: alle,
     wir: f.truppe.reduce((n, t) => n + kraft(t), 0) * (1 + (c.kampf.gueteAnteil * (f.guete - f.gueteFeind)) / 100),
     tor,
     weg,
@@ -99,7 +102,12 @@ export interface Aussicht {
   /** Ehrliche Spanne darum: je weniger die Aufklärung weiß, desto breiter */
   von: number;
   bis: number;
-  m: Merkmale;
+  /** Tage bis zum Ziel, wenn es gelingt. In der Hälfte der Fälle liegt der wahre Wert dazwischen. */
+  tage: [number, number];
+  /** Eigene Verluste in Soldaten bis zum Ziel oder nach `aussicht.tage`, ebenso für die Hälfte der Fälle */
+  verluste: [number, number];
+  /** Was am stärksten dafür (true) oder dagegen (false) spricht */
+  gruende: [string, boolean][];
 }
 const sigma = (x: number) => 1 / (1 + Math.exp(-x));
 const zwischen = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
@@ -123,6 +131,41 @@ export function rechne(c: SpielConfig, m: Merkmale, f: Pick<Frage, "plan" | "hal
     (f.art === 1 ? g.durchbruch : f.art === 2 ? g.breit : 0);
   const halb = c.aussicht.spanne + c.aussicht.spanneUnbekannt * (1 - m.bekannt);
   const r = (p: number) => Math.round(p * 20) / 20;
-  return { mitte: sigma(x), von: zwischen(r(sigma(x - halb)), 0, 0.95), bis: zwischen(r(sigma(x + halb)), 0.05, 1), m };
+  type Fuenf = [number, number, number, number, number];
+  const d = c.aussicht.dauer as Fuenf;
+  const v = c.aussicht.verluste as Fuenf;
+  const lang = Math.log(Math.max(1, m.zellen));
+  const anteil = Math.exp(v[0] + v[1] * lang + v[2] * Math.log(w / (8000 + m.umkreis)) + v[3] * (m.vorrat - 1));
+  const dauer = Math.exp(d[0] + d[1] * lang + d[2] * Math.log(w / (2000 + m.tor)) + d[3] * (m.vorrat - 1));
+  const grob = (n: number) => {
+    const s = 10 ** Math.max(1, Math.floor(Math.log10(Math.max(1, n))));
+    return Math.round((n / s) * 2) * (s / 2);
+  };
+  return {
+    mitte: sigma(x),
+    von: zwischen(r(sigma(x - halb)), 0, 0.95),
+    bis: zwischen(r(sigma(x + halb)), 0.05, 1),
+    tage: [zwischen(Math.round(dauer / d[4]), 1, c.aussicht.tage), zwischen(Math.round(dauer * d[4]), 2, c.aussicht.tage)],
+    verluste: [grob((m.mann * anteil) / v[4]), grob(m.mann * Math.min(0.9, anteil * v[4]))],
+    gruende: gruende(m, f.plan),
+  };
+}
+const mal = (x: number) => x.toFixed(1).replace(".", ",");
+function gruende(m: Merkmale, plan: number): [string, boolean][] {
+  const l: [string, boolean][] = [];
+  const q = m.wir / Math.max(1, m.tor);
+  if (!m.tor) l.push(["An der Einbruchstelle ist niemand gesichtet", true]);
+  else if (q >= 1) l.push([`Vorne ${q >= 1.5 ? "etwa" : "nur"} ${mal(q)}-fache Übermacht`, q >= 1.5]);
+  else l.push([`Vorne nur ${mal(q)}-mal so stark wie der Gegner`, false]);
+  if (m.umkreis > m.wir * 1.5) l.push(["Im weiten Umkreis stehen viele Gegner, die eingreifen können", false]);
+  if (m.zellen >= 4) l.push([`Weiter Weg durch Feindesland, ${m.zellen} Zellen`, false]);
+  else if (m.zellen <= 1) l.push(["Das Ziel liegt direkt vor der Front", true]);
+  if (m.fluss) l.push(["Der erste Schritt führt über einen großen Fluss", false]);
+  if (m.gelaende >= 1.25) l.push(["Das Gelände hilft dem Verteidiger", false]);
+  if (m.vorrat < 0.6) l.push(["Der eigene Vorrat ist knapp", false]);
+  if (m.orga < 0.7) l.push(["Die Truppe ist erschöpft", false]);
+  if (plan < 0.5) l.push(["Noch kaum vorbereitet", false]);
+  if (m.bekannt < 0.5) l.push(["Über den Weg ist wenig bekannt, die Schätzung ist unsicher", false]);
+  return l.slice(0, 5);
 }
 export const aussicht = (c: SpielConfig, k: Karte, f: Frage): Aussicht => rechne(c, merkmale(c, k, f), f);

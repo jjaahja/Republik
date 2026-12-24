@@ -6,6 +6,7 @@ import type { Ansicht } from "../sim/index.ts";
 import { T } from "../sim/sichtfelder.ts";
 import { Plan, Zielkarte } from "./Angriff.tsx";
 import { Aussen, Meldungen } from "./Aussen.tsx";
+import { KesselTafel } from "./Operation.tsx";
 import { sende } from "./api.ts";
 import { drohungenGegen, Schlussbild, Warnband } from "./Dienste.tsx";
 import { Frieden, schalteRegion } from "./Frieden.tsx";
@@ -22,6 +23,7 @@ import { FlottenTafel, See, SeezoneTafel } from "./See.tsx";
 import { haefenVon, seebildVon } from "./seelage.ts";
 import {
   abschnitteVon,
+  kesselVon,
   besitzVon,
   FEIND,
   FREUND,
@@ -82,6 +84,10 @@ function frageText(m: Modus): string {
           ? "Tippe auf die feindliche Küste, an der sie landen sollen"
           : "Hier landen oder eine andere Küste antippen";
       return m.vorschau === null ? "Tippe auf das Angriffsziel" : "Übernehmen oder ein anderes Ziel antippen";
+    case "eingreif":
+      return "Tippe auf den Abschnitt der Front, hinter dem sie bereitstehen soll";
+    case "zange":
+      return "Tippe auf den Treffpunkt hinter dem Gegner";
     case "marsch":
       return m.dann ? "Tippe die nächsten Wegpunkte an" : "Tippe auf das Ziel. Feindliches Gebiet heißt Angriff.";
     case "stuetzen":
@@ -110,6 +116,7 @@ const TITEL: Record<string, string> = {
   gruppe: "Armeegruppe",
   auswahl: "Auswahl",
   gefecht: "Gefecht",
+  kessel: "Kessel",
   zone: "Luftzone",
   geschwader: "Geschwader",
   batterie: "Luftabwehr",
@@ -161,7 +168,7 @@ function Uhr({ l }: { l: Lage }) {
     </div>
   );
 }
-function Legende({ ebene, seiten, krieg }: { ebene: Ebene; seiten: Uint8Array | null; krieg: boolean }) {
+function Legende({ ebene, seiten, krieg, a }: { ebene: Ebene; seiten: Uint8Array | null; krieg: boolean; a: Ansicht }) {
   if (ebene === "staaten")
     return (
       <p className="legende">
@@ -197,6 +204,21 @@ function Legende({ ebene, seiten, krieg }: { ebene: Ebene; seiten: Uint8Array | 
               <i className="raute-zeichen" /> verloren
             </span>
           </>
+        )}
+        {Object.keys(a.kessel).length > 0 && (
+          <span>
+            <i className="kessel-zeichen" /> Kessel
+          </span>
+        )}
+        {a.gruppen.some((g) => g.schwer) && (
+          <span>
+            <i className="schwerpunkt-zeichen" /> Schwerpunkt
+          </span>
+        )}
+        {Object.values(a.armeen).some((x) => x.auftrag === "staffel" || x.auftrag === "eingreif") && (
+          <span>
+            <i className="reserve-zeichen" /> Bereitschaft
+          </span>
         )}
       </p>
     );
@@ -344,9 +366,27 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
     return m;
   }, [namen]);
 
-  const { ich, welt: politik, truppen, fremde, zeit, armeen, besitz, recht, durchmarsch, gefechte: kaempfe, bewegt, wege: marsch } = a;
+  const {
+    ich,
+    welt: politik,
+    truppen,
+    fremde,
+    zeit,
+    armeen,
+    besitz,
+    recht,
+    durchmarsch,
+    gefechte: kaempfe,
+    bewegt,
+    wege: marsch,
+    gruppen,
+    kessel: kesseldaten,
+  } = a;
   const seiten = useMemo(() => (k ? seitenVon(k, { ich, welt: politik }) : null), [k, ich, politik]);
-  const trupps = useMemo(() => (seiten ? truppsVon({ truppen, fremde, zeit }, seiten) : []), [truppen, fremde, zeit, seiten]);
+  const trupps = useMemo(
+    () => (seiten ? truppsVon({ truppen, fremde, zeit, armeen, gruppen }, seiten) : []),
+    [truppen, fremde, zeit, armeen, gruppen, seiten],
+  );
   const wahl = useMemo(() => brigadenIm(tafel, modus, { armeen, truppen }), [tafel, modus, armeen, truppen]);
   const pfeile = useMemo(() => {
     const vorschau = modus?.art === "ziel" && modus.vorschau !== null ? { armeen: modus.armeen, zelle: modus.vorschau } : null;
@@ -354,6 +394,11 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
   }, [k, truppen, armeen, tafel, modus]);
   const offenesGefecht = tafel?.art === "gefecht" ? tafel.zelle : -1;
   const gefechte = useMemo(() => (k ? gefechteVon(k, { gefechte: kaempfe }, offenesGefecht) : []), [k, kaempfe, offenesGefecht]);
+  const offenerKessel = tafel?.art === "kessel" ? tafel.id : -1;
+  const kessel = useMemo(
+    () => (seiten ? kesselVon({ kessel: kesseldaten }, seiten, offenerKessel) : []),
+    [kesseldaten, seiten, offenerKessel],
+  );
   const wechsel = useMemo(() => (k && seiten ? wechselVon(k, { bewegt, besitz, zeit }, seiten) : []), [k, seiten, bewegt, besitz, zeit]);
   // Wege nur für einzeln Gewählte, bei ganzen Armeen wäre die Karte voll davon
   const einzeln = modus ? "brigaden" in modus || modus.art === "waehlen" : tafel?.art === "auswahl";
@@ -478,6 +523,13 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
       case "ziel":
         setzeModus({ ...modus, vorschau: zelle });
         return;
+      case "eingreif":
+        ok = (await welt.tu({ typ: "armee.eingreif", armee: modus.armeen[0] as number, anker: zelle })).ok;
+        break;
+      case "zange":
+        ok = (await welt.tu({ typ: "plan.zange", armeen: modus.armeen, treff: zelle })).ok;
+        if (ok) oeffne({ art: "plan", armeen: modus.armeen });
+        break;
       case "marsch":
         ok = await marschiere(modus.brigaden, zelle, modus.dann);
         // Beim Anhängen von Wegpunkten folgt oft gleich der nächste
@@ -550,7 +602,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
     }
     if (ok) setzeModus(null);
   };
-  const tippe = ({ zelle, marke, gefecht, platz, schiffe, seezone, dazu }: Tipp) => {
+  const tippe = ({ zelle, marke, gefecht, kessel: kesselNr, platz, schiffe, seezone, dazu }: Tipp) => {
     setzeEbenenAuf(false);
     const unsere = marke?.seite === ICH ? marke.ids : [];
     if (modus?.art === "waehlen") {
@@ -595,7 +647,8 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
         if (raus) da.delete(n);
         else da.add(n);
       oeffne(da.size ? { art: "auswahl", ids: [...da] } : null);
-    } else if (gefecht !== null) oeffne({ art: "gefecht", zelle: gefecht });
+    } else if (kesselNr !== null) oeffne({ art: "kessel", id: kesselNr });
+    else if (gefecht !== null) oeffne({ art: "gefecht", zelle: gefecht });
     else if (unsere.length) oeffne({ art: "auswahl", ids: unsere });
     else if (marke) oeffne({ art: "ort", zelle: marke.zelle });
     else oeffne(zelle === null ? null : { art: "ort", zelle });
@@ -669,6 +722,8 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
         return <Auswahl s={x} ids={t.ids} />;
       case "gefecht":
         return <Gefecht key={t.zelle} s={x} zelle={t.zelle} />;
+      case "kessel":
+        return <KesselTafel key={t.id} s={x} id={t.id} />;
       case "plan":
         return <Plan key={t.armeen.join()} s={x} armeen={t.armeen} />;
       case "heer":
@@ -717,6 +772,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
           wahl={wahl}
           gefechte={gefechte}
           wechsel={wechsel}
+          kessel={kessel}
           atomorte={atomorte}
           wege={wege}
           rahmen={modus?.art === "waehlen"}
@@ -777,7 +833,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
       )}
       <div className={`unten${offen ? " verdeckt" : ""}`}>
         <div className={`ebenenblock${ebenenAuf ? " auf" : ""}`} id="ebenen">
-          <Legende ebene={ebene} seiten={seiten} krieg={!!seiten?.includes(FEIND)} />
+          <Legende ebene={ebene} seiten={seiten} krieg={!!seiten?.includes(FEIND)} a={a} />
           <div className="ebenen" role="radiogroup" aria-label="Kartenebene">
             {EBENEN.filter(([x]) => mein || !["nachschub", "luft", "see"].includes(x)).map(([x, n]) => (
               // biome-ignore lint/a11y/useSemanticElements: Knöpfe mit Radiorolle, damit sie sich wie eine Leiste gestalten lassen

@@ -8,6 +8,8 @@ const z = (min: number, max: number) =>
     v.minValue(min, (i) => `ist ${i.input}, erlaubt ist ${min} bis ${max}`),
     v.maxValue(max, (i) => `ist ${i.input}, erlaubt ist ${min} bis ${max}`),
   );
+/** Vier Gewichte und der Faktor zum Rand der Spanne */
+const logarithmisch = v.strictTuple([z(-20, 20), z(-20, 20), z(-20, 20), z(-20, 20), z(1, 20)]);
 const g = (min: number, max: number) => v.pipe(z(min, max), v.integer("muss eine ganze Zahl sein"));
 /** Liste fester Länge, zum Beispiel ein Wert je Bataillonsart */
 const l = <T extends v.GenericSchema<number>>(n: number, wert: T) =>
@@ -100,6 +102,8 @@ const schema = v.strictObject({
       durchbruch: z(-20, 20),
       breit: z(-20, 20),
     }),
+    dauer: logarithmisch,
+    verluste: logarithmisch,
     spanne: z(0, 5),
     spanneUnbekannt: z(0, 5),
   }),

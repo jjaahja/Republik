@@ -7,6 +7,7 @@ import { G, T } from "../sim/sichtfelder.ts";
 import { auftrag, hatPlan, landet, Start } from "./Angriff.tsx";
 import { zahl } from "./format.ts";
 import { type ArmeeWerte, armeeWerte, bilanzVon, FEIND, wo } from "./lage.ts";
+import { Bereitschaft, Kesselliste, Schwerpunkt } from "./Operation.tsx";
 import type { Steuerung } from "./steuerung.ts";
 import { Auswahlfeld, Balken, Bestaetigen, Knopf, Kopf, Umbenennen, Wert, Zaehler } from "./teile.tsx";
 import { armeeListe, Brigadenliste, brigaden } from "./Verband.tsx";
@@ -32,6 +33,7 @@ export function Heer({ s }: { s: Steuerung }) {
         <Wert n="Gefallen und verwundet">{zahl(h.gefallen)}</Wert>
       </dl>
       {seiten.includes(FEIND) && <Front s={s} armeen={front} />}
+      <Kesselliste s={s} />
       <section>
         <h3>Armeen</h3>
         {gruppen.map(([g, name]) => {
@@ -245,6 +247,7 @@ export function Gruppe({ s, id }: { s: Steuerung; id: number }) {
         <Balken n="Nachschub" wert={mittel(T.versorgt)} />
         <Balken n="Eingegraben" wert={mittel(T.grab)} />
       </section>
+      <Schwerpunkt s={s} id={id} />
       <section>
         <h3>Armeen</h3>
         <Armeen s={s} l={l} />
@@ -293,7 +296,8 @@ export function Gruppe({ s, id }: { s: Steuerung; id: number }) {
 function Aufstellen({ s, imAufbau }: { s: Steuerung; imAufbau: number }) {
   const h = s.a.heer as NonNullable<Steuerung["a"]["heer"]>;
   const [vorlage, setzeVorlage] = useState(h.vorlagen[0]?.id ?? 0);
-  const [armee, setzeArmee] = useState(0);
+  // Neue Brigaden gehen von selbst zum Schwerpunkt, wenn es einen gibt
+  const [armee, setzeArmee] = useState(() => s.a.gruppen.find((g) => g.schwer)?.schwer ?? 0);
   const [n, setzeN] = useState(1);
   const v = h.vorlagen.find((x) => x.id === vorlage) ?? h.vorlagen[0];
   if (!v) return null;
@@ -573,6 +577,7 @@ function Befehle({ s, id, x }: { s: Steuerung; id: number; x: ArmeeSicht }) {
           }
         />
       )}
+      <Bereitschaft s={s} id={id} x={x} />
     </section>
   );
 }

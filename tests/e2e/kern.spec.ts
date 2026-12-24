@@ -264,6 +264,11 @@ test("Front zuweisen, Angriff planen, Gelände gewinnen", async () => {
   await knopf(anna, "Ziel auf der Karte wählen").click();
   await suche(anna, "chișinău");
   await expect(anna.locator(".zielkarte")).toContainText("ohne Gegenwehr rund");
+  // Vor dem Angriff steht eine Spanne, keine Zahl, mit Dauer, Verlusten und Gründen
+  const karte = anna.locator(".zielkarte .aussicht");
+  await expect(karte).toContainText(/Aussicht: (\d+ bis \d+|(unter|über) \d+) %/);
+  await expect(karte).toContainText(/Eigene Verluste: meist [\d.]+ bis [\d.]+ Soldaten/);
+  await expect(karte.locator(".gruende li").first()).toBeVisible();
   await passt(anna);
   await bild(anna, "09-ziel");
   await knopf(anna, "Als Ziel übernehmen").click();
@@ -275,6 +280,7 @@ test("Front zuweisen, Angriff planen, Gelände gewinnen", async () => {
   await knopf(anna, "Als 2. Etappe übernehmen").click();
   await knopf(anna, "Fertig").click();
   await expect(plan.locator(".etappen li")).toHaveCount(2);
+  await expect(plan.locator(".etappen li").nth(1)).toContainText(/Aussicht .+ %/);
   await anna.getByRole("radio", { name: "Durchbruch" }).click();
   await expect(anna.getByRole("radio", { name: "Durchbruch" })).toHaveAttribute("aria-checked", "true");
   await anna.getByLabel("Greift an").selectOption({ label: "einige Stunden später" });
@@ -320,6 +326,14 @@ test("Armeegruppe führen und Brigaden einzeln befehligen", async () => {
   await bild(anna, "10-gruppe");
   await knopf(anna, "Front aufteilen").click();
   await suche(anna, "chișinău");
+  // Schwerpunkt setzen, die Stärke ändern
+  const schwer = anna.getByLabel("Armee im Schwerpunkt");
+  await schwer.selectOption({ index: 1 });
+  await anna.getByRole("radio", { name: "Stark" }).click();
+  await expect(anna.getByRole("radio", { name: "Stark" })).toHaveAttribute("aria-checked", "true");
+  await expect(gruppe).toContainText("Die anderen Armeen geben bis zu 65 %");
+  await passt(anna);
+  await bild(anna, "10-schwerpunkt");
   // Front mit zwei Tippern selbst ziehen, beide Punkte liegen auf der Grenze zu Moldau
   await knopf(anna, "Front ziehen").click();
   await suche(anna, "chișinău");
@@ -337,6 +351,14 @@ test("Armeegruppe führen und Brigaden einzeln befehligen", async () => {
   await expect(anna.locator(".beteiligt button").nth(1)).toContainText("Durchbruch");
   await passt(anna);
   await bild(anna, "10-gruppenplan");
+  // Zange: zwei Arme, ein Treffpunkt. Danach greifen beide zugleich an, die Etappen bleiben änderbar.
+  await knopf(anna, /^Zange (neu )?planen$/).click();
+  await passt(anna);
+  await knopf(anna, "Treffpunkt auf der Karte wählen").click();
+  await suche(anna, "chișinău");
+  await expect(anna.getByRole("complementary", { name: "Angriffsplan" })).toContainText("Beide greifen zugleich an");
+  await passt(anna);
+  await bild(anna, "10-zange");
   await knopf(anna, "Zurück").click();
   await expect(gruppe).toContainText("2 Armeen");
   // Verbände mit einem Rahmen wählen und selbst losschicken

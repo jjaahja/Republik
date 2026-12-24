@@ -7,6 +7,7 @@ import { spiel } from "../spiel.config.ts";
 import { type Merkmale, merkmale } from "../src/shared/aussicht.ts";
 import heere from "../src/shared/streitkraefte.json" with { type: "json" };
 import { erstelleSim } from "../src/sim/index.ts";
+import { gueteBekannt } from "../src/sim/einschaetzung.ts";
 import { FEIND, Lage } from "../src/sim/lage.ts";
 import { leseKarte } from "./karte/lesen.ts";
 
@@ -39,6 +40,22 @@ const [von, bis] = [Number(process.argv[2] ?? 1), Number(process.argv[3] ?? 1)];
 const datei = process.argv[4];
 const tage = spiel.aussicht.tage;
 
+interface Fall {
+  m: Merkmale;
+  plan: number;
+  haltung: number;
+  art: number;
+  ziel: number;
+  staat: number;
+  armee: number;
+  ab: number;
+  /** Tag, an dem das Ziel fiel, sonst -1 */
+  tag: number;
+  mann: number;
+  verlust: number;
+  vor: Map<number, number>;
+}
+
 for (let seed = von; seed <= bis; seed++) {
   let r = seed * 7919 + 13;
   const wuerfel = () => {
@@ -62,17 +79,7 @@ for (let seed = von; seed <= bis; seed++) {
   for (let t = 0; t < warte; t++) sim.tick(z);
   const l = new Lage(sim.rahmen, z);
   const { netz } = sim.rahmen;
-  const faelle: {
-    m: Merkmale;
-    plan: number;
-    haltung: number;
-    art: number;
-    ziel: number;
-    staat: number;
-    ab: number;
-    tag: number;
-    verlust: number;
-  }[] = [];
+  const faelle: Fall[] = [];
   for (const [s, id] of ich) {
     if (l.staat(s).kapituliert || !l.imKrieg[s]) continue;
     sim.applyAction(z, id, { typ: "vertretung", an: false });
@@ -123,23 +130,51 @@ for (let seed = von; seed <= bis; seed++) {
         haltung,
         art,
         guete: l.guete(s),
-        gueteFeind: l.guete(gegner),
+        gueteFeind: gueteBekannt(l, s, gegner),
         km: (x, y) => netz.km(x, y),
       });
       sim.applyAction(z, id, { typ: "plan.setzen", armeen: [a.id], ziele: [ziel], haltung, art } as never);
       sim.applyAction(z, id, { typ: "angriff.start", armeen: [a.id], in: wartet } as never);
-      const verlust = br.reduce((n, b) => n + b.menschen, 0);
-      faelle.push({ m, plan, haltung, art, ziel, staat: s, ab: z.stunde + wartet, tag: -1, verlust });
+      faelle.push({
+        m,
+        plan,
+        haltung,
+        art,
+        ziel,
+        staat: s,
+        ab: z.stunde + wartet,
+        tag: -1,
+        verlust: 0,
+        mann: br.reduce((n, b) => n + b.menschen, 0),
+        armee: a.id,
+        vor: new Map(),
+      });
     }
   }
   for (let t = 0; t < (tage + 5) * 24; t++) {
     sim.tick(z);
+    // Verluste sind jede Abnahme innerhalb einer Stunde. Ersatz und Umteilungen zählen nicht.
+    for (const b of z.brigaden)
+      for (const x of faelle) {
+        if (x.armee !== b.armee || x.tag >= 0 || z.stunde < x.ab || z.stunde > x.ab + tage * 24) continue;
+        x.verlust += Math.max(0, (x.vor.get(b.id) ?? 0) - b.menschen);
+        x.vor.set(b.id, b.menschen);
+      }
     for (const x of faelle)
       if (x.tag < 0 && z.stunde <= x.ab + tage * 24 && z.stunde >= x.ab && z.besitz[x.ziel] === x.staat)
         x.tag = Math.ceil((z.stunde - x.ab) / 24);
   }
   const zeilen = faelle.map((x) =>
-    JSON.stringify({ seed, ...x.m, plan: x.plan, haltung: x.haltung, art: x.art, staat: k.staaten[x.staat]?.id, tag: x.tag }),
+    JSON.stringify({
+      seed,
+      ...x.m,
+      plan: x.plan,
+      haltung: x.haltung,
+      art: x.art,
+      staat: k.staaten[x.staat]?.id,
+      tag: x.tag,
+      verlust: x.verlust / x.mann,
+    }),
   );
   if (datei) appendFileSync(datei, `${zeilen.join("\n")}\n`);
   console.log(`Startwert ${seed}: ${faelle.length} Angriffe, ${faelle.filter((x) => x.tag >= 0).length} gelungen`);

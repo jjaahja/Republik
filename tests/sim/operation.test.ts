@@ -257,6 +257,47 @@ describe("Kessel", () => {
   });
 });
 
+describe("Sicht", () => {
+  it("fremde Kessel sieht man nur so weit, wie Truppen gesichtet sind", () => {
+    const { z, r, u } = kessel({ brigaden: 5 });
+    lauf(z, 25);
+    const k = z.kessel.find((x) => x.staat === U) as Zustand["kessel"][number];
+    const eigen = sim.viewFor(z, u).kessel[k.id];
+    expect(eigen?.zellen).toEqual(k.zellen);
+    expect(eigen?.brigaden).toBe(z.brigaden.filter((b) => b.staat === U && k.zellen.includes(b.ort)).length);
+    expect(eigen?.vorrat).toBeGreaterThan(0);
+
+    const s = (z.staaten[R] as Zustand["staaten"][number]).sichtungen;
+    for (const i of k.zellen) delete s[i];
+    expect(sim.viewFor(z, r).kessel[k.id]).toBeUndefined();
+    // Was niemand sieht, kann auch niemand räumen
+    const a = armeen(z, "RUS").find((x) => x.auftrag === "front") as Armee;
+    expect(() => tu(z, r, { typ: "kessel.raeumen", kessel: k.id, armeen: [a.id], an: true })).toThrow();
+    s[k.zellen[0] as number] = [z.stunde, U, 2, 7000];
+    const fremd = sim.viewFor(z, r).kessel[k.id];
+    expect(fremd).toMatchObject({ zellen: [k.zellen[0]], brigaden: 2, soldaten: 7000, vorrat: -1, ausbruch: false, sammeln: -1 });
+  });
+
+  it("Schwerpunkt, Reserve und Zange stehen in keiner Ansicht des Gegners", () => {
+    const { z, r, u } = front();
+    const l = armeen(z, "RUS").filter((a) => a.auftrag === "front");
+    const [a, b, c, d] = l as [Armee, Armee, Armee, Armee];
+    tu(z, r, { typ: "gruppe.neu", armeen: [a.id, b.id], name: "Geheime Gruppe" });
+    const g = z.gruppen.at(-1) as Zustand["gruppen"][number];
+    const vorher = Object.keys(sim.viewFor(z, u).armeen).length;
+    tu(z, r, { typ: "gruppe.schwerpunkt", gruppe: g.id, armee: a.id, stufe: 2 });
+    tu(z, r, { typ: "armee.staffel", armee: c.id, folgt: a.id });
+    tu(z, r, { typ: "armee.eingreif", armee: d.id, anker: b.anker });
+    expect(sim.viewFor(z, r).gruppen.find((x) => x.id === g.id)).toMatchObject({ schwer: a.id, stufe: 2 });
+    const fremd = sim.viewFor(z, u);
+    expect(fremd.gruppen).toEqual([]);
+    expect(Object.keys(fremd.armeen)).toHaveLength(vorher);
+    for (const x of [a, b, c, d]) expect(fremd.armeen[x.id]).toBeUndefined();
+    const text = JSON.stringify(fremd);
+    for (const wort of ["Geheime Gruppe", '"staffel"', '"eingreif"']) expect(text).not.toContain(wort);
+  });
+});
+
 describe("Migration", () => {
   it("Spielstände von vor Schwerpunkt, Zange und Kessel laufen weiter", () => {
     const { z, ids } = partie(["RUS"]);

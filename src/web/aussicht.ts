@@ -1,0 +1,70 @@
+/** Aussicht eines Angriffs aus der eigenen Ansicht. Dieselbe Rechnung wie in der Simulation, nur mit dem, was wir wissen. */
+import { spiel } from "../../spiel.config.ts";
+import { aussicht, type Aussicht } from "../shared/aussicht.ts";
+import type { Ansicht } from "../sim/index.ts";
+import { baueGebiet } from "../sim/netz.ts";
+import { T } from "../sim/sichtfelder.ts";
+import { amFeind, besitzFeld, FEIND, ICH, netzVon } from "./lage.ts";
+import type { Karte } from "../shared/karte.ts";
+
+/** Ziele der Reihe nach: Das Ergebnis gilt für das letzte und schließt alle davor ein. Leer, wenn kein Landweg hinführt. */
+export function aussichtVon(
+  s: { k: Karte; a: Ansicht; seiten: Uint8Array },
+  armeen: readonly number[],
+  ziele: readonly number[],
+): Aussicht | null {
+  const { k, a, seiten } = s;
+  const x = a.armeen[armeen[0] as number];
+  if (!x || !ziele.length) return null;
+  const ids = new Set(armeen);
+  const br = Object.values(a.truppen).filter((t) => ids.has(t[T.armee] as number) && t[T.lage] !== 2 && !t[T.bereit]);
+  if (!br.length) return null;
+  const n = netzVon(k);
+  const besitz = besitzFeld(k, a);
+  const wem = besitz[ziele.at(-1) as number] as number;
+  const feindlich = (i: number) => seiten[besitz[i] as number] === FEIND || besitz[i] === wem;
+  const front: number[] = [];
+  for (let i = 0; i < k.n; i++)
+    if (seiten[besitz[i] as number] === ICH && n.km(i, x.anker) < spiel.armee.kmVonFrontAnker) {
+      if (seiten[wem] === FEIND ? amFeind(k, a, seiten, i) : k.nachbarn.subarray(i * 6, i * 6 + 6).some((m) => besitz[m] === wem))
+        front.push(i);
+    }
+  if (!front.length) return null;
+  const recht = seiten.map((y, i) => (y || i === wem ? 1 : 0));
+  for (const y of a.durchmarsch.wir) recht[y] = 1;
+  const gebiet = baueGebiet(k, recht, besitz, null);
+  n.feld([ziele[0] as number], gebiet, { ziele: front });
+  let von = -1;
+  for (const i of front) if (n.dauer(i) >= 0 && (von < 0 || n.dauer(i) < n.dauer(von))) von = i;
+  if (von < 0) return null;
+  const weg = [von, ...n.zurueck(von)];
+  for (const z of ziele.slice(1)) {
+    const ab = weg.at(-1) as number;
+    n.feld([z], gebiet, { ziele: [ab] });
+    if (n.dauer(ab) < 0) return null;
+    weg.push(...n.zurueck(ab));
+  }
+  const feind = new Map<number, number>();
+  for (const [i, staat, , soldaten] of Object.values(a.fremde))
+    if (seiten[staat] === FEIND || staat === wem) feind.set(i, (feind.get(i) ?? 0) + soldaten);
+  const ich = seiten.indexOf(ICH);
+  return aussicht(spiel, k, {
+    weg: [...new Set(weg)],
+    truppe: br.map((t) => ({
+      ort: t[T.ort] as number,
+      menschen: t[T.menschen] as number,
+      vorrat: (t[T.vorrat] as number) / 100,
+      orga: (t[T.orga] as number) / 100,
+      fahrzeuge: t[T.fahrzeuge] as number,
+      panzer: t[T.panzer] as number,
+    })),
+    feind,
+    feindlich,
+    plan: x.plan,
+    haltung: x.haltung,
+    art: x.art,
+    guete: a.guete[ich] ?? 40,
+    gueteFeind: a.guete[wem] ?? 40,
+    km: (p, q) => n.km(p, q),
+  });
+}

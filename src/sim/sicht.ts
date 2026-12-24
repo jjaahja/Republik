@@ -2,6 +2,8 @@
 import { type DienstSicht, dienstsicht } from "./dienstsicht.ts";
 import { fernbild } from "./dienste.ts";
 import { artVon, sichtfeld, sichtungen } from "./aufklaerung.ts";
+import { gueteBekannt } from "./einschaetzung.ts";
+import { bekannteZellen } from "./kessel.ts";
 import { Spielfehler, streu } from "./basis.ts";
 import { aufstellbar } from "./befehle.ts";
 import { FEIND, type Lage } from "./lage.ts";
@@ -24,6 +26,7 @@ import {
   type Gefecht,
   type Geschwader,
   JET,
+  type Kessel,
   type Krieg,
   leer,
   type Material,
@@ -104,6 +107,17 @@ export interface LuftSicht {
   fern: number[];
   ursache: number[];
 }
+/** Kessel, soweit wir ihn kennen. Vorrat in Prozent, Ausbruch und Sammelzeit nur bei eigenen Truppen, sonst -1. */
+export interface KesselSicht {
+  staat: number;
+  seit: number;
+  zellen: number[];
+  brigaden: number;
+  soldaten: number;
+  vorrat: number;
+  ausbruch: boolean;
+  sammeln: number;
+}
 export type ArmeeSicht = Omit<Armee, "staat" | "id">;
 export interface Ansicht {
   zeit: { start: string; stunde: number; ende: number; art: string };
@@ -119,7 +133,11 @@ export interface Ansicht {
   /** Ganzer Weg der von Hand geführten Brigaden, wenn er länger als ein Schritt ist */
   wege: Record<string, number[]>;
   armeen: Record<string, ArmeeSicht>;
-  gruppen: { id: number; name: string }[];
+  /** schwer: Armee im Schwerpunkt oder 0, stufe: wie stark die anderen abgeben */
+  gruppen: { id: number; name: string; schwer: number; stufe: number }[];
+  kessel: Record<string, KesselSicht>;
+  /** Güte der eigenen Truppe und grob die der Gegner, 0 bis 100 */
+  guete: Record<string, number>;
   /** Laufende Gefechte mit eigener oder verbündeter Beteiligung, je Zelle */
   gefechte: Record<string, Kampf>;
   /** Jüngste Gebietswechsel in unseren Kriegen: Spielstunde, vorheriger Besitzer, eigene Armee oder 0 */
@@ -210,6 +228,29 @@ function kampf(l: Lage, ich: number, g: Gefecht, angriff: boolean): Kampf {
   ];
 }
 
+/** Verbündete sagen, wie viele es sind. Beim Gegner zählt nur, was gesichtet ist. */
+function kesselsicht(l: Lage, ich: number, x: Kessel, zellen: number[]): KesselSicht {
+  const a: KesselSicht = { staat: x.staat, seit: x.seit, zellen, brigaden: 0, soldaten: 0, vorrat: -1, ausbruch: false, sammeln: -1 };
+  if (!l.freund[ich * l.S + x.staat]) {
+    for (const i of zellen) {
+      const s = l.staat(ich).sichtungen[i];
+      a.brigaden += s?.[2] ?? 0;
+      a.soldaten += s?.[3] ?? 0;
+    }
+    return a;
+  }
+  const da = new Set(zellen);
+  let vorrat = 0;
+  for (const b of l.jeStaat[x.staat] ?? []) {
+    if (!da.has(b.ort) || b.menschen <= 0) continue;
+    a.brigaden++;
+    a.soldaten += b.menschen;
+    vorrat += b.vorrat;
+  }
+  if (x.staat === ich) Object.assign(a, { vorrat: p(vorrat / Math.max(1, a.brigaden)), ausbruch: x.ausbruch, sammeln: x.sammeln });
+  return a;
+}
+
 export function sicht(l: Lage, id: string): Ansicht {
   const { z } = l;
   const { nr } = l.r;
@@ -240,6 +281,8 @@ export function sicht(l: Lage, id: string): Ansicht {
     fremde: {},
     armeen: {},
     gruppen: [],
+    kessel: {},
+    guete: {},
     gefechte: {},
     bewegt: {},
     heer: null,
@@ -303,7 +346,12 @@ export function sicht(l: Lage, id: string): Ansicht {
       a.armeen[nummer] = { ...rest, plan: Math.round(rest.plan * 50) / 50 };
     }
 
-  a.gruppen = z.gruppen.filter((g) => g.staat === ich).map(({ id, name }) => ({ id, name }));
+  a.gruppen = z.gruppen.filter((g) => g.staat === ich).map(({ id, name, schwer, stufe }) => ({ id, name, schwer, stufe }));
+  for (const x of z.kessel) {
+    const zellen = bekannteZellen(l, ich, x);
+    if (zellen.length) a.kessel[x.id] = kesselsicht(l, ich, x, zellen);
+  }
+  for (let i = 0; i < l.S; i++) if (i === ich || l.verfeindet(ich, i)) a.guete[i] = gueteBekannt(l, ich, i);
   const freund = (s: number) => l.freund[ich * l.S + s] === 1;
   for (const g of z.gefechte) {
     const angriff = g.a.some(freund);

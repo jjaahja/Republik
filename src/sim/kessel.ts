@@ -266,6 +266,13 @@ export function raeume(l: Lage, a: Armee, x: Kessel) {
   for (const b of l.jeArmee.get(a.id) ?? []) if (!b.hand) b.posten = -1;
 }
 
+/** Der Teil eines Kessels, von dem dieser Staat weiß: der eigene und der von Verbündeten ganz, der des Gegners nur, wo Truppen gesichtet sind */
+export function bekannteZellen(l: Lage, ich: number, x: Kessel): number[] {
+  if (l.freund[ich * l.S + x.staat]) return x.zellen;
+  if (!l.verfeindet(ich, x.staat)) return [];
+  const { sichtungen } = l.staat(ich);
+  return x.zellen.filter((i) => sichtungen[i]?.[1] === x.staat);
+}
 /** Eingeschlossene dieses Staats, die sich nicht gerade zurückziehen */
 export function kesselbefehl(l: Lage, ich: number, a: Aktion, armeen: (ids: number[]) => Armee[]): string | undefined {
   if (a.typ !== "kessel.ausbruch" && a.typ !== "kessel.raeumen") return;
@@ -290,7 +297,7 @@ export function kesselbefehl(l: Lage, ich: number, a: Aktion, armeen: (ids: numb
       }
     return "Der Kessel wird nur noch abgeriegelt.";
   }
-  if (!x || !l.verfeindet(ich, x.staat)) throw new Spielfehler("Diesen Kessel gibt es nicht mehr.");
+  if (!x || !l.verfeindet(ich, x.staat) || !bekannteZellen(l, ich, x).length) throw new Spielfehler("Diesen Kessel gibt es nicht mehr.");
   for (const y of alle) raeume(l, y, x);
   return alle.length === 1 ? "Die Armee räumt den Kessel." : `${alle.length} Armeen räumen den Kessel.`;
 }

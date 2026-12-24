@@ -312,6 +312,13 @@ export const spiel = {
       durchbruch: -0.4,
       breit: 0,
     },
+    /**
+     * Dauer bis zum Ziel, logarithmisch: Grundwert, Länge des Wegs, Übermacht an der Einbruchstelle, Vorrat, erlaubt -20 bis 20.
+     * Zuletzt der Faktor von der Mitte zum Rand der Spanne, in der die Hälfte aller Fälle liegt, erlaubt 1 bis 20 [sofort]
+     */
+    dauer: [2.15, 0.6, -0.25, -0.68, 1.6],
+    /** Verlustanteil ebenso: Grundwert, Länge des Wegs, Übermacht im weiten Umkreis, Vorrat, Faktor zum Rand [sofort] */
+    verluste: [-4.16, 0.3, -0.6, 1.56, 3.5],
     spanne: 0.4, //                     halbe Breite der angezeigten Spanne bei voller Aufklärung, erlaubt 0 bis 5 [sofort]
     spanneUnbekannt: 0.7, //            zusätzlich, wenn vom Weg nichts bekannt ist, erlaubt 0 bis 5 [sofort]
   },

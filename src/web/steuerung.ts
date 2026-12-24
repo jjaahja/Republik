@@ -13,6 +13,7 @@ export type Tafel =
   | { art: "gefecht"; zelle: number }
   | { art: "plan"; armeen: number[] }
   | { art: "heer" }
+  | { art: "kessel"; id: number }
   | { art: "luft" }
   /** Luftzone mit allem, was darin fliegt */
   | { art: "zone"; zone: number }
@@ -35,6 +36,10 @@ export type Modus =
   | { art: "abschnitt"; armeen: number[]; von: number | null }
   /** see: Das Ziel ist eine Küste, gelandet wird vom Meer aus */
   | { art: "ziel"; armeen: number[]; vorschau: number | null; see?: boolean }
+  /** Abschnitt, hinter dem die Eingreifreserve wartet */
+  | { art: "eingreif"; armeen: number[] }
+  /** Treffpunkt zweier Armeen hinter dem Gegner */
+  | { art: "zange"; armeen: [number, number] }
   | { art: "marsch"; brigaden: number[]; dann: boolean }
   | { art: "stuetzen"; brigaden: number[] }
   | { art: "waehlen"; ids: number[] }

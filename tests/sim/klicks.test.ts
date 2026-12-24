@@ -63,6 +63,71 @@ function krieg(vielfaches: number, tage: number) {
   return { befehle, gewonnen };
 }
 
+/**
+ * Dasselbe mit Schwerpunkt und Zange. Ruhig (basis 0) heißt: neu planen, wenn ein Plan erfüllt ist, sonst nichts.
+ * Eifrig heißt: `vielfaches` mal so viele Befehle, jeden Tag anderer Schwerpunkt und neue Treffpunkte.
+ */
+function operation(vielfaches: number, tage: number, basis = 0) {
+  const { z, ids } = partie(["TUR", "SYR"]);
+  const [wir, sie] = [nr("TUR"), nr("SYR")];
+  let befehle = 0;
+  const befiehl = (a: Aktion) => {
+    befehle++;
+    try {
+      tu(z, ids[0], a);
+    } catch (e) {
+      if (!(e instanceof Spielfehler)) throw e;
+    }
+  };
+  tu(z, ids[1], { typ: "vertretung", an: true });
+  tu(z, ids[0], { typ: "krieg.erklaeren", an: sie });
+  tu(z, ids[0], { typ: "armee.verteilen", armeen: armeen(z, "TUR").map((a) => a.id), anker: haupt("SYR"), gegner: sie });
+  lauf(z, 120);
+  const vorher = z.besitz.slice();
+  const { netz } = sim.rahmen;
+  const vorn = armeen(z, "TUR")
+    .filter((a) => a.auftrag === "front")
+    .sort((a, b) => a.id - b.id);
+  tu(z, ids[0], { typ: "gruppe.neu", armeen: vorn.map((a) => a.id), name: "Süd" });
+  const gruppe = z.gruppen.at(-1)?.id ?? 0;
+  const ziele = () => netz.depots.filter((d) => z.besitz[d] === sie);
+  const plane = (runde: number, nurFertige = false) => {
+    const schwer = vorn[runde % vorn.length];
+    if (schwer && !nurFertige) befiehl({ typ: "gruppe.schwerpunkt", gruppe, armee: schwer.id, stufe: 2 });
+    for (let i = 0; i + 1 < vorn.length; i += 2) {
+      const [a, b] = [vorn[i], vorn[i + 1]] as [(typeof vorn)[number], (typeof vorn)[number]];
+      if (nurFertige && (a.los || b.los)) continue;
+      const treff = ziele().sort((x, y) => netz.km(x, a.anker) + netz.km(x, b.anker) - netz.km(y, a.anker) - netz.km(y, b.anker));
+      const t = treff[runde % Math.min(3, treff.length || 1)];
+      if (t !== undefined) befiehl({ typ: "plan.zange", armeen: [a.id, b.id], treff: t });
+      befiehl({ typ: "angriff.start", armeen: [a.id, b.id], in: 0 });
+    }
+  };
+  /** Gewonnene Zellen am Ende jedes Tages, solange der Gegner noch kämpft */
+  const verlauf: number[] = [];
+  plane(0);
+  for (let t = 0; t < tage; t++) {
+    if (!basis) plane(t, true);
+    else for (let r = 1; befehle < (basis * vielfaches * (t + 1)) / tage; r++) plane(t + r);
+    lauf(z, 24);
+    if (z.staaten[sie]?.kapituliert) break;
+    let gewonnen = 0;
+    for (let i = 0; i < z.besitz.length; i++) if (z.besitz[i] === wir && vorher[i] !== wir) gewonnen++;
+    verlauf.push(gewonnen);
+  }
+  return { befehle, verlauf };
+}
+
+it("auch mit Schwerpunkt und Zange bringt ständiges Umplanen höchstens doppelten Erfolg", () => {
+  // Eine Kapitulation bringt auf einen Schlag das ganze Land. Verglichen wird deshalb bis dahin, und wie schnell es so weit ist.
+  const ruhig = operation(1, 16);
+  const eifrig = operation(10, 16, ruhig.befehle);
+  expect(ruhig.verlauf.at(-1)).toBeGreaterThan(5);
+  expect(eifrig.befehle / eifrig.verlauf.length).toBeGreaterThanOrEqual((ruhig.befehle / ruhig.verlauf.length) * 7);
+  expect(eifrig.verlauf.length).toBeGreaterThanOrEqual(ruhig.verlauf.length / 2);
+  for (const [t, n] of eifrig.verlauf.entries()) if (t >= 3) expect(n).toBeLessThanOrEqual((ruhig.verlauf[t] ?? 100) * 2);
+}, 60_000);
+
 it("zehnmal so viele Klicks bringen höchstens doppelten Erfolg", () => {
   const ruhig = krieg(1, 20);
   const eifrig = krieg(10, 20);

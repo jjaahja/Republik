@@ -8,6 +8,8 @@ export const gemeldet = (l: Lage, s: number): Map<number, number> => {
   for (const [i, x] of Object.entries(l.staat(s).sichtungen)) if (l.verfeindet(s, x[1])) m.set(Number(i), x[3]);
   return m;
 };
+/** Wie gut ein Heer ausgebildet ist, wissen Fremde nur grob */
+export const gueteBekannt = (l: Lage, ich: number, s: number): number => (s === ich ? l.guete(s) : Math.round(l.guete(s) / 20) * 20);
 const truppe = (l: Lage, a: Armee): Angreifer[] =>
   (l.jeArmee.get(a.id) ?? [])
     .filter((b) => b.menschen > 0 && b.lage !== AUF_SEE && !l.tot.has(b))
@@ -33,8 +35,8 @@ export function aussichtFuer(l: Lage, a: Armee, ziel: number, feind: ReadonlyMap
     plan: 1,
     haltung: 1,
     art: 0,
-    guete: l.guete(a.staat),
-    gueteFeind: l.guete(l.z.besitz[ziel] as number),
+    guete: gueteBekannt(l, a.staat, a.staat),
+    gueteFeind: gueteBekannt(l, a.staat, l.z.besitz[ziel] as number),
     km,
   });
 }

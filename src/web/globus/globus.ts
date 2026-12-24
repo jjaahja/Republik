@@ -76,6 +76,15 @@ import {
   zeichneSchiffe,
   zeichneVersenkt,
 } from "./seebild.ts";
+import {
+  formeKessel,
+  KESSELHOCH,
+  type Kesselform,
+  type Kesselzeichen,
+  kesseltext,
+  zeichneKesselflaeche,
+  zeichneKesselschild,
+} from "./kesselbild.ts";
 import { KUGEL, LINIEN, ZELLEN } from "./shader.ts";
 import {
   type Gefechtsgruppe,
@@ -92,13 +101,15 @@ import {
 } from "./zeichen.ts";
 
 export type Ebene = "staaten" | "luft" | "see" | "nachschub" | "gelaende" | "menschen" | "verkehr";
-export type { Gefechtszeichen, Luftbild, Marke, Pfeil, Seebild, Trupp, Wechsel, Weg };
+export type { Kesselzeichen, Gefechtszeichen, Luftbild, Marke, Pfeil, Seebild, Trupp, Wechsel, Weg };
 /** Was unter Finger oder Mauszeiger liegt */
 export interface Tipp {
   zelle: number | null;
   marke: Marke | null;
   /** Umkämpfte Zelle, wenn ein Gefechtszeichen getroffen ist */
   gefecht: number | null;
+  /** Nummer eines Kessels, dessen Schild getroffen ist */
+  kessel: number | null;
   /** Flugplatz, nur auf der Ebene „Luft“ */
   platz: PlatzDa | null;
   /** Schiffe auf See oder im Hafen, nur auf der Ebene „See“ */
@@ -210,6 +221,8 @@ export class Globus {
   private wechsel: Wechsel[] = [];
   private atomorte: readonly Rgb[] = [];
   private marschwege: Weg[] = [];
+  private kessel: Kesselform[] = [];
+  private kesselDa: { z: Kesselzeichen; x: number; y: number; b: number }[] = [];
   private gefechteDa: { g: Gefechtsgruppe; x: number; y: number }[] = [];
   /** Ein Finger zieht einen Rahmen statt die Karte zu drehen */
   rahmenModus = false;
@@ -547,6 +560,11 @@ export class Globus {
     this.marschwege = l;
     this.male();
   }
+  setzeKessel(l: Kesselzeichen[]) {
+    if (!l.length && !this.kessel.length) return;
+    this.kessel = formeKessel(this.karte, this.umrisse.ecken, l);
+    this.male();
+  }
   setzePfeile(p: Pfeil[]) {
     this.pfeile = p;
     this.male();
@@ -827,6 +845,10 @@ export class Globus {
     }
     return best;
   }
+  private kesselBei(x: number, y: number, luft: number): number | null {
+    const r = this.kesselDa.find((q) => Math.abs(q.x - x) <= q.b / 2 + luft && Math.abs(q.y - y) <= KESSELHOCH / 2 + luft);
+    return r?.z.id ?? null;
+  }
   private platzBei(x: number, y: number, luft: number): PlatzDa | null {
     return this.plaetzeDa.find((z) => Math.abs(z.x - x) <= z.b / 2 + luft && Math.abs(z.y - y) <= PLATZHOCH / 2 + luft) ?? null;
   }
@@ -841,6 +863,7 @@ export class Globus {
       seezone: zelle === null ? (t ? this.seezoneBei(t.b, t.l) : -1) : kueste === KEINE_SEE ? -1 : kueste,
       marke: this.markeBei(x, y, luft),
       gefecht: this.gefechtBei(x, y, luft / 2),
+      kessel: this.kesselBei(x, y, luft / 2),
       platz: this.platzBei(x, y, luft),
       dazu,
     };
@@ -1143,6 +1166,7 @@ export class Globus {
     // Schilder und Städte weichen den Truppenzeichen aus, Ländernamen laufen darunter durch
     for (const { g, x, y } of this.gefechteDa) belegt.push([x - radius(g), y - radius(g), x + radius(g), y + radius(g)]);
     for (const z of this.aufBildschirm) belegt.push([z.x - z.b / 2 - 2, z.y - HOCH / 2 - 2, z.x + z.b / 2 + 2, z.y + HOCH / 2 + 2]);
+    for (const z of this.kesselDa) belegt.push([z.x - z.b / 2, z.y - KESSELHOCH / 2, z.x + z.b / 2, z.y + KESSELHOCH / 2]);
     s.font = `650 12px ${ORTSCHRIFT}`;
     for (const [name, ich, x, y0] of schilder) {
       const b = s.measureText(name).width + 18;
@@ -1169,6 +1193,7 @@ export class Globus {
       for (const z of this.plaetzeDa) zeichnePlatz(s, z);
       return;
     }
+    for (const f of this.kessel) if (this.aufsicht(f.mitte) > 0.05) zeichneKesselflaeche(s, f, this.sicher);
     for (const p of this.pfeile) {
       const von = this.aufsicht(p.von) > 0.05 && this.projiziere(p.von);
       const nach = this.aufsicht(p.nach) > 0.05 && this.projiziere(p.nach);
@@ -1192,6 +1217,7 @@ export class Globus {
       if (o) zeichneAtomschlag(s, o.x, o.y, km > 0.35 ? 13 : 10);
     }
     for (const { g, x, y } of this.gefechteDa) zeichneGefecht(s, g, x, y);
+    for (const { z, x, y, b } of this.kesselDa) zeichneKesselschild(s, z, x, y, b);
     for (const p of this.pfeile) {
       const o = p.zaehlt && this.aufsicht(p.nach) > 0.05 && this.projiziere(p.nach);
       if (o) zeichneEtappe(s, o.x, o.y, p.nr, p.gewaehlt);
@@ -1287,6 +1313,7 @@ export class Globus {
     }
     this.aufBildschirm = [];
     this.gefechteDa = [];
+    this.kesselDa = [];
     this.plaetzeDa = [];
     this.schiffeDa = [];
     // Auf den Ebenen „Luft“ und „See“ stehen Flugplätze und Flotten statt der Truppen
@@ -1303,6 +1330,13 @@ export class Globus {
       const o = this.aufsicht(m.p) > 0.12 && this.aufBild(m.p);
       if (o) this.aufBildschirm.push({ m, ...o, b: breiteVon(m) });
     }
+    this.schrift.font = '700 12.5px "Archivo Variable", sans-serif';
+    if (km > 0.05)
+      for (const f of this.kessel) {
+        const o = this.aufsicht(f.mitte) > 0.12 && this.aufBild(f.mitte);
+        // Das Schild steht über der Mitte, damit die Truppen darunter lesbar bleiben
+        if (o) this.kesselDa.push({ z: f.zeichen, x: o.x, y: o.y - 30, b: this.schrift.measureText(kesseltext(f.zeichen)).width + 16 });
+      }
     // Aus dem All wären es nur noch bunte Flecken
     if (km > 0.03)
       for (const g of this.gefechtsgruppen) {

@@ -6,6 +6,7 @@ import { breite, KEIN_NACHBAR, type Karte, laenge } from "../shared/karte.ts";
 import type { Ansicht, ArmeeSicht, Truppe } from "../sim/index.ts";
 import { baueGebiet, Netz } from "../sim/netz.ts";
 import { G, T } from "../sim/sichtfelder.ts";
+import type { Kesselzeichen } from "./globus/kesselbild.ts";
 import type { Pfeil, Trupp } from "./globus/marken.ts";
 import { FEIND, FREUND, ICH, NEUTRAL, punkt, type Rgb, VERSORGUNG } from "./globus/netz.ts";
 import { type Gefechtszeichen, mitte, type Wechsel, type Weg } from "./globus/zeichen.ts";
@@ -65,7 +66,13 @@ export function seitenVon(k: Karte, a: Pick<Ansicht, "ich" | "welt">): Uint8Arra
   s[ich] = ICH;
   return s;
 }
-export function truppsVon(a: Pick<Ansicht, "truppen" | "fremde" | "zeit">, seiten: Uint8Array): Trupp[] {
+/** Aufgabe einer Armee für ihr Zeichen auf der Karte */
+const rolleVon = (a: Pick<Ansicht, "armeen" | "gruppen">, id: number) => {
+  const auftrag = a.armeen[id]?.auftrag;
+  return auftrag === "staffel" || auftrag === "eingreif" ? 2 : id && a.gruppen.some((g) => g.schwer === id) ? 1 : 0;
+};
+export function truppsVon(a: Pick<Ansicht, "truppen" | "fremde" | "zeit" | "armeen" | "gruppen">, seiten: Uint8Array): Trupp[] {
+  const rollen = new Map(Object.keys(a.armeen).map((n) => [Number(n), rolleVon(a, Number(n))]));
   const ich = seiten.indexOf(ICH);
   const l: Trupp[] = [];
   for (const [nr, t] of Object.entries(a.truppen)) {
@@ -80,6 +87,7 @@ export function truppsVon(a: Pick<Ansicht, "truppen" | "fremde" | "zeit">, seite
       art: t[T.art] as number,
       orga: t[T.orga] as number,
       armee: t[T.armee] as number,
+      rolle: rollen.get(t[T.armee] as number) ?? 0,
       kampf: t[T.kampf] === 1,
       geschaetzt: false,
       fern: false,
@@ -97,6 +105,7 @@ export function truppsVon(a: Pick<Ansicht, "truppen" | "fremde" | "zeit">, seite
       art,
       orga: -1,
       armee: 0,
+      rolle: 0,
       kampf: false,
       geschaetzt: seiten[staat] !== FREUND,
       fern: !!quelle,
@@ -107,6 +116,22 @@ export function truppsVon(a: Pick<Ansicht, "truppen" | "fremde" | "zeit">, seite
 const stelle = (k: Karte, i: number) => punkt(breite(k, i), laenge(k, i));
 /** Ziele einer Armee der Reihe nach */
 export const zieleVon = (x: Pick<ArmeeSicht, "ziel" | "etappen">) => (x.ziel < 0 ? [] : [x.ziel, ...x.etappen]);
+/** Der andere Arm einer Zange, solange beide denselben Treffpunkt haben */
+export function armVon(a: Pick<Ansicht, "armeen">, id: number): (ArmeeSicht & { id: number }) | null {
+  const x = a.armeen[id];
+  const y = x?.zange ? a.armeen[x.zange] : undefined;
+  return x && y && y.zange === id && zieleVon(x).at(-1) === zieleVon(y).at(-1) ? { ...y, id: x.zange } : null;
+}
+/** Eingeschlossene Truppen, soweit wir sie kennen */
+export function kesselVon(a: Pick<Ansicht, "kessel">, seiten: Uint8Array, gewaehlt: number): Kesselzeichen[] {
+  return Object.entries(a.kessel).map(([id, x]) => ({
+    id: Number(id),
+    zellen: x.zellen,
+    unser: seiten[x.staat] === ICH || seiten[x.staat] === FREUND,
+    brigaden: x.brigaden,
+    gewaehlt: Number(id) === gewaehlt,
+  }));
+}
 /** Angriffspfeile: vom Schwerpunkt der vorderen Hälfte zum ersten Ziel. Spätere Etappen nur bei gewählten Armeen. */
 export function pfeileVon(
   k: Karte,
@@ -133,13 +158,21 @@ export function pfeileVon(
     const len = Math.hypot(...s) || 1;
     let von = [s[0] / len, s[1] / len, s[2] / len] as Rgb;
     const r: Pfeil[] = [];
-    for (const [i, z] of (wahl ? ziele : ziele.slice(0, 1)).entries()) {
+    // Zangenarme biegen sich voneinander weg
+    const arm = armVon(a, n);
+    let zange = 0;
+    if (arm) {
+      const [p, q] = [stelle(k, arm.anker), stelle(k, ziele.at(-1) as number)];
+      const quer = [von[1] * q[2] - von[2] * q[1], von[2] * q[0] - von[0] * q[2], von[0] * q[1] - von[1] * q[0]] as const;
+      zange = quer[0] * p[0] + quer[1] * p[1] + quer[2] * p[2] > 0 ? 1 : -1;
+    }
+    for (const [i, z] of (wahl || zange ? ziele : ziele.slice(0, 1)).entries()) {
       const p = stelle(k, z);
-      r.push({ von, nach: p, nr: i + 1, zaehlt: wahl && ziele.length > 1, plan: x.plan, los: x.los, gewaehlt: wahl });
+      r.push({ von, nach: p, nr: i + 1, zaehlt: wahl && ziele.length > 1, plan: x.plan, los: x.los, gewaehlt: wahl, zange });
       von = p;
     }
     if (vorschau?.armeen.includes(n))
-      r.push({ von, nach: stelle(k, vorschau.zelle), nr: 0, zaehlt: false, plan: 0, los: false, gewaehlt: true });
+      r.push({ von, nach: stelle(k, vorschau.zelle), nr: 0, zaehlt: false, plan: 0, los: false, gewaehlt: true, zange: 0 });
     return r;
   });
 }
@@ -293,11 +326,11 @@ export function gemeldet(a: Pick<Ansicht, "fremde">, staat: number) {
 
 let netz: { k: Karte; n: Netz } | null = null;
 /** Wegenetz wie auf dem Server, entsteht erst, wenn es gebraucht wird */
-function netzVon(k: Karte): Netz {
+export function netzVon(k: Karte): Netz {
   if (netz?.k !== k) netz = { k, n: new Netz(k, spiel) };
   return netz.n;
 }
-const besitzFeld = (k: Karte, a: Pick<Ansicht, "besitz">) => {
+export const besitzFeld = (k: Karte, a: Pick<Ansicht, "besitz">) => {
   const b = k.kontrolle.slice();
   for (const [i, s] of Object.entries(a.besitz)) b[Number(i)] = s;
   return b;

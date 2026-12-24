@@ -6,6 +6,7 @@ import {
   type Ebene,
   type Gefechtszeichen,
   Globus,
+  type Kesselzeichen,
   type Luftbild,
   type Pfeil,
   type Seebild,
@@ -31,6 +32,7 @@ export default function GlobusBild(p: {
   wahl: ReadonlySet<number>;
   gefechte: Gefechtszeichen[];
   wechsel: Wechsel[];
+  kessel: Kesselzeichen[];
   /** Atomar zerstörte Städte */
   atomorte: readonly Rgb[];
   wege: Weg[];
@@ -109,6 +111,7 @@ export default function GlobusBild(p: {
   useEffect(() => void globus?.setzeWahl(p.wahl), [globus, p.wahl]);
   useEffect(() => void globus?.setzeGefechte(p.gefechte), [globus, p.gefechte]);
   useEffect(() => void globus?.setzeWechsel(p.wechsel), [globus, p.wechsel]);
+  useEffect(() => void globus?.setzeKessel(p.kessel), [globus, p.kessel]);
   useEffect(() => void globus?.setzeAtomorte(p.atomorte), [globus, p.atomorte]);
   useEffect(() => void globus?.setzeMarschwege(p.wege), [globus, p.wege]);
   useEffect(() => {

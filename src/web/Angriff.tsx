@@ -6,6 +6,7 @@ import type { ArmeeSicht } from "../sim/index.ts";
 import { armeeWerte, besitzVon, FEIND, FREUND, ICH, kmZwischen, lohnendeZiele, nameVon, wo, zielbild, zieleVon } from "./lage.ts";
 import { zahl } from "./format.ts";
 import { fahrzeit, landeziele, landungsbild, seename, seeText } from "./seelage.ts";
+import { Aussichtsbild, spanne, useAussicht, Zangenplan } from "./Operation.tsx";
 import type { Steuerung } from "./steuerung.ts";
 import { Auswahlfeld, Balken, Knopf, Kopf, Schalter, Wahl, Zaehler, Zeichen } from "./teile.tsx";
 import { welt } from "./welt.ts";
@@ -44,6 +45,9 @@ export function auftrag({ k, a, seiten }: Steuerung, x: ArmeeSicht): string {
   const jetzt = a.zeit.stunde;
   if (x.auftrag === "reserve" && !landet(x)) return `In Reserve bei ${wo(k, x.anker)}`;
   if (x.auftrag === "linie") return `Hält eine Linie ${x.abstand} Zellen hinter der Front${gegen}`;
+  if (x.auftrag === "staffel") return `Folgt ${a.armeen[x.folgt]?.name ?? "niemandem"} als zweite Staffel`;
+  if (x.auftrag === "eingreif") return `Eingreifreserve hinter der Front bei ${wo(k, x.anker)}`;
+  if (x.raeumt && a.kessel[x.raeumt]) return x.los ? "Räumt einen Kessel" : "Bereitet sich vor, einen Kessel zu räumen";
   if (x.auftrag === "flanke") return `Deckt die Flanken von ${a.armeen[x.folgt]?.name ?? "niemandem"}`;
   if (!hatPlan(x)) return `Hält die Front${gegen} bei ${wo(k, x.anker)}`;
   const ziel =
@@ -162,6 +166,7 @@ export function Plan({ s, armeen }: { s: Steuerung; armeen: number[] }) {
           </div>
         </section>
       )}
+      {hinten.length < alle.length && <Zangenplan s={s} armeen={l.map(([n]) => n)} />}
       {l.length > hinten.length && <Entwurf key={wahl} s={s} l={l.filter(([, x]) => plant(x))} alle={alle} />}
       {l.length > 0 && !l.some(([, x]) => landet(x)) && <Landeziele key={`l${wahl}`} s={s} ids={l.map(([n]) => n)} />}
       <Start s={s} armeen={alle.map(([n]) => n)} />
@@ -226,6 +231,14 @@ export async function setzeZiele(l: readonly Paar[], neu: (alt: number[]) => num
   return ok;
 }
 
+/** Aussicht bis zu dieser Etappe, alle davor eingeschlossen */
+function Etappenaussicht(p: { s: Steuerung; armeen: number[]; ziele: number[] }) {
+  const x = useAussicht(p.s, p.armeen, p.ziele);
+  return x && <span className="ziffern">Aussicht {spanne(x)}</span>;
+}
+function Gesamtaussicht(p: { s: Steuerung; armeen: number[]; ziele: number[] }) {
+  return <Aussichtsbild x={useAussicht(p.s, p.armeen, p.ziele)} />;
+}
 function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: readonly Paar[] }) {
   const { k, a, seiten } = s;
   const ids = l.map(([n]) => n);
@@ -252,6 +265,8 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
     .filter(([n]) => !ids.includes(n) && !andere.some((x) => x[0] === n));
   const partner = [...andere, ...sonst];
   const vonSee = l.every(([, x]) => landet(x));
+  // Fürs Fesseln und für Landungen ist die Rechnung nicht geeicht
+  const rechnet = !vonSee && l.every(([, x]) => x.art <= BREIT);
   return (
     <>
       <section>
@@ -272,6 +287,7 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
                     {vonSee && !i ? `Landung ab ${wo(k, erste.anker)}, ` : ""}
                     {zahl(kmZwischen(k, ziele[i - 1] ?? erste.anker, z))} km Luftlinie
                   </span>
+                  {rechnet && <Etappenaussicht s={s} armeen={ids} ziele={ziele.slice(0, i + 1)} />}
                 </button>
                 {i > (vonSee ? 1 : 0) && (
                   <button
@@ -295,6 +311,7 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
             ))}
           </ol>
         )}
+        {rechnet && ziele.length > 0 && <Gesamtaussicht s={s} armeen={ids} ziele={ziele} />}
         {!voll && (
           <>
             <Knopf art={ziele.length || !einig ? "neben" : "haupt"} tu={() => s.frage({ art: "ziel", armeen: ids, vorschau: null })}>
@@ -490,6 +507,11 @@ export function Zielkarte({
     () => landungsbild(s, zelle, erste?.anker ?? zelle),
     [k, a.besitz, a.fremde, seiten, zelle, erste?.anker, a.see?.engen.join()],
   );
+  const x = useAussicht(
+    s,
+    l.map(([n]) => n),
+    see || !erste ? [] : [...ziele, zelle],
+  );
   if (!erste) return null;
   const vonSee = see && !l.every(([, x]) => landet(x));
   if (vonSee) return <Strandkarte s={s} armeen={l.map(([n]) => n)} zelle={zelle} b={kueste} fertig={fertig} />;
@@ -530,6 +552,7 @@ export function Zielkarte({
       ) : (
         <p className="fehler">Dorthin führt kein Landweg.</p>
       )}
+      {!(eigen || schon) && l.every(([, y]) => y.art <= BREIT) && <Aussichtsbild x={x} />}
       <Knopf
         art="haupt"
         voll

@@ -15,6 +15,8 @@ export interface Trupp {
   /** Kampffähigkeit 0 bis 100 oder -1, wenn unbekannt */
   orga: number;
   armee: number;
+  /** Aufgabe der eigenen Armee: 1 Schwerpunkt, 2 Reserve oder zweite Staffel, sonst 0 */
+  rolle: number;
   kampf: boolean;
   /** Geschätzt statt gezählt */
   geschaetzt: boolean;
@@ -40,6 +42,7 @@ export interface Marke {
   zelle: number;
   /** Eigene Armee mit den meisten Brigaden hier, sonst 0 */
   armee: number;
+  rolle: number;
   /** Eigene Brigaden dieser Gruppe */
   ids: number[];
   gewaehlt: boolean;
@@ -55,6 +58,8 @@ export interface Pfeil {
   plan: number;
   los: boolean;
   gewaehlt: boolean;
+  /** Arm einer Zange: auch spätere Etappen als voller Pfeil, nach außen gebogen (-1 links, 1 rechts), sonst 0 */
+  zange: number;
 }
 
 const RAD = Math.PI / 180;
@@ -87,6 +92,7 @@ export function gruppiere(
     arten: [number, number, number];
     zellen: Map<number, number>;
     armeen: Map<number, number>;
+    rollen: Map<number, number>;
     ids: number[];
     gewaehlt: boolean;
   }
@@ -116,6 +122,7 @@ export function gruppiere(
         arten: [0, 0, 0],
         zellen: new Map(),
         armeen: new Map(),
+        rollen: new Map(),
         ids: [],
         gewaehlt,
       };
@@ -137,6 +144,7 @@ export function gruppiere(
     x.arten[t.art] = (x.arten[t.art] ?? 0) + t.brigaden;
     x.zellen.set(t.zelle, (x.zellen.get(t.zelle) ?? 0) + t.brigaden);
     if (t.armee) x.armeen.set(t.armee, (x.armeen.get(t.armee) ?? 0) + t.brigaden);
+    x.rollen.set(t.rolle, (x.rollen.get(t.rolle) ?? 0) + t.brigaden);
   }
   const groesster = (a: Map<number, number>) => [...a].reduce((x, y) => (y[1] > x[1] ? y : x), [0, 0])[0];
   const l: Marke[] = [...m.values()].map((x) => ({
@@ -154,6 +162,7 @@ export function gruppiere(
     alter: x.alter,
     zelle: groesster(x.zellen),
     armee: groesster(x.armeen),
+    rolle: groesster(x.rollen),
     ids: x.ids,
     gewaehlt: x.gewaehlt,
   }));
@@ -241,7 +250,7 @@ function bildVon(m: Marke, d: number): HTMLCanvasElement {
   }
   const orga = m.orga < 0 ? -1 : Math.round(m.orga / 10);
   const text = anzahl(m);
-  const key = `${m.seite}|${m.art}|${text}|${orga}|${m.gewaehlt}|${m.kampf}|${m.fern}`;
+  const key = `${m.seite}|${m.art}|${text}|${orga}|${m.gewaehlt}|${m.kampf}|${m.fern}|${m.rolle}`;
   const da = bilder.get(key);
   if (da) return da;
   const b = breiteVon(m);
@@ -289,6 +298,22 @@ function bildVon(m: Marke, d: number): HTMLCanvasElement {
   s.textAlign = "center";
   s.textBaseline = "middle";
   s.fillText(text, x + SINNBILD + 1 + (b - x * 2 - SINNBILD) / 2, HOCH / 2 - (orga >= 0 ? 1 : -0.5));
+  if (m.rolle) {
+    // Kleine Ecke oben links: Raute für den Schwerpunkt, Ring für Truppen in Bereitschaft
+    s.beginPath();
+    if (m.rolle === 1) {
+      s.moveTo(0, -5.5);
+      s.lineTo(5.5, 0);
+      s.lineTo(0, 5.5);
+      s.lineTo(-5.5, 0);
+      s.closePath();
+    } else s.arc(0, 0, 4.2, 0, 7);
+    s.lineWidth = m.rolle === 1 ? 1.6 : 2.6;
+    s.fillStyle = m.rolle === 1 ? "#f2c14e" : "#ffffff";
+    s.strokeStyle = TINTE;
+    s.fill();
+    s.stroke();
+  }
   bilder.set(key, c);
   return c;
 }
@@ -307,7 +332,7 @@ export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: num
   if (lang < 14) return;
   const dx = (z.x - a.x) / lang;
   const dy = (z.y - a.y) / lang;
-  const bauch = lang * 0.13;
+  const bauch = lang * (f.zange ? 0.28 * f.zange : 0.13);
   const m = { x: (a.x + z.x) / 2 - dy * bauch, y: (a.y + z.y) / 2 + dx * bauch };
   const kopf = Math.min(22, lang * 0.4);
   const n = 18;
@@ -320,7 +345,7 @@ export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: num
       ry: 2 * u * (m.y - a.y) + 2 * t * (z.y - m.y),
     };
   };
-  if (f.nr !== 1) {
+  if (f.nr !== 1 && !(f.zange && f.nr)) {
     // Spätere Etappen und Vorschau: schmale gestrichelte Linie
     s.beginPath();
     s.moveTo(a.x, a.y);
