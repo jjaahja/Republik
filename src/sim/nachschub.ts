@@ -128,7 +128,7 @@ export function versorge(l: Lage, staat: number) {
     for (const i of reihe) {
       const d = netz.dauer(i);
       const kaputt = l.z.schaeden[i];
-      const strecke = (kaputt ? 1 - (kaputt[Z_BAHN] as number) / 100 : 1) * (1 - c.besatzung.nachschub * (unruhe.get(i) ?? 0));
+      const strecke = (kaputt ? 1 - (kaputt[Z_BAHN] as number) / 100 : 1) * (1 - c.besatzung.nachschub * (unruhe[i] as number));
       const hier = Math.min(1, ((netz.tonnen[i] as number) * strecke) / Math.max(1, bedarf[i] as number));
       const ueberSee = strand.get(i);
       if (d) anteil[i] = Math.min(anteil[netz.vorgaenger(i)] as number, hier);

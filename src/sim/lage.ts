@@ -43,6 +43,8 @@ export interface Rahmen {
   /** Wirtschaftsleistung je Zelle in Millionen US-Dollar */
   wert: Float64Array;
   startWert: Float64Array;
+  /** Was jeder Staat an unbestrittenem Land hat, solange sich nichts ändert */
+  grund: { bev: Float64Array; wert: Float64Array; zellen: Int32Array };
   startBev: Float64Array;
   /** Zellen mit Flughafen */
   flugplaetze: number[];
@@ -77,7 +79,8 @@ class Land {
   frontVon = new Map<number, readonly number[]>();
   zahlen: { bev: Float64Array; wert: Float64Array; zellen: Int32Array; gilt: object } | null = null;
   besetzt: Besetzt[] | null = null;
-  unruhe: { m: Map<number, number>; gilt: object } | null = null;
+  abgetreten: { w: Record<string, number>; gilt: object } | null = null;
+  unruhe: { m: Float32Array; gilt: object } | null = null;
   gebiete = new Map<string, { staat: number; art: Gebietsart; g: Gebiet }>();
 }
 function gleich(a: Uint8Array, b: Uint8Array): boolean {
@@ -127,6 +130,7 @@ export function baueRahmen(c: SpielConfig, k: Karte, heere: Record<string, Strei
   const wert = new Float64Array(k.n);
   const startWert = new Float64Array(S);
   const startBev = new Float64Array(S);
+  const grund = { bev: new Float64Array(S), wert: new Float64Array(S), zellen: new Int32Array(S) };
   const recht = Uint8Array.from(k.region, (r, i) => k.regionen[r]?.staat ?? (k.kontrolle[i] as number));
   for (let i = 0; i < k.n; i++) {
     const r = k.regionen[k.region[i] as number];
@@ -135,6 +139,10 @@ export function baueRahmen(c: SpielConfig, k: Karte, heere: Record<string, Strei
     const f = recht[i] === s ? 1 : ertrag(c, START_VERWALTUNG, c.besatzung.start);
     startWert[s] = (startWert[s] as number) + (wert[i] as number) * f;
     startBev[s] = (startBev[s] as number) + (k.bev[i] as number) * f;
+    if (recht[i] !== s) continue;
+    grund.wert[s] = (grund.wert[s] as number) + (wert[i] as number);
+    grund.bev[s] = (grund.bev[s] as number) + (k.bev[i] as number);
+    grund.zellen[s] = (grund.zellen[s] as number) + 1;
   }
   const istFlugplatz = Uint8Array.from(k.anlagen, (x) => (x >> 1) & 1);
   const flugplaetze = [...istFlugplatz.keys()].filter((i) => istFlugplatz[i]);
@@ -156,6 +164,7 @@ export function baueRahmen(c: SpielConfig, k: Karte, heere: Record<string, Strei
     wert,
     startWert,
     startBev,
+    grund,
     land: null,
     sperren: new WeakMap(),
   };
@@ -376,8 +385,10 @@ export class Lage {
   abgetreten(): Record<string, number> {
     const alt = this.r.recht;
     const { recht } = this.z;
+    if (this.land.abgetreten?.gilt === recht) return this.land.abgetreten.w;
     const w: Record<string, number> = {};
     for (let i = 0; i < alt.length; i++) if (recht[i] !== alt[i]) w[i] = recht[i] as number;
+    this.land.abgetreten = { w, gilt: recht };
     return w;
   }
   /** Eine Zelle wechselt den Besitzer */
@@ -463,13 +474,21 @@ export class Lage {
   zaehlung() {
     const { besitz, recht, widerstand } = this.z;
     if (this.land.zahlen?.gilt === widerstand) return this.land.zahlen;
-    const { k, c, wert: w } = this.r;
-    const einwohner = k.bev;
-    const bev = new Float64Array(this.S);
-    const wert = new Float64Array(this.S);
-    const zellen = new Int32Array(this.S);
-    for (let i = 0; i < k.n; i++) {
+    const { k, c, wert: w, grund, recht: alt } = this.r;
+    const { bev: einwohner, kontrolle, n } = k;
+    const bev = grund.bev.slice();
+    const wert = grund.wert.slice();
+    const zellen = grund.zellen.slice();
+    // Nur wo sich seit dem Kartenstart etwas geändert hat oder Land besetzt ist, muss gerechnet werden
+    for (let i = 0; i < n; i++) {
       const s = besitz[i] as number;
+      const erst = kontrolle[i] as number;
+      if (s === erst && recht[i] === s && alt[i] === s) continue;
+      if (alt[i] === erst) {
+        bev[erst] = (bev[erst] as number) - (einwohner[i] as number);
+        wert[erst] = (wert[erst] as number) - (w[i] as number);
+        zellen[erst] = (zellen[erst] as number) - 1;
+      }
       // Besetztes Land nützt nur zum Teil
       const f = recht[i] === s ? 1 : ertrag(c, this.staat(s).verwaltung, widerstand[k.region[i] as number] ?? c.besatzung.start);
       bev[s] = (bev[s] as number) + (einwohner[i] as number) * f;
@@ -503,11 +522,11 @@ export class Lage {
     return (this.land.besetzt = [...m.values()].sort((a, b) => a.region - b.region));
   }
   /** Widerstand je besetzter Zelle, 0 bis 1 */
-  unruhe(): Map<number, number> {
+  unruhe(): Float32Array {
     const { widerstand } = this.z;
     if (this.land.unruhe?.gilt === widerstand) return this.land.unruhe.m;
-    const m = new Map<number, number>();
-    for (const x of this.besetzt()) for (const i of x.zellen) m.set(i, (widerstand[x.region] ?? this.r.c.besatzung.start) / 100);
+    const m = new Float32Array(this.r.k.n);
+    for (const x of this.besetzt()) for (const i of x.zellen) m[i] = (widerstand[x.region] ?? this.r.c.besatzung.start) / 100;
     this.land.unruhe = { m, gilt: widerstand };
     return m;
   }
