@@ -85,6 +85,21 @@ import {
   zeichneKesselflaeche,
   zeichneKesselschild,
 } from "./kesselbild.ts";
+import {
+  type Eingabe,
+  formePlan,
+  GRIFFWEITE,
+  LEERER_PLAN,
+  type Planform,
+  SCHILDHOCH,
+  schildbreite,
+  zeichneFront,
+  zeichneGriff,
+  zeichneLinie,
+  zeichneSchild,
+  zeichneSpur,
+  zeichneStreifen,
+} from "./planbild.ts";
 import { KUGEL, LINIEN, ZELLEN } from "./shader.ts";
 import {
   type Gefechtsgruppe,
@@ -101,7 +116,7 @@ import {
 } from "./zeichen.ts";
 
 export type Ebene = "staaten" | "luft" | "see" | "nachschub" | "gelaende" | "menschen" | "verkehr";
-export type { Kesselzeichen, Gefechtszeichen, Luftbild, Marke, Pfeil, Seebild, Trupp, Wechsel, Weg };
+export type { Eingabe, Kesselzeichen, Gefechtszeichen, Luftbild, Marke, Pfeil, Seebild, Trupp, Wechsel, Weg };
 /** Was unter Finger oder Mauszeiger liegt */
 export interface Tipp {
   zelle: number | null;
@@ -125,6 +140,10 @@ export interface Bedienung {
   rechts: (t: Tipp) => void;
   /** Eigene Brigaden in einem aufgezogenen Rahmen */
   rahme: (ids: number[]) => void;
+  /** Mit einem Finger gezeichnete Spur, Zelle für Zelle */
+  zeichne: (zellen: number[]) => void;
+  /** Ein Griff wird gezogen. fertig: Der Finger ist wieder oben */
+  griff: (nr: number, zelle: number, fertig: boolean) => void;
 }
 const KEINE: ReadonlySet<number> = new Set();
 const ERDRADIUS = 6371;
@@ -227,8 +246,13 @@ export class Globus {
   /** Ein Finger zieht einen Rahmen statt die Karte zu drehen */
   rahmenModus = false;
   private rahmen: { x0: number; y0: number; x: number; y: number } | null = null;
+  /** Ein Finger zeichnet statt die Karte zu drehen */
+  zeichenModus = false;
+  private spur: { orte: Rgb[]; zellen: number[] } | null = null;
+  private griff: { nr: number; zelle: number } | null = null;
+  private plan: Planform = { streifen: [], linien: [], griffe: [], fronten: [] };
   private recht: Record<string, number> = {};
-  private rechtsAb: { x: number; y: number } | null = null;
+  private rechtsAb: { x: number; y: number; weit: number } | null = null;
   private pfeile: Pfeil[] = [];
   private marken: Marke[] = [];
   private markenStufe = -1;
@@ -563,6 +587,10 @@ export class Globus {
   setzeKessel(l: Kesselzeichen[]) {
     if (!l.length && !this.kessel.length) return;
     this.kessel = formeKessel(this.karte, this.umrisse.ecken, l);
+    this.male();
+  }
+  setzePlan(e: Eingabe | null) {
+    this.plan = formePlan(this.karte, this.umrisse.ecken, e ?? LEERER_PLAN);
     this.male();
   }
   setzePfeile(p: Pfeil[]) {
@@ -918,7 +946,8 @@ export class Globus {
       "pointerdown",
       (e) => {
         if (e.pointerType === "mouse" && e.button !== 0) {
-          this.rechtsAb = e.button === 2 ? ort(e) : null;
+          this.rechtsAb = e.button === 2 ? { ...ort(e), weit: 0 } : null;
+          if (this.rechtsAb) l.setPointerCapture(e.pointerId);
           return;
         }
         l.setPointerCapture(e.pointerId);
@@ -927,6 +956,10 @@ export class Globus {
         // Mit zwei Fingern dreht und zoomt man auch, während ein Rahmen möglich ist
         this.rahmen =
           this.zeiger.size === 1 && (this.rahmenModus || (e.pointerType === "mouse" && e.shiftKey)) ? { x0: p.x, y0: p.y, ...p } : null;
+        const allein = this.zeiger.size === 1 && this.zeichenModus;
+        this.griff = allein ? this.griffBei(p.x, p.y) : null;
+        this.spur = allein && !this.griff ? { orte: [], zellen: [] } : null;
+        if (this.spur) this.spure(p);
         this.flug = null;
         this.schwung = null;
         this.zug = { weit: this.zeiger.size > 1 ? 99 : 0, zuletzt: performance.now(), vb: 0, vl: 0, start: performance.now() };
@@ -937,10 +970,29 @@ export class Globus {
       "pointermove",
       (e) => {
         const alt = this.zeiger.get(e.pointerId);
-        if (!alt) return;
         const neu = ort(e);
+        if (!alt) {
+          // Mit gedrückter rechter Taste bewegt die Maus die Karte auch dann, wenn die linke zeichnet
+          const r = this.rechtsAb;
+          if (!r) return;
+          const vorher = { x: r.x, y: r.y };
+          r.weit += Math.hypot(neu.x - r.x, neu.y - r.y);
+          Object.assign(r, neu);
+          if (r.weit > 6) this.ziehe(vorher, neu);
+          return;
+        }
         this.zug.weit += Math.hypot(neu.x - alt.x, neu.y - alt.y);
-        if (this.rahmen) {
+        if (this.griff && this.zeiger.size === 1) {
+          const t = this.treffer(neu.x, neu.y);
+          const zelle = t && this.zelleBei(t.b, t.l);
+          if (this.zug.weit > 6 && zelle !== null && zelle !== this.griff.zelle) {
+            this.griff.zelle = zelle;
+            this.tun.griff(this.griff.nr, zelle, false);
+          }
+        } else if (this.spur && this.zeiger.size === 1) {
+          this.spure(neu);
+          this.male();
+        } else if (this.rahmen) {
           Object.assign(this.rahmen, neu);
           this.male();
         } else if (this.zeiger.size === 2) {
@@ -959,16 +1011,24 @@ export class Globus {
       if (!this.zeiger.delete(e.pointerId)) {
         const [r, o] = [this.rechtsAb, ort(e)];
         this.rechtsAb = null;
-        if (r && e.type === "pointerup" && Math.hypot(o.x - r.x, o.y - r.y) <= 6) this.tun.rechts(this.unter(o.x, o.y, 2, e.shiftKey));
+        if (r && e.type === "pointerup" && r.weit <= 6) this.tun.rechts(this.unter(o.x, o.y, 2, e.shiftKey));
         return;
       }
       const jetzt = performance.now();
-      const { rahmen } = this;
+      const { rahmen, spur, griff } = this;
       this.rahmen = null;
+      this.spur = null;
+      this.griff = null;
       if (e.type === "pointerup" && this.zug.weit <= 6 && jetzt - this.zug.start < 600) {
         const o = ort(e);
         this.tun.tippe(this.unter(o.x, o.y, e.pointerType === "mouse" ? 2 : 8, e.shiftKey || e.ctrlKey || e.metaKey));
-        if (rahmen) this.male();
+        if (rahmen || spur) this.male();
+      } else if (griff) {
+        this.tun.griff(griff.nr, griff.zelle, true);
+      } else if (spur) {
+        this.male();
+        // Mit dem zweiten Finger wird aus dem Zeichnen ein Verschieben
+        if (e.type === "pointerup" && spur.zellen.length && !this.zeiger.size) this.tun.zeichne(spur.zellen);
       } else if (rahmen) {
         this.male();
         if (e.type === "pointerup") this.tun.rahme(this.imRahmen(rahmen));
@@ -1009,6 +1069,27 @@ export class Globus {
       o,
     );
     l.addEventListener("webglcontextrestored", () => this.male(), o);
+  }
+  private griffBei(x: number, y: number): { nr: number; zelle: number } | null {
+    let best: { nr: number; zelle: number } | null = null;
+    let min = GRIFFWEITE;
+    this.plan.griffe.forEach((p, nr) => {
+      const o = this.sicher(p);
+      const d = o ? Math.hypot(o.x - x, o.y - y) : Infinity;
+      if (d < min) {
+        min = d;
+        best = { nr, zelle: -1 };
+      }
+    });
+    return best;
+  }
+  /** Hängt den Ort unter dem Finger an die Spur */
+  private spure(p: { x: number; y: number }) {
+    const t = this.treffer(p.x, p.y);
+    if (!t || !this.spur) return;
+    this.spur.orte.push(punkt(t.b, t.l));
+    const zelle = this.zelleBei(t.b, t.l);
+    if (zelle !== null && this.spur.zellen.at(-1) !== zelle) this.spur.zellen.push(zelle);
   }
   private imRahmen(r: { x0: number; y0: number; x: number; y: number }): number[] {
     const [l, o, b, u] = [Math.min(r.x0, r.x), Math.min(r.y0, r.y), Math.max(r.x0, r.x), Math.max(r.y0, r.y)];
@@ -1194,6 +1275,10 @@ export class Globus {
       return;
     }
     for (const f of this.kessel) if (this.aufsicht(f.mitte) > 0.05) zeichneKesselflaeche(s, f, this.sicher);
+    const { plan } = this;
+    if (km > 0.03) for (const f of plan.streifen) zeichneStreifen(s, f, this.sicher, km > 0.3 ? 1 : km > 0.1 ? 0.8 : 0.55);
+    for (const f of plan.fronten) zeichneFront(s, f, this.sicher);
+    for (const f of plan.linien) zeichneLinie(s, f, this.sicher);
     for (const p of this.pfeile) {
       const von = this.aufsicht(p.von) > 0.05 && this.projiziere(p.von);
       const nach = this.aufsicht(p.nach) > 0.05 && this.projiziere(p.nach);
@@ -1222,6 +1307,12 @@ export class Globus {
       const o = p.zaehlt && this.aufsicht(p.nach) > 0.05 && this.projiziere(p.nach);
       if (o) zeichneEtappe(s, o.x, o.y, p.nr, p.gewaehlt);
     }
+    if (km > 0.1) this.beschildere();
+    if (this.spur && this.zug.weit > 6) zeichneSpur(s, this.spur.orte.map(this.sicher));
+    plan.griffe.forEach((p, nr) => {
+      const o = this.sicher(p);
+      if (o) zeichneGriff(s, o.x, o.y, this.griff?.nr === nr);
+    });
     const r = this.rahmen;
     if (r) {
       s.fillStyle = "rgb(102 205 245 / 0.18)";
@@ -1229,6 +1320,34 @@ export class Globus {
       s.lineWidth = 2;
       s.fillRect(r.x0, r.y0, r.x - r.x0, r.y - r.y0);
       s.strokeRect(r.x0, r.y0, r.x - r.x0, r.y - r.y0);
+    }
+  }
+  /** Namen der Armeen an ihrem Streifen und der Stand ihrer Linien, wo neben Truppen und Gefechten Platz ist */
+  private beschildere() {
+    const s = this.schrift;
+    const voll: [number, number, number, number][] = [
+      ...this.aufBildschirm.map((z) => [z.x - z.b / 2, z.y - HOCH / 2, z.x + z.b / 2, z.y + HOCH / 2] as [number, number, number, number]),
+      ...this.gefechteDa.map(
+        ({ g, x, y }) => [x - radius(g), y - radius(g), x + radius(g), y + radius(g)] as [number, number, number, number],
+      ),
+    ];
+    const schilder = [
+      ...this.plan.linien.filter((f) => f.e.text).map((f) => ({ p: f.mitte, text: f.e.text, farbe: f.e.farbe, wahl: f.e.gewaehlt })),
+      ...this.plan.streifen.map((f) => ({ p: f.mitte, text: f.e.name, farbe: f.e.farbe, wahl: f.e.gewaehlt })),
+    ].sort((x, y) => Number(y.wahl) - Number(x.wahl));
+    for (const { p, text, farbe, wahl } of schilder) {
+      const o = this.aufsicht(p) > 0.12 && this.aufBild(p);
+      if (!o) continue;
+      const b = schildbreite(s, text);
+      for (const dy of [0, -26, 26, -44, 44]) {
+        const r: [number, number, number, number] = [o.x - b / 2, o.y + dy - SCHILDHOCH / 2, o.x + b / 2, o.y + dy + SCHILDHOCH / 2];
+        if (voll.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) {
+          if (dy !== 44 || !wahl) continue;
+        }
+        zeichneSchild(s, text, farbe, o.x, o.y + dy, b);
+        voll.push(r);
+        break;
+      }
     }
   }
   private sicher = (p: Rgb) => (this.aufsicht(p) > 0.05 ? this.projiziere(p) : null);

@@ -4,6 +4,7 @@ import type { Karte } from "../shared/karte.ts";
 import {
   type Bedienung,
   type Ebene,
+  type Eingabe,
   type Gefechtszeichen,
   Globus,
   type Kesselzeichen,
@@ -36,6 +37,9 @@ export default function GlobusBild(p: {
   /** Atomar zerstörte Städte */
   atomorte: readonly Rgb[];
   wege: Weg[];
+  plan: Eingabe | null;
+  /** Ein Finger zeichnet oder zieht an Griffen */
+  zeichnen: boolean;
   /** Ein Finger zieht einen Rahmen auf */
   rahmen: boolean;
   versorgung: Uint8Array | null;
@@ -76,6 +80,8 @@ export default function GlobusBild(p: {
           tippe: (x) => jetzt.current.tun.tippe(x),
           rechts: (x) => jetzt.current.tun.rechts(x),
           rahme: (x) => jetzt.current.tun.rahme(x),
+          zeichne: (x) => jetzt.current.tun.zeichne(x),
+          griff: (nr, zelle, fertig) => jetzt.current.tun.griff(nr, zelle, fertig),
         });
         g = neu;
         neu.ruhig = jetzt.current.ruhig;
@@ -117,6 +123,10 @@ export default function GlobusBild(p: {
   useEffect(() => {
     if (globus) globus.rahmenModus = p.rahmen;
   }, [globus, p.rahmen]);
+  useEffect(() => {
+    if (globus) globus.zeichenModus = p.zeichnen;
+  }, [globus, p.zeichnen]);
+  useEffect(() => void globus?.setzePlan(p.plan), [globus, p.plan]);
   useEffect(() => void globus?.setzePfeile(p.pfeile), [globus, p.pfeile]);
   useEffect(() => void globus?.zeigeAuswahl(p.zelle), [globus, p.zelle]);
   useEffect(() => void globus?.setzeFuehrung(p.fuehrung), [globus, p.fuehrung]);

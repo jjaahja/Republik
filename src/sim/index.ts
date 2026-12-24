@@ -39,6 +39,8 @@ import { hebeSee } from "./seestart.ts";
 import { handelstag, zaehleDurchfahrt } from "./seewege.ts";
 import { sicht } from "./sicht.ts";
 import { neueWelt } from "./start.ts";
+import { hebeFronten } from "./frontstart.ts";
+import { raeumeFronten } from "./frontlinie.ts";
 import { entpacke, packe, SCHEMA, type Spielart, type Vorrat, type Zustand } from "./zustand.ts";
 
 export type { Aktion };
@@ -119,6 +121,7 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
       }
     }
     if (t % 24 === 0) {
+      raeumeFronten(l);
       baueStellungen(l);
       repariere(l);
       zaehleDurchfahrt(l);
@@ -184,6 +187,7 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
         (z) => hebeIndustrie(r, z),
         (z) => hebePolitik(r, z),
         (z) => hebeEskalation(r, z),
+        (z) => hebeFronten(r, z),
       ),
     /** Abweichung der Materialbilanz je Staat, muss immer null sein */
     bilanz: (z: Zustand): Vorrat[] => {

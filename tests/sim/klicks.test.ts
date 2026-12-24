@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { type Aktion, Spielfehler } from "../../src/sim/index.ts";
 import { HUB } from "../../src/sim/zustand.ts";
-import { armeen, haupt, heer, karte, lauf, nachbarn, nr, partie, sim, tu } from "./hilfe.ts";
+import { armeen, grenze, haupt, heer, karte, lauf, nachbarn, nr, partie, sim, tu } from "./hilfe.ts";
 
 /** Türkei gegen Syrien, ein Bewegungskrieg. Wer viel klickt, sieht jede Zelle und schickt zuerst Truppen dorthin, wo niemand steht. */
 function krieg(vielfaches: number, tage: number) {
@@ -19,7 +19,7 @@ function krieg(vielfaches: number, tage: number) {
   tu(z, ids[1], { typ: "vertretung", an: true });
   tu(z, ids[0], { typ: "krieg.erklaeren", an: sie });
   const alle = armeen(z, "TUR").map((a) => a.id);
-  tu(z, ids[0], { typ: "armee.verteilen", armeen: alle, anker: haupt("SYR"), gegner: sie });
+  tu(z, ids[0], { typ: "front.setzen", armeen: alle, punkte: [grenze(z, wir, sie)], gegner: sie, dazu: false });
   lauf(z, 120);
   const vorher = z.besitz.slice();
   const { netz } = sim.rahmen;
@@ -81,7 +81,13 @@ function operation(vielfaches: number, tage: number, basis = 0) {
   };
   tu(z, ids[1], { typ: "vertretung", an: true });
   tu(z, ids[0], { typ: "krieg.erklaeren", an: sie });
-  tu(z, ids[0], { typ: "armee.verteilen", armeen: armeen(z, "TUR").map((a) => a.id), anker: haupt("SYR"), gegner: sie });
+  tu(z, ids[0], {
+    typ: "front.setzen",
+    armeen: armeen(z, "TUR").map((a) => a.id),
+    punkte: [grenze(z, wir, sie)],
+    gegner: sie,
+    dazu: false,
+  });
   lauf(z, 120);
   const vorher = z.besitz.slice();
   const { netz } = sim.rahmen;

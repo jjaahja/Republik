@@ -2,7 +2,7 @@
 import type { Vertrag } from "../shared/vertrag.ts";
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 10;
+export const SCHEMA = 11;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -324,9 +324,16 @@ export interface Armee {
   /** Die Operation fordert Luftunterstützung und Fernschläge auf Depots vor ihrer Front an */
   luft: boolean;
   schlag: boolean;
-  /** Selbst gezogener Abschnitt: Frontzellen an beiden Enden, sonst -1. Geht der Breite vor. */
-  von: number;
-  bis: number;
+  /** Eigene Front (siehe `Front`) oder 0. Geht der Breite vor. */
+  front: number;
+  /** Etappen, die eine gezeichnete Linie sind: Ziel → alle Zellen des Streifens dieser Armee */
+  linien: Record<string, number[]>;
+  /** Gezeichnete Rückfalllinie, leer ohne */
+  rueckfall: number[];
+  /** Ein Teil der Truppe baut die Rückfalllinie schon aus */
+  ausbau: boolean;
+  /** Bis zu dieser Spielstunde deckt die Nachhut das Zurückgehen, sonst -1 */
+  nachhut: number;
   /** Seit Beginn der Operation erreichte Etappen */
   erreicht: number;
   /** Zange: Nummer der Armee, die den anderen Arm führt, sonst 0 */
@@ -345,6 +352,7 @@ export const ohneAngriff = () => ({
   pause: false,
   zange: 0,
   raeumt: 0,
+  linien: {} as Record<string, number[]>,
 });
 /** Was eine neue Armee mitbringt, solange niemand plant */
 export const armeeVorgaben = () => ({
@@ -360,10 +368,25 @@ export const armeeVorgaben = () => ({
   abschnitt: 2,
   luft: false,
   schlag: false,
-  von: -1,
-  bis: -1,
+  front: 0,
+  rueckfall: [] as number[],
+  ausbau: false,
+  nachhut: -1,
   erreicht: 0,
 });
+/** Frontlinie, die sich mehrere Armeen lückenlos teilen */
+export interface Front {
+  id: number;
+  staat: number;
+  /** -1 = gegen alle Feinde */
+  gegner: number;
+  armeen: number[];
+  /** Alle Frontzellen gegen diesen Gegner beim letzten Abgleich, dazu je Zelle die Armee. 0 heißt: gehört nicht zu dieser Front. */
+  zellen: number[];
+  wer: number[];
+  /** Grenzen von Hand gesetzt: Sie rücken nicht von selbst nach */
+  fest: boolean;
+}
 export interface Gruppe {
   id: number;
   staat: number;
@@ -604,6 +627,7 @@ export interface Zustand {
   brigaden: Brigade[];
   armeen: Armee[];
   gruppen: Gruppe[];
+  fronten: Front[];
   kessel: Kessel[];
   gefechte: Gefecht[];
   /** Jüngste Gebietswechsel: Zelle, Spielstunde, vorheriger Besitzer, Armee, die sie nahm */
@@ -714,6 +738,7 @@ export function entpacke(
   hebe6: (z: Zustand) => void,
   hebe8: (z: Zustand) => void,
   hebe9: (z: Zustand) => void,
+  hebe11: (z: Zustand) => void,
 ): Zustand {
   const z = roh as Zustand & { besitz: unknown; brigaden: unknown };
   if (!z || typeof z !== "object" || !Number.isInteger(z.version) || !Number.isInteger(z.stunde) || !z.spieler)
@@ -744,6 +769,7 @@ export function entpacke(
   if (fertig.version === 5) hebe5(fertig);
   if (fertig.version === 6) hebe6(fertig);
   if (fertig.version < 10) hebe10(fertig);
+  if (fertig.version < 11) hebe11(fertig);
   fertig.version = SCHEMA;
   return fertig;
 }

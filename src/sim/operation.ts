@@ -2,6 +2,7 @@
 import { grenze, r4 } from "./basis.ts";
 import { schlageVor } from "./fernwaffen.ts";
 import { raeumeWeiter } from "./kessel.ts";
+import { etappenstand, rueckeZielNach } from "./frontlinie.ts";
 import { FEIND, type Lage, OFFEN } from "./lage.ts";
 import { type Armee, AUF_SEE, type Brigade, FESSELN, LANDUNG, NACH_ARMEE, NACH_VORBEREITUNG, ohneAngriff } from "./zustand.ts";
 
@@ -42,7 +43,8 @@ export function plane(l: Lage, a: Armee) {
   if (a.ziel < 0 && a.art !== FESSELN) return;
   if (!hatPlan(a)) return;
   const { c, netz } = l.r;
-  if (a.ziel >= 0 && l.darf(a.staat, a.ziel) === OFFEN && !erreiche(l, a)) return;
+  if (a.ziel >= 0 && genommen(l, a, a.ziel) && !erreiche(l, a)) return;
+  if (a.ziel >= 0) rueckeZielNach(l, a);
   if (a.ab >= 0) warte(l, a);
   if (a.los && a.abbruch > 0 && mittlereOrga(l.jeArmee.get(a.id) ?? []) * 100 < a.abbruch) {
     halteAn(l, a);
@@ -55,25 +57,35 @@ export function plane(l: Lage, a: Armee) {
   }
   a.plan = r4(a.los ? Math.max(0, a.plan - c.armee.planVerfallJeStunde) : Math.min(1, a.plan + 1 / c.armee.planStunden));
 }
+/** Ein Punkt ist genommen, sobald er uns gehört, eine Linie ab dem eingestellten Teil */
+const genommen = (l: Lage, a: Armee, ziel: number) =>
+  a.linien[ziel] ? etappenstand(l, a, ziel) >= l.r.c.front.linieGenommen : l.darf(a.staat, ziel) === OFFEN;
 /** Ziel genommen: nächste Etappe. Falsch, wenn es keine mehr gibt. */
 function erreiche(l: Lage, a: Armee): boolean {
   const ort = l.r.netz.ortsname(a.ziel);
   const hier = a.ziel;
   a.erreicht++;
-  while (a.etappen.length && l.darf(a.staat, a.etappen[0] as number) === OFFEN) {
+  const linie = a.linien[hier] !== undefined;
+  while (a.etappen.length && genommen(l, a, a.etappen[0] as number)) {
     a.etappen.shift();
     a.erreicht++;
   }
   const naechste = a.etappen.shift();
   // Der Brückenkopf steht: Ab hier kämpft die Armee an Land weiter
-  if (a.art === LANDUNG) Object.assign(a, { art: 0, auftrag: "front", gegner: -1, anker: hier, von: -1, bis: -1 });
+  if (a.art === LANDUNG) Object.assign(a, { art: 0, auftrag: "front", gegner: -1, anker: hier, front: 0 });
   if (naechste === undefined) {
     // Der andere Arm der Zange kommt in derselben Stunde selbst hier vorbei
-    l.melde(a.staat, "kampf", a.zange ? `${a.name}: Treffpunkt ${ort} erreicht.` : `${a.name}: Angriffsziel ${ort} erreicht.`, hier);
+    l.melde(
+      a.staat,
+      "kampf",
+      `${a.name}: ${a.zange ? `Treffpunkt ${ort}` : linie ? `Angriffslinie bei ${ort}` : `Angriffsziel ${ort}`} erreicht.`,
+      hier,
+    );
     streiche(a);
     return false;
   }
   a.ziel = naechste;
+  a.linien = Object.fromEntries([a.ziel, ...a.etappen].flatMap((i) => (a.linien[i] ? [[i, a.linien[i]]] : [])));
   const sammelt = a.sammeln && a.los;
   l.melde(
     a.staat,

@@ -1,5 +1,4 @@
 /** Übersetzt die eigene Sicht in das, was Karte und Tafeln brauchen. Reine Funktionen ohne React. */
-import { frontlinie, naechste } from "../shared/abschnitt.ts";
 import { spiel } from "../../spiel.config.ts";
 import { type Vertrag, wirkung } from "../shared/vertrag.ts";
 import { breite, KEIN_NACHBAR, type Karte, laenge } from "../shared/karte.ts";
@@ -132,10 +131,11 @@ export function kesselVon(a: Pick<Ansicht, "kessel">, seiten: Uint8Array, gewaeh
     gewaehlt: Number(id) === gewaehlt,
   }));
 }
+const nahAn = (p: Rgb, q: Rgb) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
 /** Angriffspfeile: vom Schwerpunkt der vorderen Hälfte zum ersten Ziel. Spätere Etappen nur bei gewählten Armeen. */
 export function pfeileVon(
   k: Karte,
-  a: Pick<Ansicht, "truppen" | "armeen">,
+  a: Pick<Ansicht, "truppen" | "armeen" | "linien" | "fronten">,
   gewaehlt: ReadonlySet<number>,
   vorschau: { armeen: readonly number[]; zelle: number } | null,
 ): Pfeil[] {
@@ -149,14 +149,28 @@ export function pfeileVon(
     const x = a.armeen[n];
     if (!x) return [];
     const wahl = gewaehlt.has(n);
+    // Bei einer Angriffslinie zeigt der Pfeil auf die Mitte des eigenen Streifens
+    const streifen = (z: number) => a.linien[n]?.linien[z];
     const ziele = zieleVon(x);
+    const spitze = (z: number) => {
+      const l = streifen(z);
+      return stelle(k, l?.[Math.floor(l.length / 2)] ?? z);
+    };
     const erstes = ziele[0] ?? vorschau?.zelle ?? 0;
-    const nach = stelle(k, erstes);
+    const nach = spitze(erstes);
     const nah = (p: Rgb) => p[0] * nach[0] + p[1] * nach[1] + p[2] * nach[2];
     const vorn = l.sort((p, q) => nah(q) - nah(p)).slice(0, Math.ceil(l.length / 2));
     const s = [0, 1, 2].map((i) => vorn.reduce((y, p) => y + (p[i] as number), 0)) as Rgb;
     const len = Math.hypot(...s) || 1;
     let von = [s[0] / len, s[1] / len, s[2] / len] as Rgb;
+    // Wer eine Front hat, stößt aus der Mitte seines Stücks vor, auch wenn die Truppe noch dorthin unterwegs ist
+    const f = a.fronten[x.front];
+    const eigene = f ? f.zellen.filter((_, i) => f.wer[i] === n) : [];
+    if (eigene.length) {
+      const p = eigene.map((i) => stelle(k, i));
+      const m = [0, 1, 2].map((c) => p.reduce((y, q) => y + (q[c] as number), 0)) as Rgb;
+      von = p.reduce((best, q) => (nahAn(q, m) > nahAn(best, m) ? q : best));
+    }
     const r: Pfeil[] = [];
     // Zangenarme biegen sich voneinander weg
     const arm = armVon(a, n);
@@ -167,12 +181,24 @@ export function pfeileVon(
       zange = quer[0] * p[0] + quer[1] * p[1] + quer[2] * p[2] > 0 ? 1 : -1;
     }
     for (const [i, z] of (wahl || zange ? ziele : ziele.slice(0, 1)).entries()) {
-      const p = stelle(k, z);
-      r.push({ von, nach: p, nr: i + 1, zaehlt: wahl && ziele.length > 1, plan: x.plan, los: x.los, gewaehlt: wahl, zange });
+      const p = spitze(z);
+      const breit = !!streifen(z);
+      // Linien tragen ihre Nummer und ihren Stand selbst
+      r.push({
+        von,
+        nach: p,
+        nr: i + 1,
+        zaehlt: wahl && ziele.length > 1 && !breit,
+        plan: x.plan,
+        los: x.los,
+        gewaehlt: wahl,
+        zange,
+        breit,
+      });
       von = p;
     }
     if (vorschau?.armeen.includes(n))
-      r.push({ von, nach: stelle(k, vorschau.zelle), nr: 0, zaehlt: false, plan: 0, los: false, gewaehlt: true, zange: 0 });
+      r.push({ von, nach: stelle(k, vorschau.zelle), nr: 0, zaehlt: false, plan: 0, los: false, gewaehlt: true, zange: 0, breit: false });
     return r;
   });
 }
@@ -231,47 +257,6 @@ export function wegeVon(k: Karte, a: Pick<Ansicht, "truppen" | "wege" | "besitz"
     if (m.size >= 80) break;
   }
   return [...m.values()];
-}
-/** Frontzellen, auf denen eigene Truppen stehen könnten. gegner -1 = gegen alle Feinde */
-function frontVon(k: Karte, a: Pick<Ansicht, "besitz">, seiten: Uint8Array, gegner: number): number[] {
-  const besitz = besitzFeld(k, a);
-  const krieg = gegner < 0 || seiten[gegner] === FEIND;
-  const l: number[] = [];
-  for (let i = 0; i < k.n; i++) {
-    const s = seiten[besitz[i] as number];
-    if (s !== ICH && !(krieg && s === FREUND)) continue;
-    for (let e = i * 6; e < i * 6 + 6; e++) {
-      const m = k.nachbarn[e] as number;
-      if (m === KEIN_NACHBAR) continue;
-      const x = besitz[m] as number;
-      if (gegner < 0 ? seiten[x] === FEIND : x === gegner) {
-        l.push(i);
-        break;
-      }
-    }
-  }
-  return l;
-}
-/** Selbst gezogene Abschnitte dieser Armeen als Linien, dazu der erste Punkt eines neuen */
-export function abschnitteVon(
-  k: Karte,
-  a: Pick<Ansicht, "armeen" | "besitz">,
-  seiten: Uint8Array,
-  ids: readonly number[],
-  neu: number | null,
-): Weg[] {
-  const fronten = new Map<number, number[]>();
-  const l: Weg[] = neu === null ? [] : [{ punkte: [stelle(k, neu)], art: "front" }];
-  const luft = (p: number, q: number) => netzVon(k).km(p, q);
-  for (const id of ids) {
-    const x = a.armeen[id];
-    if (!x || x.von < 0) continue;
-    let f = fronten.get(x.gegner);
-    if (!f) fronten.set(x.gegner, (f = frontVon(k, a, seiten, x.gegner)));
-    const zellen = frontlinie(k.nachbarn, f, naechste(f, x.von, luft), naechste(f, x.bis, luft));
-    if (zellen.length) l.push({ punkte: zellen.map((i) => stelle(k, i)), art: "front" });
-  }
-  return l;
 }
 /** Nächste Stadt, wenn sie nah genug liegt, sonst die Region */
 export function wo(k: Karte, i: number): string {

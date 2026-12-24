@@ -66,6 +66,17 @@ export const spiel = {
     knappFaktor: 3, //                  das Vielfache der sonst nötigen Übermacht, erlaubt 1 bis 100 [sofort]
   },
 
+  /** Fronten, die mit dem Gelände wandern, und gezeichnete Linien */
+  front: {
+    erbeKm: 250, //                     so weit von der alten Linie übernimmt eine Armee neue Frontzellen von selbst, erlaubt 20 bis 5000 [sofort]
+    ausgleichAb: 2.5, //                hält eine Armee so viel mehr Front je Brigade als ihr Nachbar, rückt die Grenze nach, erlaubt 1.2 bis 100 [sofort]
+    linieGenommen: 0.8, //              ab diesem Teil gilt eine Angriffslinie als erreicht, erlaubt 0.1 bis 1 [sofort]
+    linieErreicht: 0.5, //              steht der Gegner vor diesem Teil der Rückfalllinie, wird sie zur Front, erlaubt 0.05 bis 1 [sofort]
+    nachhutAnteil: 0.35, //             dieser Teil deckt das Zurückgehen an der alten Front, erlaubt 0 bis 0.9 [sofort]
+    nachhutStunden: 24, //              so lange, erlaubt 0 bis 240 [sofort]
+    ausbauAnteil: 0.15, //              dieser Teil baut auf Wunsch die Rückfalllinie aus, erlaubt 0 bis 0.8 [sofort]
+  },
+
   angriff: {
     abschnittAnteil: [0.35, 0.65, 1], // schmaler, mittlerer, breiter Abschnitt als Teil von kmVonFrontAnker, erlaubt 0.1 bis 3 [sofort]
     abschnittFangKm: 200, //            so nah an der Front muss man tippen, um einen Abschnitt zu ziehen, erlaubt 10 bis 5000 [sofort]
@@ -616,6 +627,7 @@ export const spiel = {
     brigadenJeStaat: 400, //            erlaubt 10 bis 2000 [sofort]
     gruppenJeStaat: 20, //              Armeegruppen je Staat, erlaubt 1 bis 200 [sofort]
     flottenJeStaat: 40, //              Flotten, die ein Staat führen kann, erlaubt 1 bis 200 [sofort]
+    zellenJeLinie: 400, //              Länge einer gezeichneten Linie in Zellen (rund 45 km), erlaubt 10 bis 2000 [sofort]
     etappenJeArmee: 6, //               Ziele nacheinander in einem Angriffsplan, erlaubt 1 bis 20 [sofort]
     armeenJeStaat: 40, //               erlaubt 1 bis 200 [sofort]
     vorlagenJeStaat: 12, //             erlaubt 3 bis 50 [sofort]

@@ -251,13 +251,20 @@ test("Front zuweisen, Angriff planen, Gelände gewinnen", async () => {
   await passt(anna);
   await bild(anna, "08-heer");
   await anna.locator(".armeen button").first().click();
-  await knopf(anna, /^(An die Front|Anderer Abschnitt)$/).click();
-  await expect(anna.getByRole("status").filter({ hasText: "Gegner" })).toBeVisible();
-  // Ziele lassen sich antippen oder über die Suche wählen, hier über die Suche
+  await knopf(anna, /^(Front wählen|Andere Front)$/).click();
+  await expect(anna.getByRole("status").filter({ hasText: "leuchtende Front" })).toBeVisible();
+  // Eine Front lässt sich antippen oder über die Suche wählen, hier über die Suche
   await suche(anna, "chișinău");
+  const wahl = anna.locator(".zielkarte");
+  await expect(wahl).toContainText("Front gegen Republik Moldau");
+  await expect(wahl).toContainText(/\d+ km/);
+  await passt(anna);
+  await bild(anna, "09-front");
+  await knopf(anna, "Front übernehmen").click();
+  await expect(anna.getByText(/Die Armee übernimmt rund [\d.]+ km Front/)).toBeVisible();
   const armee = anna.getByRole("complementary", { name: "Armee" });
   await expect(armee).toContainText("Hält die Front gegen Republik Moldau");
-  await knopf(anna, "Angriff planen").click();
+  await knopf(anna, "Einzelne Ziele, Zeitplan, Art").click();
   const plan = anna.getByRole("complementary", { name: "Angriffsplan" });
   await expect(plan).toContainText("Noch kein Ziel");
   await passt(anna);
@@ -292,7 +299,8 @@ test("Front zuweisen, Angriff planen, Gelände gewinnen", async () => {
   await knopf(anna, "Zurück").click();
   await expect(armee).toContainText("Bereitet den Angriff vor");
   await expect(armee).toContainText("Etappe 1 von 2");
-  await knopf(anna, "Angreifen").click();
+  await expect(armee).toContainText(/Vorbereitet zu \d+ %, bringt \+\d+ % Wirkung/);
+  await knopf(anna, "Plan ausführen").click();
   await expect(armee).toContainText("Greift zur nächsten Stunde an");
   await tempo(anna, 4);
   besitzVorher = Object.keys(besitz).length;
@@ -324,8 +332,11 @@ test("Armeegruppe führen und Brigaden einzeln befehligen", async () => {
   await expect(gruppe).toContainText("2 Armeen mit");
   await passt(anna);
   await bild(anna, "10-gruppe");
-  await knopf(anna, "Front aufteilen").click();
+  await knopf(anna, /^(Front wählen|Andere Front)$/).click();
   await suche(anna, "chișinău");
+  await expect(anna.locator(".zielkarte")).toContainText("2 Armeen teilen es sich lückenlos");
+  await knopf(anna, "Front übernehmen").click();
+  await expect(anna.getByText(/2 Armeen teilen sich rund [\d.]+ km Front/)).toBeVisible();
   // Schwerpunkt setzen, die Stärke ändern
   const schwer = anna.getByLabel("Armee im Schwerpunkt");
   await schwer.selectOption({ index: 1 });
@@ -334,16 +345,27 @@ test("Armeegruppe führen und Brigaden einzeln befehligen", async () => {
   await expect(gruppe).toContainText("Die anderen Armeen geben bis zu 65 %");
   await passt(anna);
   await bild(anna, "10-schwerpunkt");
-  // Front mit zwei Tippern selbst ziehen, beide Punkte liegen auf der Grenze zu Moldau
-  await knopf(anna, "Front ziehen").click();
+  await expect(gruppe.getByRole("button", { name: /^Grenze zu .+ verschieben$/ }).first()).toBeVisible();
+  // Angriffslinie mit dem Finger zeichnen: erst ein Zug, dann ein Stützpunkt, einer davon wird zurückgenommen
+  await knopf(anna, "Angriffslinie").click();
   await suche(anna, "chișinău");
-  await expect(anna.getByRole("status").filter({ hasText: "Ende des Abschnitts" })).toBeVisible();
   await anna.waitForTimeout(1000);
-  const bild1 = anna.viewportSize() ?? { width: 0, height: 0 };
-  await anna.mouse.click(bild1.width / 2 - 60, bild1.height / 2 - 100);
-  await expect(anna.getByText(/2 Armeen teilen sich \d+ km Front/)).toBeVisible();
-  await bild(anna, "10-front-gezogen");
-  await knopf(anna, "Angriff planen").click();
+  await expect(anna.locator(".zielkarte")).toContainText("Angriffslinie");
+  const mitte = anna.viewportSize() ?? { width: 0, height: 0 };
+  await anna.mouse.move(mitte.width / 2, mitte.height / 2 - 20);
+  await anna.mouse.down();
+  await anna.mouse.move(mitte.width / 2 + 10, mitte.height / 2 - 70, { steps: 5 });
+  await anna.mouse.move(mitte.width / 2 + 5, mitte.height / 2 - 130, { steps: 5 });
+  await anna.mouse.up();
+  await expect(anna.locator(".zielkarte")).toContainText(/\d+ km/);
+  await passt(anna);
+  await bild(anna, "10-linie");
+  await knopf(anna, "Rückgängig").click();
+  await expect(anna.locator(".zielkarte")).not.toContainText(/\d+ km/);
+  await knopf(anna, "Rückgängig").click();
+  await expect(anna.locator(".zielkarte")).toHaveCount(0);
+  await knopf(anna, "Abbrechen").click();
+  await knopf(anna, "Einzelne Ziele, Zeitplan, Art").click();
   // Die zweite Armee bekommt eine eigene Aufgabe, die erste behält ihren Plan
   await anna.locator(".beteiligt button").nth(2).click();
   await anna.getByRole("radio", { name: "Fesseln" }).click();

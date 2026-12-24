@@ -4,10 +4,11 @@ import { spiel } from "../../spiel.config.ts";
 import type { ArmeeSicht, Bataillone, Vorlage } from "../sim/index.ts";
 import { soll } from "../sim/lage.ts";
 import { G, T } from "../sim/sichtfelder.ts";
-import { auftrag, hatPlan, landet, Start } from "./Angriff.tsx";
+import { auftrag, hatPlan, landet } from "./Angriff.tsx";
 import { zahl } from "./format.ts";
 import { type ArmeeWerte, armeeWerte, bilanzVon, FEIND, wo } from "./lage.ts";
 import { Bereitschaft, Kesselliste, Schwerpunkt } from "./Operation.tsx";
+import { Schlachtplan } from "./Schlachtplan.tsx";
 import type { Steuerung } from "./steuerung.ts";
 import { Auswahlfeld, Balken, Bestaetigen, Knopf, Kopf, Umbenennen, Wert, Zaehler } from "./teile.tsx";
 import { armeeListe, Brigadenliste, brigaden } from "./Verband.tsx";
@@ -231,16 +232,11 @@ export function Gruppe({ s, id }: { s: Steuerung; id: number }) {
           {kampf > 0 && `, ${kampf} davon im Gefecht`}
           {plus > 0 && `, ${zellen(plus)} genommen`}.
         </p>
-        <Start s={s} armeen={ids} />
-        <div className="reihe">
-          <Knopf art={l.some((x) => hatPlan(x.x)) ? "neben" : "haupt"} tu={() => s.oeffne({ art: "plan", armeen: ids })}>
-            Angriff planen
-          </Knopf>
-          <Knopf tu={() => s.frage({ art: "front", armeen: ids })}>Front aufteilen</Knopf>
-          <Knopf tu={() => s.frage({ art: "abschnitt", armeen: ids, von: null })}>Front ziehen</Knopf>
-          <Knopf tu={() => s.frage({ art: "linie", armeen: ids })}>Rückfalllinie</Knopf>
-          <Knopf tu={() => s.frage({ art: "reserve", armeen: ids })}>In Reserve</Knopf>
-        </div>
+      </section>
+      <Schlachtplan s={s} armeen={ids} />
+      <section className="reihe">
+        <Knopf tu={() => s.oeffne({ art: "plan", armeen: ids })}>Einzelne Ziele, Zeitplan, Art</Knopf>
+        <Knopf tu={() => s.frage({ art: "reserve", armeen: ids })}>In Reserve</Knopf>
       </section>
       <section>
         <Balken n="Kampffähigkeit" wert={mittel(T.orga)} />
@@ -445,7 +441,13 @@ export function Armee({ s, id }: { s: Steuerung; id: number }) {
         zu={() => s.oeffne(null)}
         zurueck={() => s.oeffne(gruppe ? { art: "gruppe", id: gruppe.id } : { art: "heer" })}
       />
-      {x && ids.length > 0 && <Befehle s={s} id={id} x={x} />}
+      {x && ids.length > 0 && (
+        <>
+          <p className="lagesatz">{auftrag(s, x)}</p>
+          <Schlachtplan s={s} armeen={[id]} />
+          <Befehle s={s} id={id} x={x} />
+        </>
+      )}
       {ids.length > 0 ? (
         <section>
           <Balken n="Kampffähigkeit" wert={w.orga} />
@@ -511,52 +513,33 @@ export function Armee({ s, id }: { s: Steuerung; id: number }) {
 }
 
 function Befehle({ s, id, x }: { s: Steuerung; id: number; x: ArmeeSicht }) {
-  const { a, seiten } = s;
+  const { a } = s;
   const plan = hatPlan(x);
-  const front = x.auftrag === "front";
   const lander = Object.values(a.flotten).some((f) => f.schiffe[4] + f.dock[4] > 0);
   const vorne = Object.entries(a.armeen).flatMap(([n, y]) =>
     y.auftrag === "front" && Number(n) !== id ? [[Number(n), y.name] as const] : [],
   );
   return (
     <section className="befehle">
-      <p className="lagesatz">{auftrag(s, x)}</p>
-      {plan && (
+      {plan && x.los && (
         <>
-          <Balken n={x.los ? "Schwung" : "Vorbereitung"} wert={x.plan} gut={0.5} />
-          <p className="leise">
-            {x.los
-              ? "Der Vorteil aus der Vorbereitung schwindet mit jeder Stunde Angriff."
-              : `Volle Vorbereitung bringt ${Math.round(spiel.armee.planBonus * 100)} % mehr Wirkung.`}
-          </p>
-          <Start s={s} armeen={[id]} />
+          <Balken n="Schwung" wert={x.plan} gut={0.5} />
+          <p className="leise">Der Vorteil aus der Vorbereitung schwindet mit jeder Stunde Angriff.</p>
         </>
       )}
       <div className="reihe">
-        {front ? (
-          <>
-            <Knopf art={!plan && seiten.includes(FEIND) ? "haupt" : "neben"} tu={() => s.oeffne({ art: "plan", armeen: [id] })}>
-              {plan ? "Plan ändern" : "Angriff planen"}
-            </Knopf>
-            <Knopf tu={() => s.frage({ art: "front", armeen: [id] })}>Anderer Abschnitt</Knopf>
-            <Knopf tu={() => s.frage({ art: "abschnitt", armeen: [id], von: null })}>Front ziehen</Knopf>
-          </>
+        {x.auftrag === "front" ? (
+          <Knopf tu={() => s.oeffne({ art: "plan", armeen: [id] })}>Einzelne Ziele, Zeitplan, Art</Knopf>
         ) : (
-          <>
-            {(landet(x) || lander) && (
-              <Knopf tu={() => s.oeffne({ art: "plan", armeen: [id] })}>{landet(x) ? "Plan ändern" : "Landung planen"}</Knopf>
-            )}
-            <Knopf art={landet(x) ? "neben" : "haupt"} tu={() => s.frage({ art: "front", armeen: [id] })}>
-              An die Front
-            </Knopf>
-          </>
+          (landet(x) || lander) && (
+            <Knopf tu={() => s.oeffne({ art: "plan", armeen: [id] })}>{landet(x) ? "Landung ändern" : "Landung planen"}</Knopf>
+          )
         )}
-        {x.auftrag !== "linie" && <Knopf tu={() => s.frage({ art: "linie", armeen: [id] })}>Rückfalllinie</Knopf>}
         {!x.los && (
           <Knopf tu={() => s.frage({ art: "reserve", armeen: [id] })}>{x.auftrag === "reserve" ? "Verlegen" : "In Reserve"}</Knopf>
         )}
       </div>
-      {x.auftrag === "linie" && (
+      {x.auftrag === "linie" && x.abstand > 0 && (
         <Zaehler
           name="Abstand zur Front"
           wert={x.abstand}

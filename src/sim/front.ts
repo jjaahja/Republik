@@ -1,8 +1,8 @@
 /** Der General: verteilt die Brigaden einer Armee auf ihre Posten und wählt, wo angegriffen wird. */
-import { abschnitt, naechste } from "../shared/abschnitt.ts";
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { grenze, streu } from "./basis.ts";
 import { FEIND, kampfkraft, type Lage, OFFEN, soll } from "./lage.ts";
+import { abschnittVon, etappenzellen } from "./frontlinie.ts";
 import { amKessel } from "./kessel.ts";
 import { ordneLandung } from "./landung.ts";
 import type { Gebiet } from "./netz.ts";
@@ -66,16 +66,20 @@ export function hinter(l: Lage, staat: number, zellen: readonly number[], tiefe:
   return ring;
 }
 
-/** Zellen des selbst gezogenen Abschnitts. Seine Enden folgen der Front. */
-function gezogen(l: Lage, a: Armee): number[] {
-  const { netz, k } = l.r;
-  const km = (x: number, y: number) => netz.km(x, y);
-  const f = l.front(a.staat, a.gegner);
-  a.von = naechste(f, a.von, km);
-  a.bis = naechste(f, a.bis, km);
-  const z = abschnitt(k.nachbarn, f, a.von, a.bis);
-  if (z.length && !z.includes(a.anker)) a.anker = naechste(z, a.anker, km);
-  return z;
+/** Gleichmäßig verteilt, wenn es mehr Zellen sind, als die Truppe besetzen kann */
+const mitLuecken = (z: readonly number[], hoechstens: number) =>
+  z.length <= hoechstens
+    ? [...z]
+    : Array.from({ length: hoechstens }, (_, i) => z[Math.floor(((i + 0.5) * z.length) / hoechstens)] as number);
+/** Gezeichnete Rückfalllinie, soweit sie noch steht. Ist der Gegner heran, wird sie zur Front. */
+function rueckfalllinie(l: Lage, a: Armee): number[] {
+  const z = a.rueckfall.filter((i) => l.darf(a.staat, i) === OFFEN);
+  const maske = l.frontmaske();
+  const beruehrt = z.filter((i) => maske[i]).length;
+  if (z.length && beruehrt < a.rueckfall.length * l.r.c.front.linieErreicht) return z;
+  Object.assign(a, { auftrag: "front", nachhut: -1, ausbau: false, rueckfall: [] });
+  l.melde(a.staat, "kampf", `${a.name} hält jetzt an der Rückfalllinie, der Gegner ist heran.`, z[0] ?? a.anker);
+  return [];
 }
 
 /** Zellen, auf die sich eine Armee an der Front stützt, die nächsten zum Ankerpunkt zuerst */
@@ -85,6 +89,14 @@ function frontabschnitt(l: Lage, a: Armee, zahl: number): number[] {
     const am = amKessel(l, a);
     if (am.length) return am;
   }
+  const hoechstens = Math.max(1, Math.floor(zahl * c.armee.zellenJeBrigade));
+  if (a.auftrag === "linie" && a.rueckfall.length) {
+    const linie = rueckfalllinie(l, a);
+    if (linie.length) {
+      if (!linie.includes(a.anker)) a.anker = linie[Math.floor(linie.length / 2)] as number;
+      return mitLuecken(linie, hoechstens);
+    }
+  }
   let f = l.front(a.staat, a.gegner);
   // Wer eine eigene Front hat, steht zuerst dort und erst dann bei Verbündeten
   if (a.gegner < 0) {
@@ -92,15 +104,10 @@ function frontabschnitt(l: Lage, a: Armee, zahl: number): number[] {
     if (eigen.length && l.z.besitz[a.anker] === a.staat) f = eigen;
   }
   if (!f.length) return [];
-  const hoechstens = Math.max(1, Math.floor(zahl * c.armee.zellenJeBrigade));
-  if (a.von >= 0) {
-    const eigener = gezogen(l, a);
-    if (eigener.length) {
-      const hier = a.auftrag === "linie" && a.abstand > 0 ? hinter(l, a.staat, eigener, a.abstand) : eigener;
-      if (hier.length <= hoechstens) return [...hier];
-      // Zu lang für diese Armee: Die Brigaden stehen dann mit gleichen Lücken über die ganze Länge
-      return Array.from({ length: hoechstens }, (_, i) => hier[Math.floor(((i + 0.5) * hier.length) / hoechstens)] as number);
-    }
+  if (a.front) {
+    const eigener = abschnittVon(l, a);
+    if (eigener.length)
+      return mitLuecken(a.auftrag === "linie" && a.abstand > 0 ? hinter(l, a.staat, eigener, a.abstand) : eigener, hoechstens);
   }
   if (a.auftrag === "linie" && a.abstand > 0) {
     f = hinter(l, a.staat, f, a.abstand);
@@ -141,7 +148,8 @@ export function teileAuf(zellen: readonly number[], zahl: number, gewicht: (i: n
 
 function zielfeld(l: Lage, a: Armee, zellen: number[]): Angriffsfeld {
   const { netz } = l.r;
-  netz.feld([a.ziel], l.gebiet(a.staat, "angriff"), { ziele: zellen, hoechstens: 6000 });
+  const offen = etappenzellen(a, a.ziel).filter((i) => l.darf(a.staat, i) === FEIND);
+  netz.feld(offen.length ? offen : [a.ziel], l.gebiet(a.staat, "angriff"), { ziele: zellen, hoechstens: 6000 });
   const dauer = new Map<number, number>();
   const weg = new Map<number, number[]>();
   const nb = l.r.k.nachbarn;
@@ -185,11 +193,30 @@ function folge(l: Lage, a: Armee) {
   }
 }
 
+/** Ein Teil der Truppe steht schon auf der Rückfalllinie und gräbt. Liefert, wer vorn bleibt. */
+function baueAus(l: Lage, a: Armee, br: Brigade[]): Brigade[] {
+  const maske = l.frontmaske();
+  const linie = new Set(a.rueckfall.filter((i) => !maske[i] && l.darf(a.staat, i) === OFFEN));
+  const n = Math.min(linie.size, Math.floor(br.length * l.r.c.front.ausbauAnteil));
+  if (!n) return br;
+  // Wer schon dort gräbt, bleibt, sonst gehen die Müdesten
+  const bau = [...br]
+    .sort((x, y) => Number(linie.has(y.posten)) - Number(linie.has(x.posten)) || x.orga - y.orga || x.id - y.id)
+    .slice(0, n);
+  verteile(
+    l,
+    a.staat,
+    bau,
+    teileAuf(mitLuecken([...linie], n), n, () => 1),
+  );
+  return br.filter((b) => !bau.includes(b));
+}
+
 /** Ordnet eine Armee neu. Läuft im Krieg alle paar Stunden, im Frieden täglich. */
 export function ordne(l: Lage, a: Armee) {
   const { c, k, netz } = l.r;
   const alle = l.jeArmee.get(a.id) ?? [];
-  const br = alle.filter((b) => !b.hand && b.lage !== AUF_SEE && b.bereit <= l.z.stunde && b.befehl !== AUSBRUCH && !l.tot.has(b));
+  let br = alle.filter((b) => !b.hand && b.lage !== AUF_SEE && b.bereit <= l.z.stunde && b.befehl !== AUSBRUCH && !l.tot.has(b));
   if (!br.length) return;
   if (a.auftrag === "staffel" && fuehreStaffel(l, a, br)) return;
   if (a.auftrag === "eingreif" && fuehreReserve(l, a, br)) return;
@@ -206,6 +233,23 @@ export function ordne(l: Lage, a: Armee) {
   // Erschöpfte Brigaden lösen sich ab, solange genug frische die Linie halten
   let vorn = br;
   let muede: Brigade[] = [];
+  if (a.nachhut >= 0 && (a.auftrag !== "linie" || a.nachhut <= l.z.stunde)) a.nachhut = -1;
+  if (a.nachhut >= 0) {
+    // Geordnet zurück: Die Frischesten decken an der alten Front, bis die anderen sich gelöst haben
+    const n = Math.floor(br.length * c.front.nachhutAnteil);
+    const nachhut = [...br].sort((x, y) => y.orga - x.orga || x.id - y.id).slice(0, n);
+    if (n) {
+      const alt = frontabschnitt(l, { ...a, auftrag: "front", rueckfall: [] }, n);
+      verteile(
+        l,
+        a.staat,
+        nachhut,
+        teileAuf(alt, n, () => 1),
+      );
+      vorn = br.filter((b) => !nachhut.includes(b));
+    }
+    br = vorn;
+  } else if (a.auftrag === "front" && a.ausbau && a.rueckfall.length && !a.los) br = vorn = baueAus(l, a, br);
   if (a.auftrag !== "reserve" && a.auftrag !== "eingreif") {
     const zellen = frontabschnitt(l, a, br.length);
     const frisch = br.filter((b) => b.lage !== RUECKZUG && b.orga >= c.armee.abloesenUnter);

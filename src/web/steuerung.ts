@@ -2,6 +2,7 @@
 import type { Karte } from "../shared/karte.ts";
 import type { Vertrag } from "../shared/vertrag.ts";
 import type { Ansicht } from "../sim/index.ts";
+import type { Frontwahl } from "./frontlage.ts";
 import { T } from "../sim/sichtfelder.ts";
 
 export type Tafel =
@@ -31,9 +32,13 @@ export type Tafel =
   | { art: "meldungen" };
 /** Der nächste Fingertipp auf die Karte beantwortet diese Frage. Danach erscheint wieder die offene Tafel. */
 export type Modus =
-  | { art: "front" | "linie" | "reserve"; armeen: number[] }
-  /** Zwei Tipper: Anfang und Ende eines Frontabschnitts */
-  | { art: "abschnitt"; armeen: number[]; von: number | null }
+  | { art: "reserve"; armeen: number[] }
+  /** Front antippen, entlangfahren oder an den Enden kürzen. dazu: Wer dort schon steht, teilt mit */
+  | { art: "front"; armeen: number[]; wahl: Frontwahl | null; dazu: boolean }
+  /** Grenze zwischen zwei Armeen derselben Front */
+  | { art: "grenze"; armeen: [number, number]; zelle: number | null }
+  /** Angriffslinie, Stoßkeil oder Rückfalllinie. Jeder Zug lässt sich zurücknehmen */
+  | { art: "zeichnen"; was: "linie" | "keil" | "rueckfall"; armeen: number[]; zuege: number[][]; dazu: boolean; ausbau: boolean }
   /** see: Das Ziel ist eine Küste, gelandet wird vom Meer aus */
   | { art: "ziel"; armeen: number[]; vorschau: number | null; see?: boolean }
   /** Abschnitt, hinter dem die Eingreifreserve wartet */

@@ -45,6 +45,9 @@ export function buche(z: Zustand) {
   });
 }
 export const nachbarn = (i: number) => [0, 1, 2, 3, 4, 5].map((e) => karte.nachbarn[i * 6 + e] as number).filter((m) => m !== KEIN_NACHBAR);
+/** Eine Zelle von `wir` an der Grenze zu `sie` */
+export const grenze = (z: Zustand, wir: number, sie: number) =>
+  [...z.besitz.keys()].find((i) => z.besitz[i] === wir && nachbarn(i).some((m) => z.besitz[m] === sie)) ?? -1;
 /** Russland und Ukraine an der Front, die KI führt niemanden mehr */
 export function front() {
   const { z, ids } = partie(["RUS", "UKR"]);
@@ -64,8 +67,18 @@ export function luecke() {
   }
   throw new Error("keine Lücke");
 }
+/** Macht aus einem gepackten Spielstand einen von vor den wandernden Fronten: Jede Armee merkte sich nur zwei Enden */
+export function ohneFronten(o: Record<string, unknown>) {
+  o.version = 10;
+  delete o.fronten;
+  for (const a of o.armeen as Record<string, unknown>[]) {
+    for (const f of ["front", "linien", "rueckfall", "ausbau", "nachhut"]) delete a[f];
+    Object.assign(a, { von: -1, bis: -1 });
+  }
+}
 /** Macht aus einem gepackten Spielstand einen von vor Schwerpunkt, Zange und Kessel */
 export function ohneOperation(o: Record<string, unknown>) {
+  ohneFronten(o);
   o.version = 9;
   delete o.kessel;
   for (const a of o.armeen as Record<string, unknown>[]) for (const f of ["zange", "raeumt"]) delete a[f];

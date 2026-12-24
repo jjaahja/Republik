@@ -156,7 +156,7 @@ export function fuehreStaffel(l: Lage, a: Armee, br: Brigade[]): boolean {
   }
   if (v.los && v.ziel >= 0 && v.art !== FESSELN && durchbrochen(l, v)) {
     // Führt den Stoß mit eigenem Plan, bleibt aber Staffel
-    ordne(l, { ...v, id: a.id, art: DURCHBRUCH, haltung: Math.max(1, v.haltung), von: -1, bis: -1, plan: a.plan, raeumt: 0 });
+    ordne(l, { ...v, id: a.id, art: DURCHBRUCH, haltung: Math.max(1, v.haltung), front: 0, plan: a.plan, raeumt: 0 });
     return true;
   }
   return warte(
@@ -201,8 +201,8 @@ export function fuehreReserve(l: Lage, a: Armee, br: Brigade[]): boolean {
     art: 0,
     haltung: 1,
     abschnitt: 0,
-    von: -1,
-    bis: -1,
+    front: 0,
+    linien: {},
   });
   return true;
 }

@@ -1,9 +1,8 @@
 import { ohneLuft } from "./hilfe.ts";
 import { describe, expect, it } from "vitest";
 import { spiel } from "../../spiel.config.ts";
-import { abschnitt } from "../../src/shared/abschnitt.ts";
 import { SCHEMA, type Zustand } from "../../src/sim/index.ts";
-import { type Armee, armeen, ausgeglichen, front, haupt, heer, karte, kopie, lauf, nachbarn, nr, partie, R, sim, tu, U } from "./hilfe.ts";
+import { type Armee, armeen, ausgeglichen, front, grenze, haupt, heer, kopie, lauf, nachbarn, nr, partie, R, sim, tu, U } from "./hilfe.ts";
 
 describe("Angriffsplan", () => {
   it("Etappen folgen aufeinander, auf Wunsch mit Sammeln dazwischen", () => {
@@ -67,7 +66,9 @@ describe("Angriffsplan", () => {
     const p = ids[0] as string;
     tu(z, p, { typ: "krieg.erklaeren", an: nr("BLR") });
     const alle = armeen(z, "POL").map((a) => a.id);
-    expect(tu(z, p, { typ: "armee.verteilen", armeen: alle, anker: haupt("BLR"), gegner: nr("BLR") })).toContain("Front");
+    expect(
+      tu(z, p, { typ: "front.setzen", armeen: alle, punkte: [grenze(z, nr("POL"), nr("BLR"))], gegner: nr("BLR"), dazu: false }),
+    ).toContain("Front");
     expect(new Set(armeen(z, "POL").map((a) => a.anker)).size).toBe(alle.length);
     tu(z, p, { typ: "plan.setzen", armeen: alle, ziele: [haupt("BLR")] });
     tu(z, p, { typ: "angriff.start", armeen: alle, in: 0 });
@@ -190,65 +191,4 @@ it("hebt Spielstände von Phase 1 an und spielt sie weiter", () => {
   tu(neu, r, { typ: "gruppe.neu", name: "Neue Gruppe", armeen: armeen(neu, "RUS").map((a) => a.id) });
   expect(ausgeglichen(neu)).toBe(true);
   expect(sim.packe(sim.entpacke(sim.packe(neu)))).toBe(sim.packe(neu));
-});
-
-describe("Selbst gezogener Abschnitt", () => {
-  const linie = (z: Zustand) => Array.from(z.besitz.keys()).filter((i) => z.besitz[i] === R && nachbarn(i).some((m) => z.besitz[m] === U));
-  /** Zwei Punkte derselben Front, einige Zellen auseinander */
-  function enden(z: Zustand, weit: number) {
-    const f = linie(z);
-    const von = f[Math.floor(f.length / 2)] as number;
-    const bis = f.find((i) => abschnitt(karte.nachbarn, f, von, i).length >= weit);
-    if (bis === undefined) throw new Error("Front zu kurz");
-    return { f, von, bis, zellen: abschnitt(karte.nachbarn, f, von, bis) };
-  }
-  it("die Armee steht nur dort, und er wandert mit der Front", () => {
-    const { z, r, da } = front();
-    const a = da[0] as Armee;
-    const { von, bis, zellen } = enden(z, 6);
-    tu(z, r, { typ: "armee.abschnitt", armeen: [a.id], von, bis, gegner: U });
-    lauf(z, 6);
-    const posten = () =>
-      heer(z, "RUS")
-        .filter((b) => b.armee === a.id && b.posten >= 0)
-        .map((b) => b.posten);
-    expect(posten().length).toBeGreaterThan(5);
-    // Erschöpfte Brigaden ruhen eine Zelle dahinter
-    expect(posten().every((p) => zellen.includes(p) || nachbarn(p).some((i) => zellen.includes(i)))).toBe(true);
-    expect(posten().filter((p) => zellen.includes(p)).length).toBeGreaterThan(5);
-    // Die Ukraine verliert alles vor dem Abschnitt: Seine Enden rücken an die neue Linie
-    for (const i of zellen) for (const m of nachbarn(i)) if (z.besitz[m] === U) z.besitz[m] = R;
-    lauf(z, 6);
-    const neu = linie(z);
-    expect(neu).toContain(a.von);
-    expect(neu).toContain(a.bis);
-    // Eine Breite aus dem Plan hebt ihn auf
-    tu(z, r, { typ: "plan.setzen", armeen: [a.id], abschnitt: 2 });
-    expect([a.von, a.bis]).toEqual([-1, -1]);
-  });
-  it("mehrere Armeen teilen sich die Linie ohne Lücke", () => {
-    const { z, r, da } = front();
-    const { f, von, bis, zellen } = enden(z, 12);
-    const drei = da.slice(0, 3);
-    tu(z, r, { typ: "armee.abschnitt", armeen: drei.map((a) => a.id), von, bis, gegner: -1 });
-    const teile = drei.map((a) => abschnitt(karte.nachbarn, f, a.von, a.bis));
-    expect(zellen.every((i) => teile.some((t) => t.includes(i)))).toBe(true);
-    expect(teile.every((t) => t.length < zellen.length)).toBe(true);
-    expect(() => tu(z, r, { typ: "armee.abschnitt", armeen: [da[0]?.id as number], von: haupt("CHN"), bis, gegner: U })).toThrow(
-      "keine Front",
-    );
-  });
-  it("hebt Spielstände ohne gezogene Abschnitte an", () => {
-    const { z } = front();
-    lauf(z, 5);
-    const o = JSON.parse(sim.packe(z));
-    o.version = 3;
-    for (const a of o.armeen) {
-      delete a.von;
-      delete a.bis;
-    }
-    const neu = JSON.parse(sim.packe(sim.entpacke(JSON.stringify(o))));
-    expect(neu.armeen).toEqual(z.armeen);
-    expect(neu.version).toBe(SCHEMA);
-  });
 });

@@ -23,6 +23,7 @@ import {
   type Drohung,
   type Friede,
   type Armee,
+  type Front,
   type Gefecht,
   type Geschwader,
   JET,
@@ -118,7 +119,10 @@ export interface KesselSicht {
   ausbruch: boolean;
   sammeln: number;
 }
-export type ArmeeSicht = Omit<Armee, "staat" | "id">;
+/** Gezeichnete Linien stehen getrennt in `linien`: Die Vorbereitung ändert sich stündlich, die Linien selten */
+export type ArmeeSicht = Omit<Armee, "staat" | "id" | "linien" | "rueckfall">;
+export type Liniensicht = Pick<Armee, "linien" | "rueckfall">;
+export type Frontsicht = Pick<Front, "gegner" | "armeen" | "zellen" | "wer" | "fest">;
 export interface Ansicht {
   zeit: { start: string; stunde: number; ende: number; art: string };
   ich: { id: string; name: string; staat: string | null };
@@ -133,6 +137,9 @@ export interface Ansicht {
   /** Ganzer Weg der von Hand geführten Brigaden, wenn er länger als ein Schritt ist */
   wege: Record<string, number[]>;
   armeen: Record<string, ArmeeSicht>;
+  /** Nur Armeen mit gezeichneten Angriffslinien oder Rückfalllinie */
+  linien: Record<string, Liniensicht>;
+  fronten: Record<string, Frontsicht>;
   /** schwer: Armee im Schwerpunkt oder 0, stufe: wie stark die anderen abgeben */
   gruppen: { id: number; name: string; schwer: number; stufe: number }[];
   kessel: Record<string, KesselSicht>;
@@ -280,6 +287,8 @@ export function sicht(l: Lage, id: string): Ansicht {
     wege: {},
     fremde: {},
     armeen: {},
+    linien: {},
+    fronten: {},
     gruppen: [],
     kessel: {},
     guete: {},
@@ -342,10 +351,12 @@ export function sicht(l: Lage, id: string): Ansicht {
   for (const m of st.meldungen) a.meldungen[m.id] = m;
   for (const x of z.armeen)
     if (x.staat === ich) {
-      const { staat: _s, id: nummer, ...rest } = x;
+      const { staat: _s, id: nummer, linien, rueckfall, ...rest } = x;
+      if (rueckfall.length || Object.keys(linien).length) a.linien[nummer] = { linien, rueckfall };
       a.armeen[nummer] = { ...rest, plan: Math.round(rest.plan * 50) / 50 };
     }
-
+  for (const { id: nummer, staat, gegner, armeen, zellen, wer, fest } of z.fronten)
+    if (staat === ich) a.fronten[nummer] = { gegner, armeen, zellen, wer, fest };
   a.gruppen = z.gruppen.filter((g) => g.staat === ich).map(({ id, name, schwer, stufe }) => ({ id, name, schwer, stufe }));
   for (const x of z.kessel) {
     const zellen = bekannteZellen(l, ich, x);

@@ -24,8 +24,7 @@ export interface Wechsel {
 }
 export interface Weg {
   punkte: Rgb[];
-  /** front: selbst gezogener Abschnitt */
-  art: "marsch" | "angriff" | "stuetzen" | "front";
+  art: "marsch" | "angriff" | "stuetzen";
 }
 
 const TINTE = "#0b2a39";
@@ -167,7 +166,7 @@ export function zeichneAtomschlag(s: CanvasRenderingContext2D, x: number, y: num
   s.arc(x, y, r * 0.18, 0, 7);
   s.fill();
 }
-const WEGFARBE = { marsch: "#0b5f92", angriff: "#b3261e", stuetzen: "#8a5a00", front: "#0b2a39" };
+const WEGFARBE = { marsch: "#0b5f92", angriff: "#b3261e", stuetzen: "#8a5a00" };
 /** Weg eines Verbands. Lücken entstehen, wo der Weg hinter dem Horizont liegt. */
 export function zeichneWeg(s: CanvasRenderingContext2D, w: Weg, p: ({ x: number; y: number } | null)[]) {
   const linie = () => {
@@ -186,12 +185,11 @@ export function zeichneWeg(s: CanvasRenderingContext2D, w: Weg, p: ({ x: number;
   s.lineJoin = "round";
   s.lineCap = "round";
   s.strokeStyle = "rgb(255 255 255 / 0.9)";
-  s.lineWidth = w.art === "front" ? 9 : 5;
+  s.lineWidth = 5;
   linie();
   s.strokeStyle = WEGFARBE[w.art];
-  s.lineWidth = w.art === "front" ? 4 : 2.4;
-  if (w.art === "front") s.setLineDash([]);
-  else if (w.art === "stuetzen") s.setLineDash([2, 6]);
+  s.lineWidth = 2.4;
+  if (w.art === "stuetzen") s.setLineDash([2, 6]);
   else s.setLineDash([9, 5]);
   linie();
   s.setLineDash([]);

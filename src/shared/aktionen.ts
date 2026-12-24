@@ -21,6 +21,7 @@ const zelle = zahl(0, 1e6);
 const brigaden = v.pipe(v.array(nr), v.minLength(1), v.maxLength(2000));
 const staffeln = v.pipe(v.array(nr), v.minLength(1), v.maxLength(200));
 const armeen = v.pipe(v.array(nr), v.minLength(1), v.maxLength(200));
+const punkte = v.pipe(v.array(zelle), v.maxLength(400));
 const prozent = zahl(0, 100);
 const bat = zahl(0, 20);
 const stueck = zahl(0, 20000);
@@ -53,10 +54,19 @@ export const aktionSchema = v.variant("typ", [
   v.strictObject({ typ: typ("kessel.ausbruch"), kessel: nr, an: v.boolean() }),
   /** Belagerer: räumen oder nur abriegeln */
   v.strictObject({ typ: typ("kessel.raeumen"), kessel: nr, armeen, an: v.boolean() }),
-  /** Mehrere Armeen nebeneinander auf eine Front verteilen, ausgehend von dieser Zelle */
-  v.strictObject({ typ: typ("armee.verteilen"), armeen, anker: zelle, gegner: zahl(-1, 255) }),
-  /** Abschnitt selbst ziehen. Mehrere Armeen teilen ihn sich nach ihrer Stärke. */
-  v.strictObject({ typ: typ("armee.abschnitt"), armeen, von: zelle, bis: zelle, gegner: zahl(-1, 255) }),
+  /**
+   * Front übernehmen. Ein Punkt meint das ganze zusammenhängende Stück, mehrere Punkte die Strecke dazwischen. Die Armeen teilen sie
+   * sich nach Stärke. dazu: Wer dort schon steht, bleibt und teilt mit.
+   */
+  v.strictObject({ typ: typ("front.setzen"), armeen, punkte: v.pipe(punkte, v.minLength(1)), gegner: zahl(-1, 255), dazu: v.boolean() }),
+  /** Grenze zwischen zwei benachbarten Armeen auf diese Stelle der Front verschieben */
+  v.strictObject({ typ: typ("front.grenze"), armeen: v.strictTuple([nr, nr]), zelle }),
+  /** Gezeichnete Angriffslinie, jede Armee bekommt ihren Streifen. dazu: als weitere Etappe statt als neuer Plan */
+  v.strictObject({ typ: typ("plan.linie"), armeen, punkte: v.pipe(punkte, v.minLength(1)), dazu: v.boolean() }),
+  /** Gezeichnete Rückfalllinie im eigenen Land, ohne Punkte wird sie gestrichen. ausbau: Ein Teil der Truppe baut sie schon aus */
+  v.strictObject({ typ: typ("plan.rueckfall"), armeen, punkte, ausbau: v.boolean() }),
+  /** Auf die Rückfalllinie zurückgehen oder wieder nach vorn */
+  v.strictObject({ typ: typ("armee.zurueckgehen"), armeen, an: v.boolean() }),
   /** Angriffsziel setzen oder streichen (-1) */
   v.strictObject({ typ: typ("armee.ziel"), armee: nr, ziel: zahl(-1, 1e6) }),
   v.strictObject({ typ: typ("armee.los"), armee: nr, los: v.boolean() }),

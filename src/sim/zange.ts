@@ -70,8 +70,7 @@ export function planeZange(l: Lage, a: Armee, b: Armee, treff: number): string {
       etappen,
       art: DURCHBRUCH,
       abschnitt: 0,
-      von: -1,
-      bis: -1,
+      front: 0,
       start: [SOFORT, 0, 0],
       zange: (i ? a : b).id,
     });

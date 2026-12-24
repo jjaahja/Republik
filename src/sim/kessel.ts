@@ -261,7 +261,7 @@ export function raeume(l: Lage, a: Armee, x: Kessel) {
   const mitte = x.zellen[Math.floor(x.zellen.length / 2)] as number;
   const da = amKessel(l, { ...a, raeumt: x.id });
   const nah = (z: readonly number[]) => z.reduce((p, q) => (l.r.netz.km(q, mitte) < l.r.netz.km(p, mitte) ? q : p));
-  Object.assign(a, { auftrag: "front", gegner: -1, art: BREIT, raeumt: x.id, von: -1, bis: -1, folgt: 0 });
+  Object.assign(a, { auftrag: "front", gegner: -1, art: BREIT, raeumt: x.id, front: 0, folgt: 0 });
   if (da.length || f.length) a.anker = nah(da.length ? da : f);
   for (const b of l.jeArmee.get(a.id) ?? []) if (!b.hand) b.posten = -1;
 }

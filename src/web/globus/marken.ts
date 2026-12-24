@@ -60,6 +60,8 @@ export interface Pfeil {
   gewaehlt: boolean;
   /** Arm einer Zange: auch spätere Etappen als voller Pfeil, nach außen gebogen (-1 links, 1 rechts), sonst 0 */
   zange: number;
+  /** Vorstoß auf eine ganze Linie statt auf einen Ort */
+  breit: boolean;
 }
 
 const RAD = Math.PI / 180;
@@ -334,7 +336,7 @@ export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: num
   const dy = (z.y - a.y) / lang;
   const bauch = lang * (f.zange ? 0.28 * f.zange : 0.13);
   const m = { x: (a.x + z.x) / 2 - dy * bauch, y: (a.y + z.y) / 2 + dx * bauch };
-  const kopf = Math.min(22, lang * 0.4);
+  const kopf = Math.min(f.breit ? 34 : 22, lang * 0.4);
   const n = 18;
   const bahn = (t: number) => {
     const u = 1 - t;
@@ -363,7 +365,8 @@ export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: num
     return;
   }
   const ende = 1 - kopf / lang;
-  const breit = (t: number) => Math.min(13, lang * 0.12) * (1 - 0.55 * (t / ende)) * 0.5 + 1.5;
+  const [dick, spitz] = f.breit ? [Math.min(38, lang * 0.3), 0.35] : [Math.min(13, lang * 0.12), 0.55];
+  const breit = (t: number) => dick * (1 - spitz * (t / ende)) * 0.5 + 1.5;
   const links: [number, number][] = [];
   const rechts: [number, number][] = [];
   for (let i = 0; i <= n; i++) {
@@ -376,7 +379,7 @@ export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: num
   }
   const e = bahn(ende);
   const l = Math.hypot(e.rx, e.ry) || 1;
-  const k = kopf * 0.52;
+  const k = kopf * (f.breit ? 0.75 : 0.52);
   const form = new Path2D();
   form.moveTo(...(links[0] as [number, number]));
   for (const p of links) form.lineTo(...p);

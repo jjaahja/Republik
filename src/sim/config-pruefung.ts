@@ -68,6 +68,15 @@ const schema = v.strictObject({
     angriffVorrat: z(0, 1),
     knappFaktor: z(1, 100),
   }),
+  front: v.strictObject({
+    erbeKm: z(20, 5000),
+    ausgleichAb: z(1.2, 100),
+    linieGenommen: z(0.1, 1),
+    linieErreicht: z(0.05, 1),
+    nachhutAnteil: z(0, 0.9),
+    nachhutStunden: g(0, 240),
+    ausbauAnteil: z(0, 0.8),
+  }),
   angriff: v.strictObject({
     abschnittAnteil: l(3, z(0.1, 3)),
     abschnittFangKm: z(10, 5000),
@@ -544,6 +553,7 @@ const schema = v.strictObject({
     brigadenJeStaat: g(10, 2000),
     gruppenJeStaat: g(1, 200),
     flottenJeStaat: g(1, 200),
+    zellenJeLinie: g(10, 2000),
     etappenJeArmee: g(1, 20),
     armeenJeStaat: g(1, 200),
     vorlagenJeStaat: g(3, 50),

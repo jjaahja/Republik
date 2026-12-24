@@ -5,6 +5,7 @@ import { GELAENDE, KEINE_SEE } from "../shared/karte.ts";
 import type { ArmeeSicht } from "../sim/index.ts";
 import { armeeWerte, besitzVon, FEIND, FREUND, ICH, kmZwischen, lohnendeZiele, nameVon, wo, zielbild, zieleVon } from "./lage.ts";
 import { zahl } from "./format.ts";
+import { etappenVon, laengeVon } from "./frontlage.ts";
 import { fahrzeit, landeziele, landungsbild, seename, seeText } from "./seelage.ts";
 import { Aussichtsbild, spanne, useAussicht, Zangenplan } from "./Operation.tsx";
 import type { Steuerung } from "./steuerung.ts";
@@ -35,7 +36,7 @@ type Paar = readonly [number, ArmeeSicht];
 /** Kann diese Armee losschlagen, sobald man es ihr sagt? Dieselbe Regel wie in der Simulation. */
 export const landet = (x: ArmeeSicht) => x.art === LANDUNG && x.auftrag === "reserve" && x.ziel >= 0;
 export const hatPlan = (x: ArmeeSicht) => landet(x) || (x.auftrag === "front" && (x.ziel >= 0 || x.art === FESSELN));
-const laeuft = (x: ArmeeSicht) => x.los || x.pause || x.ab >= 0;
+export const laeuft = (x: ArmeeSicht) => x.los || x.pause || x.ab >= 0;
 const std = (n: number) =>
   n < 2 ? "einer Stunde" : n < 48 ? `${n} Stunden` : `${Math.floor(n / 24)} Tagen${n % 24 > 1 ? ` und ${n % 24} Stunden` : ""}`;
 
@@ -44,6 +45,8 @@ export function auftrag({ k, a, seiten }: Steuerung, x: ArmeeSicht): string {
   const gegen = x.gegner < 0 ? "" : ` gegen ${nameVon(k, x.gegner)}`;
   const jetzt = a.zeit.stunde;
   if (x.auftrag === "reserve" && !landet(x)) return `In Reserve bei ${wo(k, x.anker)}`;
+  if (x.auftrag === "linie" && !x.abstand)
+    return x.nachhut > jetzt ? `Geht auf die Rückfalllinie zurück${gegen}` : `Hält die Rückfalllinie${gegen}`;
   if (x.auftrag === "linie") return `Hält eine Linie ${x.abstand} Zellen hinter der Front${gegen}`;
   if (x.auftrag === "staffel") return `Folgt ${a.armeen[x.folgt]?.name ?? "niemandem"} als zweite Staffel`;
   if (x.auftrag === "eingreif") return `Eingreifreserve hinter der Front bei ${wo(k, x.anker)}`;
@@ -89,8 +92,8 @@ export function Start({ s, armeen }: { s: Steuerung; armeen: number[] }) {
       {bereit.length > 0 && (
         <>
           <Auswahlfeld name="Beginn" wert={spaeter} werte={BEGINN} setze={setze} />
-          <Knopf art="haupt" voll tu={() => welt.tu({ typ: "angriff.start", armeen: bereit, in: spaeter }, "Die Operation läuft.")}>
-            {armeen.length > 1 ? `Operation starten (${bereit.length === 1 ? "1 Armee" : `${bereit.length} Armeen`})` : "Angreifen"}
+          <Knopf art="haupt" voll tu={() => welt.tu({ typ: "angriff.start", armeen: bereit, in: spaeter }, "Der Plan läuft.")}>
+            Plan ausführen{armeen.length > 1 && ` (${bereit.length === 1 ? "1 Armee" : `${bereit.length} Armeen`})`}
           </Knopf>
         </>
       )}
@@ -162,7 +165,7 @@ export function Plan({ s, armeen }: { s: Steuerung; armeen: number[] }) {
               : `${hinten.length} davon stehen nicht an der Front.`}
           </p>
           <div className="reihe">
-            <Knopf tu={() => s.frage({ art: "front", armeen: hinten })}>An die Front</Knopf>
+            <Knopf tu={() => s.frage({ art: "front", armeen: hinten, wahl: null, dazu: true })}>Front wählen</Knopf>
           </div>
         </section>
       )}
@@ -251,7 +254,9 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
   const art = gleich(l, (x) => x.art);
   const haltung = gleich(l, (x) => x.haltung);
   const abschnitt = gleich(l, (x) => x.abschnitt);
-  const gezogen = l.some(([, x]) => x.von >= 0);
+  const gezogen = l.some(([, x]) => x.front > 0);
+  // Jede Armee hat ihren eigenen Streifen einer gezeichneten Linie, dafür ist die Aussicht nicht geeicht
+  const streifen = new Map(ids.flatMap((n) => etappenVon(s, n).flatMap((e) => (e.linie ? [[e.ziel, e] as const] : []))));
   const start = gleich(l, (x) => x.start[0]);
   const [, wert, wer] = erste.start;
   const ab = ziele.at(-1) ?? erste.anker;
@@ -266,12 +271,17 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
   const partner = [...andere, ...sonst];
   const vonSee = l.every(([, x]) => landet(x));
   // Fürs Fesseln und für Landungen ist die Rechnung nicht geeicht
-  const rechnet = !vonSee && l.every(([, x]) => x.art <= BREIT);
+  const rechnet = !vonSee && !streifen.size && l.every(([, x]) => x.art <= BREIT);
   return (
     <>
       <section>
         <h3>{vonSee ? "Landung und Etappen" : ziele.length > 1 ? "Etappen" : "Ziel"}</h3>
-        {!einig && <p className="leise">Diese Armeen haben verschiedene Ziele. Ein neues Ziel hängt sich bei allen hinten an.</p>}
+        {!einig && (
+          <p className="leise">
+            {streifen.size ? "Jede Armee hat ihren eigenen Streifen der Angriffslinie." : "Diese Armeen haben verschiedene Ziele."} Ein
+            neues Ziel hängt sich bei allen hinten an.
+          </p>
+        )}
         {einig && !ziele.length && (
           <p className="leise">
             {art === FESSELN ? "Zum Fesseln braucht es kein Ziel." : "Noch kein Ziel. Mehrere Ziele werden nacheinander angegriffen."}
@@ -282,8 +292,10 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
             {ziele.map((z, i) => (
               <li key={z}>
                 <button type="button" className="textknopf" onClick={() => s.zeige(z)}>
-                  <strong>{wo(k, z)}</strong>
+                  <strong>{streifen.has(z) ? `Linie bei ${wo(k, z)}` : wo(k, z)}</strong>
                   <span>
+                    {streifen.has(z) &&
+                      `${zahl(Math.round(laengeVon(k, streifen.get(z)?.linie ?? []) / 10) * 10)} km breit, ${Math.round((streifen.get(z)?.genommen ?? 0) * 100)} % genommen, `}
                     {vonSee && !i ? `Landung ab ${wo(k, erste.anker)}, ` : ""}
                     {zahl(kmZwischen(k, ziele[i - 1] ?? erste.anker, z))} km Luftlinie
                   </span>
@@ -351,10 +363,12 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
             ]}
             setze={(x) => setze({ abschnitt: x })}
           />
-          <Knopf tu={() => s.frage({ art: "abschnitt", armeen: ids, von: null })}>
-            {gezogen ? "Neu ziehen" : "Selbst auf der Karte ziehen"}
+          <Knopf tu={() => s.frage({ art: "front", armeen: ids, wahl: null, dazu: true })}>
+            {gezogen ? "Andere Front wählen" : "Front auf der Karte wählen"}
           </Knopf>
-          {gezogen && <p className="leise">Selbst gezogen. Der Abschnitt wandert mit der Front, eine Breite oben hebt ihn auf.</p>}
+          {gezogen && (
+            <p className="leise">Auf der Karte gewählt. Die Front wandert mit dem Gelände, eine Breite oben überlässt sie dem General.</p>
+          )}
         </section>
       )}
       <section>
