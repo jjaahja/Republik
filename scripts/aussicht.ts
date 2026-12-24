@@ -1,10 +1,11 @@
 /**
  * Eicht die Aussicht vor einem Angriff: Viele Armeen greifen zufällige Ziele an, danach wird gezählt, was gelang.
+ * Am Ende steht je Zehntel, wie oft die angezeigte Aussicht eintrat. Rund 60 Startwerte brauchen zehn Minuten mit vier Prozessen.
  * Aufruf: node scripts/aussicht.ts <Startwert von> <bis> [Datei für die Rohdaten]
  */
 import { appendFileSync } from "node:fs";
 import { spiel } from "../spiel.config.ts";
-import { type Merkmale, merkmale } from "../src/shared/aussicht.ts";
+import { type Merkmale, merkmale, rechne } from "../src/shared/aussicht.ts";
 import heere from "../src/shared/streitkraefte.json" with { type: "json" };
 import { erstelleSim } from "../src/sim/index.ts";
 import { gueteBekannt } from "../src/sim/einschaetzung.ts";
@@ -56,6 +57,8 @@ interface Fall {
   vor: Map<number, number>;
 }
 
+/** Je Zehntel der Aussicht: Angriffe, Summe der Aussicht, gelungen */
+const tafel = Array.from({ length: 10 }, () => [0, 0, 0] as [number, number, number]);
 for (let seed = von; seed <= bis; seed++) {
   let r = seed * 7919 + 13;
   const wuerfel = () => {
@@ -177,5 +180,15 @@ for (let seed = von; seed <= bis; seed++) {
     }),
   );
   if (datei) appendFileSync(datei, `${zeilen.join("\n")}\n`);
+  for (const x of faelle) {
+    const { mitte } = rechne(spiel, x.m, x);
+    const t = tafel[Math.min(9, Math.floor(mitte * 10))] as [number, number, number];
+    t[0]++;
+    t[1] += mitte;
+    if (x.tag >= 0) t[2]++;
+  }
   console.log(`Startwert ${seed}: ${faelle.length} Angriffe, ${faelle.filter((x) => x.tag >= 0).length} gelungen`);
 }
+const prozent = (x: number) => `${Math.round(x * 100)} %`;
+for (const [n, summe, ja] of tafel)
+  if (n) console.log(`${String(n).padStart(5)} Angriffe mit Aussicht ${prozent(summe / n)}: ${prozent(ja / n)} gelungen`);

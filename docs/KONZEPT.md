@@ -170,3 +170,14 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W64 | Die KI glaubt einer letzten Warnung nur, wenn der Drohende Land oder Hauptstadt verloren oder schon einmal zugeschlagen hat | Sonst gewinnt jede Atommacht jeden Krieg mit einer leeren Drohung |
 | W65 | Die KI greift Atommächte nicht von sich aus an | Abschreckung wirkt schon vor der ersten Drohung |
 | W66 | Netze gehören nur ihrem Besitzer. Das Ziel erfährt erst davon, wenn es sie aufdeckt | Verdecktes bleibt verdeckt, auch in den Nachrichten des Servers |
+| W67 | Ein Schwerpunkt verschiebt Brigaden schrittweise und nie unter die Stärke, die dem gesichteten Gegner entspricht (`mindestGegen` 1) | Mit weniger brach die russische Front in den Messungen zusammen |
+| W68 | Zweite Staffel und Eingreifreserve sind Aufträge wie „Front“ und „Reserve“, keine eigene Truppenart | Keine neue Bedienung, jede Armee kann alles |
+| W69 | Eine Zange sind zwei gewöhnliche Angriffspläne mit gemeinsamem Treffpunkt und Beginn | Alles daran lässt sich ändern wie bei jedem Plan |
+| W70 | Gefangene kehren nicht zurück, ihr Gerät gilt als verloren | Mit dem Plan für Phase 7 freigegeben. Ein Austausch wäre ein eigenes System |
+| W71 | Beim Ausbruch bleibt die Hälfte des schweren Geräts sofort stehen. Wer scheitert, schlägt sich nahe der eigenen Linie zu 60 % ohne Gerät durch | Nach den Kesseln von Tscherkassy und Ilowajsk |
+| W72 | Fremde Kessel erscheinen nur, soweit dort Truppen gesichtet sind. Vorrat und Ausbruchsbefehl sieht nur der Eingeschlossene | Sonst verriete die Karte, was die Aufklärung nicht weiß |
+| W73 | Die Aussicht ist eine Spanne und gilt für 30 Tage. Dauer und Verluste nennen den Bereich, in dem die Hälfte der gemessenen Fälle liegt | Eine einzelne Zahl täuscht Sicherheit vor |
+| W74 | Für Fesseln und Landungen gibt es keine Aussicht | Dafür ist die Rechnung nicht geeicht, und Fesseln hat kein Ziel, das fallen soll |
+| W75 | Oberfläche und KI rechnen mit derselben Aussicht, jede mit dem Wissen ihrer eigenen Aufklärung | Die KI weiß nicht mehr als ein Mensch an ihrer Stelle |
+| W76 | Die KI plant Zangen nur mit klarer Übermacht (`zangeAb` 1,4) und bricht nur nahe der eigenen Front aus | Mit niedrigerer Schwelle verlor sie ganze Fronten |
+| W77 | Neue Brigaden gehen in der Aufstellung von selbst zum Schwerpunkt, wenn es einen gibt | Ein Handgriff weniger, änderbar |
