@@ -324,6 +324,11 @@ export const spiel = {
       breit: 0,
     },
     /**
+     * Zuschlag für gezeichnete Linien: Grundwert, Länge der Linie, Übermacht über die Gegner auf der Linie, Länge des Wegs,
+     * erlaubt -20 bis 20. Zuletzt die Faktoren für Dauer und Verluste, erlaubt 0.1 bis 10 [sofort]
+     */
+    linie: [0.35, -1.11, 0.58, -0.87, 1.7, 1.4],
+    /**
      * Dauer bis zum Ziel, logarithmisch: Grundwert, Länge des Wegs, Übermacht an der Einbruchstelle, Vorrat, erlaubt -20 bis 20.
      * Zuletzt der Faktor von der Mitte zum Rand der Spanne, in der die Hälfte aller Fälle liegt, erlaubt 1 bis 20 [sofort]
      */

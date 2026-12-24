@@ -12,7 +12,7 @@ import type { Steuerung } from "./steuerung.ts";
 import { Auswahlfeld, Balken, Knopf, Kopf, Schalter, Wahl, Zaehler, Zeichen } from "./teile.tsx";
 import { welt } from "./welt.ts";
 
-const [AUSGEWOGEN, DURCHBRUCH, BREIT, FESSELN, LANDUNG] = [0, 1, 2, 3, 4];
+export const [AUSGEWOGEN, DURCHBRUCH, BREIT, FESSELN, LANDUNG] = [0, 1, 2, 3, 4];
 const [SOFORT, NACH_STUNDEN, NACH_VORBEREITUNG, NACH_ARMEE] = [0, 1, 2, 3];
 const ARTEN = [
   [AUSGEWOGEN, "Ausgewogen"],
@@ -235,12 +235,13 @@ export async function setzeZiele(l: readonly Paar[], neu: (alt: number[]) => num
 }
 
 /** Aussicht bis zu dieser Etappe, alle davor eingeschlossen */
-function Etappenaussicht(p: { s: Steuerung; armeen: number[]; ziele: number[] }) {
-  const x = useAussicht(p.s, p.armeen, p.ziele);
+type Frage = { s: Steuerung; armeen: number[]; ziele: number[]; linie?: number[] | null | undefined };
+function Etappenaussicht(p: Frage) {
+  const x = useAussicht(p.s, p.armeen, p.ziele, p.linie);
   return x && <span className="ziffern">Aussicht {spanne(x)}</span>;
 }
-function Gesamtaussicht(p: { s: Steuerung; armeen: number[]; ziele: number[] }) {
-  return <Aussichtsbild x={useAussicht(p.s, p.armeen, p.ziele)} />;
+function Gesamtaussicht(p: Frage) {
+  return <Aussichtsbild x={useAussicht(p.s, p.armeen, p.ziele, p.linie)} />;
 }
 function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: readonly Paar[] }) {
   const { k, a, seiten } = s;
@@ -255,7 +256,7 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
   const haltung = gleich(l, (x) => x.haltung);
   const abschnitt = gleich(l, (x) => x.abschnitt);
   const gezogen = l.some(([, x]) => x.front > 0);
-  // Jede Armee hat ihren eigenen Streifen einer gezeichneten Linie, dafür ist die Aussicht nicht geeicht
+  // Jede Armee hat ihren eigenen Streifen einer gezeichneten Linie
   const streifen = new Map(ids.flatMap((n) => etappenVon(s, n).flatMap((e) => (e.linie ? [[e.ziel, e] as const] : []))));
   const start = gleich(l, (x) => x.start[0]);
   const [, wert, wer] = erste.start;
@@ -270,8 +271,8 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
     .filter(([n]) => !ids.includes(n) && !andere.some((x) => x[0] === n));
   const partner = [...andere, ...sonst];
   const vonSee = l.every(([, x]) => landet(x));
-  // Fürs Fesseln und für Landungen ist die Rechnung nicht geeicht
-  const rechnet = !vonSee && !streifen.size && l.every(([, x]) => x.art <= BREIT);
+  // Fürs Fesseln und für Landungen ist die Rechnung nicht geeicht, für Linien nur je Armee und bis zur nächsten
+  const rechnet = !vonSee && (!streifen.size || ids.length === 1) && l.every(([, x]) => x.art <= BREIT);
   return (
     <>
       <section>
@@ -299,7 +300,9 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
                     {vonSee && !i ? `Landung ab ${wo(k, erste.anker)}, ` : ""}
                     {zahl(kmZwischen(k, ziele[i - 1] ?? erste.anker, z))} km Luftlinie
                   </span>
-                  {rechnet && <Etappenaussicht s={s} armeen={ids} ziele={ziele.slice(0, i + 1)} />}
+                  {rechnet && (!i || !streifen.size) && (
+                    <Etappenaussicht s={s} armeen={ids} ziele={ziele.slice(0, i + 1)} linie={streifen.get(z)?.linie} />
+                  )}
                 </button>
                 {i > (vonSee ? 1 : 0) && (
                   <button
@@ -323,7 +326,14 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
             ))}
           </ol>
         )}
-        {rechnet && ziele.length > 0 && <Gesamtaussicht s={s} armeen={ids} ziele={ziele} />}
+        {rechnet && ziele.length > 0 && (
+          <Gesamtaussicht
+            s={s}
+            armeen={ids}
+            ziele={streifen.size ? ziele.slice(0, 1) : ziele}
+            linie={streifen.get(ziele[0] as number)?.linie}
+          />
+        )}
         {!voll && (
           <>
             <Knopf art={ziele.length || !einig ? "neben" : "haupt"} tu={() => s.frage({ art: "ziel", armeen: ids, vorschau: null })}>

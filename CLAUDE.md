@@ -45,6 +45,7 @@ Das Repository heißt noch „Republik“, nach dem Vorgängerprojekt. Dessen le
 spiel.config.ts   alle Stellschrauben des Spiels
 src/sim/          reine Simulation: erstelleSim(config, staaten) mit tick, applyAction, viewFor
                   front.ts verteilt Brigaden, operation.ts führt Angriffspläne, ki.ts denkt für Staaten ohne Spieler
+                  frontlinie.ts Fronten, die mitwandern, Angriffs- und Rückfalllinien, frontstart.ts hebt alte Spielstände
                   schwerpunkt.ts Umverteilung, Staffel, Eingreifreserve, zange.ts, kessel.ts erkennen, ausbrechen, aufgeben
                   kioperation.ts dasselbe für die KI, einschaetzung.ts Aussicht aus Sicht eines Staats
                   see.ts, seewege.ts, landung.ts Seekrieg, Handel und Landungen, seestab.ts führt ohne Spieler
@@ -59,6 +60,7 @@ src/shared/       Aktionsschema, Nachrichten, Deltas (teilsendung.ts), Kartenfor
                   Sprengköpfe, Satelliten und Stufen der Leiter (atommaechte.ts),
                   Staatenliste und Streitkräfte (erzeugt)
 src/web/          React-Oberfläche: Spiel.tsx (Karte und Kartenmodi), Heer, Angriff, Verband, Gefecht, Ruestung, Aussen.
+                  Schlachtplan.tsx mit frontlage.ts für Front wählen, Linien und Keile, globus/planbild.ts zeichnet sie.
                   Operation.tsx mit aussicht.ts für Schwerpunkt, Bereitschaft, Zange, Kessel und Aussicht.
                   Luft.tsx mit luftlage.ts für Geschwader, Abwehr und Fernschläge. huelle.ts verbindet App und Server.
                   Industrie.tsx für Wirtschaft, Forschung, Sanktionen und Waffenlieferungen.
@@ -85,6 +87,7 @@ npm test             Simulation und Karte
 npm run test:worker  Durable Object im echten Workers-Laufzeitsystem
 npm run test:e2e     Build und Browsertests bei 360 und 1280 px
 npm run belastung    Rechenzeit mit Kriegen, Grenze 25 ms pro Tick
+node scripts/aussicht.ts 1 15 roh.jsonl linie   Aussicht eichen, ohne „linie“ mit einzelnen Zielen
 node scripts/dauertest.ts 1 4   Atomschläge in KI-Partien, Startwerte 1 bis 4, „360 zwang“ für Kriege zwischen Atommächten
 npm run realismus    Szenarien gegen die Bandbreiten, „-- 3“ für drei Startwerte
 npm run probe        Soloversion als statische Seite nach dist-probe/

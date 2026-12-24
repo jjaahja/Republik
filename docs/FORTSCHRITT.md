@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Die Phasen 0 bis 7 sind gebaut.** Es ist nichts deployt, dafür braucht es eine Zustimmung.
+**Die Phasen 0 bis 8 sind gebaut.** Freigegeben und als Nächstes dran: 9 Operationen vertiefen, 10 Schwächen beheben, 11 Einstieg und Führung. Es ist nichts deployt, dafür braucht es eine Zustimmung.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -14,6 +14,32 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 5. Politik | Allianzen mit Beistandspflicht, Verhandlungen, Friedensschluss, Rückhalt, Besatzung und Widerstand | Partien enden durch Verträge, nicht nur durch Eroberung | gebaut |
 | 6. Eskalation | Cyber, Satelliten, Geheimdienste, Abschreckung mit Atomwaffen | Zufälliger Atomkrieg der KI ist im Dauertest ausgeschlossen | gebaut |
 | 7. Landkrieg vertiefen | Schwerpunkt, Reserven, Zange, Kessel, Aussicht vor dem Angriff, KI bündelt Kräfte | Eine Operation lässt sich als Ganzes planen, die angezeigte Aussicht stimmt | gebaut |
+| 8. Fronten und Schlachtplan | Fronten wählen, die mitwandern, Angriffslinien, Stoßkeile und Rückfalllinien zeichnen, Plan ausführen | Eine Operation lässt sich auf der Karte zeichnen, die Front bleibt lückenlos | gebaut |
+| 9. Operationen vertiefen | Wenn-dann-Befehle, Verteidigungsarten, Generäle, Auswertung | | freigegeben |
+| 10. Schwächen beheben | Bergkarabach, Ausbruch, Kriegsenden, Rechenzeit bei 50 Staaten | | freigegeben |
+| 11. Einstieg und Führung | Einführung, Lagebericht, Vorschläge des Stabs | | freigegeben |
+
+## Phase 8: Ergebnis
+
+- [x] **Front wählen:** Alle eigenen Fronten leuchten. Ein Tipp nimmt die ganze Grenze zu einem Gegner, Griffe an den Enden kürzen sie, oder man fährt daran entlang. Bei mehreren Feinden gibt es „Gegen alle Feinde zugleich“
+- [x] **Front teilen:** Mehrere Armeen teilen sich die Front lückenlos nach Stärke. Die Grenze zwischen zweien lässt sich verschieben
+- [x] **Front wandert mit** dem Gebiet, auch bei Einbrüchen, Ausbuchtungen und zerfallener Front
+- [x] **Angriffslinie, Stoßkeil, Rückfalllinie** auf der Karte zeichnen oder mit Stützpunkten antippen, mit Rückgängig
+- [x] **Plan ausführen** für die Gruppe oder einzelne Armeen. Der Frontstreifen wird grün oder rot, wo es vor oder zurück geht, jede Armee zeigt den genommenen Teil ihrer Linie
+- [x] **Aussicht für Linien**, geeicht an 2.700 simulierten Linienangriffen auf 120 Startwerten
+- [x] Spielstände von `SCHEMA` 10 laufen weiter, Test vorhanden
+
+**Eichung der Linien.** Jedes Fünftel der Startwerte wurde mit Gewichten aus den übrigen vier geprüft: Aus 14 % wurden 14 %, aus 24 % 24 %, aus 35 % 38 %, aus 45 % 43 %, aus 56 % 59 %, aus 64 % 50 % (20 Fälle), aus 75 % 76 %. Danach die Gegenprobe mit den fertigen Werten auf 928 Angriffen und 32 weiteren Startwerten: unter 5 % Aussicht 2 % gelungen, zwischen 20 und 50 % im Mittel 32 % angezeigt und 29 % gelungen (63 Fälle), darüber 66 % angezeigt und 66 % gelungen (29 Fälle). Eine einzelne Armee nimmt eine lange Linie selten: Im Schnitt gelangen 8 % der zufällig gezeichneten Linien binnen 30 Tagen. Kurze Linien gelingen viel öfter.
+
+**Klicks:** Wer einmal vier Linien hintereinander zeichnet und dann nichts mehr tut, gewann im Test 57 Zellen in zwölf Tagen, danach gab der Gegner auf. Zehnmal so viele Befehle brachten 24 Zellen in 16 Tagen. In Phase 7 brachte einmal planen nur 17 Zellen.
+
+**Gefundene Fehler:** Ein Tipp auf Kiew nahm die Grenze von Belarus mit, der Server lehnte die Front dann ab. Meldungen am oberen Rand fingen das Zeichnen ab. Beides ist behoben, für die Front gibt es einen Test, der Oberfläche und Server vergleicht.
+
+**Ohne Spieler unverändert:** Eine KI-Partie über 40 Tage endet Bit für Bit wie in Phase 7, alle 19 Szenarien mit je drei Startwerten liefern dieselben Zahlen. Dauertest und Eichung der KI gelten deshalb weiter. Ukraine über ein Jahr, acht Startwerte: 1 bis 3 Zellen.
+
+**Rechenzeit**, 99 % der Ticks ohne Störungen der Maschine, zwei Durchläufe im Wechsel mit Phase 7: 20 Staaten 17,2 ms (vorher 17,6), 50 Staaten 22,6 ms (vorher 22,8). Mit Störungen 25 bis 29 und 30 bis 38 ms. Die Maschine war heute schneller als bei früheren Messungen, vergleichbar ist nur der Wechsel.
+
+**Tests:** 170 für Regeln und Karte, 21 für den Server, 46 Browserschritte bei 360 und 1280 px.
 
 ## Phase 7: Ergebnis
 
@@ -224,3 +250,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **24.12.2026:** Phase 5 gebaut: Friedensverträge, Rückhalt, Besatzung, Allianzen.
 - **24.12.2026:** Phase 6 gebaut: Geheimdienste, Cyber, Satelliten, Eskalationsleiter, Atomwaffen. Damit sind alle geplanten Phasen gebaut.
 - **24.12.2026:** Phase 7 gebaut: Schwerpunkt, Staffel, Eingreifreserve, Zange, Kessel, Aussicht vor dem Angriff.
+- **24.12.2026:** Phase 8 gebaut: Fronten, die mitwandern, Angriffslinien, Stoßkeile, Rückfalllinien.

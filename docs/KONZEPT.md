@@ -48,6 +48,8 @@ Drei Ebenen: Zellen (H3-Sechsecke) für Bewegung und Fronten, Regionen für Indu
 
 **Nach dem Vorbild von HOI4:** Brigaden aus Bataillonen mit Vorlagen-Editor. Armeen mit Frontlinien, Angriffspfeilen, Rückfalllinien und Planungsbonus. Organisation getrennt von Stärke. Frontbreite, Reserven, Eingraben, Durchbruch, Einkesselung. Luftüberlegenheit nach Zonen, Flottenverbände mit Missionen. Rüstungsbetriebe mit Produktionslinien und Effizienzgewinn.
 
+**Fronten und Schlachtplan:** Eine Front ist ein eigener Eintrag: Staat, Gegner, Zellen und welche Armee welche Zelle hält. Verschiebt sich die Linie, erbt jede neue Frontzelle die Armee der nächsten früheren. Zerfällt die Front, geht jedes Stück für sich weiter. Mehrere Armeen teilen sich eine Front lückenlos nach Stärke, die Grenze zwischen zweien lässt sich verschieben. Eine Angriffslinie ist eine Etappe in der Breite: Jede Armee bekommt ihren Streifen und rückt auf ganzer Breite darauf vor. Sie gilt als genommen, wenn 80 % davon in eigener Hand sind. Ein Stoßkeil ist ein gezeichneter Weg für eine Armee. Auf eine Rückfalllinie geht die Truppe auf Befehl zurück, gedeckt von einer Nachhut, oder baut sie vorher aus.
+
 **Neu für die Gegenwart:**
 
 - **Aufklärung entscheidet.** Drohnen, Satelliten und Radar ergeben je Zelle eine Lagequalität. Man sieht Schätzungen mit Alter, nicht die Wahrheit.
@@ -182,3 +184,10 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W76 | Die KI plant Zangen nur mit klarer Übermacht (`zangeAb` 1,4) und bricht nur nahe der eigenen Front aus | Mit niedrigerer Schwelle verlor sie ganze Fronten |
 | W77 | Neue Brigaden gehen in der Aufstellung von selbst zum Schwerpunkt, wenn es einen gibt | Ein Handgriff weniger, änderbar |
 | W78 | Die KI verhandelt schon nach 30 statt 60 Kriegstagen | Seit sie besser angreift, endeten sonst zu viele Kriege durch Kapitulation |
+| W79 | Eine Front ist ein eigener Eintrag und wandert Zelle für Zelle mit. Die KI führt weiter über Ankerpunkte | Vorher rechnete jede Armee für sich, dabei entstanden Lücken. Die geeichte KI bleibt so unberührt |
+| W80 | Werden die Teile einer Front sehr ungleich (Faktor 2,5), teilt das Spiel sie neu auf, aber nicht, wenn jemand die Grenze selbst gezogen hat | Die Handarbeit des Spielers geht vor |
+| W81 | Eine Angriffslinie gilt ab 80 % als genommen | Sonst hängt der ganze Plan an einer einzelnen befestigten Stadt |
+| W82 | Der Stoßkeil ist ein gewöhnlicher Plan mit mehreren Etappen, die aus dem gezeichneten Weg entstehen | Keine zweite Art von Plan, alles bleibt einzeln änderbar |
+| W83 | Verbündete halten ihre Front selbst, außer man zeigt ausdrücklich in ihr Land. Grenzen von Verbündeten, die nicht mitkämpfen, zählen nicht | Ein Tipp auf Kiew soll nicht die Grenze von Belarus mitnehmen |
+| W84 | Ein Tipp wählt die Front zu einem Gegner. „Gegen alle Feinde zugleich“ ist ein Schalter und erscheint nur bei mehreren Feinden | Der häufige Fall braucht einen Tipp |
+| W85 | Beim Zeichnen bewegen zwei Finger oder die rechte Maustaste die Karte. Statt zu zeichnen, kann man Stützpunkte antippen | Zeichnen am Handy ist fummelig |

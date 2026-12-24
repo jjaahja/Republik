@@ -1,7 +1,7 @@
 /** Schlachtplan: Front wählen und teilen, Angriffslinie, Stoßkeil und Rückfalllinie zeichnen, ausführen, Fortschritt lesen. */
 import { spiel } from "../../spiel.config.ts";
 import type { ArmeeSicht } from "../sim/index.ts";
-import { hatPlan, laeuft, landet, Start } from "./Angriff.tsx";
+import { BREIT, hatPlan, laeuft, landet, Start } from "./Angriff.tsx";
 import { zahl } from "./format.ts";
 import {
   beimGegner,
@@ -17,7 +17,7 @@ import {
   stuetzpunkte,
 } from "./frontlage.ts";
 import { armeeWerte, FEIND, nameVon, wo, zieleVon } from "./lage.ts";
-import { Aussichtsbild, useAussicht } from "./Operation.tsx";
+import { Aussichtsbild, spanne, useAussicht } from "./Operation.tsx";
 import type { Modus, Steuerung } from "./steuerung.ts";
 import { Bestaetigen, Knopf, Schalter } from "./teile.tsx";
 import { welt } from "./welt.ts";
@@ -127,6 +127,9 @@ function Planzeile({ s, id, x, allein }: { s: Steuerung; id: number; x: ArmeeSic
               ? `Ziel ${x.erreicht + 1} von ${x.erreicht + etappen.length}: ${wo(k, jetzt.ziel)}`
               : "Fesselt den Gegner";
   const andere = nachbarnAn({ k, a, seiten }, id);
+  // Je Armee für ihre nächste Etappe. Fürs Fesseln und Landungen ist die Rechnung nicht geeicht.
+  const rechnet = plant && !x.los && !landet(x) && x.art <= BREIT && jetzt;
+  const aussicht = useAussicht(s, [id], rechnet ? [jetzt.ziel] : [], jetzt?.linie);
   return (
     <li>
       <i className="farbfeld" style={{ background: farbeVonArmee(a, id) }} aria-hidden="true" />
@@ -135,6 +138,11 @@ function Planzeile({ s, id, x, allein }: { s: Steuerung; id: number; x: ArmeeSic
         <span>{stand}</span>
         {plant && !x.los && (
           <Fortschritt wert={x.plan} text={`Vorbereitet zu ${Math.round(x.plan * 100)} %, bringt +${plusVon(x)} % Wirkung`} />
+        )}
+        {aussicht && (
+          <span className="ziffern">
+            Aussicht in {spiel.aussicht.tage} Tagen: {spanne(aussicht)}
+          </span>
         )}
         {plant && x.los && jetzt?.linie && (
           <Fortschritt gut wert={jetzt.genommen} text={`${Math.round(jetzt.genommen * 100)} % der Linie genommen`} />

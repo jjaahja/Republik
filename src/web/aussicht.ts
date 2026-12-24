@@ -7,11 +7,12 @@ import { T } from "../sim/sichtfelder.ts";
 import { amFeind, besitzFeld, FEIND, ICH, netzVon } from "./lage.ts";
 import type { Karte } from "../shared/karte.ts";
 
-/** Ziele der Reihe nach: Das Ergebnis gilt für das letzte und schließt alle davor ein. Leer, wenn kein Landweg hinführt. */
+/** Für eine gezeichnete Linie gehört `linie` dazu, dann zählt nur die erste Etappe. Ziele der Reihe nach: Das Ergebnis gilt für das letzte und schließt alle davor ein. Leer, wenn kein Landweg hinführt. */
 export function aussichtVon(
   s: { k: Karte; a: Ansicht; seiten: Uint8Array },
   armeen: readonly number[],
   ziele: readonly number[],
+  linie?: readonly number[] | null,
 ): Aussicht | null {
   const { k, a, seiten } = s;
   const x = a.armeen[armeen[0] as number];
@@ -61,6 +62,7 @@ export function aussichtVon(
     feind,
     feindlich,
     plan: x.plan,
+    linie: linie ?? [],
     haltung: x.haltung,
     art: x.art,
     guete: a.guete[ich] ?? 40,

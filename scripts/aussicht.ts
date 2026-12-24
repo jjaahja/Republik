@@ -1,7 +1,8 @@
 /**
  * Eicht die Aussicht vor einem Angriff: Viele Armeen greifen zufällige Ziele an, danach wird gezählt, was gelang.
  * Am Ende steht je Zehntel, wie oft die angezeigte Aussicht eintrat. Rund 60 Startwerte brauchen zehn Minuten mit vier Prozessen.
- * Aufruf: node scripts/aussicht.ts <Startwert von> <bis> [Datei für die Rohdaten]
+ * Aufruf: node scripts/aussicht.ts <Startwert von> <bis> [Datei für die Rohdaten] [linie]
+ * Mit „linie“ greifen die Armeen nicht einzelne Orte an, sondern gezeichnete Angriffslinien, jede in ihrem Streifen.
  */
 import { appendFileSync } from "node:fs";
 import { spiel } from "../spiel.config.ts";
@@ -9,6 +10,8 @@ import { type Merkmale, merkmale, rechne } from "../src/shared/aussicht.ts";
 import heere from "../src/shared/streitkraefte.json" with { type: "json" };
 import { erstelleSim } from "../src/sim/index.ts";
 import { gueteBekannt } from "../src/sim/einschaetzung.ts";
+import { reihe } from "../src/shared/abschnitt.ts";
+import { KEIN_NACHBAR } from "../src/shared/karte.ts";
 import { FEIND, Lage } from "../src/sim/lage.ts";
 import { leseKarte } from "./karte/lesen.ts";
 
@@ -38,7 +41,8 @@ const PAARE = [
   ["GHA", "CIV"],
 ];
 const [von, bis] = [Number(process.argv[2] ?? 1), Number(process.argv[3] ?? 1)];
-const datei = process.argv[4];
+const linien = process.argv.includes("linie");
+const datei = process.argv[4] === "linie" ? undefined : process.argv[4];
 const tage = spiel.aussicht.tage;
 
 interface Fall {
@@ -55,8 +59,38 @@ interface Fall {
   mann: number;
   verlust: number;
   vor: Map<number, number>;
+  linie: number[];
 }
 
+const genommen = (x: Fall, besitz: Uint8Array) =>
+  x.linie.length
+    ? x.linie.filter((i) => besitz[i] === x.staat).length >= x.linie.length * spiel.front.linieGenommen
+    : besitz[x.ziel] === x.staat;
+/** Zellen in `tiefe` Schritten Entfernung vor dem Abschnitt einer Armee, der Länge nach */
+function streifenVor(
+  f: { zellen: number[]; wer: number[] } | undefined,
+  id: number,
+  tiefe: number,
+  feind: (i: number) => boolean,
+): number[] {
+  if (!f) return [];
+  const wer = new Map(f.zellen.map((i, j) => [i, f.wer[j] as number]));
+  let rand = [...f.zellen];
+  for (let n = 0; n < tiefe; n++) {
+    const neu: number[] = [];
+    for (const i of rand)
+      for (let e = i * 6; e < i * 6 + 6; e++) {
+        const m = k.nachbarn[e] as number;
+        if (m === KEIN_NACHBAR || wer.has(m) || !feind(m)) continue;
+        wer.set(m, wer.get(i) as number);
+        neu.push(m);
+      }
+    rand = neu;
+  }
+  const mein = rand.filter((i) => wer.get(i) === id);
+  return mein.length > 1 ? reihe(k.nachbarn, mein, netzKm) : [];
+}
+let netzKm = (_: number, _b: number) => 0;
 /** Je Zehntel der Aussicht: Angriffe, Summe der Aussicht, gelungen */
 const tafel = Array.from({ length: 10 }, () => [0, 0, 0] as [number, number, number]);
 for (let seed = von; seed <= bis; seed++) {
@@ -66,6 +100,7 @@ for (let seed = von; seed <= bis; seed++) {
     return r / 0x7fffffff;
   };
   const sim = erstelleSim({ ...spiel, ki: { ...spiel.ki, friedenswille: 0 } }, k, heere as never);
+  netzKm = (x, y) => sim.rahmen.netz.km(x, y);
   const z = sim.neueWelt({ seed });
   const ich = new Map<number, string>();
   // Je Krieg führt mal der eine, mal der andere Staat
@@ -80,12 +115,30 @@ for (let seed = von; seed <= bis; seed++) {
   }
   const warte = (4 + Math.floor(wuerfel() * 30)) * 24;
   for (let t = 0; t < warte; t++) sim.tick(z);
+  // Für Linien teilen sich die Armeen eines Staats zuerst die Front, dann haben sie Zeit, ihre Abschnitte zu besetzen
+  if (linien) {
+    const q = new Lage(sim.rahmen, z);
+    for (const [s, id] of ich) {
+      if (q.staat(s).kapituliert || !q.imKrieg[s]) continue;
+      sim.applyAction(z, id, { typ: "vertretung", an: false });
+      const f = q.front(s, -1).filter((i) => z.besitz[i] === s);
+      const armeen = z.armeen.filter((x) => x.staat === s && x.auftrag === "front");
+      const erste = armeen[0];
+      if (!erste || f.length < armeen.length) continue;
+      const an = f.reduce((b, i) => (sim.rahmen.netz.km(i, erste.anker) < sim.rahmen.netz.km(b, erste.anker) ? i : b));
+      for (const a of armeen) sim.applyAction(z, id, { typ: "angriff.stopp", armeen: [a.id] });
+      try {
+        sim.applyAction(z, id, { typ: "front.setzen", armeen: armeen.map((x) => x.id), punkte: [an], gegner: -1, dazu: false });
+      } catch {}
+    }
+    for (let t = 0; t < 96; t++) sim.tick(z);
+  }
   const l = new Lage(sim.rahmen, z);
   const { netz } = sim.rahmen;
   const faelle: Fall[] = [];
   for (const [s, id] of ich) {
     if (l.staat(s).kapituliert || !l.imKrieg[s]) continue;
-    sim.applyAction(z, id, { typ: "vertretung", an: false });
+    if (!linien) sim.applyAction(z, id, { typ: "vertretung", an: false });
     const feind = new Map(
       Object.entries(l.staat(s).sichtungen)
         .filter(([, x]) => l.verfeindet(s, x[1]))
@@ -104,7 +157,19 @@ for (let seed = von; seed <= bis; seed++) {
         },
       });
       const orte = moeglich.filter((i) => netz.depots.includes(i));
-      const wahl = orte.length && wuerfel() < 0.7 ? orte : moeglich;
+      const streifen = linien
+        ? streifenVor(
+            z.fronten.find((x) => x.id === a.front),
+            a.id,
+            1 + Math.floor(wuerfel() ** 1.5 * 8),
+            (i) => l.darf(s, i) === FEIND,
+          )
+        : [];
+      const wahl = linien
+        ? streifen.slice(streifen.length >> 1, (streifen.length >> 1) + 1)
+        : orte.length && wuerfel() < 0.7
+          ? orte
+          : moeglich;
       if (!wahl.length) continue;
       const ziel = wahl[Math.floor(wuerfel() * wahl.length)] as number;
       const f = l.front(s, -1).filter((i) => netz.km(i, a.anker) < spiel.armee.kmVonFrontAnker);
@@ -130,13 +195,15 @@ for (let seed = von; seed <= bis; seed++) {
         feind,
         feindlich: (i) => l.darf(s, i) === FEIND,
         plan,
+        linie: streifen,
         haltung,
         art,
         guete: l.guete(s),
         gueteFeind: gueteBekannt(l, s, gegner),
         km: (x, y) => netz.km(x, y),
       });
-      sim.applyAction(z, id, { typ: "plan.setzen", armeen: [a.id], ziele: [ziel], haltung, art } as never);
+      if (linien) sim.applyAction(z, id, { typ: "plan.linie", armeen: [a.id], punkte: streifen, dazu: false });
+      sim.applyAction(z, id, { typ: "plan.setzen", armeen: [a.id], ziele: [linien ? a.ziel : ziel], haltung, art } as never);
       sim.applyAction(z, id, { typ: "angriff.start", armeen: [a.id], in: wartet } as never);
       faelle.push({
         m,
@@ -150,6 +217,7 @@ for (let seed = von; seed <= bis; seed++) {
         verlust: 0,
         mann: br.reduce((n, b) => n + b.menschen, 0),
         armee: a.id,
+        linie: streifen,
         vor: new Map(),
       });
     }
@@ -164,8 +232,7 @@ for (let seed = von; seed <= bis; seed++) {
         x.vor.set(b.id, b.menschen);
       }
     for (const x of faelle)
-      if (x.tag < 0 && z.stunde <= x.ab + tage * 24 && z.stunde >= x.ab && z.besitz[x.ziel] === x.staat)
-        x.tag = Math.ceil((z.stunde - x.ab) / 24);
+      if (x.tag < 0 && z.stunde <= x.ab + tage * 24 && z.stunde >= x.ab && genommen(x, z.besitz)) x.tag = Math.ceil((z.stunde - x.ab) / 24);
   }
   const zeilen = faelle.map((x) =>
     JSON.stringify({

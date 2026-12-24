@@ -207,7 +207,10 @@ function linienweg(s: CanvasRenderingContext2D, p: readonly (Punkt | null)[], br
 }
 /** Gezeichnete Linie. Beim Angriff: offen gestrichelt, genommen durchgezogen und grün. */
 export function zeichneLinie(s: CanvasRenderingContext2D, f: Planform["linien"][number], ort: Ort) {
-  const p = f.punkte.map(ort);
+  let p = f.punkte.map(ort);
+  // Ein Streifen aus einer einzigen Zelle bleibt als kurzes Stück sichtbar
+  const einer = p.length === 1 && p[0];
+  if (einer) p = [-7, 7].map((x) => ({ ...einer, x: einer.x + x }));
   const { art, gewaehlt, farbe, genommen } = f.e;
   s.globalAlpha = gewaehlt ? 1 : 0.72;
   s.lineCap = s.lineJoin = "round";

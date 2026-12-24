@@ -22,13 +22,30 @@ export const spanne = (x: Aussicht) =>
         : `${prozent(x.von)} bis ${prozent(x.bis)} %`;
 
 /** Rechnet erst neu, wenn sich etwas ändert, das zählt */
-export function useAussicht(s: Steuerung, armeen: readonly number[], ziele: readonly number[]): Aussicht | null {
+export function useAussicht(
+  s: Steuerung,
+  armeen: readonly number[],
+  ziele: readonly number[],
+  linie?: readonly number[] | null,
+): Aussicht | null {
   const { a, k, seiten } = s;
   const x = a.armeen[armeen[0] as number];
   // biome-ignore lint/correctness/useExhaustiveDependencies: Die Truppen ändern sich stündlich, die Aussicht genügt einmal am Tag
   return useMemo(
-    () => aussichtVon(s, armeen, ziele),
-    [k, a.besitz, a.fremde, seiten, armeen.join(), ziele.join(), x?.art, x?.haltung, x?.plan, Math.floor(a.zeit.stunde / 24)],
+    () => aussichtVon(s, armeen, ziele, linie),
+    [
+      k,
+      a.besitz,
+      a.fremde,
+      seiten,
+      armeen.join(),
+      ziele.join(),
+      linie?.join(),
+      x?.art,
+      x?.haltung,
+      x?.plan,
+      Math.floor(a.zeit.stunde / 24),
+    ],
   );
 }
 /** Balken von 0 bis 100 % mit der Spanne darin, dazu Dauer, Verluste und Gründe */
@@ -47,8 +64,9 @@ export function Aussichtsbild({ x, kurz = false }: { x: Aussicht | null; kurz?: 
       {!kurz && (
         <>
           <p className="leise">
-            So oft fällt das Ziel innerhalb von {spiel.aussicht.tage} Tagen. Gelingt es, dauert es meist {x.tage[0]} bis {x.tage[1]} Tage.
-            Eigene Verluste: meist {zahl(x.verluste[0])} bis {zahl(x.verluste[1])} Soldaten.
+            So oft {x.linie ? `sind ${prozent(spiel.front.linieGenommen)} % der Linie` : "fällt das Ziel"} innerhalb von{" "}
+            {spiel.aussicht.tage} Tagen{x.linie && " genommen"}. Gelingt es, dauert es meist {x.tage[0]} bis {x.tage[1]} Tage. Eigene
+            Verluste: meist {zahl(x.verluste[0])} bis {zahl(x.verluste[1])} Soldaten.
           </p>
           <ul className="gruende">
             {x.gruende.map(([g, gut]) => (

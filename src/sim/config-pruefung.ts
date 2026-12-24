@@ -111,6 +111,7 @@ const schema = v.strictObject({
       durchbruch: z(-20, 20),
       breit: z(-20, 20),
     }),
+    linie: v.strictTuple([z(-20, 20), z(-20, 20), z(-20, 20), z(-20, 20), z(0.1, 10), z(0.1, 10)]),
     dauer: logarithmisch,
     verluste: logarithmisch,
     spanne: z(0, 5),

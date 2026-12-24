@@ -24,6 +24,8 @@ export interface Frage {
   feindlich: (zelle: number) => boolean;
   /** Vorbereitung beim Angriffsbeginn, 0 bis 1 */
   plan: number;
+  /** Zellen der Angriffslinie dieser Armee, leer oder weg bei einem einzelnen Ziel */
+  linie?: readonly number[];
   /** Haltung 0 bis 2 und Angriffsart */
   haltung: number;
   art: number;
@@ -47,6 +49,9 @@ export interface Merkmale {
   vorrat: number;
   /** Teil des Wegs, zu dem es Meldungen gibt */
   bekannt: number;
+  /** Zellen der Angriffslinie, 0 bei einem einzelnen Ziel, und die Gegner, die dort gemeldet sind */
+  linie: number;
+  streifen: number;
 }
 
 const kraft = (t: Angreifer) => t.menschen * (0.5 + 0.5 * t.vorrat) * (1 + (t.panzer + t.fahrzeuge / 3) / 100);
@@ -93,10 +98,14 @@ export function merkmale(c: SpielConfig, k: Karte, f: Frage): Merkmale {
     orga: f.truppe.reduce((n, t) => n + t.orga * t.menschen, 0) / alle,
     vorrat: f.truppe.reduce((n, t) => n + t.vorrat * t.menschen, 0) / alle,
     bekannt: bekannt / Math.max(1, feind.length),
+    linie: f.linie?.length ?? 0,
+    streifen: f.linie?.reduce((n, i) => n + (f.feind.get(i) ?? 0), 0) ?? 0,
   };
 }
 
 export interface Aussicht {
+  /** Gilt für eine gezeichnete Linie, nicht für einen einzelnen Ort */
+  linie: boolean;
   /** Wahrscheinlichkeit, dass das Ziel in `aussicht.tage` fällt */
   mitte: number;
   /** Ehrliche Spanne darum: je weniger die Aufklärung weiß, desto breiter */
@@ -114,6 +123,7 @@ const zwischen = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)
 
 export function rechne(c: SpielConfig, m: Merkmale, f: Pick<Frage, "plan" | "haltung" | "art">): Aussicht {
   const g = c.aussicht.gewichte;
+  const li = c.aussicht.linie as [number, number, number, number, number, number];
   const w = Math.max(500, m.wir);
   const x =
     g.grund +
@@ -128,20 +138,24 @@ export function rechne(c: SpielConfig, m: Merkmale, f: Pick<Frage, "plan" | "hal
     g.vorrat * (m.vorrat - 1) +
     g.unbekannt * (1 - m.bekannt) +
     (f.haltung === 0 ? g.vorsichtig : f.haltung === 2 ? g.entschlossen : 0) +
-    (f.art === 1 ? g.durchbruch : f.art === 2 ? g.breit : 0);
+    (f.art === 1 ? g.durchbruch : f.art === 2 ? g.breit : 0) +
+    (m.linie > 1
+      ? li[0] + li[1] * Math.log(m.linie) + li[2] * Math.log(w / (4000 + m.streifen)) + li[3] * Math.log(Math.max(1, m.zellen))
+      : 0);
   const halb = c.aussicht.spanne + c.aussicht.spanneUnbekannt * (1 - m.bekannt);
   const r = (p: number) => Math.round(p * 20) / 20;
   type Fuenf = [number, number, number, number, number];
   const d = c.aussicht.dauer as Fuenf;
   const v = c.aussicht.verluste as Fuenf;
   const lang = Math.log(Math.max(1, m.zellen));
-  const anteil = Math.exp(v[0] + v[1] * lang + v[2] * Math.log(w / (8000 + m.umkreis)) + v[3] * (m.vorrat - 1));
-  const dauer = Math.exp(d[0] + d[1] * lang + d[2] * Math.log(w / (2000 + m.tor)) + d[3] * (m.vorrat - 1));
+  const anteil = (m.linie > 1 ? li[5] : 1) * Math.exp(v[0] + v[1] * lang + v[2] * Math.log(w / (8000 + m.umkreis)) + v[3] * (m.vorrat - 1));
+  const dauer = (m.linie > 1 ? li[4] : 1) * Math.exp(d[0] + d[1] * lang + d[2] * Math.log(w / (2000 + m.tor)) + d[3] * (m.vorrat - 1));
   const grob = (n: number) => {
     const s = 10 ** Math.max(1, Math.floor(Math.log10(Math.max(1, n))));
     return Math.round((n / s) * 2) * (s / 2);
   };
   return {
+    linie: m.linie > 1,
     mitte: sigma(x),
     von: zwischen(r(sigma(x - halb)), 0, 0.95),
     bis: zwischen(r(sigma(x + halb)), 0.05, 1),
@@ -157,6 +171,7 @@ function gruende(m: Merkmale, plan: number): [string, boolean][] {
   if (!m.tor) l.push(["An der Einbruchstelle ist niemand gesichtet", true]);
   else if (q >= 1) l.push([`Vorne ${q >= 1.5 ? "etwa" : "nur"} ${mal(q)}-fache Übermacht`, q >= 1.5]);
   else l.push([`Vorne nur ${mal(q)}-mal so stark wie der Gegner`, false]);
+  if (m.linie >= 8) l.push([`Breite Linie, ${m.linie} Zellen für eine Armee`, false]);
   if (m.umkreis > m.wir * 1.5) l.push(["Im weiten Umkreis stehen viele Gegner, die eingreifen können", false]);
   if (m.zellen >= 4) l.push([`Weiter Weg durch Feindesland, ${m.zellen} Zellen`, false]);
   else if (m.zellen <= 1) l.push(["Das Ziel liegt direkt vor der Front", true]);

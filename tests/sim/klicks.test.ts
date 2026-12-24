@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { reihe } from "../../src/shared/abschnitt.ts";
 import { type Aktion, Spielfehler } from "../../src/sim/index.ts";
 import { HUB } from "../../src/sim/zustand.ts";
 import { armeen, grenze, haupt, heer, karte, lauf, nachbarn, nr, partie, sim, tu } from "./hilfe.ts";
@@ -123,6 +124,69 @@ function operation(vielfaches: number, tage: number, basis = 0) {
   }
   return { befehle, verlauf };
 }
+
+/**
+ * Dasselbe mit gezeichneten Angriffslinien. Einmal geplant heißt: vier Linien hintereinander, danach kein Befehl mehr.
+ * Eifrig heißt: jeden Tag mehrmals neue Linien dorthin, wo gerade die wenigsten Gegner stehen.
+ */
+function linien(vielfaches: number, tage: number, basis = 0) {
+  const { z, ids } = partie(["TUR", "SYR"]);
+  const [wir, sie] = [nr("TUR"), nr("SYR")];
+  let befehle = 0;
+  const befiehl = (a: Aktion) => {
+    befehle++;
+    try {
+      tu(z, ids[0], a);
+    } catch (e) {
+      if (!(e instanceof Spielfehler)) throw e;
+    }
+  };
+  tu(z, ids[1], { typ: "vertretung", an: true });
+  tu(z, ids[0], { typ: "krieg.erklaeren", an: sie });
+  const alle = armeen(z, "TUR").map((a) => a.id);
+  tu(z, ids[0], { typ: "front.setzen", armeen: alle, punkte: [grenze(z, wir, sie)], gegner: sie, dazu: false });
+  lauf(z, 120);
+  const vorher = z.besitz.slice();
+  /** Feindliche Zellen in so vielen Schritten Entfernung vor der Front */
+  const tief = (schritte: number) => {
+    const da = new Set([...z.besitz.keys()].filter((i) => z.besitz[i] === wir));
+    let ring = [...da];
+    for (let n = 0; n < schritte; n++) {
+      ring = [...new Set(ring.flatMap(nachbarn))].filter((i) => z.besitz[i] === sie && !da.has(i));
+      for (const i of ring) da.add(i);
+    }
+    return reihe(karte.nachbarn, ring, (x, y) => sim.rahmen.netz.km(x, y));
+  };
+  const zeichne = (tiefe: number, dazu: boolean) => {
+    const punkte = tief(tiefe).slice(0, 400);
+    if (punkte.length) befiehl({ typ: "plan.linie", armeen: alle, punkte, dazu });
+  };
+  for (const [n, t] of [2, 4, 6, 8].entries()) zeichne(t, n > 0);
+  befiehl({ typ: "angriff.start", armeen: alle, in: 0 });
+  const verlauf: number[] = [];
+  for (let t = 0; t < tage; t++) {
+    for (let r = 0; basis && befehle < (basis * vielfaches * (t + 1)) / tage; r++) {
+      zeichne(1 + ((t + r) % 4), false);
+      befiehl({ typ: "angriff.start", armeen: alle, in: 0 });
+    }
+    lauf(z, 24);
+    if (z.staaten[sie]?.kapituliert) break;
+    let gewonnen = 0;
+    for (let i = 0; i < z.besitz.length; i++) if (z.besitz[i] === wir && vorher[i] !== wir) gewonnen++;
+    verlauf.push(gewonnen);
+  }
+  return { befehle, verlauf };
+}
+
+it("wer einmal vier Linien zeichnet, kommt mindestens fast so weit wie jemand, der ständig neu zeichnet", () => {
+  const ruhig = linien(1, 16);
+  const eifrig = linien(10, 16, ruhig.befehle);
+  for (const [t, n] of ruhig.verlauf.entries()) if (t >= 3) expect(n).toBeGreaterThanOrEqual((eifrig.verlauf[t] ?? 0) * 0.7);
+  expect(ruhig.verlauf.at(-1)).toBeGreaterThan(5);
+  expect(eifrig.befehle / eifrig.verlauf.length).toBeGreaterThanOrEqual((ruhig.befehle / ruhig.verlauf.length) * 7);
+  expect(eifrig.verlauf.length).toBeGreaterThanOrEqual(ruhig.verlauf.length / 2);
+  for (const [t, n] of eifrig.verlauf.entries()) if (t >= 3) expect(n).toBeLessThanOrEqual((ruhig.verlauf[t] ?? 100) * 2);
+}, 60_000);
 
 it("auch mit Schwerpunkt und Zange bringt ständiges Umplanen höchstens doppelten Erfolg", () => {
   // Eine Kapitulation bringt auf einen Schlag das ganze Land. Verglichen wird deshalb bis dahin, und wie schnell es so weit ist.
