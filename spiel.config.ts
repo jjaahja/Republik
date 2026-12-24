@@ -550,7 +550,7 @@ export const spiel = {
     landet: true, //                    true = die KI plant auch Landungen an feindlichen Küsten [sofort]
     landungVorteil: 0.35, //            dafür nötiger Vorteil zur See vor der Küste, erlaubt -1 bis 1 [sofort]
     landungBrigaden: 3, //              dafür nötiger Platz auf Landungsschiffen in Brigaden, erlaubt 1 bis 50 [sofort]
-    friedenAbTagen: 60, //              vorher nimmt sie keine Waffenruhe an, erlaubt 0 bis 3000 [sofort]
+    friedenAbTagen: 30, //              vorher nimmt sie keine Waffenruhe an, erlaubt 0 bis 3000 [sofort]
   },
 
   dienste: {

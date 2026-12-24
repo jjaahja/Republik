@@ -248,44 +248,60 @@ Eine Sammlung von 752 Gefechten auf Divisionsebene von 1904 bis 1991 [61]:
 
 ## Ergebnis
 
-Stand Phase 6, je Szenario drei Startwerte, sofern nicht anders angegeben. Nachmessen: `npm run realismus -- 3`.
+Stand Phase 7, je Szenario drei Startwerte, sofern nicht anders angegeben. Nachmessen: `npm run realismus -- 3`.
 
 | Szenario | Messung | Urteil |
 |---|---|---|
-| Stellungskrieg | Saldo der Front nach 180 Tagen 1 bis 4 Zellen. Verluste 560 bis 1.210 (Russland) und 520 bis 990 (Ukraine) am Tag | im Band, **ukrainische Verluste einmal über 900** |
-| Abwehr | 72 bis 78 % der Drohnen, 63 bis 66 % der Marschflugkörper und 19 bis 23 % der ballistischen Raketen abgefangen. 104 bis 112 Drohnen und 10 bis 11 Raketen am Tag | im Band, bei Drohnen am unteren Rand |
-| Frontdrohnen | 25 bis 51 % der Verluste | im Band, einmal am unteren Rand |
-| Bewegungskrieg | 70 bis 78 Zellen in 30 Tagen | im Band |
+| Stellungskrieg | Saldo der Front nach 180 Tagen 0 bis 1 Zelle. Verluste 920 bis 1.090 (Russland) und 680 bis 760 (Ukraine) am Tag. Über ein ganzes Jahr mit acht Startwerten 1 bis 3 Zellen | im Band |
+| Abwehr | 72 bis 79 % der Drohnen, 65 bis 68 % der Marschflugkörper und 19 bis 21 % der ballistischen Raketen abgefangen. 107 bis 115 Drohnen und 10 bis 11 Raketen am Tag | im Band, bei Drohnen am unteren Rand |
+| Frontdrohnen | 29 bis 34 % der Verluste | im Band |
+| Bewegungskrieg | 62 bis 71 Zellen in 30 Tagen | im Band |
 | Einzelgefecht | 1 gegen 1 hält, 3 gegen 1 bricht nach 3,5 Tagen durch | im Band |
 | Golfkrieg | 27 bis 28 % der Panzer und 41 bis 42 % der Geschütze aus der Luft zerstört, 17 bis 32 eigene Maschinen verloren | im Band |
 | Leere Abwehr | Ohne Abfangraketen und Jäger kommt jede Rakete durch | erfüllt |
-| Bergkarabach | 208 bis 256 schwere Geräte verloren, 88 bis 90 % davon durch Drohnen und Luft | im Band |
+| Bergkarabach | 199 bis 233 schwere Geräte verloren, 85 bis 91 % davon durch Drohnen und Luft | **einmal ein Gerät unter dem Band** |
 | Bergkarabach, Gelände | **Aserbaidschan gewinnt nichts** | **außerhalb** |
-| Schwarzes Meer | 15 bis 17 russische Schiffe verloren, ukrainischer Seehandel bei 45 bis 54 % | Handel im Band, **Schiffe einmal um zwei über 15** |
-| Vollständige Blockade | Handel ab Tag 14 bei 9 bis 11 %, Rüstung sinkt um 17 bis 19 % | im Band |
+| Schwarzes Meer | 9 bis 16 russische Schiffe verloren, ukrainischer Seehandel bei 55 bis 58 % | Handel im Band, **Schiffe einmal um eins über 15** |
+| Vollständige Blockade | Handel ab Tag 14 bei 8 bis 9 %, Rüstung sinkt um 14 bis 15 % | im Band |
 | Rotes Meer | Durchfahrten minus 78 bis 79 %, ägyptischer Seehandel minus 12 %, deutscher kaum betroffen | im Band, Durchfahrten am oberen Rand |
-| Falkland | 2 bis 6 britische Schiffe versenkt, Sieg 29 bis 60 Tage nach der Landung | im Band, **Dauer einmal um einen Fünfteltag über 60** |
-| Raffinerien | 16 bis 27 % der Kapazität fallen aus, die Ölmenge sinkt um 2 bis 14 % | im Band |
+| Falkland | 2 bis 9 britische Schiffe versenkt, Sieg 29 bis 57 Tage nach der Landung | im Band |
+| Raffinerien | 18 bis 22 % der Kapazität fallen aus, die Ölmenge sinkt um 5 bis 9 % | im Band |
 | Technische Sanktionen | Russland deckt 69 % seines Bedarfs an Chips (ein Startwert) | im Band |
-| Kraftwerke | 35 bis 50 % der Leistung fallen aus, die Rüstung sinkt dadurch um 10 bis 20 % | im Band |
-| Langer Krieg | Ohne Handel gewinnt Russland in einem Jahr 138 und 47 Zellen mehr als mit Handel, im dritten Lauf 22 **weniger** | **ein Startwert außerhalb**, siehe unten |
-| Rückhalt | sinkt in einem Jahr Krieg um 7, 15 und 29 Punkte (Ukraine) und 7 bis 10 (Russland) | **ein Startwert über 25**, derselbe Lauf |
-| Wie Kriege enden | 92 beendete Kriege der KI aus vier Startwerten: 38 % durch Kapitulation, 62 % durch Vertrag oder Waffenruhe, im Mittel nach 141 Tagen. 52 Kriege liefen am Ende noch | im Band, nahe am oberen Rand von 40 %
+| Kraftwerke | 32 bis 46 % der Leistung fallen aus, die Rüstung sinkt dadurch um 8 bis 17 % | im Band |
+| Langer Krieg | Ohne Handel gewinnt Russland in einem Jahr 144 bis 285 Zellen mehr als mit Handel | im Band |
+| Rückhalt | sinkt in einem Jahr Krieg um 10 bis 11 Punkte (Ukraine) und 9 bis 10 (Russland) | im Band |
+| Wie Kriege enden | 417 beendete Kriege der KI aus 16 Startwerten: 39 % durch Kapitulation, 61 % durch Vertrag oder Waffenruhe | **am oberen Rand von 40 %**, siehe unten |
+| Kesselschlacht | Ohne Ausbruch fällt der Kessel nach 11 bis 25 Tagen. Beim Ausbruch entkommen 45 bis 54 % der Leute, alles schwere Gerät bleibt zurück | im Band, auf anderen Startwerten **teils darunter** |
+| Einbruch | 9 km am Tag ohne Reserve. Mit Eingreifreserve geht im Mittel 54 bis 65 % des Geländes verloren, das ohne sie fällt | im Band, auf anderen Startwerten **teils darüber** |
 | Geheimdienste | Netze bleiben im Median 89 Tage unentdeckt. Nach 142 Tagen trägt ein Netz einen Cyberangriff, 73 von 200 werden so alt | im Band
 | Cyber | Strom 1,5 Tage gestört, Aufklärung 5 Tage | im Band (Dauer ist gesetzt)
 | Satelliten | USA 8,5 und China 6,8 Lagebilder am Tag, Russland 0,3, Frankreich 0,1. Gestörte Satelliten sehen nichts | im Band
 | Untergang einer Atommacht | In zehn von zehn Läufen steigt Pakistan ab Tag 9 oder 10 einzeln durch die Stufen bis zur letzten Warnung. Indien stellt den Krieg ein, die Leiter sinkt wieder auf null. Kein Schlag | erfüllt
-| Dauertest | 44 Partien der KI über je ein Jahr: 27 bis 50 Kriege je Partie, **kein Atomschlag** | erfüllt |
+| Dauertest | 40 Partien der KI über je ein Jahr: 24 bis 54 Kriege je Partie, **kein Atomschlag** | erfüllt |
 
-**Zum Dauertest:** In den 44 Partien wurde auch kein einziges Mal gedroht, denn keine Atommacht geriet in Gefahr. Zehn weitere Partien mit einem erzwungenen Krieg je Partie (Indien und Pakistan, Russland und Polen, China und Indien, Nord- und Südkorea, Israel und Ägypten) blieben ebenfalls ohne Schlag und ohne Drohung. In acht einzeln verfolgten Kriegen dieser Art endeten sieben nach 64 bis 86 Tagen, keine Seite verlor mehr als 2 % ihrer Einwohner. Die Leiter selbst prüft deshalb nur das Szenario „Untergang einer Atommacht“ und die Regeltests. Dass die KI beim vollständigen Untergang zuschlagen kann, ist gewollt.
+**Zum Dauertest:** In den 40 Partien wurde auch kein einziges Mal gedroht, denn keine Atommacht geriet in Gefahr. Zehn weitere Partien in Phase 6 mit einem erzwungenen Krieg je Partie (Indien und Pakistan, Russland und Polen, China und Indien, Nord- und Südkorea, Israel und Ägypten) blieben ebenfalls ohne Schlag und ohne Drohung. In acht einzeln verfolgten Kriegen dieser Art endeten sieben nach 64 bis 86 Tagen, keine Seite verlor mehr als 2 % ihrer Einwohner. Die Leiter selbst prüft deshalb nur das Szenario „Untergang einer Atommacht“ und die Regeltests. Dass die KI beim vollständigen Untergang zuschlagen kann, ist gewollt.
 
-**Zum langen Krieg:** Mit einem von drei Startwerten bricht die ukrainische Front im letzten Vierteljahr auch mit Handel. Zur Klärung liefen je acht Startwerte. Ein später Durchbruch kam in Phase 5 einmal vor (24 Zellen), in Phase 6 einmal (52 Zellen) und in Phase 6 ohne Cyber einmal (25 Zellen). Sonst blieb der Saldo bei 0 bis 8 Zellen. Phase 6 macht Durchbrüche also nicht erkennbar häufiger. Ob sie größer ausfallen, lässt sich aus einem Fall nicht sagen. An den Werten wurde deshalb nichts geändert.
+**Zur Aussicht:** 1.963 Angriffe auf 60 Startwerten, die beim Einstellen nicht dabei waren, 22 % davon gelungen. Nachmessen: `node scripts/aussicht.ts 101 160`.
+
+| Angezeigt | 5 % | 14 % | 25 % | 34 % | 45 % | 55 % | 65 % | 75 % | 84 % | 92 % |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Gelungen | 3 % | 12 % | 23 % | 32 % | 44 % | 58 % | 76 % | 63 % | 80 % | 87 % |
+
+Die Spanne enthielt in jeder Gruppe die tatsächliche Quote. Hohe Werte sind ungenauer, weil es dort weniger Fälle gab. Dauer und Verluste lassen sich nur grob vorhersagen (rund 30 und 26 % der Unterschiede erklärt), deshalb stehen dort breite Bereiche.
+
+**Zur Kesselschlacht:** Zehn ukrainische Brigaden in einem geschlossenen Ring. Zwei Dinge entstanden erst nach dem ersten Lauf: Wer sich zu Fuß durchschlägt, zählt als entkommen (vorher zählten nur ganze Brigaden, das ergab null), und der Anteil `sickernAnteil` stieg von 0,5 auf 0,6. **Als Verband kam keine Brigade durch**, alle Entkommenen sind Leute ohne Gerät. Auf acht unbenutzten Startwerten lagen zwei Kessel mit 9 und 10 Tagen unter dem Band und ein Ausbruch mit 34 %.
+
+**Zum Einbruch:** Der Aufbau wurde mehrmals geändert, bis ohne Reserve überhaupt ein Einbruch entstand: Das Loch ist jetzt gut 200 km breit, vier russische Armeen greifen an. Gemessen wird das verlorene Gelände im Mittel über zwei Wochen, denn am Ende dieser Zeit war es oft gleich. Die Bänder blieben unverändert. Auf acht unbenutzten Startwerten half die Reserve sechsmal deutlich (31 bis 68 %), einmal wenig (76 %) und einmal nicht (108 %).
+
+**Zu den Kriegsenden in Phase 7:** Weil die KI besser angreift, endeten zunächst 46 % der Kriege durch Kapitulation (382 Kriege, 16 Startwerte). Seit sie schon nach 30 statt 60 Tagen verhandelt (`friedenAbTagen`), sind es 39 %. Eingestellt wurde auf acht Startwerten (37 %), die acht anderen ergaben 42 % und damit knapp zu viel.
+
+**Zum langen Krieg:** In Phase 5 und 6 brach die ukrainische Front mit etwa einem von acht Startwerten spät im Jahr ein. In Phase 7 blieb der Saldo mit allen acht Startwerten bei 1 bis 3 Zellen. Die KI hält jetzt eine Eingreifreserve. Dass sie der Grund ist, wurde nicht einzeln geprüft.
 
 **Zu den Kriegsenden:** In drei Kalibrierläufen in Phase 5 endete auch der Krieg zwischen Russland und der Ukraine durch Vertrag, an Tag 71, 86 und 99. Im Ergebnislauf wurde das nicht einzeln mitgeschrieben. Im Szenario „Langer Krieg“ ist der Friedenswille der KI abgeschaltet.
 
 **Zur Industrie:** Die Mengen in den Szenarien 11 und 13 sind gesetzt: 60 Drohnen am Tag gegen eine Raffinerie, 55 Drohnen und 5 Raketen gegen eine Stadt. Wirkung und Reparaturdauer wurden so eingestellt, dass die Bänder passen. Die Streuung zwischen den Startwerten ist groß.
 
-**Bekannte Abweichung:** Im Bergkarabach-Szenario zermürben die Drohnen den Verteidiger, aber der Durchbruch bleibt aus. Zwei Gründe: Das Szenario kämpft an der heutigen Grenze im Gebirge, nicht im Tiefland, in dem Aserbaidschan 2020 vorankam. Und die KI bündelt ihre Kräfte nicht an einer Stelle. Ein Versuch, sie das tun zu lassen, ließ die ukrainische Front brechen und wurde verworfen.
+**Bekannte Abweichung:** Im Bergkarabach-Szenario zermürben die Drohnen den Verteidiger, aber der Durchbruch bleibt aus. Zwei Gründe: Das Szenario kämpft an der heutigen Grenze im Gebirge, nicht im Tiefland, in dem Aserbaidschan 2020 vorankam. Seit Phase 7 bündelt die KI ihre Kräfte, das reicht hier aber nicht: Die Gebirgszellen haben eine Verteidigung von 58 bis 108, auf einer Frontbreite passen nur etwa 25 bis 50 Angriffskraft.
 
 **Zum Seekrieg:** Im Falkland-Szenario zählen argentinische Bombenladungen als Seezielraketen (80 statt der echten Handvoll), weil das Spiel über See nur Raketen kennt. Die Ergebnisse streuen stark. In einem Lauf mit fünf Startwerten lag ein britischer Verlust mit einem Schiff unter dem Band. Die Werte für Küstenraketen, Flugzeuge und Seedrohnen wurden so eingestellt, dass die Bänder passen. Das Verhältnis der drei Ursachen ist nicht belegt.
 

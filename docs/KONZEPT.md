@@ -181,3 +181,4 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W75 | Oberfläche und KI rechnen mit derselben Aussicht, jede mit dem Wissen ihrer eigenen Aufklärung | Die KI weiß nicht mehr als ein Mensch an ihrer Stelle |
 | W76 | Die KI plant Zangen nur mit klarer Übermacht (`zangeAb` 1,4) und bricht nur nahe der eigenen Front aus | Mit niedrigerer Schwelle verlor sie ganze Fronten |
 | W77 | Neue Brigaden gehen in der Aufstellung von selbst zum Schwerpunkt, wenn es einen gibt | Ein Handgriff weniger, änderbar |
+| W78 | Die KI verhandelt schon nach 30 statt 60 Kriegstagen | Seit sie besser angreift, endeten sonst zu viele Kriege durch Kapitulation |

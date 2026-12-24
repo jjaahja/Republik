@@ -25,7 +25,8 @@ for (const [pfad, w] of Object.entries(JSON.parse(process.env.WERTE ?? "{}"))) {
   ort[letzter] = w;
 }
 const k = leseKarte();
-const saaten = Array.from({ length: Number(process.argv[2] ?? 2) }, (_, i) => i + 1);
+/** AB=9 beginnt bei Startwert 9: Eingestellte Werte gehören auf Startwerten geprüft, die beim Einstellen nicht dabei waren */
+const saaten = Array.from({ length: Number(process.argv[2] ?? 2) }, (_, i) => i + Number(process.env.AB ?? 1));
 const nur = Number(process.argv[3] ?? 0);
 const dran = (n: number) => !nur || nur === n;
 const nr = (id: string) => k.staaten.findIndex((s) => s.id === id);

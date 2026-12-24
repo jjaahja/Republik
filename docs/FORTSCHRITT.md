@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Die Phasen 0 bis 6 sind gebaut, Phase 7 läuft.** Es ist nichts deployt, dafür braucht es eine Zustimmung.
+**Die Phasen 0 bis 7 sind gebaut.** Es ist nichts deployt, dafür braucht es eine Zustimmung.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -13,20 +13,33 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 4. Industrie | Rohstoffe, Chips, Energie, Handel, Sanktionen, Mobilmachung, Forschung, Instandsetzung | Langer Krieg wird an der Industrie entschieden | gebaut |
 | 5. Politik | Allianzen mit Beistandspflicht, Verhandlungen, Friedensschluss, Rückhalt, Besatzung und Widerstand | Partien enden durch Verträge, nicht nur durch Eroberung | gebaut |
 | 6. Eskalation | Cyber, Satelliten, Geheimdienste, Abschreckung mit Atomwaffen | Zufälliger Atomkrieg der KI ist im Dauertest ausgeschlossen | gebaut |
-| 7. Landkrieg vertiefen | Schwerpunkt, Reserven, Zange, Kessel, Aussicht vor dem Angriff, KI bündelt Kräfte | Eine Operation lässt sich als Ganzes planen, die angezeigte Aussicht stimmt | im Bau |
+| 7. Landkrieg vertiefen | Schwerpunkt, Reserven, Zange, Kessel, Aussicht vor dem Angriff, KI bündelt Kräfte | Eine Operation lässt sich als Ganzes planen, die angezeigte Aussicht stimmt | gebaut |
 
-## Phase 7: Bauplan (läuft)
+## Phase 7: Ergebnis
 
-Landkrieg vertiefen, von dir gewählt am 24.12.2026. Fertig, wenn sich eine Operation mit Schwerpunkt, Reserve und Zange planen lässt, die angezeigte Aussicht stimmt und die KI dieselben Mittel nutzt, ohne dass die Ukraine-Front aus der Bandbreite fällt.
+- [x] **Schwerpunkt:** Eine Armee der Gruppe bekommt nach und nach Brigaden der anderen, in drei Stufen. Ruhige Abschnitte behalten so viel, wie dem gesichteten Gegner entspricht
+- [x] **Zweite Staffel und Eingreifreserve** als Aufträge: erschöpfte Brigaden ablösen, durchstoßen, Einbrüche abfangen
+- [x] **Zange:** zwei Armeen, ein Treffpunkt. Das Spiel schlägt Arme, Etappen und gemeinsamen Beginn vor, alles ist änderbar
+- [x] **Kessel:** auf der Karte sichtbar, mit Stärke und Vorrat. Der Belagerer riegelt ab oder räumt, der Eingeschlossene hält oder bricht aus. Ohne Vorrat geben Brigaden nach und nach auf
+- [x] **Aussicht:** Jede Etappe zeigt vor dem Start eine Spanne, dazu Dauer, Verluste und Gründe. Sie rechnet nur mit dem, was die eigene Aufklärung kennt
+- [x] Die KI bündelt Kräfte, hält Reserven, plant Zangen und bricht aus. Jeder Teil ist in `spiel.config.ts` abschaltbar
+- [x] Spielstände von `SCHEMA` 9 laufen weiter, Test vorhanden
 
-1. [x] Bandbreiten mit Quellen: `REALISMUS.md`, Abschnitte 24 bis 26
-2. [ ] Simulation, `SCHEMA` 10: Schwerpunkt und Staffelung (`schwerpunkt.ts`), Zange (`zange.ts`), Kessel (`kessel.ts`)
-3. [ ] KI bündelt Kräfte und hält eine Eingreifreserve, abschaltbar
-4. [ ] Aussicht (`src/shared/aussicht.ts`), geeicht an simulierten Angriffen
-5. [ ] Sicht und Oberfläche
-6. [ ] Abschluss: Prüfungen, Doku, Apps, Probierseite
+**Eichung der Aussicht:** 1.963 simulierte Angriffe auf 60 Startwerten, die beim Einstellen nicht dabei waren. Aus angezeigten 14 % wurden 12 %, aus 34 % 32 %, aus 55 % 58 %, aus 65 % 76 %, aus 75 % 63 %, aus 84 % 80 %. In jeder Gruppe lag die tatsächliche Quote in der angezeigten Spanne.
 
-Geändert gegenüber dem Plan: Die Aussicht kommt nach der KI. Sie muss an dem Gegner geeicht werden, gegen den man später spielt.
+**Klicks:** Wer jeden Tag eingreift, gewinnt höchstens doppelt so viel Gelände wie jemand, der nur neu plant, wenn ein Plan erfüllt ist. **Wer einmal plant und nie wieder hinsieht, bleibt aber zurück:** Im Test waren es 17 Zellen statt 36 und mehr, weil eine Armee nach dem letzten Ziel stehen bleibt.
+
+**Offen aus Phase 7:**
+
+- Bergkarabach: Aserbaidschan gewinnt weiter kein Gelände. Die Gebirgszellen sind stärker, als eine Frontbreite an Angriffskraft aufnehmen kann. Bündeln hilft dort nicht
+- Beim Ausbruch aus einem geschlossenen Ring kam im Szenario keine Brigade als Verband durch. Die Leute schlagen sich ohne Gerät durch. Gegen dünne Ringe gelingt der Ausbruch (Regeltest)
+- KI-Kriege enden etwas zu oft mit einem Sieg statt einem Vertrag, siehe `REALISMUS.md`
+
+**Dauertest:** 40 Partien der KI über je ein Jahr, 24 bis 54 Kriege je Partie, kein Atomschlag und keine Drohung.
+
+**Rechenzeit**, 99 % der Ticks ohne Störungen der Maschine, Mittel aus drei Durchläufen im Wechsel mit Phase 6: 5 Staaten 15,6 ms (vorher 15,9), 20 Staaten 20,8 ms (vorher 20,1), 50 Staaten **26,3 ms** (vorher 25,6, Grenze 25). Mit den Störungen dieser Maschine waren es 21 bis 26, 31 bis 33 und 36 bis 40 ms.
+
+**Tests:** 151 für Regeln und Karte, 21 für den Server, 46 Browserschritte bei 360 und 1280 px.
 
 ## Phase 0: Ergebnis
 
@@ -189,10 +202,10 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die beim Ziehen der Karte die Bildrate anzeigt.
 - **Rechenzeit auf Cloudflare** ist nicht gemessen. Das geht erst mit einem Deploy.
 - **Bergkarabach:** Im Vergleichsfall gewinnt Aserbaidschan kein Gelände (`REALISMUS.md`).
-- **Langer Krieg:** Mit etwa einem von acht Startwerten bricht die ukrainische Front spät im Jahr auch mit Handel. Das war schon in Phase 5 so, fiel dort aber nicht auf (`REALISMUS.md`).
-- **Werte knapp neben dem Band:** je einmal in drei Läufen russische Schiffe (17 statt höchstens 15), ukrainische Verluste (990 statt höchstens 900 am Tag) und die Dauer im Falkland-Szenario (60,2 statt höchstens 60 Tage).
+- **Langer Krieg:** Der späte Einbruch der ukrainischen Front aus Phase 6 trat in Phase 7 mit acht Startwerten nicht mehr auf (1 bis 3 Zellen in einem Jahr). Ob er ganz verschwunden ist, lässt sich aus acht Läufen nicht sagen.
+- **Werte knapp neben dem Band:** je einmal in drei Läufen russische Schiffe (16 statt höchstens 15) und armenische Gerätverluste (199 statt mindestens 200). Kessel, Eingreifreserve und Kriegsenden streuen auf unbenutzten Startwerten ebenfalls über den Rand (`REALISMUS.md`).
 - **Schluss einer Partie durch Atomkrieg** ist mit gestellten Spielständen und in Regeltests geprüft, nicht in einer Runde mit echten Menschen.
-- **Sehr große Weltkriege:** Mit 20 kriegführenden Staaten liegen die langsamsten Ticks an der Grenze von 25 ms, mit 50 mit 33 bis 36 ms darüber.
+- **Sehr große Weltkriege:** Mit 20 kriegführenden Staaten liegen die langsamsten Ticks an der Grenze von 25 ms, mit 50 je nach Tagesform der Maschine mit 26 bis 36 ms darüber.
 - **Apps** liefen noch auf keinem echten Handy, keinem Windows- und keinem Mac-Rechner.
 - **Verluste im Stellungskrieg** liegen näher beieinander, als die meisten Schätzungen sagen.
 - Umstrittene Gebiete außer der Ukraine sind nicht einzeln geprüft (`DATEN.md`).
@@ -210,3 +223,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **23.12.2026:** Phase 4 gebaut: Rohstoffe, Sanktionen, Mobilmachung, Forschung, Werkstätten, Waffenlieferungen.
 - **24.12.2026:** Phase 5 gebaut: Friedensverträge, Rückhalt, Besatzung, Allianzen.
 - **24.12.2026:** Phase 6 gebaut: Geheimdienste, Cyber, Satelliten, Eskalationsleiter, Atomwaffen. Damit sind alle geplanten Phasen gebaut.
+- **24.12.2026:** Phase 7 gebaut: Schwerpunkt, Staffel, Eingreifreserve, Zange, Kessel, Aussicht vor dem Angriff.
