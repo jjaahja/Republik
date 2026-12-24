@@ -291,13 +291,37 @@ export const spiel = {
     meldenStunden: 240, //              so lange zeigt die Karte versenkte Schiffe, erlaubt 0 bis 5000 [sofort]
   },
 
+  /** Einschätzung vor einem Angriff: Wahrscheinlichkeit, dass das Ziel in dieser Zeit fällt */
+  aussicht: {
+    tage: 30, //                        erlaubt 5 bis 365 [sofort]
+    /** Gewichte der logistischen Rechnung, geeicht mit scripts/aussicht.ts. Nach Änderungen am Kampf neu eichen, erlaubt -20 bis 20 [sofort] */
+    gewichte: {
+      grund: -1.67,
+      tor: 0.36, //                     Übermacht an der Einbruchstelle
+      weg: 0.22, //                     am Weg
+      umkreis: 0.42, //                 im weiten Umkreis
+      zellen: -1.01, //                 Länge des Wegs
+      gelaende: 0.5,
+      fluss: -0.75,
+      plan: 0.15,
+      orga: 0.43,
+      vorrat: 0.43,
+      unbekannt: 1.19, //               Wo niemand gesehen wird, steht meist auch weniger
+      vorsichtig: -0.1,
+      entschlossen: 0.16,
+      durchbruch: -0.4,
+      breit: 0,
+    },
+    spanne: 0.4, //                     halbe Breite der angezeigten Spanne bei voller Aufklärung, erlaubt 0 bis 5 [sofort]
+    spanneUnbekannt: 0.7, //            zusätzlich, wenn vom Weg nichts bekannt ist, erlaubt 0 bis 5 [sofort]
+  },
   /** Schwerpunkt, Staffeln, Eingreifreserve und Zange */
   operation: {
     abgabeAmTag: 4, //                  so viele Brigaden bekommt der Schwerpunkt einer Armeegruppe täglich, erlaubt 0 bis 50 [sofort]
     /** Teil aller Brigaden der Gruppe, der am Schwerpunkt stehen soll: leicht, deutlich, alles auf eine Karte */
     anteil: [0.35, 0.5, 0.65], //       erlaubt 0.05 bis 0.95 [sofort]
     mindestJeZelle: 0.4, //             so viele Brigaden je Frontzelle behält, wer abgibt, erlaubt 0 bis 10 [sofort]
-    mindestGegen: 0.6, //               und mindestens diesen Teil der Soldaten, die ihm gegenüber gesichtet sind, erlaubt 0 bis 5 [sofort]
+    mindestGegen: 1, //               und mindestens diesen Teil der Soldaten, die ihm gegenüber gesichtet sind, erlaubt 0 bis 5 [sofort]
     staffelTiefe: 2, //                 so viele Zellen hinter der Front stehen Staffel und Eingreifreserve, erlaubt 1 bis 10 [sofort]
     abloesenJeBefehl: 2, //             so viele erschöpfte Brigaden löst eine Staffel auf einmal ab, erlaubt 0 bis 50 [sofort]
     durchbruchZellen: 3, //             so viele Zellen muss die vordere Armee nehmen, damit die Staffel nachstößt, erlaubt 1 bis 50 [sofort]
@@ -492,6 +516,18 @@ export const spiel = {
     hilfsanteil: 0.35, //               Teil der Truppen für Verbündete, erlaubt 0 bis 1 [sofort]
     verschiebenAmTag: 6, //             so viele Brigaden schickt sie täglich in bedrohte Abschnitte, erlaubt 0 bis 50 [sofort]
     gegnerJeGrundlast: 8000, //         so viele gesichtete Feinde wiegen so viel wie eine Zelle Front, erlaubt 100 bis 1000000 [sofort]
+    buendelt: true, //                  true = sie bildet Schwerpunkte statt überall gleich stark zu stehen [sofort]
+    schwerpunktAb: 1.1, //              so viel mehr als für einen Angriff nötig muss die gebündelte Übermacht versprechen, erlaubt 0.1 bis 10 [sofort]
+    schwerpunktStufe: 0, //             wie stark sie bündelt: 0 leicht, 1 deutlich, 2 alles auf eine Karte [sofort]
+    schwerpunktTage: 21, //             so oft prüft sie den Schwerpunkt neu, erlaubt 1 bis 1000 [sofort]
+    haeltReserve: true, //              true = sie hält eine Eingreifreserve hinter der Front [sofort]
+    reserveAbArmeen: 4, //              sobald so viele Armeen an der Front stehen, erlaubt 2 bis 100 [sofort]
+    zieleProbe: 4, //                   so viele Städte vergleicht sie nach der Aussicht, bevor sie ein Ziel wählt. 1 = nur nach Größe, erlaubt 1 bis 20 [sofort]
+    zange: true, //                     true = sie plant Zangenangriffe, wo der Frontverlauf es anbietet [sofort]
+    zangeAb: 1.4, //                    so viel mehr Übermacht als für einen einfachen Angriff verlangt sie für beide Arme, erlaubt 0.1 bis 20 [sofort]
+    zangeKm: 250, //                    so lang darf ein Arm höchstens sein, erlaubt 50 bis 2000 [sofort]
+    ausbruchBisKm: 150, //              so nah an der eigenen Linie brechen eingeschlossene Truppen aus, erlaubt 0 bis 2000 [sofort]
+    raeumenAb: 1.5, //                  Übermacht, ab der sie einen Kessel räumt statt ihn auszuhungern, erlaubt 0 bis 20 [sofort]
     frontanteil: 0.95, //               höchstens so viel der Truppe steht an der Front, erlaubt 0.1 bis 1 [sofort]
     brigadenJeFrontzelle: 3, //         so dicht will sie eine Front besetzen, erlaubt 0.2 bis 20 [sofort]
     pausenOrga: 0.5, //                 unter dieser mittleren Kampffähigkeit bricht sie Angriffe ab, erlaubt 0 bis 1 [sofort]

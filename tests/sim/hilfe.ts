@@ -69,7 +69,7 @@ export function ohneOperation(o: Record<string, unknown>) {
   o.version = 9;
   delete o.kessel;
   for (const a of o.armeen as Record<string, unknown>[]) for (const f of ["zange", "raeumt"]) delete a[f];
-  for (const g of o.gruppen as Record<string, unknown>[]) for (const f of ["schwer", "stufe"]) delete g[f];
+  for (const g of (o.gruppen ?? []) as Record<string, unknown>[]) for (const f of ["schwer", "stufe"]) delete g[f];
   for (const s of o.staaten as Record<string, unknown>[]) delete s.gefangen;
 }
 /** Macht aus einem gepackten Spielstand einen von vor der Eskalation */

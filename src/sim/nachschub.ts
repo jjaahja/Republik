@@ -181,13 +181,14 @@ export function versorge(l: Lage, staat: number) {
   }
 }
 
-/** Täglicher Ersatz. Truppen an der Front zuerst, neue Verbände zuletzt. Material bleibt dabei in der Bilanz des Staats. */
+/** Täglicher Ersatz. Der Schwerpunkt an der Front zuerst, dann die übrige Front, neue Verbände zuletzt. Material bleibt dabei in der Bilanz des Staats. */
 export function frischeAuf(l: Lage, staat: number) {
   const { c } = l.r;
   const s = l.staat(staat);
   const maske = l.frontmaske();
   const jetzt = l.z.stunde;
-  const rang = (b: Brigade) => (b.bereit > jetzt ? 2 : maske[b.ort] ? 0 : 1);
+  const schwer = new Set(l.z.gruppen.filter((g) => g.staat === staat && g.schwer).map((g) => g.schwer));
+  const rang = (b: Brigade) => (b.bereit > jetzt ? 3 : !maske[b.ort] ? 2 : schwer.has(b.armee) ? 0 : 1);
   const br = (l.jeStaat[staat] ?? []).filter((b) => b.lage !== AUF_SEE && !l.tot.has(b)).sort((x, y) => rang(x) - rang(y) || x.id - y.id);
   const tausche = (hat: number, will: number, vorrat: number, hoechstens: number) =>
     will >= hat ? Math.min(will - hat, vorrat, Math.ceil(hoechstens)) : will - hat;
