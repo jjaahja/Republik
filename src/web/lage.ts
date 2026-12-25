@@ -1,4 +1,5 @@
 /** Übersetzt die eigene Sicht in das, was Karte und Tafeln brauchen. Reine Funktionen ohne React. */
+import { phaseVon } from "../shared/operationen.ts";
 import { spiel } from "../../spiel.config.ts";
 import { type Vertrag, wirkung } from "../shared/vertrag.ts";
 import { breite, KEIN_NACHBAR, type Karte, laenge } from "../shared/karte.ts";
@@ -146,7 +147,7 @@ const nahAn = (p: Rgb, q: Rgb) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
 /** Angriffspfeile: vom Schwerpunkt der vorderen Hälfte zum ersten Ziel. Spätere Etappen nur bei gewählten Armeen. */
 export function pfeileVon(
   k: Karte,
-  a: Pick<Ansicht, "truppen" | "armeen" | "linien" | "fronten">,
+  a: Pick<Ansicht, "truppen" | "armeen" | "linien" | "fronten" | "operationen">,
   gewaehlt: ReadonlySet<number>,
   vorschau: { armeen: readonly number[]; zelle: number } | null,
 ): Pfeil[] {
@@ -160,6 +161,7 @@ export function pfeileVon(
     const x = a.armeen[n];
     if (!x) return [];
     const wahl = gewaehlt.has(n);
+    const phase = phaseVon(a.operationen, n);
     // Bei einer Angriffslinie zeigt der Pfeil auf die Mitte des eigenen Streifens
     const streifen = (z: number) => a.linien[n]?.linien[z];
     const ziele = zieleVon(x);
@@ -205,11 +207,23 @@ export function pfeileVon(
         gewaehlt: wahl,
         zange,
         breit,
+        phase: i ? 0 : phase,
       });
       von = p;
     }
     if (vorschau?.armeen.includes(n))
-      r.push({ von, nach: stelle(k, vorschau.zelle), nr: 0, zaehlt: false, plan: 0, los: false, gewaehlt: true, zange: 0, breit: false });
+      r.push({
+        von,
+        nach: stelle(k, vorschau.zelle),
+        nr: 0,
+        zaehlt: false,
+        plan: 0,
+        los: false,
+        gewaehlt: true,
+        zange: 0,
+        breit: false,
+        phase: 0,
+      });
     return r;
   });
 }

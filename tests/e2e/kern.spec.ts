@@ -298,7 +298,7 @@ test("Front zuweisen, Angriff planen, Gelände gewinnen", async () => {
   await expect(anna.getByRole("radio", { name: "Durchbruch" })).toHaveAttribute("aria-checked", "true");
   await anna.getByLabel("Greift an").selectOption({ label: "einige Stunden später" });
   await expect(plan.getByRole("group", { name: "Verzögerung" })).toBeVisible();
-  await anna.getByLabel("Greift an").selectOption({ label: "mit dem Start der Operation" });
+  await anna.getByLabel("Greift an").selectOption({ label: "mit dem Startbefehl" });
   await expect(plan.getByText("Verzögerung")).toHaveCount(0);
   await passt(anna);
   await bild(anna, "09-plan");
@@ -436,6 +436,69 @@ test("Armeegruppe führen und Brigaden einzeln befehligen", async () => {
   await expect(knopf(anna, "An den General")).toBeVisible();
   await knopf(anna, "An den General").click();
   await expect(knopf(anna, "An den General")).toHaveCount(0);
+  await knopf(anna, "Schließen").click();
+});
+
+test("Operation in Phasen planen, verschieben, starten und eine Phase anhalten", async () => {
+  await tafel(anna, "Heer");
+  // Dritte Armee, damit jede Phase eine hat
+  await anna.locator(".armeen button").first().click();
+  for (let n = 0; n < 2; n++) await anna.locator(".brigaden input").nth(n).check();
+  await knopf(anna, "2 Brigaden selbst führen").click();
+  await knopf(anna, "Neue Armee daraus").click();
+  await knopf(anna, "Armee bilden").click();
+  await tafel(anna, "Heer");
+  await knopf(anna, "Operation planen").click();
+  await anna.getByLabel("Name der Operation").fill("Pruth");
+  const felder = anna.locator(".zuteilung label").filter({ hasNotText: ", alle" }).locator("select");
+  await expect(felder).toHaveCount(3);
+  for (const n of [0, 1, 2]) await felder.nth(n).selectOption({ label: `Phase ${n + 1}` });
+  await passt(anna);
+  await bild(anna, "10-op-anlegen");
+  await knopf(anna, "Anlegen").click();
+  const op = anna.getByRole("complementary", { name: "Operation" });
+  await expect(op).toContainText("In Planung");
+  await expect(op.locator(".phasenkopf")).toHaveCount(3);
+  await expect(op).toContainText("noch keinen Angriffsplan");
+  await passt(anna);
+  // Beginn von Phase 2 erst einstellen, dann mit dem Finger und mit der Tastatur verschieben
+  await op.locator(".phasenkopf").nth(1).click();
+  await op.getByLabel("Beginnt").selectOption({ label: "nach Phase 1" });
+  await expect(op.locator(".phasenkopf").nth(1)).toContainText("24 Stunden nach Phase 1");
+  const beginn = op.getByRole("slider", { name: "Beginn von Phase 2" });
+  await beginn.scrollIntoViewIfNeeded();
+  const r = (await beginn.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  await anna.mouse.move(r.x + r.width * 0.3, r.y + r.height / 2);
+  await anna.mouse.down();
+  await anna.mouse.move(r.x + r.width * 0.6, r.y + r.height / 2, { steps: 5 });
+  await anna.mouse.up();
+  await expect.poll(async () => Number(await beginn.getAttribute("aria-valuenow"))).toBeGreaterThan(24);
+  const gezogen = Number(await beginn.getAttribute("aria-valuenow"));
+  await beginn.press("ArrowLeft");
+  await expect(beginn).toHaveAttribute("aria-valuenow", String(gezogen - 6));
+  await op.locator(".phasenkopf").nth(2).click();
+  await op.getByLabel("Beginnt").selectOption({ label: "auf meinen Befehl" });
+  await passt(anna);
+  await op.locator(".zeitleiste").scrollIntoViewIfNeeded();
+  await bild(anna, "10-op-zeit");
+  // Starten: Phase 1 beginnt, Phase 2 wartet. Danach hält nur Phase 1 an.
+  await knopf(anna, "Operation starten").click();
+  await tempo(anna, 4);
+  await expect(op).toContainText("Läuft, Phase 1 von 3", { timeout: 30_000 });
+  await tempo(anna, 0);
+  await op.locator(".phasenkopf").nth(0).click();
+  await expect(op.locator(".phasenkopf").nth(0)).toContainText("Greift an");
+  await knopf(anna, "Phase anhalten").click();
+  await expect(op.locator(".phasenkopf").nth(0)).toContainText("Steht");
+  await passt(anna);
+  await bild(anna, "10-op-laeuft");
+  await knopf(anna, "Operation abbrechen").click();
+  await knopf(anna, "Ja, Operation abbrechen").click();
+  await expect(op).toContainText(/Armeen am Ziel|Beendet|Alle Ziele/);
+  await passt(anna);
+  await bild(anna, "10-op-bilanz");
+  await knopf(anna, "Aus der Liste nehmen").click();
+  await expect(knopf(anna, "Operation planen")).toBeVisible();
   await knopf(anna, "Schließen").click();
 });
 

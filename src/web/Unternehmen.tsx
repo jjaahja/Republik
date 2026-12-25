@@ -1,0 +1,695 @@
+/** Operation in Phasen: anlegen, auf der Zeitleiste planen, führen und auswerten. */
+import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { spiel } from "../../spiel.config.ts";
+import { offen, P_BEFEHL, P_START, P_STUNDEN, P_ZIELE, S_ANHALTEN, S_TROTZDEM, S_WARTEN, wartet } from "../shared/operationen.ts";
+import type { Ansicht, Operationssicht } from "../sim/index.ts";
+import { auftrag, hatPlan, laeuft } from "./Angriff.tsx";
+import { aussichtVon } from "./aussicht.ts";
+import { datumKurz, zahl } from "./format.ts";
+import { etappenVon, farbeVonArmee } from "./frontlage.ts";
+import { armeeWerte, zieleVon } from "./lage.ts";
+import { spieldatum } from "./spieldatum.ts";
+import type { Steuerung } from "./steuerung.ts";
+import { Auswahlfeld, Bestaetigen, Knopf, Kopf, Umbenennen, Wahl, Wert, Zaehler, Zeile } from "./teile.tsx";
+import { welt } from "./welt.ts";
+import { striche, type Verschiebung, type Zeile as Zeitzeile, zeitleiste } from "./zeitleiste.ts";
+
+const LANDUNG = 4;
+/** Operation, in der eine Armee gerade steht, und ihre Phase ab 0 */
+export function einsatzVon(a: Pick<Ansicht, "operationen">, armee: number): { id: number; o: Operationssicht; phase: number } | null {
+  for (const [id, o] of Object.entries(a.operationen)) {
+    const phase = offen(o) ? o.phasen.findIndex((p) => p.armeen.includes(armee)) : -1;
+    if (phase >= 0) return { id: Number(id), o, phase };
+  }
+  return null;
+}
+const tage = (h: number) => (h < 36 ? `${Math.max(1, Math.round(h))} Stunden` : `${Math.round(h / 24)} Tage`);
+const armeen = (n: number) => (n === 1 ? "1 Armee" : `${n} Armeen`);
+function stand(o: Operationssicht, jetzt: number): string {
+  if (!offen(o)) return "Beendet";
+  if (o.halt >= 0) return "Angehalten";
+  if (o.seit < 0) return "In Planung";
+  if (o.seit > jetzt) return `Beginnt in ${tage(o.seit - jetzt)}`;
+  const nr = o.phasen.findLastIndex((p) => p.ab >= 0) + 1;
+  return `Läuft, Phase ${Math.max(1, nr)} von ${o.phasen.length}`;
+}
+
+// ---------- Liste und Anlegen, in der Tafel „Heer“ ----------
+
+export function Operationsliste({ s }: { s: Steuerung }) {
+  const { a } = s;
+  const l = Object.entries(a.operationen).sort((x, y) => Number(offen(y[1])) - Number(offen(x[1])) || Number(y[0]) - Number(x[0]));
+  const frei = Object.keys(a.armeen).length > 0 && l.filter(([, o]) => offen(o)).length < spiel.grenzen.operationenJeStaat;
+  if (!l.length && !frei) return null;
+  return (
+    <section>
+      <h3>Operationen</h3>
+      {l.length > 0 ? (
+        <ul className="operationen">
+          {l.map(([n, o]) => (
+            <Zeile
+              key={n}
+              tu={() => {
+                s.oeffne({ art: "operation", id: Number(n) });
+                const m = o.phasen.flatMap((p) => p.armeen).map((x) => armeeWerte(a, x).mitte);
+                const da = m.find((x) => x >= 0);
+                if (da !== undefined) s.zeige(da);
+              }}
+              titel={o.name}
+              neben={<b className="punktstand offen">{stand(o, a.zeit.stunde)}</b>}
+              text={`${o.phasen.length === 1 ? "1 Phase" : `${o.phasen.length} Phasen`}, ${armeen(o.phasen.reduce((x, p) => x + p.armeen.length, 0))}`}
+            />
+          ))}
+        </ul>
+      ) : (
+        <p className="leise">Führe mehrere Armeen in Phasen: zum Beispiel erst im Norden fesseln, dann im Süden durchbrechen.</p>
+      )}
+      {frei && <Anlegen s={s} />}
+    </section>
+  );
+}
+function Anlegen({ s }: { s: Steuerung }) {
+  const { a } = s;
+  const [name, setzeName] = useState<string | null>(null);
+  const [wahl, setzeWahl] = useState<ReadonlyMap<number, number>>(new Map());
+  // Nach dem Anlegen gleich öffnen, sobald sie in der Ansicht steht
+  const neueste = Math.max(0, ...Object.keys(a.operationen).map(Number));
+  const vorher = useRef(-1);
+  useEffect(() => {
+    if (vorher.current < 0 || neueste <= vorher.current) return;
+    vorher.current = -1;
+    s.oeffne({ art: "operation", id: neueste });
+  });
+  if (name === null)
+    return (
+      <Knopf
+        tu={() => {
+          // Wer schon einen Plan hat und noch frei ist, steht in der ersten Phase
+          setzeWahl(
+            new Map(Object.entries(a.armeen).flatMap(([n, x]) => (hatPlan(x) && !einsatzVon(a, Number(n)) ? [[Number(n), 0]] : []))),
+          );
+          setzeName(`Operation ${Object.keys(a.operationen).length + 1}`);
+        }}
+      >
+        Operation planen
+      </Knopf>
+    );
+  const phasen = Array.from({ length: spiel.grenzen.phasenJeOperation }, (_, nr) =>
+    [...wahl].filter(([n, p]) => p === nr && a.armeen[n]).map(([n]) => n),
+  ).filter((l) => l.length);
+  return (
+    <form
+      className="auswahl"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        vorher.current = neueste;
+        if (!(await welt.tu({ typ: "operation.neu", name, phasen })).ok) vorher.current = -1;
+      }}
+    >
+      <label className="feld">
+        <span>Name der Operation</span>
+        <input value={name} maxLength={24} onChange={(e) => setzeName(e.target.value)} />
+      </label>
+      <Zuteilung
+        s={s}
+        phasen={spiel.grenzen.phasenJeOperation}
+        phaseVon={(n) => wahl.get(n) ?? -1}
+        setze={(ids, nr) => {
+          const m = new Map(wahl);
+          for (const n of ids)
+            if (nr < 0) m.delete(n);
+            else m.set(n, nr);
+          setzeWahl(m);
+        }}
+      />
+      <div className="reihe">
+        <button type="submit" className="knopf haupt" disabled={!phasen.length || name.trim().length < 2}>
+          Anlegen
+        </button>
+        <Knopf art="leise" tu={() => setzeName(null)}>
+          Verwerfen
+        </Knopf>
+      </div>
+    </form>
+  );
+}
+/** Welche Armee in welche Phase kommt, auf Wunsch gleich für eine ganze Armeegruppe */
+function Zuteilung(p: { s: Steuerung; phasen: number; phaseVon: (n: number) => number; setze: (ids: number[], phase: number) => unknown }) {
+  const { a } = p.s;
+  const werte = [[-1, "nicht dabei"] as const, ...Array.from({ length: p.phasen }, (_, nr) => [nr, `Phase ${nr + 1}`] as const)];
+  const alle = Object.entries(a.armeen).map(([n, x]) => [Number(n), x] as const);
+  return (
+    <div className="zuteilung">
+      {[...a.gruppen.map((g) => [g.id, g.name] as const), [0, ""] as const].map(([g, name]) => {
+        const l = alle.filter(([, x]) => x.gruppe === g);
+        const ids = l.map(([n]) => n);
+        if (!l.length) return null;
+        const einig = ids.every((n) => p.phaseVon(n) === p.phaseVon(ids[0] as number)) ? p.phaseVon(ids[0] as number) : -2;
+        return (
+          <div key={g} className={g ? "gruppe" : undefined}>
+            {g > 0 && (
+              <Auswahlfeld
+                name={`${name}, alle`}
+                wert={einig}
+                werte={einig === -2 ? [[-2, "verschieden"], ...werte] : werte}
+                setze={(x) => x > -2 && p.setze(ids, x)}
+              />
+            )}
+            {l.map(([n, x]) => (
+              <Auswahlfeld key={n} name={x.name} wert={p.phaseVon(n)} werte={werte} setze={(x2) => p.setze([n], x2)} />
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---------- Die Tafel ----------
+
+export function OperationsTafel({ s, id, phase }: { s: Steuerung; id: number; phase?: number | undefined }) {
+  const { a } = s;
+  const o = a.operationen[id];
+  const [zuteilen, setzeZuteilen] = useState(false);
+  const kopf = (titel: string) => <Kopf titel={titel} zu={() => s.oeffne(null)} zurueck={() => s.oeffne({ art: "heer" })} />;
+  if (!o)
+    return (
+      <>
+        {kopf("Operation")}
+        <p>Diese Operation gibt es nicht mehr.</p>
+      </>
+    );
+  if (!offen(o)) return <Bilanz s={s} id={id} o={o} kopf={kopf(o.name)} />;
+  const begonnen = o.seit >= 0 && o.seit <= a.zeit.stunde;
+  const phasen = spiel.grenzen.phasenJeOperation;
+  const ohne = o.phasen.flatMap((p) => p.armeen).filter((n) => a.armeen[n] && !hatPlan(a.armeen[n]) && (a.armeen[n]?.fertig ?? -1) < 0);
+  return (
+    <>
+      {kopf(o.name)}
+      <section className="befehle">
+        <p className="lagesatz">{stand(o, a.zeit.stunde)}</p>
+        {ohne.length > 0 && !begonnen && (
+          <p className="hinweiszeile">
+            {ohne.length === 1 ? `${a.armeen[ohne[0] as number]?.name} hat` : `${armeen(ohne.length)} haben`} noch keinen Angriffsplan.
+            Öffne die Phase und gib ihr ein Ziel.
+          </p>
+        )}
+        <Steuern id={id} o={o} begonnen={begonnen} />
+      </section>
+      <Leiste s={s} id={id} o={o} />
+      {o.phasen.map((_, nr) => (
+        <Phasenteil
+          // biome-ignore lint/suspicious/noArrayIndexKey: Eine Phase ist ihre Nummer
+          key={nr}
+          s={s}
+          id={id}
+          o={o}
+          nr={nr}
+          auf={phase === nr}
+          begonnen={begonnen}
+        />
+      ))}
+      <section>
+        <h3>Wer mitmacht</h3>
+        {zuteilen ? (
+          <>
+            <Zuteilung
+              s={s}
+              phasen={Math.min(phasen, o.phasen.length + 1)}
+              phaseVon={(n) => o.phasen.findIndex((p) => p.armeen.includes(n))}
+              setze={(ids, nr) => welt.tu({ typ: "operation.zuteilen", operation: id, armeen: ids, phase: nr })}
+            />
+            <Knopf tu={() => setzeZuteilen(false)}>Fertig</Knopf>
+          </>
+        ) : (
+          <Knopf tu={() => setzeZuteilen(true)}>Armeen und Phasen ändern</Knopf>
+        )}
+      </section>
+      <section>
+        <h3>Wenn eine Phase stecken bleibt</h3>
+        <Wahl
+          name="Wenn eine Phase stecken bleibt"
+          wert={o.steckt}
+          werte={[
+            [S_WARTEN, "Warten"],
+            [S_TROTZDEM, "Weiter"],
+            [S_ANHALTEN, "Anhalten"],
+          ]}
+          setze={(steckt) => welt.tu({ typ: "operation.setzen", operation: id, steckt })}
+        />
+        <p className="leise">
+          {
+            [
+              "Die späteren Phasen warten, bis es wieder vorangeht.",
+              "Die nächste Phase beginnt trotzdem.",
+              "Alle Armeen halten an, bis du die Operation fortsetzt.",
+            ][o.steckt]
+          }{" "}
+          Das gilt nach {spiel.operation.stecktStunden} Stunden ohne Geländegewinn.
+        </p>
+      </section>
+      <section>
+        <h3>Verwaltung</h3>
+        <div className="reihe">
+          <Umbenennen was="Operation" name={o.name} tu={(name) => welt.tu({ typ: "operation.setzen", operation: id, name })} />
+          <Bestaetigen
+            knopf={begonnen ? "Operation abbrechen" : "Operation auflösen"}
+            frage={begonnen ? "Alle Armeen halten an, danach kommt die Auswertung." : "Die Armeen behalten ihre Angriffspläne."}
+            tu={async () => {
+              if ((await welt.tu({ typ: "operation.ende", operation: id })).ok && !begonnen) s.oeffne({ art: "heer" });
+            }}
+          />
+        </div>
+      </section>
+    </>
+  );
+}
+function Steuern({ id, o, begonnen }: { id: number; o: Operationssicht; begonnen: boolean }) {
+  const [spaeter, setze] = useState(0);
+  if (o.seit >= 0 && o.halt < 0)
+    return (
+      <Knopf voll tu={() => welt.tu({ typ: "operation.halt", operation: id })}>
+        {begonnen ? "Ganze Operation anhalten" : "Start absagen"}
+      </Knopf>
+    );
+  return (
+    <div className="start">
+      {o.halt < 0 && (
+        <Auswahlfeld
+          name="Beginn"
+          wert={spaeter}
+          werte={[
+            [0, "sofort"],
+            [12, "in 12 Stunden"],
+            [24, "in 24 Stunden"],
+            [48, "in 2 Tagen"],
+            [96, "in 4 Tagen"],
+            [168, "in 7 Tagen"],
+          ]}
+          setze={setze}
+        />
+      )}
+      <Knopf art="haupt" voll tu={() => welt.tu({ typ: "operation.start", operation: id, in: o.halt < 0 ? spaeter : 0 })}>
+        {o.halt < 0 ? "Operation starten" : "Operation fortsetzen"}
+      </Knopf>
+    </div>
+  );
+}
+
+function Phasenteil(p: { s: Steuerung; id: number; o: Operationssicht; nr: number; auf: boolean; begonnen: boolean }) {
+  const { s, id, o, nr, auf, begonnen } = p;
+  const { a } = s;
+  const x = o.phasen[nr] as Operationssicht["phasen"][number];
+  const [art, wert] = x.beginn;
+  const los = x.armeen.some((n) => a.armeen[n] && laeuft(a.armeen[n]));
+  const kann = x.armeen.some((n) => a.armeen[n] && hatPlan(a.armeen[n]) && !laeuft(a.armeen[n]));
+  const setze = (beginn: [number, number]) => welt.tu({ typ: "operation.beginn", operation: id, phase: nr, beginn });
+  const lage =
+    x.ab < 0
+      ? wartet(nr, x.beginn)
+      : x.stand === 100
+        ? "Alle Ziele genommen"
+        : x.steckt >= 0
+          ? "Kommt nicht voran"
+          : `${los ? "Greift an" : "Steht"}${x.stand >= 0 ? `, ${x.stand} % der Ziele` : ""}`;
+  return (
+    <section className="phase">
+      <button
+        type="button"
+        className="phasenkopf"
+        aria-expanded={auf}
+        onClick={() => {
+          s.oeffne({ art: "operation", id, ...(auf ? {} : { phase: nr }) });
+          const m = auf ? -1 : armeeWerte(a, x.armeen[0] ?? 0).mitte;
+          if (m >= 0) s.zeige(m);
+        }}
+      >
+        <strong>Phase {nr + 1}</strong>
+        <span className={x.steckt >= 0 ? "punktstand schlecht" : undefined}>{lage}</span>
+      </button>
+      {auf && (
+        <>
+          {nr > 0 && x.ab < 0 && (
+            <>
+              <Auswahlfeld
+                name="Beginnt"
+                wert={art}
+                werte={[
+                  [P_START, "nach dem Start"],
+                  [P_STUNDEN, `nach Phase ${nr}`],
+                  [P_ZIELE, "wenn Ziele genommen sind"],
+                  [P_BEFEHL, "auf meinen Befehl"],
+                ]}
+                setze={(n) => setze([n, n === P_ZIELE ? spiel.operation.zieleVorgabe : n === P_BEFEHL ? 0 : 24])}
+              />
+              {art === P_ZIELE ? (
+                <Zaehler
+                  name={`Ziele von Phase ${nr}`}
+                  wert={wert}
+                  min={10}
+                  max={100}
+                  schritt={10}
+                  einheit="%"
+                  setze={(n) => setze([art, n])}
+                />
+              ) : (
+                art !== P_BEFEHL && (
+                  <Zaehler name="Abstand" wert={wert} min={0} max={720} schritt={6} einheit="Std." setze={(n) => setze([art, n])} />
+                )
+              )}
+            </>
+          )}
+          <ul className="armeen">
+            {x.armeen.map((n) => {
+              const y = a.armeen[n];
+              return (
+                y && (
+                  <li key={n}>
+                    <button type="button" onClick={() => s.oeffne({ art: "armee", id: n })}>
+                      <strong>{y.name}</strong>
+                      <span>{a.gruppen.find((g) => g.id === y.gruppe)?.name}</span>
+                      <em>{y.fertig >= 0 && x.ab >= 0 && !hatPlan(y) ? "Hat alle Ziele genommen" : auftrag(s, y)}</em>
+                    </button>
+                  </li>
+                )
+              );
+            })}
+          </ul>
+          <div className="reihe">
+            <Knopf tu={() => s.oeffne({ art: "plan", armeen: x.armeen })}>Ziele und Art festlegen</Knopf>
+            {begonnen && o.halt < 0 && kann && (
+              <Knopf art="haupt" tu={() => welt.tu({ typ: "operation.phase", operation: id, phase: nr, los: true })}>
+                {x.ab < 0 ? "Jetzt beginnen" : "Weiter angreifen"}
+              </Knopf>
+            )}
+            {begonnen && o.halt < 0 && los && (
+              <Knopf tu={() => welt.tu({ typ: "operation.phase", operation: id, phase: nr, los: false })}>Phase anhalten</Knopf>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+// ---------- Zeitleiste ----------
+
+const FANG = 6;
+function Leiste({ s, id, o }: { s: Steuerung; id: number; o: Operationssicht }) {
+  const { a, k, seiten } = s;
+  const [neu, setzeNeu] = useState<Verschiebung | null>(null);
+  const alle = o.phasen.flatMap((p) => p.armeen);
+  const ziele = alle.map((n) => (a.armeen[n] ? zieleVon(a.armeen[n]).join() : "")).join("|");
+  const arten = alle.map((n) => `${a.armeen[n]?.art}${a.armeen[n]?.haltung}`).join();
+  // Die Schätzung ist teuer und ändert sich langsam: einmal am Tag und bei jedem neuen Plan
+  // biome-ignore lint/correctness/useExhaustiveDependencies: siehe oben
+  const dauer = useMemo(
+    () =>
+      new Map(
+        alle.flatMap((n) => {
+          const x = a.armeen[n];
+          if (!x || x.ziel < 0 || x.art === LANDUNG) return [];
+          const etappen = etappenVon({ k, a, seiten }, n);
+          const linie = etappen[0]?.linie;
+          const y = aussichtVon(s, [n], linie ? [x.ziel] : zieleVon(x), linie);
+          // Für Linien ist nur die erste Etappe geeicht, die weiteren zählen gleich lang
+          const mal = linie ? etappen.length : 1;
+          return y ? [[n, [y.tage[0] * mal, y.tage[1] * mal] as const] as const] : [];
+        }),
+      ),
+    [k, seiten, a.besitz, alle.join(), ziele, arten, Math.floor(a.zeit.stunde / 24)],
+  );
+  const z = zeitleiste(
+    o,
+    a,
+    (n) => dauer.get(n) ?? null,
+    (n) => etappenVon({ k, a, seiten }, n)[0]?.genommen ?? 0,
+    neu ?? undefined,
+  );
+  const x = (h: number) => `${(100 * (h - z.von)) / (z.bis - z.von)}%`;
+  const jetzt = a.zeit.stunde;
+  const am = (h: number) => datumKurz(spieldatum(a.zeit.start, h)).replace(/ \d{4}$/, "");
+  const spanne = (y: { von: number; frueh: number; spaet: number }) => `${am(y.von)} bis ${am(y.spaet)}`;
+  return (
+    <section className="zeitleiste" aria-label="Zeitleiste">
+      <div className="achse" aria-hidden="true">
+        {striche(z, 4).map((h) => (
+          <span key={h} style={{ left: x(h) }}>
+            {am(h)}
+          </span>
+        ))}
+      </div>
+      <div className="zeitfeld">
+        <div className="gitter" aria-hidden="true">
+          {striche(z, 4).map((h) => (
+            <i key={h} style={{ left: x(h) }} />
+          ))}
+          {o.seit >= 0 && <i className="heute" style={{ left: x(jetzt) }} />}
+        </div>
+        {o.phasen.map((p, nr) => {
+          const b = z.phasen[nr];
+          if (!b) return null;
+          const ziehbar = nr > 0 && p.ab < 0 && (p.beginn[0] === P_START || p.beginn[0] === P_STUNDEN);
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: Eine Phase ist ihre Nummer
+            <div key={nr} className="phasenband">
+              <p>
+                <strong>Phase {nr + 1}</strong>
+                <span>
+                  {b.geschaetzt ? "etwa " : ""}
+                  {spanne(b)}
+                </span>
+              </p>
+              <Zug
+                name={`Beginn von Phase ${nr + 1}`}
+                wert={p.beginn[1]}
+                max={720}
+                breite={z.bis - z.von}
+                aus={!ziehbar}
+                text={(h) => wartet(nr, [p.beginn[0], h])}
+                zieht={(h) => setzeNeu({ phase: nr, stunden: h })}
+                fertig={async (h) => {
+                  await welt.tu({ typ: "operation.beginn", operation: id, phase: nr, beginn: [p.beginn[0], h] });
+                  setzeNeu(null);
+                }}
+              >
+                <span className={`band${b.geschaetzt ? " offen" : ""}`} style={{ left: x(b.von), right: `calc(100% - ${x(b.spaet)})` }}>
+                  {ziehbar && <i className="griff" />}
+                </span>
+              </Zug>
+              {z.zeilen
+                .filter((y) => y.phase === nr)
+                .map((y) => {
+                  const w = a.armeen[y.armee];
+                  if (!w) return null;
+                  const frei = y.versatz !== null && y.art !== "ohne" && !y.echt && !laeuft(w);
+                  return (
+                    <div key={y.armee} className="zeitzeile">
+                      <p>
+                        <i style={{ background: farbeVonArmee(a, y.armee) }} aria-hidden="true" />
+                        <button type="button" className="textknopf" onClick={() => s.oeffne({ art: "armee", id: y.armee })}>
+                          {w.name}
+                        </button>
+                        <span>{worte(y, am, jetzt)}</span>
+                      </p>
+                      <Zug
+                        name={`Beginn von ${w.name}`}
+                        wert={y.versatz ?? 0}
+                        max={240}
+                        breite={z.bis - z.von}
+                        aus={!frei}
+                        text={(h) => (h ? `${h} Stunden nach dem Beginn der Phase` : "Mit dem Beginn der Phase")}
+                        zieht={(h) => setzeNeu({ armee: y.armee, stunden: h })}
+                        fertig={async (h) => {
+                          await welt.tu({ typ: "plan.setzen", armeen: [y.armee], start: h ? [1, h, 0] : [0, 0, 0] });
+                          setzeNeu(null);
+                        }}
+                      >
+                        <Balkenbild y={y} x={x} frei={frei} />
+                      </Zug>
+                    </div>
+                  );
+                })}
+            </div>
+          );
+        })}
+      </div>
+      <Legende zeilen={z.zeilen} />
+    </section>
+  );
+}
+function worte(y: Zeitzeile, am: (h: number) => string, jetzt: number): string {
+  if (y.art === "ohne") return "ohne Plan";
+  if (y.echt?.fertig) return `am Ziel seit ${am(y.echt.bis)}`;
+  if (y.hinten >= 24) return `${tage(y.hinten)} zurück`;
+  if (y.art === "fesselt") return y.echt ? "fesselt" : `fesselt ab ${am(y.von)}`;
+  if (y.art === "ungewiss") return `ab ${am(y.von)}, Dauer offen`;
+  const uebrig = [y.frueh, y.spaet].map((h) => Math.max(1, Math.round((h - (y.echt ? jetzt : y.von)) / 24)));
+  return `${y.echt ? "noch " : ""}${uebrig[0] === uebrig[1] ? "" : `${uebrig[0]} bis `}${uebrig[1] === 1 ? "1 Tag" : `${uebrig[1]} Tage`}`;
+}
+function Balkenbild({ y, x, frei }: { y: Zeitzeile; x: (h: number) => string; frei: boolean }) {
+  const von = (a: number, b: number) => ({ left: x(a), right: `calc(100% - ${x(b)})` });
+  if (y.art === "ohne") return <span className="leer" />;
+  return (
+    <>
+      {y.von > y.feuer && <span className="feuer" style={von(y.feuer, y.von)} />}
+      {y.art === "ungewiss" ? (
+        <span className="ungewiss" style={{ left: x(y.von), right: 0 }} />
+      ) : (
+        <>
+          <span className="spaet" style={von(y.von, y.spaet)} />
+          <span className={`frueh ${y.art}`} style={von(y.von, y.frueh)} />
+        </>
+      )}
+      {y.echt && (
+        <span className="echt" style={von(y.echt.von, y.echt.bis)}>
+          <i style={{ width: `${Math.round(y.echt.stand * 100)}%` }} />
+        </span>
+      )}
+      {frei && <i className="griff" style={{ left: x(y.feuer) }} />}
+    </>
+  );
+}
+function Legende({ zeilen }: { zeilen: readonly Zeitzeile[] }) {
+  const l: [string, string, boolean][] = [
+    ["feuer", "Vorbereitungsfeuer", zeilen.some((y) => y.von > y.feuer)],
+    ["frueh", "frühestens am Ziel", zeilen.some((y) => y.art === "angriff")],
+    ["spaet", "spätestens", zeilen.some((y) => y.art === "angriff")],
+    ["fesselt", "fesselt", zeilen.some((y) => y.art === "fesselt")],
+    ["echt", "bisher, grün: genommene Ziele", zeilen.some((y) => y.echt)],
+  ];
+  return (
+    <ul className="zeitlegende">
+      {l
+        .filter((y) => y[2])
+        .map(([art, text]) => (
+          <li key={art}>
+            <i className={art} aria-hidden="true" />
+            {text}
+          </li>
+        ))}
+    </ul>
+  );
+}
+/** Spur mit einem Balken, der sich waagerecht ziehen oder mit den Pfeiltasten verschieben lässt */
+function Zug(p: {
+  name: string;
+  wert: number;
+  max: number;
+  /** Stunden über die ganze Breite */
+  breite: number;
+  aus: boolean;
+  text: (h: number) => string;
+  zieht: (h: number) => void;
+  fertig: (h: number) => unknown;
+  children: ReactNode;
+}) {
+  const anfang = useRef<{ x: number; wert: number; jeStunde: number; neu: number } | null>(null);
+  if (p.aus) return <div className="spur">{p.children}</div>;
+  const rund = (h: number) => Math.max(0, Math.min(p.max, Math.round(h / FANG) * FANG));
+  const los = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    // Der Maßstab bleibt beim Ziehen, wie er am Anfang war
+    anfang.current = { x: e.clientX, wert: p.wert, jeStunde: e.currentTarget.clientWidth / p.breite, neu: p.wert };
+  };
+  const ende = () => {
+    const x = anfang.current;
+    anfang.current = null;
+    if (x) p.fertig(x.neu);
+  };
+  return (
+    <div
+      className="spur frei"
+      role="slider"
+      tabIndex={0}
+      aria-label={p.name}
+      aria-valuemin={0}
+      aria-valuemax={p.max}
+      aria-valuenow={p.wert}
+      aria-valuetext={p.text(p.wert)}
+      onPointerDown={los}
+      onPointerMove={(e) => {
+        const x = anfang.current;
+        if (!x) return;
+        x.neu = rund(x.wert + (e.clientX - x.x) / x.jeStunde);
+        p.zieht(x.neu);
+      }}
+      onPointerUp={ende}
+      onPointerCancel={() => {
+        const x = anfang.current;
+        anfang.current = null;
+        if (x) p.fertig(x.wert);
+      }}
+      onKeyDown={(e) => {
+        const schritt = { ArrowRight: FANG, ArrowUp: FANG, ArrowLeft: -FANG, ArrowDown: -FANG, PageUp: 24, PageDown: -24 }[e.key];
+        if (!schritt) return;
+        e.preventDefault();
+        p.fertig(rund(p.wert + schritt));
+      }}
+    >
+      {p.children}
+    </div>
+  );
+}
+
+// ---------- Auswertung ----------
+
+function Bilanz({ s, id, o, kopf }: { s: Steuerung; id: number; o: Operationssicht; kopf: ReactNode }) {
+  const am = (h: number) => datumKurz(spieldatum(s.a.zeit.start, h));
+  const [plus, minus, wir, sie] = o.summe;
+  const ziele = o.anteile.filter((x) => x.stand >= 0);
+  const alle = ziele.length > 0 && ziele.every((x) => x.stand === 100);
+  const phasen = [...new Set(o.anteile.map((x) => x.phase))];
+  return (
+    <>
+      {kopf}
+      <section className="befehle">
+        <p className={`punktstand ${alle ? "gut" : ziele.some((x) => x.stand > 0) ? "offen" : "schlecht"}`}>
+          <strong>
+            {!ziele.length
+              ? "Beendet"
+              : alle
+                ? "Alle Ziele genommen"
+                : `${ziele.filter((x) => x.stand === 100).length} von ${ziele.length} Armeen am Ziel`}
+          </strong>
+        </p>
+        <p className="leise">
+          {am(o.seit)} bis {am(o.bis)}, {tage(o.bis - o.seit)}.
+        </p>
+        <dl className="werte">
+          <Wert n="Genommen">{zahl(plus)} Zellen</Wert>
+          {minus > 0 && <Wert n="Verloren">{zahl(minus)} Zellen</Wert>}
+          <Wert n="Eigene Verluste">{zahl(wir)}</Wert>
+          <Wert n="Verluste des Gegners">{zahl(sie)}</Wert>
+        </dl>
+      </section>
+      {phasen.map((nr) => (
+        <section key={nr}>
+          <h3>Phase {nr + 1}</h3>
+          <ul className="anteile">
+            {o.anteile
+              .filter((x) => x.phase === nr)
+              .map((x) => (
+                <li key={x.name}>
+                  <strong>{x.name}</strong>
+                  <span className={x.stand < 0 ? "leise" : `punktstand ${x.stand === 100 ? "gut" : x.stand ? "offen" : "schlecht"}`}>
+                    {x.stand < 0 ? "ohne eigenes Ziel" : `${x.stand} % der Ziele`}
+                  </span>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))}
+      <section>
+        <Knopf
+          tu={async () => {
+            if ((await welt.tu({ typ: "operation.ende", operation: id })).ok) s.oeffne({ art: "heer" });
+          }}
+        >
+          Aus der Liste nehmen
+        </Knopf>
+      </section>
+    </>
+  );
+}

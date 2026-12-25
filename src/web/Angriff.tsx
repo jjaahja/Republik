@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { spiel } from "../../spiel.config.ts";
 import { GELAENDE, KEINE_SEE } from "../shared/karte.ts";
+import { phaseVon } from "../shared/operationen.ts";
 import type { ArmeeSicht } from "../sim/index.ts";
 import { armeeWerte, besitzVon, FEIND, FREUND, ICH, kmZwischen, lohnendeZiele, nameVon, wo, zielbild, zieleVon } from "./lage.ts";
 import { zahl } from "./format.ts";
@@ -71,6 +72,11 @@ export function auftrag({ k, a, seiten }: Steuerung, x: ArmeeSicht): string {
   const etappe = gesamt > 1 ? `, Etappe ${x.erreicht + 1} von ${gesamt}` : "";
   if (x.pause) return `Sammelt sich, dann weiter: ${ziel}${etappe}`;
   if (x.los) return `Greift an: ${ziel}${etappe}`;
+  const nr = Number(Object.keys(a.armeen).find((n) => a.armeen[n] === x));
+  const phase = phaseVon(a.operationen, nr);
+  if (x.ab < 0 && Object.values(a.operationen).some((o) => o.bis < 0 && (o.phasen[phase - 1]?.ab ?? -1) >= 0 && phaseVon({ o }, nr)))
+    return `Hält an, Plan: ${ziel}${etappe}`;
+  if (x.ab < 0 && phase) return `Bereitet sich auf Phase ${phase} vor: ${ziel}${etappe}`;
   if (x.ab < 0) return `Bereitet den Angriff vor: ${ziel}${etappe}`;
   if (x.feuerBis >= 0) return `Vorbereitungsfeuer, Angriff in ${std(Math.max(1, x.feuerBis - jetzt))}: ${ziel}`;
   if (jetzt < x.ab) return `Greift in ${std(x.ab - jetzt)} an: ${ziel}`;
@@ -425,7 +431,7 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
           wert={start}
           werte={[
             ...(start < 0 ? ([[-1, "verschieden"]] as const) : []),
-            [SOFORT, "mit dem Start der Operation"],
+            [SOFORT, l.every(([n]) => phaseVon(s.a.operationen, n)) ? "mit ihrer Phase" : "mit dem Startbefehl"],
             [NACH_STUNDEN, "einige Stunden später"],
             [NACH_VORBEREITUNG, "wenn sie vorbereitet ist"],
             ...(partner.length ? ([[NACH_ARMEE, "nach einer anderen Armee"]] as const) : []),

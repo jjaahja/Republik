@@ -258,7 +258,7 @@ export function Bestaetigen(p: { knopf: string; frage: string; ja?: string; tu: 
             setze(false);
           }}
         >
-          {p.ja ?? `Ja, ${p.knopf.toLowerCase()}`}
+          {p.ja ?? `Ja, ${/^\S+$|^Von /.test(p.knopf) ? p.knopf.charAt(0).toLowerCase() + p.knopf.slice(1) : p.knopf}`}
         </Knopf>
         <Knopf art="leise" tu={() => setze(false)}>
           Doch nicht

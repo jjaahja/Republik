@@ -522,7 +522,7 @@ progress::-moz-progress-bar {
 .auskunft > header {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2225,4 +2225,253 @@ input::placeholder {
     inset-inline: 396px 188px;
     max-width: 460px;
   }
+}
+
+/* ---------- Operation und Zeitleiste ---------- */
+.zuteilung,
+.zuteilung > div {
+  display: grid;
+  gap: 8px;
+}
+.zuteilung .regler > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.zuteilung .gruppe .regler + .regler {
+  padding-left: 14px;
+}
+.phasenkopf {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 26px 4px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  position: relative;
+}
+.phasenkopf strong {
+  font-size: 1.05rem;
+  font-weight: 650;
+  font-stretch: 112%;
+}
+.phasenkopf span {
+  color: var(--tinte2);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.phasenkopf .schlecht {
+  color: var(--signal);
+}
+.phasenkopf::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  right: 5px;
+  width: 9px;
+  height: 9px;
+  border: solid var(--tinte2);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  transition: rotate 0.2s var(--aus);
+}
+.phasenkopf[aria-expanded="true"]::after {
+  rotate: 225deg;
+}
+.zeitleiste {
+  container-type: inline-size;
+}
+.achse {
+  position: relative;
+  height: 1.3rem;
+  overflow: hidden;
+  color: var(--tinte2);
+  font-size: 0.8rem;
+}
+.achse span {
+  position: absolute;
+  padding-left: 4px;
+  white-space: nowrap;
+}
+.zeitfeld {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 14px;
+}
+.gitter {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.gitter i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--linie);
+}
+.gitter .heute {
+  z-index: 1;
+  width: 2px;
+  opacity: 0.85;
+  background: var(--warnung);
+}
+.phasenband {
+  display: grid;
+  gap: 2px;
+}
+.phasenband p {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  line-height: 1.3;
+}
+.phasenband p > * {
+  /* Der Strich für heute läuft hinter der Schrift durch */
+  background: var(--blatt);
+}
+.phasenband p span {
+  color: var(--tinte2);
+  font-size: 0.85rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.zeitzeile p {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 7px;
+}
+.phasenband .zeitzeile p > i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1.5px #f2fafb;
+}
+.zeitzeile p > span {
+  margin-left: auto;
+}
+.phasenband .zeitzeile .textknopf {
+  /* Tippfläche größer als die Schrift, der Grund deckt nur die Schrift */
+  background: linear-gradient(var(--blatt) 0 0) center / 100% 1.35em no-repeat;
+  margin: -7px 0;
+  font-weight: 500;
+  text-decoration: none;
+}
+.spur {
+  position: relative;
+  height: 16px;
+}
+.spur.frei {
+  height: 34px;
+  margin: -9px 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.spur > span {
+  position: absolute;
+  top: 0;
+  height: 14px;
+  min-width: 3px;
+  border-radius: 3px;
+}
+.spur.frei > span {
+  top: 10px;
+}
+.spur .band {
+  height: 6px;
+  margin-top: 4px;
+  background: var(--tinte2);
+}
+.spur .band.offen {
+  background: repeating-linear-gradient(90deg, var(--tinte2) 0 6px, transparent 6px 10px);
+}
+.spur .spaet,
+.zeitlegende .spaet {
+  background: rgb(102 205 245 / 0.28);
+}
+.spur .frueh,
+.zeitlegende .frueh {
+  background: rgb(102 205 245 / 0.62);
+}
+.spur .fesselt,
+.zeitlegende .fesselt {
+  background: repeating-linear-gradient(135deg, rgb(102 205 245 / 0.6) 0 4px, rgb(102 205 245 / 0.18) 4px 9px);
+}
+.spur .feuer,
+.zeitlegende .feuer {
+  background: var(--warnung);
+}
+.spur .ungewiss {
+  background: linear-gradient(90deg, rgb(102 205 245 / 0.5), transparent);
+}
+.spur .leer {
+  inset: 6px 0 auto;
+  height: 0;
+  border-top: 2px dashed var(--rahmen);
+  border-radius: 0;
+}
+.spur .echt {
+  height: 6px;
+  margin-top: 4px;
+  overflow: hidden;
+  background: var(--himmel);
+}
+.spur .echt i {
+  display: block;
+  height: 100%;
+  background: #54d999;
+}
+.spur .griff {
+  position: absolute;
+  top: 6px;
+  width: 9px;
+  height: 22px;
+  margin-left: -4px;
+  border: 2px solid var(--auf-hell);
+  border-radius: 5px;
+  background: var(--tinte);
+}
+.spur .band .griff {
+  top: -8px;
+  left: 0;
+}
+.zeitlegende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 10px;
+  color: var(--tinte2);
+  font-size: 0.82rem;
+}
+.zeitlegende li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.zeitlegende i {
+  width: 16px;
+  height: 10px;
+  border-radius: 3px;
+}
+.zeitlegende .echt {
+  background: linear-gradient(90deg, #54d999 60%, var(--himmel) 60%);
+}
+.anteile li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+}
+.zuteilung + .reihe {
+  margin-top: 4px;
+}
+form.auswahl > .feld,
+form.auswahl > .zuteilung {
+  width: 100%;
 }

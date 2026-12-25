@@ -1,4 +1,4 @@
-/** Auswertung einer Operation: Was kam heraus, was war vorher geschätzt, was gab den Ausschlag. */
+/** Auswertung des Angriffs einer Armee: Was kam heraus, was war vorher geschätzt, was gab den Ausschlag. */
 import { ERREICHT, FAKTOREN, LAEUFT } from "../shared/regeln.ts";
 import type { Berichtsicht } from "../sim/sicht.ts";
 import { datumKurz, zahl } from "./format.ts";
@@ -11,8 +11,8 @@ const ENDE = ["Läuft", "Ziel erreicht", "Angehalten", "Beendet"] as const;
 const tage = (h: number) => (h < 36 ? `${Math.max(1, h)} Stunden` : `${Math.round(h / 24)} Tage`);
 const zellen = (n: number) => (n === 1 ? "1 Zelle" : `${zahl(n)} Zellen`);
 
-/** Laufende und jüngste Operationen, die neuesten zuerst */
-export function Operationen({ s, armee }: { s: Steuerung; armee?: number }) {
+/** Laufende und jüngste Angriffe einzelner Armeen, die neuesten zuerst */
+export function Angriffe({ s, armee }: { s: Steuerung; armee?: number }) {
   const l = Object.entries(s.a.berichte)
     .filter(([, x]) => armee === undefined || x.armee === armee)
     .sort((x, y) => Number(y[0]) - Number(x[0]))
@@ -20,7 +20,7 @@ export function Operationen({ s, armee }: { s: Steuerung; armee?: number }) {
   if (!l.length) return null;
   return (
     <section>
-      <h3>Operationen</h3>
+      <h3>Angriffe</h3>
       <ul className="operationen">
         {l.map(([n, x]) => (
           <Zeile
@@ -84,7 +84,7 @@ export function Auswertung({ s, id }: { s: Steuerung; id: number }) {
   const am = (h: number) => datumKurz(spieldatum(a.zeit.start, h));
   return (
     <>
-      {kopf(laeuft ? "Operation" : "Auswertung")}
+      {kopf(laeuft ? "Angriff" : "Auswertung")}
       <p className="lagesatz">
         {x.name}: {x.linie ? "Linie bei " : ""}
         {wo(k, x.ziel)}

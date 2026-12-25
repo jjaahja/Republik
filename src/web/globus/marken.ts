@@ -62,6 +62,8 @@ export interface Pfeil {
   zange: number;
   /** Vorstoß auf eine ganze Linie statt auf einen Ort */
   breit: boolean;
+  /** Phase der Operation, 0 ohne */
+  phase: number;
 }
 
 const RAD = Math.PI / 180;

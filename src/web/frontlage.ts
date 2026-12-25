@@ -1,6 +1,7 @@
 /** Fronten und Schlachtpläne für Karte und Tafeln: Front wählen, Linien zeichnen, Fortschritt ablesen. Reine Funktionen ohne React. */
 import { frontstueck, kette, naechste, reihe, stuecke } from "../shared/abschnitt.ts";
 import { breite, KEIN_NACHBAR, type Karte, laenge } from "../shared/karte.ts";
+import { phaseVon } from "../shared/operationen.ts";
 import { spiel } from "../../spiel.config.ts";
 import type { Ansicht } from "../sim/index.ts";
 import { punkt, type Rgb } from "./globus/netz.ts";
@@ -10,7 +11,7 @@ import type { Modus } from "./steuerung.ts";
 
 export interface Lagebild {
   k: Karte;
-  a: Pick<Ansicht, "besitz" | "armeen" | "fronten" | "linien" | "bewegt" | "zeit" | "welt">;
+  a: Pick<Ansicht, "besitz" | "armeen" | "fronten" | "linien" | "bewegt" | "zeit" | "welt"> & Partial<Pick<Ansicht, "operationen">>;
   seiten: Uint8Array;
 }
 /** Eine eigene Front zu einem Gegner oder Nachbarn. Bei mehreren Feinden gibt es dazu eine gegen alle zugleich (-1). */
@@ -242,6 +243,7 @@ export function grenzeZwischen(s: Lagebild, x: number, y: number): number {
 export function planVon(s: Lagebild, gewaehlt: ReadonlySet<number>, modus: Modus | null): Eingabe {
   const { a } = s;
   const e: Eingabe = { streifen: [], linien: [], griffe: [], fronten: [] };
+  const phase = (id: number) => phaseVon(a.operationen ?? {}, id);
   for (const f of Object.values(a.fronten))
     for (const id of f.armeen) {
       const x = a.armeen[id];
@@ -250,7 +252,7 @@ export function planVon(s: Lagebild, gewaehlt: ReadonlySet<number>, modus: Modus
       if (!zellen.length) continue;
       e.streifen.push({
         armee: id,
-        name: x.name,
+        name: phase(id) ? `${x.name}, Phase ${phase(id)}` : x.name,
         farbe: farbeVonArmee(a, id),
         zellen,
         gewaehlt: gewaehlt.has(id),
@@ -273,7 +275,7 @@ export function planVon(s: Lagebild, gewaehlt: ReadonlySet<number>, modus: Modus
         art: "angriff",
         zellen: linie,
         genommen: linie.map((z) => da.has(z)),
-        text: `${etappen.length > 1 ? `${x.erreicht + i + 1}: ` : ""}${Math.round(genommen * 100)} %`,
+        text: `${phase(id) ? `Phase ${phase(id)}, ` : ""}${etappen.length > 1 ? `${x.erreicht + i + 1}: ` : ""}${Math.round(genommen * 100)} %`,
       });
     });
     if (l.rueckfall.length && (gemeinsam.gewaehlt || x.auftrag === "linie"))

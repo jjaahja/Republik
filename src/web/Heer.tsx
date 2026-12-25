@@ -7,10 +7,11 @@ import { G, T } from "../sim/sichtfelder.ts";
 import { auftrag, hatPlan, landet } from "./Angriff.tsx";
 import { zahl } from "./format.ts";
 import { type ArmeeWerte, armeeWerte, bilanzVon, FEIND, wo } from "./lage.ts";
-import { Operationen } from "./Auswertung.tsx";
+import { Angriffe } from "./Auswertung.tsx";
 import { General, Regeln, Verteidigung } from "./Fuehrung.tsx";
 import { Bereitschaft, Kesselliste, Schwerpunkt } from "./Operation.tsx";
 import { Schlachtplan } from "./Schlachtplan.tsx";
+import { einsatzVon, Operationsliste } from "./Unternehmen.tsx";
 import { Vorschlagsliste } from "./Stab.tsx";
 import type { Steuerung } from "./steuerung.ts";
 import { Auswahlfeld, Balken, Bestaetigen, Knopf, Kopf, Umbenennen, Wert, Zaehler } from "./teile.tsx";
@@ -73,7 +74,8 @@ export function Heer({ s }: { s: Steuerung }) {
         )}
         {alle.length > 0 && a.gruppen.length < spiel.grenzen.gruppenJeStaat && <NeueGruppe s={s} />}
       </section>
-      <Operationen s={s} />
+      <Operationsliste s={s} />
+      <Angriffe s={s} />
       <Aufstellen s={s} imAufbau={imAufbau} />
       <Vorlagen s={s} />
     </>
@@ -144,7 +146,7 @@ function Front({ s, armeen }: { s: Steuerung; armeen: number[] }) {
       )}
       {armeen.length > 0 && (
         <Knopf art="haupt" tu={() => s.oeffne({ art: "plan", armeen })}>
-          Operation planen
+          Alle Armeen gemeinsam planen
         </Knopf>
       )}
     </section>
@@ -440,6 +442,7 @@ export function Armee({ s, id }: { s: Steuerung; id: number }) {
   const ids = w.brigaden.map(([n]) => n);
   const wahl = ids.filter((n) => gewaehlt.has(n));
   const { plus } = bilanzVon(s, id);
+  const einsatz = einsatzVon(a, id);
   return (
     <>
       <Kopf
@@ -450,6 +453,15 @@ export function Armee({ s, id }: { s: Steuerung; id: number }) {
       {x && ids.length > 0 && (
         <>
           <p className="lagesatz">{auftrag(s, x)}</p>
+          {einsatz && (
+            <button
+              type="button"
+              className="textknopf"
+              onClick={() => s.oeffne({ art: "operation", id: einsatz.id, phase: einsatz.phase })}
+            >
+              {einsatz.o.name}, Phase {einsatz.phase + 1}
+            </button>
+          )}
           <Schlachtplan s={s} armeen={[id]} />
           <Befehle s={s} id={id} x={x} />
           <Regeln s={s} id={id} x={x} />
@@ -478,7 +490,7 @@ export function Armee({ s, id }: { s: Steuerung; id: number }) {
         <p>Diese Armee hat keine Brigaden. Teile ihr welche zu oder löse sie auf.</p>
       )}
       {x && ids.length > 0 && <General key={`g${id}`} s={s} id={id} />}
-      {x && <Operationen s={s} armee={id} />}
+      {x && <Angriffe s={s} armee={id} />}
       {ids.length > 0 && (
         <section>
           <div className="regler">

@@ -8,6 +8,7 @@ import { Plan, Zielkarte } from "./Angriff.tsx";
 import { Auswertung } from "./Auswertung.tsx";
 import { Aussen, Meldungen } from "./Aussen.tsx";
 import { KesselTafel } from "./Operation.tsx";
+import { OperationsTafel } from "./Unternehmen.tsx";
 import { sende } from "./api.ts";
 import { drohungenGegen, Schlussbild, Warnband } from "./Dienste.tsx";
 import { Frieden, schalteRegion } from "./Frieden.tsx";
@@ -141,6 +142,7 @@ const TITEL: Record<string, string> = {
   seezone: "Seezone",
   flotte: "Flotte",
   plan: "Angriffsplan",
+  operation: "Operation",
   auswertung: "Auswertung",
   frieden: "Friedensvertrag",
   lage: "Lagebericht",
@@ -404,6 +406,7 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     bewegt,
     wege: marsch,
     gruppen,
+    operationen,
     kessel: kesseldaten,
   } = a;
   const seiten = useMemo(() => (k ? seitenVon(k, { ich, welt: politik }) : null), [k, ich, politik]);
@@ -411,13 +414,18 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     () => (seiten ? truppsVon({ truppen, fremde, zeit, armeen, gruppen }, seiten) : []),
     [truppen, fremde, zeit, armeen, gruppen, seiten],
   );
-  const wahl = useMemo(() => brigadenIm(tafel, modus, { armeen, truppen }), [tafel, modus, armeen, truppen]);
+  const wahl = useMemo(() => brigadenIm(tafel, modus, { armeen, truppen, operationen }), [tafel, modus, armeen, truppen, operationen]);
   const pfeile = useMemo(() => {
     const vorschau = modus?.art === "ziel" && modus.vorschau !== null ? { armeen: modus.armeen, zelle: modus.vorschau } : null;
     return k
-      ? pfeileVon(k, { truppen, armeen, linien: a.linien, fronten: a.fronten }, new Set(armeenIm(tafel, modus, { armeen })), vorschau)
+      ? pfeileVon(
+          k,
+          { truppen, armeen, linien: a.linien, fronten: a.fronten, operationen },
+          new Set(armeenIm(tafel, modus, { armeen, operationen })),
+          vorschau,
+        )
       : [];
-  }, [k, truppen, armeen, a.linien, a.fronten, tafel, modus]);
+  }, [k, truppen, armeen, a.linien, a.fronten, operationen, tafel, modus]);
   const offenesGefecht = tafel?.art === "gefecht" ? tafel.zelle : -1;
   const gefechte = useMemo(() => (k ? gefechteVon(k, { gefechte: kaempfe }, offenesGefecht) : []), [k, kaempfe, offenesGefecht]);
   const offenerKessel = tafel?.art === "kessel" ? tafel.id : -1;
@@ -437,12 +445,12 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     () =>
       k && seiten
         ? planVon(
-            { k, a: { besitz, armeen, fronten, linien, bewegt, zeit, welt: politik }, seiten },
-            new Set(armeenIm(tafel, modus, { armeen })),
+            { k, a: { besitz, armeen, fronten, linien, operationen, bewegt, zeit, welt: politik }, seiten },
+            new Set(armeenIm(tafel, modus, { armeen, operationen })),
             modus,
           )
         : null,
-    [k, seiten, besitz, armeen, fronten, linien, bewegt, zeit, politik, tafel, modus],
+    [k, seiten, besitz, armeen, fronten, linien, operationen, bewegt, zeit, politik, tafel, modus],
   );
   const versorgung = useMemo(
     () => (k && seiten && ebene === "nachschub" ? versorgungVon(k, { besitz, durchmarsch }, seiten) : null),
@@ -779,6 +787,8 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
         return <Gefecht key={t.zelle} s={x} zelle={t.zelle} />;
       case "kessel":
         return <KesselTafel key={t.id} s={x} id={t.id} />;
+      case "operation":
+        return <OperationsTafel key={t.id} s={x} id={t.id} phase={t.phase} />;
       case "auswertung":
         return <Auswertung key={t.id} s={x} id={t.id} />;
       case "plan":

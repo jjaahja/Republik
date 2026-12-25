@@ -16,7 +16,9 @@ export type Tafel =
   | { art: "gefecht"; zelle: number }
   | { art: "plan"; armeen: number[] }
   | { art: "heer" }
-  /** Auswertung einer Operation */
+  /** Operation in Phasen, eine davon aufgeklappt */
+  | { art: "operation"; id: number; phase?: number }
+  /** Auswertung eines Angriffs */
   | { art: "auswertung"; id: number }
   | { art: "kessel"; id: number }
   | { art: "luft" }
@@ -92,11 +94,16 @@ export interface Steuerung {
   zeigeSee: (zone: number) => void;
 }
 /** Eigene Armeen, um die es gerade geht */
-export function armeenIm(tafel: Tafel | null, modus: Modus | null, a: Pick<Ansicht, "armeen">): number[] {
+export function armeenIm(tafel: Tafel | null, modus: Modus | null, a: Pick<Ansicht, "armeen" | "operationen">): number[] {
   if (modus && "armeen" in modus) return modus.armeen;
   if (modus || !tafel) return [];
   if (tafel.art === "armee") return tafel.id ? [tafel.id] : [];
   if (tafel.art === "plan") return tafel.armeen;
+  if (tafel.art === "operation")
+    return (a.operationen[tafel.id]?.phasen ?? [])
+      .filter((_, nr) => tafel.phase === undefined || tafel.phase === nr)
+      .flatMap((p) => p.armeen)
+      .filter((n) => a.armeen[n]);
   if (tafel.art === "gruppe")
     return Object.entries(a.armeen)
       .filter(([, x]) => x.gruppe === tafel.id)
@@ -104,7 +111,11 @@ export function armeenIm(tafel: Tafel | null, modus: Modus | null, a: Pick<Ansic
   return [];
 }
 /** Eigene Brigaden, die auf der Karte hervortreten */
-export function brigadenIm(tafel: Tafel | null, modus: Modus | null, a: Pick<Ansicht, "armeen" | "truppen">): ReadonlySet<number> {
+export function brigadenIm(
+  tafel: Tafel | null,
+  modus: Modus | null,
+  a: Pick<Ansicht, "armeen" | "truppen" | "operationen">,
+): ReadonlySet<number> {
   if (modus?.art === "waehlen") return new Set(modus.ids);
   if (modus && "brigaden" in modus) return new Set(modus.brigaden);
   if (!modus && tafel?.art === "auswahl") return new Set(tafel.ids);

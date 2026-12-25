@@ -204,6 +204,21 @@ export function zeichneWeg(s: CanvasRenderingContext2D, w: Weg, p: ({ x: number;
   s.stroke();
   s.fill();
 }
+/** Phase einer Operation auf dem Pfeil. Eckig und dunkel, damit sie niemand mit einer Etappe verwechselt. */
+export function zeichnePhase(s: CanvasRenderingContext2D, x: number, y: number, nr: number, gewaehlt: boolean) {
+  s.beginPath();
+  s.roundRect(x - 11, y - 10, 22, 20, 4);
+  s.fillStyle = TINTE;
+  s.strokeStyle = gewaehlt ? "#ffd34d" : "#ffffff";
+  s.lineWidth = gewaehlt ? 2.5 : 1.6;
+  s.fill();
+  s.stroke();
+  s.fillStyle = "#ffffff";
+  s.font = '700 12px "Archivo Variable", sans-serif';
+  s.textAlign = "center";
+  s.textBaseline = "middle";
+  s.fillText(`P${nr}`, x, y + 0.5);
+}
 /** Nummer einer Etappe am Ende des Pfeils */
 export function zeichneEtappe(s: CanvasRenderingContext2D, x: number, y: number, nr: number, gewaehlt: boolean) {
   s.beginPath();

@@ -109,6 +109,7 @@ import {
   type Wechsel,
   type Weg,
   zeichneEtappe,
+  zeichnePhase,
   zeichneGefecht,
   zeichneAtomschlag,
   zeichneWechsel,
@@ -1306,6 +1307,9 @@ export class Globus {
     for (const p of this.pfeile) {
       const o = p.zaehlt && this.aufsicht(p.nach) > 0.05 && this.projiziere(p.nach);
       if (o) zeichneEtappe(s, o.x, o.y, p.nr, p.gewaehlt);
+      const [von, nach] = p.phase ? [this.sicher(p.von), this.sicher(p.nach)] : [];
+      if (von && nach && Math.hypot(nach.x - von.x, nach.y - von.y) > 44)
+        zeichnePhase(s, (von.x + nach.x) / 2, (von.y + nach.y) / 2, p.phase, p.gewaehlt);
     }
     if (km > 0.1) this.beschildere();
     if (this.spur && this.zug.weit > 6) zeichneSpur(s, this.spur.orte.map(this.sicher));
