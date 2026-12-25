@@ -3,35 +3,39 @@
  * eine Leitung im Browser. "npm run probe" baut daraus die Probierseite, "npm run app" den Inhalt der Apps.
  */
 import { spiel } from "../../spiel.config.ts";
-import type { Aktion } from "../shared/aktionen.ts";
-import type { Ausgang, StatusAntwort } from "../shared/nachrichten.ts";
+import type { StatusAntwort } from "../shared/nachrichten.ts";
 import heere from "../shared/streitkraefte.json" with { type: "json" };
 import type { Streitkraft } from "../shared/streitkraefte.ts";
-import { Merker } from "../shared/teilsendung.ts";
-import { erstelleSim, type Sim, Spielfehler, type Zustand } from "../sim/index.ts";
+import { erstelleSim, type Sim, type Zustand } from "../sim/index.ts";
 import { ladeZellen } from "../web/globus/laden.ts";
 import { APP } from "../web/huelle.ts";
+import { ich, Leitung, type Quelle } from "./leitung.ts";
 import "./probe.css";
 
 declare const __BAU__: string;
 const FACH = "weltlage-probe-2";
 const NAME = APP ? "Partie gegen die KI" : "Probepartie";
-const STUFEN = spiel.zeit.abendStufen;
 
-/** Entsteht mit dem ersten Verbindungsaufbau, sobald die Karte geladen ist */
-let spielstand: { sim: Sim; z: Zustand } | null = null;
-let stufe = 0;
 let gesichert = 0;
 let leitung: Leitung | null = null;
+/** Der Spielstand entsteht mit dem ersten Verbindungsaufbau, sobald die Karte geladen ist */
+const quelle: Quelle = {
+  name: NAME,
+  stand: null,
+  stufe: 0,
+  lade,
+  sichere: (pause) => {
+    if (pause || Date.now() - gesichert > spiel.zeit.abendSichernSekunden * 1000) sichere();
+  },
+};
 
 function neu(sim: Sim, atom = true): Zustand {
   const z = sim.neueWelt({ seed: 1 + Math.floor(Math.random() * 1e6), art: "spielabend", atom });
   sim.applySystem(z, { typ: "beitreten", name: "Du" });
   return z;
 }
-const ich = (z: Zustand) => Object.keys(z.spieler)[0] as string;
 async function lade() {
-  if (spielstand) return spielstand;
+  if (quelle.stand) return quelle.stand;
   const sim = erstelleSim(spiel, await ladeZellen(), heere as unknown as Record<string, Streitkraft>);
   let z: Zustand | null = null;
   try {
@@ -40,14 +44,14 @@ async function lade() {
   } catch {
     // Kein oder ein fremder Spielstand: neu anfangen
   }
-  spielstand = { sim, z: z && ich(z) ? z : neu(sim) };
-  return spielstand;
+  quelle.stand = { sim, z: z && ich(z) ? z : neu(sim) };
+  return quelle.stand;
 }
 function sichere() {
-  if (!spielstand) return;
+  if (!quelle.stand) return;
   gesichert = Date.now();
   try {
-    localStorage.setItem(FACH, spielstand.sim.packe(spielstand.z));
+    localStorage.setItem(FACH, quelle.stand.sim.packe(quelle.stand.z));
   } catch {
     // Ohne Speicher gilt der Stand nur für diesen Besuch
   }
@@ -56,117 +60,26 @@ addEventListener("pagehide", sichere);
 // Handys beenden Apps im Hintergrund ohne weitere Meldung
 document.addEventListener("visibilitychange", () => document.hidden && sichere());
 
-class Leitung {
-  readyState = 0;
-  onopen: (() => void) | null = null;
-  onmessage: ((e: { data: string }) => void) | null = null;
-  onclose: ((e: { code: number }) => void) | null = null;
-  private uhr = 0;
-  private merker = new Merker();
+/** Die Oberfläche öffnet einen WebSocket und bekommt diese Leitung */
+class Sololeitung extends Leitung {
   constructor() {
+    super(quelle);
     leitung = this;
-    lade().then(
-      () => {
-        if (this.readyState) return;
-        this.readyState = 1;
-        this.onopen?.();
-        this.stand();
-        this.stelleUhr();
-      },
-      () => {
-        this.readyState = 3;
-        this.onclose?.({ code: 1006 });
-      },
-    );
   }
-  private get vorbei() {
-    return !spielstand || spielstand.z.stunde >= spielstand.z.ende;
-  }
-  private stelleUhr() {
-    clearTimeout(this.uhr);
-    if (stufe && !this.vorbei && this.readyState === 1)
-      this.uhr = window.setTimeout(() => this.takt(), 1000 / (STUFEN[stufe - 1] as number));
-  }
-  private takt() {
-    if (!spielstand) return;
-    // Im Hintergrund steht die Zeit, sonst wäre der Krieg beim Zurückkommen vorbei
-    if (!document.hidden) {
-      spielstand.sim.tick(spielstand.z);
-      if (Date.now() - gesichert > spiel.zeit.abendSichernSekunden * 1000) sichere();
-      this.stand();
-    }
-    this.stelleUhr();
-  }
-  private sende(n: Ausgang) {
-    this.onmessage?.({ data: JSON.stringify(n) });
-  }
-  /** Nach einem Neuanfang bekommt die Oberfläche wieder alles */
-  neu() {
-    this.merker = new Merker();
-    this.stand();
-    this.stelleUhr();
-  }
-  private stand() {
-    if (!spielstand) return;
-    const { sim, z } = spielstand;
-    const id = ich(z);
-    const ms = 1000 / (STUFEN[Math.max(0, stufe - 1)] as number);
-    this.sende({
-      t: "stand",
-      ...this.merker.vergleiche(sim.viewFor(z, id)),
-      server: {
-        bau: __BAU__,
-        partie: NAME,
-        admin: false,
-        pausiert: !stufe || this.vorbei,
-        aufholen: false,
-        online: [id],
-        msProStunde: ms,
-        bisNaechste: ms,
-        abend: { stufe, stufen: STUFEN, wunsch: { [id]: stufe } },
-      },
-    });
-  }
-  send(roh: string) {
-    if (roh === "ping") {
-      this.onmessage?.({ data: "pong" });
-      return;
-    }
-    if (!spielstand) return;
-    const { sim, z } = spielstand;
-    const n = JSON.parse(roh) as { t: string; id: string; stufe: number; aktion: Aktion };
-    let text: string | null = null;
-    let ok = true;
-    if (n.t === "tempo") {
-      stufe = n.stufe;
-      if (!stufe) sichere();
-      this.stelleUhr();
-    } else
-      try {
-        text = sim.applyAction(z, ich(z), n.aktion) ?? null;
-      } catch (e) {
-        if (!(e instanceof Spielfehler)) throw e;
-        ok = false;
-        text = e.message;
-      }
-    setTimeout(() => {
-      this.sende({ t: "antwort", id: n.id, ok, text });
-      this.stand();
-    });
-  }
-  close() {
-    this.readyState = 3;
-    clearTimeout(this.uhr);
+  /** Während der Einführung steht die eigene Partie, auch danach geht sie erst auf Wunsch weiter */
+  override close() {
+    super.close();
+    quelle.stufe = 0;
   }
 }
-Object.assign(window, { WebSocket: Leitung });
+Object.assign(window, { WebSocket: Sololeitung });
 const echt = window.fetch.bind(window);
 window.fetch = async (ziel, o) => {
   if (ziel === "/api/neu") {
     const { sim } = await lade();
-    stufe = 0;
+    quelle.stufe = 0;
     const { atom } = JSON.parse(String(o?.body ?? "{}")) as { atom?: boolean };
-    spielstand = { sim, z: neu(sim, atom ?? true) };
+    quelle.stand = { sim, z: neu(sim, atom ?? true) };
     sichere();
     leitung?.neu();
     return Response.json({ ok: true });
@@ -182,6 +95,8 @@ window.fetch = async (ziel, o) => {
 };
 try {
   localStorage.setItem("partie", "probe");
+  // Wer schon einen Spielstand hat, kennt das Spiel und wird nicht gefragt
+  if (localStorage.getItem(FACH)) localStorage.setItem("einfuehrung", "gefragt");
 } catch {
   // Dann beginnt es bei der Liste
 }

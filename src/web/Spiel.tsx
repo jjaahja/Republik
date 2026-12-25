@@ -40,16 +40,32 @@ import {
   wegeVon,
   wo,
 } from "./lage.ts";
+import { Lagebericht, useBesuch } from "./Lagebericht.tsx";
 import { Ort } from "./Ort.tsx";
 import { Ruestung } from "./Ruestung.tsx";
 import { Frontkarte, Zeichenkarte } from "./Schlachtplan.tsx";
 import { armeenIm, brigadenIm, ebeneVon, type Modus, type Steuerung, type Tafel } from "./steuerung.ts";
+import { useRat } from "./Stab.tsx";
 import { Tempo } from "./Tempo.tsx";
 import { PROBE, Zeichen } from "./teile.tsx";
 import { Auswahl } from "./Verband.tsx";
 import { type Lage, useLage, useTakt, welt } from "./welt.ts";
 
 const GlobusBild = lazy(() => import("./GlobusBild.tsx"));
+const Einfuehrung = lazy(() => import("./Einfuehrung.tsx"));
+
+/** Die Einführung läuft in einer eigenen Partie im Speicher */
+export interface Lehre {
+  /** Zurück zum eigenen Spiel oder zur Liste */
+  ende: () => void;
+  nochmal: () => void;
+}
+interface Rahmen {
+  zurListe: () => void;
+  /** Einführung starten */
+  lerne: () => void;
+  lehre?: Lehre;
+}
 const EBENEN: [Ebene, string][] = [
   ["staaten", "Staaten"],
   ["luft", "Luft"],
@@ -127,6 +143,7 @@ const TITEL: Record<string, string> = {
   plan: "Angriffsplan",
   auswertung: "Auswertung",
   frieden: "Friedensvertrag",
+  lage: "Lagebericht",
 };
 const hexVon = (c: readonly number[]) => `rgb(${c.join(" ")})`;
 
@@ -337,12 +354,12 @@ function Hinweise({ l, band }: { l: Lage; band: ReactNode }) {
   );
 }
 
-export function Spiel({ zurListe }: { zurListe: () => void }) {
+export function Spiel(p: Rahmen) {
   const l = useLage();
   if (!l.a || !l.server) return <main className="warten" aria-busy="true" />;
-  return <Drin l={l} a={l.a} zurListe={zurListe} />;
+  return <Drin l={l} a={l.a} {...p} />;
 }
-function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void }) {
+function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen) {
   const server = l.server as NonNullable<Lage["server"]>;
   const breit = useMedium("(min-width: 900px)");
   const wenigBewegung = useMedium("(prefers-reduced-motion: reduce)");
@@ -468,6 +485,9 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
   if (!mein && (ebeneWahl === "nachschub" || ebeneWahl === "luft" || ebeneWahl === "see")) setzeEbene("staaten");
   if (!mein && tafel && tafel.art !== "ort" && tafel.art !== "aussen") setzeTafel(null);
 
+  // In der Einführung plant man selbst, dort schweigt der Stab
+  const [rat, blendeAus] = useRat(lehre ? null : (k ?? null), a, seiten);
+
   // Beim ersten Öffnen zum eigenen Staat, sonst nach Europa
   const start = useRef(true);
   useEffect(() => {
@@ -496,6 +516,10 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
     setzeEbenenAuf(false);
     setzeTafel(t);
   };
+  const besuch = useBesuch(lehre ? null : welt.partie, k ?? null, a, !!server.abend, () => {
+    // Wer gerade etwas anderes offen hat, wird nicht unterbrochen
+    if (!tafel && !modus && !fenster && mein) setzeTafel({ art: "lage" });
+  });
   const zeige = (zelle: number, hoehe = 0.16) => da?.globus.fliegeZuZelle(zelle, hoehe);
   const marschiere = async (ids: number[], zelle: number, dann: boolean) => {
     if (!k || !seiten) return false;
@@ -719,7 +743,21 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
   }
   const neu = letzte > gesehen.current;
   const s: Steuerung | null =
-    k && seiten ? { k, a, seiten, oeffne, frage: setzeModus, zeige, zeigeStaat: (nr) => geheZu({ art: "staat", nr }), zeigeSee } : null;
+    k && seiten
+      ? {
+          k,
+          a,
+          seiten,
+          oeffne,
+          frage: setzeModus,
+          rat,
+          blendeAus,
+          besuch,
+          zeige,
+          zeigeStaat: (nr) => geheZu({ art: "staat", nr }),
+          zeigeSee,
+        }
+      : null;
   // Beim Zielen gehört der Bildschirm der Karte
   const offen = !!tafel && !!s && !modus;
   /** Unten liegt gerade eine Karte über dem Globus, dann weicht die Leiste */
@@ -771,6 +809,8 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
         return <Frieden key={`${t.mit}/${t.angebot ?? 0}`} s={x} mit={t.mit} v={t.v} angebot={t.angebot} />;
       case "meldungen":
         return <Meldungen s={x} />;
+      case "lage":
+        return <Lagebericht s={x} />;
     }
   };
   const tafelTitel = tafel ? { ...Object.fromEntries(TAFELN), ...TITEL }[tafel.art] : undefined;
@@ -822,7 +862,7 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
             <button type="button" className="rund" aria-label="Suche" disabled={!da} onClick={() => setzeFenster("suche")}>
               <Zeichen n="suche" />
             </button>
-            {!PROBE && (
+            {!PROBE && !lehre && (
               <button
                 type="button"
                 className="rund"
@@ -840,7 +880,17 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
         </div>
       </header>
       <Hinweise l={l} band={s && <Warnband s={s} zeige={() => oeffne({ art: "aussen", teil: "dienste" })} />} />
-      {modus ? (
+      {lehre && s && (
+        <Suspense>
+          <Einfuehrung
+            blick={{ k: s.k, a, seiten: s.seiten, tafel, modus, ebene, laeuft: !server.pausiert }}
+            zeige={zeige}
+            zurueck={beende}
+            lehre={lehre}
+          />
+        </Suspense>
+      )}
+      {modus && lehre ? null : modus ? (
         <div className="aufforderung frage-karte" role="status">
           <span>{frageText(modus)}</span>
           <button type="button" className="textknopf" onClick={beende}>
@@ -890,19 +940,27 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
           if (x === "see" && !breit) return null;
           const beide = x === "luft" && !breit;
           const hier = !modus && (eigene === x || (beide && eigene === "see"));
-          const zahl = x === "meldungen" ? ungelesen : x === "aussen" ? angebote : 0;
+          const zahl = x === "meldungen" ? ungelesen : x === "aussen" ? angebote : x === "heer" ? rat.length : 0;
           return (
             <button
               key={x}
               type="button"
               aria-pressed={tafel?.art === x || hier}
-              aria-label={beide ? "Luft und See" : zahl ? `${n}, ${zahl} neu` : n}
+              aria-label={
+                beide
+                  ? "Luft und See"
+                  : !zahl
+                    ? n
+                    : x === "heer"
+                      ? `${n}, ${zahl === 1 ? "1 Vorschlag" : `${zahl} Vorschläge`}`
+                      : `${n}, ${zahl} neu`
+              }
               onClick={() => oeffne(tafel?.art === x ? null : { art: x })}
             >
               <Zeichen n={x} />
               <span className="lang">{n}</span>
               <span className="kurz">{x === "aussen" ? "Außen" : x === "meldungen" ? "Neues" : beide ? "Luft, See" : n}</span>
-              {zahl > 0 && <b className="ziffern">{zahl > 99 ? "99+" : zahl}</b>}
+              {zahl > 0 && <b className={x === "heer" ? "ziffern ruhig" : "ziffern"}>{zahl > 99 ? "99+" : zahl}</b>}
             </button>
           );
         })}
@@ -956,6 +1014,8 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
             merke("ruhig", x ? "1" : "0");
           }}
           zurListe={zurListe}
+          lerne={lerne}
+          lehre={lehre}
           zu={zu}
         />
       )}

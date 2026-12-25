@@ -2022,3 +2022,207 @@ input::placeholder {
 .unten.weicht {
   visibility: hidden;
 }
+
+/* ---------- Vorschläge des Stabs ---------- */
+
+/* Ein Vorschlag ist kein Alarm */
+.tafeln b.ruhig {
+  background: var(--blatt2);
+  box-shadow: inset 0 0 0 1px var(--rahmen);
+  color: var(--tinte);
+}
+.stab ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stab li {
+  padding: 12px 0 14px;
+  border-bottom: 1px solid var(--linie);
+}
+.stab li:first-child {
+  padding-top: 0;
+}
+.stab li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.stabkopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.stabkopf .rund {
+  margin: -8px -10px -8px 0;
+  color: var(--tinte2);
+}
+.stab strong {
+  font-weight: 650;
+}
+.stab p {
+  margin: 2px 0 10px;
+  color: var(--tinte2);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+/* ---------- Erklärungen ---------- */
+.begriff {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.begriff button {
+  position: relative;
+  flex: none;
+  /* Kleines Zeichen, große Tippfläche. Sie ragt über die Zeile hinaus, ohne sie höher zu machen. */
+  width: 44px;
+  height: 44px;
+  margin: -10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tinte2);
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1;
+}
+.begriff button::before {
+  content: "";
+  position: absolute;
+  inset: 13px;
+  border: 1px solid var(--rahmen);
+  border-radius: 50%;
+}
+.begriff button:hover,
+.begriff button[aria-expanded="true"] {
+  color: var(--tinte);
+}
+.begriff button[aria-expanded="true"]::before {
+  border-color: var(--tinte);
+}
+.werte > div:has(> .volltext) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.werte .volltext {
+  flex-basis: 100%;
+  text-align: left;
+  font-weight: 400;
+}
+.erklaerung {
+  grid-column: 1 / -1;
+  margin: 2px 0 6px;
+  color: var(--tinte2);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+/* ---------- Lagebericht ---------- */
+.stellen {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stellen button {
+  display: block;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--linie);
+  background: none;
+  text-align: left;
+}
+.stellen li:last-child button {
+  border-bottom: 0;
+}
+.stellen strong {
+  display: block;
+  font-weight: 650;
+}
+.stellen span {
+  color: var(--tinte2);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+/* ---------- Einführung ---------- */
+.lehre {
+  position: absolute;
+  z-index: 5;
+  top: calc(112px + var(--oben));
+  inset-inline: 8px;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 8px 14px 12px;
+  border-radius: 14px;
+  background: var(--tinte);
+  color: var(--auf-hell);
+  box-shadow: var(--schatten);
+  line-height: 1.4;
+}
+.lehre header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 32px;
+}
+.lehre header span {
+  flex: none;
+  font-size: 0.85rem;
+}
+.lehre header strong {
+  flex: 1;
+  font-weight: 700;
+}
+.lehre .rund {
+  margin: -6px -10px -6px 0;
+  color: inherit;
+}
+.lehre .textknopf {
+  color: inherit;
+}
+.lehrwege {
+  display: flex;
+  gap: 20px;
+}
+.lehrwege:empty {
+  display: none;
+}
+.lehre .knopf.neben {
+  border-color: var(--auf-hell);
+  color: var(--auf-hell);
+}
+.lehre .reihe {
+  margin-top: 8px;
+}
+.spiel:has(> .lehre) > :is(.meldungen, .aufforderung) {
+  margin-top: var(--lehre, 0);
+}
+.ring {
+  position: fixed;
+  z-index: 20;
+  border: 3px solid var(--warnung);
+  border-radius: 14px;
+  box-shadow: 0 0 0 2px var(--himmel);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ring {
+    animation: ringpuls 1.4s ease-in-out infinite;
+  }
+}
+@keyframes ringpuls {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (min-width: 900px) {
+  .lehre {
+    top: calc(72px + var(--oben));
+    inset-inline: 396px 188px;
+    max-width: 460px;
+  }
+}

@@ -21,6 +21,16 @@ const zufallsId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()
 
 const LEER: Lage = { a: null, server: null, verbindung: "verbindet", chat: [], hinweis: null, raus: false, neueVersion: false };
 
+/** Was die Oberfläche von einer Verbindung braucht: ein WebSocket oder eine Leitung im Browser */
+export interface Draht {
+  readonly readyState: number;
+  onopen: ((e: never) => void) | null;
+  onmessage: ((e: never) => void) | null;
+  onclose: ((e: never) => void) | null;
+  send: (text: string) => void;
+  close: () => void;
+}
+
 class Welt {
   lage: Lage = LEER;
   /** Kennung der offenen Partie */
@@ -28,7 +38,9 @@ class Welt {
   /** Browserzeit, zu der die nächste Spielstunde beginnt */
   private naechste = 0;
   private hoerer = new Set<() => void>();
-  private ws: WebSocket | null = null;
+  private ws: Draht | null = null;
+  /** Baut die Verbindung. Ohne Angabe geht sie zum Server. */
+  private baue: (() => Draht) | null = null;
   private versuch = 0;
   private timer = 0;
   private puls = 0;
@@ -56,10 +68,11 @@ class Welt {
 
   /** Pfad zu dieser Partie auf dem Server */
   pfad = (was: string) => `p/${this.partie}/${was}`;
-  start(partie: string) {
+  start(partie: string, baue: (() => Draht) | null = null) {
     if (this.aktiv) return;
     this.aktiv = true;
     this.partie = partie;
+    this.baue = baue;
     this.versuch = 0;
     this.offen.clear();
     this.setze(LEER);
@@ -93,7 +106,8 @@ class Welt {
   };
   private verbinde() {
     if (!this.aktiv) return;
-    const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/${this.pfad("ws")}`);
+    const ws: Draht =
+      this.baue?.() ?? new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/${this.pfad("ws")}`);
     this.ws = ws;
     let warOffen = false;
     ws.onopen = () => {
@@ -103,11 +117,11 @@ class Welt {
       // Unbeantwortete Aktionen noch einmal schicken. Der Server führt jede ID nur einmal aus.
       for (const o of this.offen.values()) ws.send(o.roh);
     };
-    ws.onmessage = (e) => {
+    ws.onmessage = (e: MessageEvent) => {
       this.letztesZeichen = Date.now();
       if (e.data !== "pong") this.empfange(JSON.parse(e.data as string) as Ausgang);
     };
-    ws.onclose = (e) => {
+    ws.onclose = (e: CloseEvent) => {
       if (this.ws !== ws || !this.aktiv) return;
       if (e.code === 4001) {
         this.setze({ raus: true, verbindung: "getrennt" });
@@ -118,7 +132,7 @@ class Welt {
       this.versuch++;
       this.timer = window.setTimeout(async () => {
         // Kam nie eine Verbindung zustande, prüfen, ob wir überhaupt noch dabei sind
-        if (!warOffen && this.versuch > 1) {
+        if (!warOffen && this.versuch > 1 && !this.baue) {
           const r = await fetch("/api/status").then(
             (x) => (x.ok ? (x.json() as Promise<StatusAntwort>) : null),
             () => null,

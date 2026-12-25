@@ -2,6 +2,8 @@ import { expect, it } from "vitest";
 import { reihe } from "../../src/shared/abschnitt.ts";
 import { type Aktion, Spielfehler } from "../../src/sim/index.ts";
 import { HUB } from "../../src/sim/zustand.ts";
+import { seitenVon } from "../../src/web/lage.ts";
+import { vorschlaege } from "../../src/web/vorschlaege.ts";
 import { armeen, grenze, haupt, heer, karte, lauf, nachbarn, nr, partie, sim, tu } from "./hilfe.ts";
 
 /** Türkei gegen Syrien, ein Bewegungskrieg. Wer viel klickt, sieht jede Zelle und schickt zuerst Truppen dorthin, wo niemand steht. */
@@ -268,3 +270,42 @@ it("mit „weiter vorrücken“ genügt ein einziger Plan", () => {
   expect(eifrig.verlauf.length).toBeGreaterThanOrEqual(ruhig.verlauf.length / 2);
   for (const [t, n] of eifrig.verlauf.entries()) if (t >= 3) expect(n).toBeLessThanOrEqual((ruhig.verlauf[t] ?? 100) * 2);
 }, 90_000);
+
+/** Der Stab schlägt vor, jemand nimmt alles an und sieht alle so viele Stunden nach */
+function rat(alleStunden: number, tage: number) {
+  const { z, ids } = partie(["TUR", "SYR"]);
+  const [wir, sie] = [nr("TUR"), nr("SYR")];
+  tu(z, ids[1], { typ: "vertretung", an: true });
+  tu(z, ids[0], { typ: "krieg.erklaeren", an: sie });
+  lauf(z, 48);
+  const vorher = z.besitz.slice();
+  let befehle = 0;
+  const verlauf: number[] = [];
+  for (let t = 0; t < tage * 24; t++) {
+    if (t % alleStunden === 0) {
+      const a = sim.viewFor(z, ids[0] as string);
+      for (const v of vorschlaege({ k: karte, a, seiten: seitenVon(karte, a) })) {
+        for (const x of v.aktionen) tu(z, ids[0], x);
+        befehle++;
+      }
+    }
+    sim.tick(z);
+    if (z.staaten[sie]?.kapituliert) break;
+    if (t % 24 < 23) continue;
+    let gewonnen = 0;
+    for (let i = 0; i < z.besitz.length; i++) if (z.besitz[i] === wir && vorher[i] !== wir) gewonnen++;
+    verlauf.push(gewonnen);
+  }
+  return { befehle, verlauf };
+}
+
+it("wer jeden Vorschlag des Stabs sofort annimmt, hat höchstens doppelten Erfolg", () => {
+  const selten = rat(24, 16);
+  const oft = rat(3, 16);
+  expect(selten.verlauf.at(-1)).toBeGreaterThan(5);
+  expect(oft.verlauf.length).toBeGreaterThanOrEqual(selten.verlauf.length / 2);
+  // Die ersten Tage marschieren alle erst an, dort entscheidet der Zufall über einzelne Zellen
+  for (const [t, n] of oft.verlauf.entries()) if (t >= 7) expect(n).toBeLessThanOrEqual((selten.verlauf[t] ?? 100) * 2);
+  // Und wer am selben Spieltag selbst einmal geplant hat, steht nicht schlechter da als mit dem Stab
+  expect(oft.verlauf[8]).toBeLessThanOrEqual(krieg(1, 6).gewonnen * 1.3);
+}, 60_000);

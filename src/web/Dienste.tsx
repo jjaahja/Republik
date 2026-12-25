@@ -220,7 +220,7 @@ export function Dienste({ s }: { s: Steuerung }) {
       {sat.zahl > 0 && (
         <section>
           <h3>Aufklärungssatelliten</h3>
-          <Balken n="Einsatzbereit" wert={sat.stand / 100} text={`${zahl((sat.zahl * sat.stand) / 100)} von ${zahl(sat.zahl)}`} />
+          <Balken n="Im Dienst" wert={sat.stand / 100} text={`${zahl((sat.zahl * sat.stand) / 100)} von ${zahl(sat.zahl)}`} />
           <p className="leise">
             {sat.blick
               ? `Sie erkennen Truppen von Kriegsgegnern auch weit hinter der Front, aber ungenau. Alle 6 Stunden sehen sie jede Gegend mit ${sat.blick} % Wahrscheinlichkeit. Solche Zeichen sind auf der Karte gestrichelt.`

@@ -4,6 +4,7 @@ declare const __PROBE__: boolean;
 export const PROBE = __PROBE__;
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useBegriff } from "./begriffe.tsx";
 
 const PFADE = {
   zu: "M6 6l12 12M18 6 6 18",
@@ -155,21 +156,25 @@ export function Auswahlfeld(p: { name: string; wert: number; werte: readonly (re
 
 /** Zeile einer Werteliste */
 export function Wert({ n, children }: { n: string; children: ReactNode }) {
+  const [name, text] = useBegriff(n);
   return (
     <div>
-      <dt>{n}</dt>
+      <dt>{name}</dt>
       <dd>{children}</dd>
+      {text && <dd className="volltext">{text}</dd>}
     </div>
   );
 }
 /** Anteil als Balken mit Beschriftung. `gut` ab diesem Wert, darunter gelb, unter der Hälfte davon rot. */
 export function Balken({ n, wert, gut = 0.6, text }: { n: string; wert: number; gut?: number; text?: string }) {
   const w = Math.min(1, Math.max(0, wert));
+  const [name, erklaert] = useBegriff(n);
   return (
     <div className="balken">
-      <span>{n}</span>
+      <span>{name}</span>
       <meter min={0} max={1} low={gut / 2} high={gut} optimum={1} value={w} aria-label={n} />
       <strong className="ziffern">{text ?? `${Math.round(w * 100)} %`}</strong>
+      {erklaert}
     </div>
   );
 }

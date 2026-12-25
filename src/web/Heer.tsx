@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { spiel } from "../../spiel.config.ts";
 import type { ArmeeSicht, Bataillone, Vorlage } from "../sim/index.ts";
-import { soll } from "../sim/lage.ts";
+import { soll } from "../sim/soll.ts";
 import { G, T } from "../sim/sichtfelder.ts";
 import { auftrag, hatPlan, landet } from "./Angriff.tsx";
 import { zahl } from "./format.ts";
@@ -11,6 +11,7 @@ import { Operationen } from "./Auswertung.tsx";
 import { General, Regeln, Verteidigung } from "./Fuehrung.tsx";
 import { Bereitschaft, Kesselliste, Schwerpunkt } from "./Operation.tsx";
 import { Schlachtplan } from "./Schlachtplan.tsx";
+import { Vorschlagsliste } from "./Stab.tsx";
 import type { Steuerung } from "./steuerung.ts";
 import { Auswahlfeld, Balken, Bestaetigen, Knopf, Kopf, Umbenennen, Wert, Zaehler } from "./teile.tsx";
 import { armeeListe, Brigadenliste, brigaden } from "./Verband.tsx";
@@ -36,6 +37,7 @@ export function Heer({ s }: { s: Steuerung }) {
         <Wert n="Gefallen und verwundet">{zahl(h.gefallen)}</Wert>
       </dl>
       {seiten.includes(FEIND) && <Front s={s} armeen={front} />}
+      <Vorschlagsliste s={s} />
       <Kesselliste s={s} />
       <section>
         <h3>Armeen</h3>

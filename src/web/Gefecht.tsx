@@ -5,6 +5,7 @@ import type { Kampf } from "../sim/index.ts";
 import { G, T } from "../sim/sichtfelder.ts";
 import { zahl } from "./format.ts";
 import { kmZwischen, nameVon, wo } from "./lage.ts";
+import { useBegriff } from "./begriffe.tsx";
 import type { Steuerung } from "./steuerung.ts";
 import { Knopf, Kopf } from "./teile.tsx";
 import { brigaden } from "./Verband.tsx";
@@ -33,6 +34,8 @@ export function Stand({ g }: { g: Kampf }) {
 export function Gefecht({ s, zelle }: { s: Steuerung; zelle: number }) {
   const { a, k } = s;
   const g = a.gefechte[zelle];
+  const [vorn, vornText] = useBegriff("Frontbreite", "davon vorn");
+  const [wirkung, wirkungText] = useBegriff("Wirkung");
   if (!g)
     return (
       <>
@@ -91,7 +94,7 @@ export function Gefecht({ s, zelle }: { s: Steuerung; zelle: number }) {
               <td>etwa {w(g, G.sie)}</td>
             </tr>
             <tr>
-              <th>davon vorn</th>
+              <th>{vorn}</th>
               <td>{w(g, G.wirVorn)}</td>
               <td>unbekannt</td>
             </tr>
@@ -101,12 +104,14 @@ export function Gefecht({ s, zelle }: { s: Steuerung; zelle: number }) {
               <td>etwa {zahl(w(g, G.verlustSie))}</td>
             </tr>
             <tr>
-              <th>Wirkung</th>
+              <th>{wirkung}</th>
               <td>{q >= 1 ? q.toLocaleString("de-DE", { maximumFractionDigits: 1 }) : 1}</td>
               <td>{q < 1 ? (1 / Math.max(0.1, q)).toLocaleString("de-DE", { maximumFractionDigits: 1 }) : 1}</td>
             </tr>
           </tbody>
         </table>
+        {vornText}
+        {wirkungText}
       </div>
       <section>
         <h3>Was zählt</h3>

@@ -9,16 +9,6 @@ import { Auswahlfeld, Knopf, Kopf, Schalter, Wahl, Wert } from "./teile.tsx";
 import { welt } from "./welt.ts";
 
 const c = spiel.frieden;
-export const leererVertrag = (): Vertrag => ({
-  land: 1,
-  regionen: [],
-  zahlt: -1,
-  anteil: 0,
-  tage: 0,
-  neutral: -1,
-  handel: true,
-  ruhe: Math.max(c.ruheMindestens, Math.min(730, c.ruheHoechstens)),
-});
 const dauer = (t: number) => (t % 365 === 0 ? (t === 365 ? "1 Jahr" : `${t / 365} Jahre`) : `${t} Tage`);
 
 /** Die Bedingungen in Worten */

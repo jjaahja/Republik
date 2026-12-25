@@ -37,6 +37,7 @@ Das Repository heißt noch „Republik“, nach dem Vorgängerprojekt. Dessen le
 - **Aussicht:** Nach Änderungen am Landkampf oder an der KI neu prüfen (`scripts/aussicht.ts`): Wo 60 % steht, müssen rund 60 % gelingen.
 - **Daten überleben Updates:** Jede Änderung am gespeicherten Zustand braucht eine versionierte Migration. Zellnummern sind Teil des Spielstands, sobald Verbände auf Zellen stehen: Danach darf ein neuer Kartenbau die Reihenfolge der Zellen nicht ändern.
 - **Sicherheit:** Spielertexte nur als Text ausgeben, nie als HTML. WebSocket-Herkunft prüfen. Sitzungsgeheimnisse nur als Hash speichern. Geheimnisse nur über `wrangler secret`, nie ins Repository.
+- **Erster Aufruf:** Die Oberfläche lädt aus `src/sim` nur kleine Dateien ohne Abhängigkeiten (`sichtfelder.ts`, `soll.ts`, `netz.ts`, `zustand.ts`). Nur die Einführung lädt die ganze Simulation, und die erst auf Wunsch.
 - **React:** Ein Effekt gibt nur Aufräumfunktionen zurück. `scrollTo` und `scrollIntoView` liefern in neuen Browsern ein Promise und bringen React sonst zum Absturz.
 
 ## Aufbau
@@ -69,9 +70,13 @@ src/web/          React-Oberfläche: Spiel.tsx (Karte und Kartenmodi), Heer, Ang
                   Luft.tsx mit luftlage.ts für Geschwader, Abwehr und Fernschläge. huelle.ts verbindet App und Server.
                   Industrie.tsx für Wirtschaft, Forschung, Sanktionen und Waffenlieferungen.
                   See.tsx mit seelage.ts für Flotten, Seezonen und Seehandel. Aussen.tsx und Frieden.tsx für Politik.
+                  Stab.tsx mit vorschlaege.ts für Vorschläge des Stabs, begriffe.tsx erklärt Begriffe.
+                  Lagebericht.tsx mit besuch.ts für den Bericht nach einer Pause.
+                  Einfuehrung.tsx mit schritte.ts für die spielbare Einführung, lädt erst auf Wunsch.
                   Dienste.tsx für Netze, Satelliten, Leiter, Warnband und Schlussbild nach einem Atomkrieg.
                   src/web/globus/ zeichnet die Karte mit Three.js und die Zeichen darüber auf einer 2D-Ebene
 src/probe/        Soloversion ohne Server: Probierseite und Inhalt der Apps
+                  leitung.ts ersetzt den Server im Browser, szenario.ts und einfuehrung.ts bauen die Einführung
 native/           Hüllen der Apps: android, ios (Capacitor), pc (Tauri)
 scripts/karte/    baut public/karte aus offenen Rohdaten
 scripts/belastung.ts  Rechenzeit der echten Simulation im Krieg

@@ -7,6 +7,7 @@ import { einladungslink, sende, teile } from "./api.ts";
 import { prozent, zahl } from "./format.ts";
 import { APP, letzterServer, serverAdresse, zumServer } from "./huelle.ts";
 import { Bestaetigen, Blatt, Knopf, PROBE, Schalter, Wert, Zeichen } from "./teile.tsx";
+import type { Lehre } from "./Spiel.tsx";
 import { useLage, welt } from "./welt.ts";
 
 // ---------- Suche ----------
@@ -283,6 +284,8 @@ export function Einstellungen(p: {
   ruhig: boolean;
   setzeRuhig: (x: boolean) => void;
   zurListe: () => void;
+  lerne: () => void;
+  lehre: Lehre | undefined;
   zu: () => void;
 }) {
   const [code, setzeCode] = useState<string | null>(null);
@@ -301,6 +304,20 @@ export function Einstellungen(p: {
         </section>
       )}
       <section>
+        <h3>Einführung</h3>
+        {p.lehre ? (
+          <div className="reihe">
+            <Knopf tu={p.lehre.nochmal}>Von vorn beginnen</Knopf>
+            <Knopf tu={p.lehre.ende}>Einführung beenden</Knopf>
+          </div>
+        ) : (
+          <>
+            <p>Acht Schritte in einer eigenen kleinen Partie, rund zehn Minuten. Diese hier bleibt, wie sie ist.</p>
+            <Knopf tu={p.lerne}>Einführung spielen</Knopf>
+          </>
+        )}
+      </section>
+      <section>
         <h3>So geht es</h3>
         <ol className="anleitung">
           <li>
@@ -311,8 +328,8 @@ export function Einstellungen(p: {
           <li>Rot gerahmte Zeichen kämpfen gerade. Eine Tilde vor der Zahl heißt: geschätzt.</li>
         </ol>
       </section>
-      {APP && <MitFreunden />}
-      {PROBE && (
+      {APP && !p.lehre && <MitFreunden />}
+      {PROBE && !p.lehre && (
         <section>
           <h3>{APP ? "Partie gegen die KI" : "Probepartie"}</h3>
           <Schalter an={atom} setze={setzeAtom} text="Nächste Partie mit Atomwaffen" />
@@ -326,7 +343,7 @@ export function Einstellungen(p: {
           />
         </section>
       )}
-      {!PROBE && (
+      {!PROBE && !p.lehre && (
         <>
           <section>
             <h3>{p.server.partie}</h3>

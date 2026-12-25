@@ -38,6 +38,17 @@ export function vertragsfolge(k: Karte, a: Politisch, von: number, an: number, v
   const sie = new Set(w ? (w.a.includes(von) ? w.b : w.a) : [an]);
   return wirkung(k, besitz, recht, besetzt, wir, sie, v);
 }
+/** Ein Vertrag, wie ihn die Tafel zuerst zeigt: Jeder behält, was er hält */
+export const leererVertrag = (): Vertrag => ({
+  land: 1,
+  regionen: [],
+  zahlt: -1,
+  anteil: 0,
+  tage: 0,
+  neutral: -1,
+  handel: true,
+  ruhe: Math.max(spiel.frieden.ruheMindestens, Math.min(730, spiel.frieden.ruheHoechstens)),
+});
 export const besitzVon = (k: Karte, a: Ansicht, zelle: number) => a.besitz[zelle] ?? (k.kontrolle[zelle] as number);
 
 /** Je Staat: 0 neutral, 1 ich, 2 Freund, 3 Feind. Dieselbe Regel wie in der Simulation. */

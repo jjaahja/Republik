@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Die Phasen 0 bis 10 sind gebaut.** Freigegeben und als Nächstes dran: 11 Einstieg und Führung. Es ist nichts deployt, dafür braucht es eine Zustimmung.
+**Die Phasen 0 bis 11 sind gebaut**, damit alles, was freigegeben war. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -17,7 +17,32 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 8. Fronten und Schlachtplan | Fronten wählen, die mitwandern, Angriffslinien, Stoßkeile und Rückfalllinien zeichnen, Plan ausführen | Eine Operation lässt sich auf der Karte zeichnen, die Front bleibt lückenlos | gebaut |
 | 9. Operationen vertiefen | Wenn-dann-Befehle, Verteidigungsarten, Generäle, Auswertung | Eine Armee handelt auch ohne den Spieler sinnvoll weiter, und danach sieht man, woran es lag | gebaut |
 | 10. Schwächen beheben | Bergkarabach, Ausbruch mit Entsatz, Kriegsenden, Rechenzeit bei 50 Staaten, Aussicht neu geeicht | Die offenen Punkte aus Phase 7 bis 9 sind behoben oder stehen begründet im Bericht | gebaut |
-| 11. Einstieg und Führung | Einführung, Lagebericht, Vorschläge des Stabs | | freigegeben |
+| 11. Einstieg und Führung | Spielbare Einführung, Vorschläge des Stabs, Lagebericht, Erklärungen | Wer das Spiel nicht kennt, führt nach zehn Minuten einen Angriff und schließt Frieden | gebaut, noch von keinem neuen Spieler ausprobiert |
+
+## Phase 11: Ergebnis
+
+- [x] **Spielbare Einführung:** acht Schritte in einer echten kleinen Partie, Spanien gegen Portugal. Jeder Schritt gilt erst, wenn er im Spiel geschehen ist. Eine Karte sagt, was fehlt, ein Ring zeigt den nächsten Knopf
+- [x] Start beim ersten Öffnen der Soloversion, in der Partienliste und in den Einstellungen. Jederzeit zu beenden und zu wiederholen
+- [x] Sie läuft ganz im Browser und wird nie gespeichert. Der eigene Spielstand bleibt unberührt, Test vorhanden
+- [x] **Vorschläge des Stabs** oben im „Heer“: eingeschlossene Truppen, Lücken in der Front, Armeen ohne Auftrag, lohnende Angriffe, erfüllte Pläne. „Ansehen“ zeigt die Stelle, „Übernehmen“ gibt den Befehl
+- [x] **Lagebericht** nach einer Pause: Gelände, Verluste, wichtige Meldungen und höchstens drei Stellen, an denen man gebraucht wird. Sonst über „Meldungen“
+- [x] **Erklärungen:** Ein Fragezeichen neben Begriffen wie Kampffähigkeit oder Frontbreite klappt zwei Sätze auf, mit den Zahlen aus der Konfiguration
+
+**Szenario der Einführung** auf fünf Startwerten: Mit einer Armee kommt das erste Gefecht nach rund 26 Spielstunden (einmal nach 104), drei Zellen Gelände nach rund 77 Stunden, Frieden 20 bis 23 Stunden nach dem Angebot. Wer drei Tage nichts tut, verliert kein Land.
+
+**Klickregel:** Im Test nimmt jemand 16 Tage lang alle drei Stunden jeden Vorschlag an. Nach der ersten Woche hat er an keinem Tag mehr als doppelt so viel gewonnen wie jemand, der es einmal am Tag tut. Test vorhanden.
+
+**Größe des ersten Aufrufs** (Programmcode, komprimiert): 172 statt 164 kB. Davon entfallen rund 2 kB auf die Einführung, der Rest auf Vorschläge, Lagebericht und Erklärungen. Die Simulation für die Einführung (95 kB) lädt erst beim Start.
+
+**Gefundene Fehler:** Bei angehaltener Zeit bat die Einführung weiter darum, den Plan auszuführen, obwohl der Befehl schon gegeben war. Eine kleine gemeinsame Funktion zog Teile der Simulation in den ersten Aufruf. Beides behoben.
+
+**Offen aus Phase 11:**
+
+- Ob die Einführung neuen Spielern hilft, ist nicht geprüft. Dafür braucht es jemanden, der das Spiel nicht kennt
+- Die zehn Minuten sind geschätzt, nicht mit Menschen gemessen
+- Die Einführung behandelt nur den Landkrieg. Luft, See, Rüstung und Dienste erklären sich nur über Fragezeichen und Texte
+
+**Tests:** 210 für Regeln und Karte, 21 für den Server, 50 Browserschritte bei 360 und 1280 px.
 
 ## Phase 10: Ergebnis
 
@@ -282,7 +307,6 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 
 - **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die beim Ziehen der Karte die Bildrate anzeigt.
 - **Rechenzeit auf Cloudflare** ist nicht gemessen. Das geht erst mit einem Deploy.
-- **Bergkarabach:** Im Vergleichsfall gewinnt Aserbaidschan kein Gelände (`REALISMUS.md`).
 - **Langer Krieg:** Der späte Einbruch der ukrainischen Front aus Phase 6 trat in Phase 7 mit acht Startwerten nicht mehr auf (1 bis 3 Zellen in einem Jahr). Ob er ganz verschwunden ist, lässt sich aus acht Läufen nicht sagen.
 - **Werte knapp neben dem Band:** je einmal in drei Läufen russische Schiffe (16 statt höchstens 15) und armenische Gerätverluste (199 statt mindestens 200). Kessel, Eingreifreserve und Kriegsenden streuen auf unbenutzten Startwerten ebenfalls über den Rand (`REALISMUS.md`).
 - **Schluss einer Partie durch Atomkrieg** ist mit gestellten Spielständen und in Regeltests geprüft, nicht in einer Runde mit echten Menschen.
@@ -307,3 +331,5 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **24.12.2026:** Phase 7 gebaut: Schwerpunkt, Staffel, Eingreifreserve, Zange, Kessel, Aussicht vor dem Angriff.
 - **24.12.2026:** Phase 8 gebaut: Fronten, die mitwandern, Angriffslinien, Stoßkeile, Rückfalllinien.
 - **25.12.2026:** Phase 9 gebaut: Wenn-dann-Befehle, Verteidigungsarten, Generäle, Auswertung.
+- **25.12.2026:** Phase 10 gebaut: Bergkarabach, Ausbruch mit Entsatz, Kriegsenden, Rechenzeit.
+- **25.12.2026:** Phase 11 gebaut: spielbare Einführung, Vorschläge des Stabs, Lagebericht, Erklärungen.

@@ -9,6 +9,7 @@ import { BLOECKE, VERTRAEGE } from "../shared/politik.ts";
 import type { Streitkraft } from "../shared/streitkraefte.ts";
 import { baueGebiet, type Gebiet, Netz } from "./netz.ts";
 import { Seenetz } from "./seenetz.ts";
+import { type Soll, soll } from "./soll.ts";
 import {
   AUF_SEE,
   type Armee,
@@ -18,12 +19,13 @@ import {
   GES,
   GRA,
   leer,
-  type Material,
   type Meldung,
   PZ,
   type StaatLage,
   type Zustand,
 } from "./zustand.ts";
+
+export { type Soll, soll };
 
 /** Zugang eines Staats zum Gebiet eines anderen */
 export const GESPERRT = 0;
@@ -706,21 +708,6 @@ export class Lage {
     return l;
   }
 }
-
-/** Sollstärke einer Vorlage: Soldaten und Material */
-export function soll(c: SpielConfig, bat: Bataillone): { menschen: number; mat: Material; tonnen: number; breite: number } {
-  const b = c.bataillone;
-  const summe = (w: readonly number[]) => bat.reduce((a, x, i) => a + x * (w[i] as number), 0);
-  const menschen = b.stabMenschen + summe(b.menschen);
-  const ges = summe(b.geschuetze);
-  return {
-    menschen,
-    mat: [menschen, summe(b.fahrzeuge), summe(b.panzer), ges, ges * c.kampf.granatenJeGeschuetz],
-    tonnen: summe(b.tonnen),
-    breite: Math.max(1, summe(b.breite)),
-  };
-}
-export type Soll = ReturnType<typeof soll>;
 
 export interface Feuer {
   weich: number;

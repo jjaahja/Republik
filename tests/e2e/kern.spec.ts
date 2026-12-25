@@ -109,6 +109,12 @@ test("Spielabend anlegen, die Karte erscheint", async () => {
   await anna.getByLabel("Name der Partie").fill("Freitagabend");
   await passt(anna);
   await bild(anna, "02-partien");
+  // Die Einführung läuft im Browser, danach steht wieder die Liste da
+  await knopf(anna, "Einführung spielen").click();
+  await expect(anna.getByRole("region", { name: "Einführung" })).toContainText("Schritt 1 von 8");
+  await expect(anna.locator(".mein")).toHaveText("Spanien");
+  await knopf(anna, "Einführung beenden").click();
+  await anna.getByLabel("Name der Partie").fill("Freitagabend");
   await knopf(anna, "Partie anlegen").click();
   await bereit(anna);
   await expect(anna.locator(".uhr")).toContainText("1. Januar 2026");

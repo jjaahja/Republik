@@ -665,6 +665,42 @@ export const spiel = {
     kiVerlust: 0.05, //                 Verlust, ab dem die KI einer letzten Warnung glaubt und ein Feind vor der Hauptstadt zur Bereitschaft führt, erlaubt 0 bis 1 [sofort]
     hauptstadtKm: 150, //               so nah gilt als vor der Hauptstadt, erlaubt 0 bis 2000 [sofort]
   },
+  /** Was der Stab dem Spieler vorschlägt. Ausgeführt wird nur, was jemand annimmt. */
+  vorschlaege: {
+    hoechstens: 5, //                   so viele auf einmal, erlaubt 0 bis 30 [sofort]
+    jeAnlass: 2, //                     davon höchstens so viele aus demselben Anlass, erlaubt 1 bis 30 [sofort]
+    planAb: 0.5, //                     ab dieser mittleren Aussicht lohnt ein Angriff, erlaubt 0 bis 1 [sofort]
+    planKm: 300, //                     Umkreis für das Ziel, erlaubt 50 bis 3000 [sofort]
+    planProbe: 3, //                    verglichene Orte je Armee, erlaubt 1 bis 10 [sofort]
+    planOrga: 0.65, //                  nötige mittlere Kampffähigkeit, erlaubt 0 bis 1 [sofort]
+    planVorbereitung: 60, //            der Angriff beginnt ab dieser Vorbereitung in Prozent, erlaubt 0 bis 100 [sofort]
+    marschTage: 6, //                   so lange darf eine Reserve zur Front brauchen, erlaubt 0.5 bis 100 [sofort]
+    lueckeZellen: 2, //                 ab so vielen unbesetzten Frontzellen nebeneinander gilt es als Lücke, erlaubt 1 bis 50 [sofort]
+    lueckeFeindKm: 100, //              und nur, wenn so nah ein Gegner gesichtet ist, erlaubt 0 bis 2000 [sofort]
+    entsatzKm: 200, //                  so nah am Kessel muss die Armee für einen Entsatz stehen, erlaubt 0 bis 2000 [sofort]
+    ausblendenTage: 5, //               so lange bleibt ein ausgeblendeter Vorschlag weg, in Spieltagen, erlaubt 0 bis 1000 [sofort]
+  },
+  /** Spielbare Einführung: eine kleine Partie gegen die KI, nur im Speicher des Geräts */
+  einfuehrung: {
+    wir: "ESP", //                      Staat des Spielers, Kürzel aus drei Buchstaben [neue Partie]
+    gegner: "PRT", //                   muss an ihn grenzen [neue Partie]
+    /** Brigaden beider Seiten: leicht, mechanisiert, gepanzert */
+    brigadenWir: [12, 8, 4], //         erlaubt 0 bis 100 [neue Partie]
+    brigadenGegner: [10, 4, 1], //      erlaubt 0 bis 100 [neue Partie]
+    seed: 1, //                         Startwert, damit jede Einführung gleich beginnt, erlaubt 1 bis 1000000 [neue Partie]
+    friedenAbTagen: 1, //               ab diesem Kriegstag redet der Gegner über Frieden, erlaubt 0 bis 1000 [neue Partie]
+    vornAb: 0.6, //                     ab diesem Teil der Truppe an der Front geht es weiter, erlaubt 0 bis 1 [sofort]
+    gelaende: 3, //                     so viele Zellen gewinnen, erlaubt 1 bis 50 [sofort]
+  },
+
+  /** Lagebericht nach einer Pause */
+  lagebericht: {
+    /** Erscheint von selbst, wenn seit dem letzten Blick so viele Spielstunden vergangen sind: Dauerwelt, Spielabend */
+    abStunden: [72, 240], //            erlaubt 1 bis 10000 [sofort]
+    stellen: 3, //                      so viele Orte, an denen du gebraucht wirst, erlaubt 0 bis 20 [sofort]
+    meldungen: 5, //                    so viele wichtige Meldungen, erlaubt 0 bis 60 [sofort]
+  },
+
   wertung: {
     verlustGewicht: 40, //              so stark drücken eigene Verluste die Punkte, erlaubt 0 bis 1000 [sofort]
   },

@@ -23,7 +23,12 @@ const ARTEN: [Spielart, string, string][] = [
 ];
 const NAME = { dauerwelt: "Dauerwelt", spielabend: "Spielabend" } as const;
 
-export function Partien(p: { status: StatusAntwort; oeffne: (id: string) => Promise<unknown>; neuLaden: () => unknown }) {
+export function Partien(p: {
+  status: StatusAntwort;
+  oeffne: (id: string) => Promise<unknown>;
+  neuLaden: () => unknown;
+  lerne: () => unknown;
+}) {
   const { partien, konto } = p.status;
   const [neu, setzeNeu] = useState(!partien.length && !ausLink());
   const [art, setzeArt] = useState<Spielart>("spielabend");
@@ -134,6 +139,7 @@ export function Partien(p: { status: StatusAntwort; oeffne: (id: string) => Prom
           </p>
         )}
         <div className="reihe">
+          <Knopf tu={p.lerne}>Einführung spielen</Knopf>
           {ausApp() && <Knopf tu={zurApp}>Partie gegen die KI</Knopf>}
           {!neu && (
             <Knopf

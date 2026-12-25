@@ -2,18 +2,18 @@
 import { spiel } from "../../spiel.config.ts";
 import { useState } from "react";
 import { regionZellen, VERWALTUNG } from "../shared/vertrag.ts";
-import type { Angebot, Bund, Krieg } from "../sim/index.ts";
+import type { Angebot, Bund, Krieg, Meldung } from "../sim/index.ts";
 import { Dienste } from "./Dienste.tsx";
 import { datumKurz, menschen, prozent, zahl } from "./format.ts";
-import { bedingungen, leererVertrag } from "./Frieden.tsx";
+import { bedingungen } from "./Frieden.tsx";
 import { Handel } from "./Industrie.tsx";
-import { besitzVon, FEIND, FREUND, nameVon, rechtVon, staatNr } from "./lage.ts";
+import { leererVertrag, besitzVon, FEIND, FREUND, nameVon, rechtVon, staatNr } from "./lage.ts";
 import { spieldatum } from "./spieldatum.ts";
 import type { Steuerung } from "./steuerung.ts";
 import { Auswahlfeld, Balken, Bestaetigen, Knopf, Kopf, Wahl, Wert, Zeichen } from "./teile.tsx";
 import { welt } from "./welt.ts";
 
-const WAS = {
+export const ANGEBOT = {
   pakt: "Verteidigungsbündnis",
   durchmarsch: "Durchmarsch",
   waffenruhe: "Waffenruhe",
@@ -171,7 +171,7 @@ function LageTeil({ s, ich }: { s: Steuerung; ich: number }) {
               <li key={g.id}>
                 <div>
                   <strong>
-                    {WAS[g.art]}, {nameVon(k, g.an)}
+                    {ANGEBOT[g.art]}, {nameVon(k, g.an)}
                   </strong>
                   <span>offen, noch {tage(g.bis - jetzt)}</span>
                 </div>
@@ -514,7 +514,7 @@ function AngebotZeile({ s, g }: { s: Steuerung; g: Angebot }) {
     <li className="hoch">
       <div>
         <strong>
-          {nameVon(s.k, g.von)}: {WAS[g.art]}
+          {nameVon(s.k, g.von)}: {ANGEBOT[g.art]}
         </strong>
         <span>
           {g.art === "waffenruhe"
@@ -720,40 +720,46 @@ export function Beziehung({ s, nr }: { s: Steuerung; nr: number }) {
 }
 
 export function Meldungen({ s }: { s: Steuerung }) {
-  const { a } = s;
-  const l = Object.values(a.meldungen).sort((x, y) => y.id - x.id);
+  const l = Object.values(s.a.meldungen).sort((x, y) => y.id - x.id);
   return (
     <>
       <Kopf titel="Meldungen" zu={() => s.oeffne(null)} />
-      <ol className="berichte">
-        {l.map((m) => {
-          const d = spieldatum(a.zeit.start, m.stunde);
-          const zeit = `${datumKurz(d)}, ${d.getUTCHours()} Uhr`;
-          return (
-            <li key={m.id} className={m.art}>
-              {m.zelle >= 0 ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    s.zeige(m.zelle);
-                    if (m.bericht && a.berichte[m.bericht]) s.oeffne({ art: "auswertung", id: m.bericht });
-                  }}
-                >
-                  <time>{zeit}</time>
-                  {m.text}
-                  {m.bericht && a.berichte[m.bericht] && <u>Auswertung ansehen</u>}
-                </button>
-              ) : (
-                <p>
-                  <time>{zeit}</time>
-                  {m.text}
-                </p>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      {s.besuch && <Knopf tu={() => s.oeffne({ art: "lage" })}>Lagebericht seit dem letzten Besuch</Knopf>}
+      <Meldungsliste s={s} l={l} />
       {!l.length && <p className="leise">Noch keine. Hier stehen Kämpfe, Kriege und Verträge, die euch betreffen.</p>}
     </>
+  );
+}
+export function Meldungsliste({ s, l }: { s: Steuerung; l: readonly Meldung[] }) {
+  const { a } = s;
+  return (
+    <ol className="berichte">
+      {l.map((m) => {
+        const d = spieldatum(a.zeit.start, m.stunde);
+        const zeit = `${datumKurz(d)}, ${d.getUTCHours()} Uhr`;
+        return (
+          <li key={m.id} className={m.art}>
+            {m.zelle >= 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  s.zeige(m.zelle);
+                  if (m.bericht && a.berichte[m.bericht]) s.oeffne({ art: "auswertung", id: m.bericht });
+                }}
+              >
+                <time>{zeit}</time>
+                {m.text}
+                {m.bericht && a.berichte[m.bericht] && <u>Auswertung ansehen</u>}
+              </button>
+            ) : (
+              <p>
+                <time>{zeit}</time>
+                {m.text}
+              </p>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }

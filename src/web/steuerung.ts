@@ -4,6 +4,8 @@ import type { Vertrag } from "../shared/vertrag.ts";
 import type { Ansicht } from "../sim/index.ts";
 import type { Frontwahl } from "./frontlage.ts";
 import { T } from "../sim/sichtfelder.ts";
+import type { Besuch } from "./besuch.ts";
+import type { Vorschlag } from "./vorschlaege.ts";
 
 export type Tafel =
   | { art: "ort"; zelle: number }
@@ -31,7 +33,9 @@ export type Tafel =
   | { art: "aussen"; teil?: "dienste" }
   /** Friedensvertrag: Entwurf an diesen Staat, oder mit `angebot` das vorliegende Angebot */
   | { art: "frieden"; mit: number; v: Vertrag; angebot?: number }
-  | { art: "meldungen" };
+  | { art: "meldungen" }
+  /** Was seit dem letzten Besuch geschah */
+  | { art: "lage" };
 /** Der nächste Fingertipp auf die Karte beantwortet diese Frage. Danach erscheint wieder die offene Tafel. */
 export type Modus =
   | { art: "reserve"; armeen: number[] }
@@ -77,6 +81,11 @@ export interface Steuerung {
   seiten: Uint8Array;
   oeffne: (t: Tafel | null) => void;
   frage: (m: Modus) => void;
+  /** Vorschläge des Stabs, die dringendsten zuerst */
+  rat: readonly Vorschlag[];
+  blendeAus: (id: string) => void;
+  /** Stand beim letzten Besuch, solange es einen gibt */
+  besuch: Besuch | null;
   /** Karte zu einer Zelle bewegen */
   zeige: (zelle: number, hoehe?: number) => void;
   zeigeStaat: (staat: number) => void;

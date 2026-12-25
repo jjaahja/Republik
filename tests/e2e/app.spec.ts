@@ -28,6 +28,7 @@ test("App: ohne Server gegen die KI spielen, zum Server wechseln und zurück", a
   });
   const knopf = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto(`${ADRESSE}/`);
+  await knopf("Gleich losspielen").click();
   await expect(knopf("Suche")).toBeEnabled({ timeout: 60_000 });
   await knopf("Suche").click();
   await page.getByRole("searchbox").fill("schweden");
