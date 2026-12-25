@@ -30,8 +30,9 @@ import { dienstbefehl } from "./dienste.ts";
 import { satellitenbefehl } from "./satelliten.ts";
 import { luftbefehl } from "./luftbefehle.ts";
 import { seebefehl } from "./seebefehle.ts";
-import { halteAn, hatPlan, stoppe, streiche } from "./operation.ts";
-import { andererArm, planeZange } from "./zange.ts";
+import { halteAn, stoppe, streiche } from "./operation.ts";
+import { operationsbefehl, schlageLos } from "./unternehmen.ts";
+import { planeZange } from "./zange.ts";
 import { liefere, sanktioniere } from "./industrie.ts";
 import { setzeLinien } from "./ruestung.ts";
 import { neueArmee } from "./start.ts";
@@ -43,7 +44,6 @@ import {
   HALTEN,
   LANDUNG,
   NACH_ARMEE,
-  NACH_STUNDEN,
   NORMAL,
   type Spieler,
   type StaatLage,
@@ -238,6 +238,15 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
       for (const b of l.jeArmee.get(x.id) ?? []) b.posten = -1;
       return `${x.name} steht als Eingreifreserve bereit.`;
     }
+    case "operation.neu":
+    case "operation.zuteilen":
+    case "operation.beginn":
+    case "operation.setzen":
+    case "operation.start":
+    case "operation.halt":
+    case "operation.phase":
+    case "operation.ende":
+      return operationsbefehl(l, ich, a);
     case "plan.zange": {
       const [x, y] = [armee(l, ich, a.armeen[0]), armee(l, ich, a.armeen[1])];
       return planeZange(l, x, y, zelle(l, a.treff));
@@ -325,21 +334,8 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
       return;
     }
     case "angriff.start": {
-      const genannt = mehrere(l, ich, a.armeen);
-      // Eine Zange schlägt mit beiden Armen zugleich los
-      for (const x of [...genannt]) {
-        const y = andererArm(l, x);
-        if (y && !genannt.includes(y)) genannt.push(y);
-      }
-      const dran = genannt.filter((x) => hatPlan(x) && !x.los);
+      const dran = schlageLos(l, mehrere(l, ich, a.armeen), z.stunde + a.in);
       if (!dran.length) throw new Spielfehler("Keine dieser Armeen hat ein Angriffsziel.");
-      for (const x of dran) {
-        x.erreicht = 0;
-        x.fertig = -1;
-        x.pause = false;
-        x.feuerBis = -1;
-        x.ab = z.stunde + a.in + (x.start[0] === NACH_STUNDEN ? x.start[1] : 0);
-      }
       const text = a.in ? `Beginn in ${a.in} Stunden.` : "Die Operation läuft.";
       if (!dran.some((x) => x.art === LANDUNG)) return text;
       const platz = landungsplatz(l, ich);

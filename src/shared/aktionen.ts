@@ -97,6 +97,21 @@ export const aktionSchema = v.variant("typ", [
   /** Operation beginnen: Jede Armee schlägt los, sobald ihre Startbedingung erfüllt ist, frühestens in so vielen Stunden */
   v.strictObject({ typ: typ("angriff.start"), armeen, in: zahl(0, 720) }),
   v.strictObject({ typ: typ("angriff.stopp"), armeen }),
+  /** Mehrere Armeen in Phasen führen, je Phase ihre Armeen */
+  v.strictObject({ typ: typ("operation.neu"), name: nameSchema, phasen: v.pipe(v.array(armeen), v.minLength(1), v.maxLength(10)) }),
+  /** phase zählt ab 0. Eine Nummer mehr legt eine neue Phase an, -1 nimmt die Armeen heraus. */
+  v.strictObject({ typ: typ("operation.zuteilen"), operation: nr, armeen, phase: zahl(-1, 9) }),
+  /** Wann eine Phase beginnt, siehe `src/shared/operationen.ts` */
+  v.strictObject({ typ: typ("operation.beginn"), operation: nr, phase: zahl(0, 9), beginn: v.strictTuple([zahl(0, 3), zahl(0, 720)]) }),
+  /** steckt: Kommt eine Phase nicht voran, warten die späteren (0), beginnen trotzdem (1) oder alles hält an (2) */
+  v.strictObject({ typ: typ("operation.setzen"), operation: nr, name: v.optional(nameSchema), steckt: v.optional(zahl(0, 2)) }),
+  /** Beginnen oder nach einer Pause weitermachen */
+  v.strictObject({ typ: typ("operation.start"), operation: nr, in: zahl(0, 720) }),
+  v.strictObject({ typ: typ("operation.halt"), operation: nr }),
+  /** Eine einzelne Phase sofort beginnen oder anhalten */
+  v.strictObject({ typ: typ("operation.phase"), operation: nr, phase: zahl(0, 9), los: v.boolean() }),
+  /** Abbrechen und auswerten, in der Planung auflösen, nach dem Ende aus der Liste nehmen */
+  v.strictObject({ typ: typ("operation.ende"), operation: nr }),
   /** 0 nach Lage, 1 starr, 2 beweglich, 3 hinhaltend */
   v.strictObject({ typ: typ("armee.verteidigung"), armeen, art: zahl(0, 3) }),
   /** Alle Wenn-dann-Befehle einer Armee. scharf: gilt wieder, auch wenn sie schon ausgelöst hat */

@@ -45,10 +45,11 @@ import { raeumeFronten } from "./frontlinie.ts";
 import { hebeFuehrung } from "./generaele.ts";
 import { pruefeRegeln, rueckeWeiter } from "./regeln.ts";
 import { schliesseBerichte } from "./bericht.ts";
+import { fuehreOperationen } from "./unternehmen.ts";
 import { entpacke, packe, SCHEMA, type Spielart, type Vorrat, type Zustand } from "./zustand.ts";
 
 export type { Aktion };
-export type { Ansicht, ArmeeSicht, Fremde, HeerSicht } from "./sicht.ts";
+export type { Ansicht, ArmeeSicht, Fremde, HeerSicht, Operationssicht } from "./sicht.ts";
 export { G, type Kampf, T, type Truppe } from "./sichtfelder.ts";
 export type { DienstSicht, NetzSicht } from "./dienstsicht.ts";
 export type { Stand } from "./wertung.ts";
@@ -88,6 +89,7 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
     fristen(l);
     eskalationsstunde(l);
     if (z.stunde >= z.ende) return;
+    fuehreOperationen(l);
     for (const a of z.armeen) {
       if (a.regeln.length && (t + a.id) % c.armee.befehlAlleStunden === 0) pruefeRegeln(l, a);
       if (a.danach === WEITER && (t + a.id) % 24 === 0) rueckeWeiter(l, a);

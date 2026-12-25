@@ -1,4 +1,5 @@
 /** Einziger Weg, auf dem Spieldaten den Server verlassen. Was hier nicht steht, sieht niemand. */
+import type { Operation } from "../shared/operationen.ts";
 import type { Bericht } from "../shared/regeln.ts";
 import { type DienstSicht, dienstsicht } from "./dienstsicht.ts";
 import { fernbild } from "./dienste.ts";
@@ -124,6 +125,7 @@ export interface KesselSicht {
 export type ArmeeSicht = Omit<Armee, "staat" | "id" | "linien" | "rueckfall" | "regeln" | "general" | "lauf">;
 /** Wer eine Armee führt und was sie von selbst tut. Ändert sich selten, deshalb getrennt. */
 export type Fuehrungssicht = Pick<Armee, "regeln" | "general">;
+export type Operationssicht = Omit<Operation, "id">;
 export type Berichtsicht = Omit<Bericht, "staat" | "id">;
 export type Liniensicht = Pick<Armee, "linien" | "rueckfall">;
 export type Frontsicht = Pick<Front, "gegner" | "armeen" | "zellen" | "wer" | "fest">;
@@ -147,6 +149,8 @@ export interface Ansicht {
   fuehrung: Record<string, Fuehrungssicht>;
   /** Laufende und abgeschlossene Operationen */
   berichte: Record<string, Berichtsicht>;
+  /** Geplante, laufende und beendete Operationen, die wir führen */
+  operationen: Record<string, Operationssicht>;
   /** schwer: Armee im Schwerpunkt oder 0, stufe: wie stark die anderen abgeben */
   gruppen: { id: number; name: string; schwer: number; stufe: number }[];
   kessel: Record<string, KesselSicht>;
@@ -303,6 +307,7 @@ export function sicht(l: Lage, id: string): Ansicht {
     fronten: {},
     fuehrung: {},
     berichte: {},
+    operationen: {},
     gruppen: [],
     kessel: {},
     guete: {},
@@ -375,6 +380,7 @@ export function sicht(l: Lage, id: string): Ansicht {
   for (const { id: nummer, staat, gegner, armeen, zellen, wer, fest } of z.fronten)
     if (staat === ich) a.fronten[nummer] = { gegner, armeen, zellen, wer, fest };
   a.gruppen = z.gruppen.filter((g) => g.staat === ich).map(({ id, name, schwer, stufe }) => ({ id, name, schwer, stufe }));
+  for (const { id: nummer, ...x } of z.operationen) if (x.staat === ich) a.operationen[nummer] = x;
   for (const x of z.kessel) {
     const zellen = bekannteZellen(l, ich, x);
     if (zellen.length) a.kessel[x.id] = kesselsicht(l, ich, x, zellen);

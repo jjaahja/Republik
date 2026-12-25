@@ -382,6 +382,8 @@ export const spiel = {
     weiterAb: 0.4, //                   erlaubt 0 bis 1 [sofort]
     weiterVorbereitung: 60, //          erlaubt 0 bis 100 [sofort]
     weiterProbe: 4, //                  erlaubt 1 bis 20 [sofort]
+    stecktStunden: 72, //               so lange ohne Geländegewinn, dann gilt eine Phase als stecken geblieben, erlaubt 6 bis 1000 [sofort]
+    zieleVorgabe: 60, //                eine neue Phase beginnt, wenn die vorige so viel Prozent ihrer Ziele hat, erlaubt 1 bis 100 [sofort]
     zangeEtappeAbKm: 120, //            ab dieser Länge bekommt ein Arm eine Zwischenetappe, erlaubt 20 bis 5000 [sofort]
   },
   kessel: {
@@ -710,6 +712,9 @@ export const spiel = {
     aktionenProSekunde: 5, //           je Spieler, erlaubt 1 bis 50 [sofort]
     aktionenStoss: 20, //               kurzzeitig erlaubt, erlaubt 1 bis 200 [sofort]
     brigadenJeStaat: 400, //            erlaubt 10 bis 2000 [sofort]
+    operationenJeStaat: 8, //           geplante und laufende Operationen je Staat, erlaubt 1 bis 100 [sofort]
+    phasenJeOperation: 4, //            erlaubt 1 bis 10 [sofort]
+    operationenBehalten: 6, //          so viele beendete Operationen bleiben nachlesbar, erlaubt 0 bis 100 [sofort]
     gruppenJeStaat: 20, //              Armeegruppen je Staat, erlaubt 1 bis 200 [sofort]
     flottenJeStaat: 40, //              Flotten, die ein Staat führen kann, erlaubt 1 bis 200 [sofort]
     zellenJeLinie: 400, //              Länge einer gezeichneten Linie in Zellen (rund 45 km), erlaubt 10 bis 2000 [sofort]

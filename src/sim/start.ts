@@ -97,6 +97,7 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
     brigaden: [],
     armeen: [],
     gruppen: [],
+    operationen: [],
     fronten: [],
     kessel: [],
     gefechte: [],

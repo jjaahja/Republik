@@ -1,9 +1,10 @@
 /** Der Spielstand: Aufbau, Packen für den Speicher, Migration. Kennt keine Regeln. */
+import type { Operation } from "../shared/operationen.ts";
 import type { Bericht, Regel } from "../shared/regeln.ts";
 import type { Vertrag } from "../shared/vertrag.ts";
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 13;
+export const SCHEMA = 14;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -661,6 +662,7 @@ export interface Zustand {
   brigaden: Brigade[];
   armeen: Armee[];
   gruppen: Gruppe[];
+  operationen: Operation[];
   fronten: Front[];
   kessel: Kessel[];
   gefechte: Gefecht[];
@@ -810,6 +812,8 @@ export function entpacke(
   if (fertig.version < 12) hebe12(fertig);
   // Seit Version 13 gibt es den Entsatzangriff
   if (fertig.version < 13) fertig.armeen = fertig.armeen.map((a) => ({ ...a, entsetzt: 0 }));
+  // Seit Version 14 gibt es Operationen in Phasen
+  if (fertig.version < 14) fertig.operationen = [];
   fertig.version = SCHEMA;
   return fertig;
 }

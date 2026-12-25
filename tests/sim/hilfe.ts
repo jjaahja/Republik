@@ -67,8 +67,14 @@ export function luecke() {
   }
   throw new Error("keine Lücke");
 }
+/** Macht aus einem gepackten Spielstand einen von vor den Operationen in Phasen */
+export function ohnePhasen(o: Record<string, unknown>) {
+  o.version = 13;
+  delete o.operationen;
+}
 /** Macht aus einem gepackten Spielstand einen von vor dem Entsatzangriff */
 export function ohneEntsatz(o: Record<string, unknown>) {
+  ohnePhasen(o);
   o.version = 12;
   for (const a of o.armeen as Record<string, unknown>[]) delete a.entsetzt;
 }

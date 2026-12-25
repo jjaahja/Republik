@@ -1,5 +1,6 @@
 /** Buch über laufende Operationen: Gelände, Verluste und was in den Gefechten den Ausschlag gab. Nur für Staaten, die ein Mensch führt. */
 import { type ANGEHALTEN, BEENDET, type Bericht, ERREICHT, FAKTOREN } from "../shared/regeln.ts";
+import { offen } from "../shared/operationen.ts";
 import { r4 } from "./basis.ts";
 import { vonHand } from "./befehle.ts";
 import { aussichtPlan } from "./einschaetzung.ts";
@@ -43,6 +44,8 @@ export function schliesseBericht(l: Lage, a: Armee, ende: typeof ERREICHT | type
   const eigene = z.berichte.filter((y) => y.staat === a.staat);
   const alt = eigene.slice(0, Math.max(0, eigene.length + 1 - l.r.c.grenzen.berichteJeStaat));
   z.berichte = [...z.berichte.filter((y) => !alt.includes(y)), fertig];
+  const o = z.operationen.find((y) => offen(y) && y.phasen.some((p) => p.armeen.includes(a.id)));
+  if (o) o.summe = [o.summe[0] + x.plus, o.summe[1] + x.minus, o.summe[2] + x.wir, o.summe[3] + x.sie];
   return x.id;
 }
 /** Täglich: Operationen, die ohne Befehl endeten, etwa durch Frieden oder eine neue Aufgabe */
