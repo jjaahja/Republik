@@ -1,6 +1,10 @@
 /** Aktionen der Spielenden. Jede prüft alles, bevor sie etwas ändert. */
 import { naechste } from "../shared/abschnitt.ts";
 import type { Aktion } from "../shared/aktionen.ts";
+import { generalname } from "../shared/generaele.ts";
+import { BEENDET, D_RESERVE, type Regel, W_ARMEE, W_KESSEL } from "../shared/regeln.ts";
+import { beginneBericht, schliesseBericht } from "./bericht.ts";
+import { tausche } from "./generaele.ts";
 import { Spielfehler } from "./basis.ts";
 import type { Vertrag } from "../shared/vertrag.ts";
 import {
@@ -26,7 +30,7 @@ import { dienstbefehl } from "./dienste.ts";
 import { satellitenbefehl } from "./satelliten.ts";
 import { luftbefehl } from "./luftbefehle.ts";
 import { seebefehl } from "./seebefehle.ts";
-import { halteAn, hatPlan, streiche } from "./operation.ts";
+import { halteAn, hatPlan, stoppe, streiche } from "./operation.ts";
 import { andererArm, planeZange } from "./zange.ts";
 import { liefere, sanktioniere } from "./industrie.ts";
 import { setzeLinien } from "./ruestung.ts";
@@ -311,6 +315,7 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
         if (a.luft !== undefined) x.luft = a.luft;
         if (a.schlag !== undefined) x.schlag = a.schlag;
         if (a.abbruch !== undefined) x.abbruch = a.abbruch;
+        if (a.danach !== undefined) x.danach = a.danach;
         if (a.abschnitt !== undefined && (a.abschnitt !== x.abschnitt || x.front)) {
           Object.assign(x, { abschnitt: a.abschnitt, front: 0 });
           for (const b of l.jeArmee.get(x.id) ?? []) if (!b.hand) b.posten = -1;
@@ -329,6 +334,7 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
       if (!dran.length) throw new Spielfehler("Keine dieser Armeen hat ein Angriffsziel.");
       for (const x of dran) {
         x.erreicht = 0;
+        x.fertig = -1;
         x.pause = false;
         x.feuerBis = -1;
         x.ab = z.stunde + a.in + (x.start[0] === NACH_STUNDEN ? x.start[1] : 0);
@@ -339,11 +345,37 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
       return `${text} ${platz ? `Je Welle setzen bis zu ${platz} Brigaden über.` : "Die Landung wartet, bis genug Landungsschiffe einsatzbereit sind."}`;
     }
     case "angriff.stopp":
-      for (const x of mehrere(l, ich, a.armeen)) {
-        halteAn(l, x);
-        Object.assign(x, { ab: -1, feuerBis: -1, pause: false });
-      }
+      for (const x of mehrere(l, ich, a.armeen)) stoppe(l, x);
       return;
+    case "armee.verteidigung":
+      for (const x of mehrere(l, ich, a.armeen)) x.abwehr = a.art;
+      return;
+    case "armee.regeln": {
+      const x = armee(l, ich, a.armee);
+      if (a.regeln.length > c.grenzen.regelnJeArmee)
+        throw new Spielfehler(`Mehr als ${c.grenzen.regelnJeArmee} Wenn-dann-Befehle sind nicht möglich.`);
+      const andere = (id: number) => {
+        if (armee(l, ich, id) === x) throw new Spielfehler("Wähle dafür eine andere Armee.");
+      };
+      for (const { wenn, dann } of a.regeln) {
+        if (wenn[0] === W_ARMEE) andere(wenn[2]);
+        else if (wenn[0] !== W_KESSEL && wenn[1] < 1) throw new Spielfehler("Gib an, ab wann der Befehl gelten soll.");
+        if (dann[0] === D_RESERVE) andere(dann[1]);
+      }
+      const gleich = (p: Regel, q: Pick<Regel, "wenn" | "dann">) => p.wenn.join() === q.wenn.join() && p.dann.join() === q.dann.join();
+      x.regeln = a.regeln.map(({ wenn, dann, scharf }) => ({
+        wenn,
+        dann,
+        seit: scharf ? -1 : (x.regeln.find((r) => gleich(r, { wenn, dann }))?.seit ?? -1),
+      }));
+      return;
+    }
+    case "general.tauschen": {
+      const [x, y] = [armee(l, ich, a.armeen[0]), armee(l, ich, a.armeen[1])];
+      if (x === y) throw new Spielfehler("Wähle dafür eine andere Armee.");
+      tausche(l, x, y);
+      return `${generalname(x.general.nr)} führt jetzt ${x.name}, ${generalname(y.general.nr)} führt ${y.name}.`;
+    }
     case "gruppe.neu": {
       if (z.gruppen.filter((x) => x.staat === ich).length >= c.grenzen.gruppenJeStaat)
         throw new Spielfehler(`Mehr als ${c.grenzen.gruppenJeStaat} Armeegruppen sind nicht möglich.`);
@@ -385,8 +417,11 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
       if (a.los) {
         if (x.ziel < 0) throw new Spielfehler("Setze zuerst ein Angriffsziel.");
         if (l.darf(ich, x.ziel) !== FEIND) throw new Spielfehler("Angreifen könnt ihr erst, wenn Krieg herrscht.");
-      } else halteAn(l, x);
-      Object.assign(x, { los: a.los, ab: -1, feuerBis: -1, pause: false });
+      } else stoppe(l, x);
+      if (a.los) {
+        Object.assign(x, { los: true, ab: -1, feuerBis: -1, pause: false, fertig: -1 });
+        beginneBericht(l, x);
+      }
       return;
     }
     case "armee.haltung":
@@ -405,6 +440,7 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
     }
     case "armee.aufloesen": {
       const x = armee(l, ich, a.armee);
+      schliesseBericht(l, x, BEENDET);
       for (const b of l.jeArmee.get(x.id) ?? [])
         Object.assign(b, { armee: 0, posten: -1, ...(b.lage === AUF_SEE ? {} : { weg: [], fort: 0 }) });
       z.armeen = z.armeen.filter((y) => y !== x);

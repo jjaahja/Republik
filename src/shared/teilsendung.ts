@@ -13,6 +13,8 @@ export const VERZEICHNISSE = [
   "armeen",
   "linien",
   "fronten",
+  "fuehrung",
+  "berichte",
   "kessel",
   "gefechte",
   "meldungen",

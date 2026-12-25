@@ -1,8 +1,12 @@
 /** Angriffspläne: Etappen, Vorbereitung, Feuer, Zeitplan. Wer wo steht und angreift, entscheidet danach der General in front.ts. */
+import { ANGEHALTEN, ERREICHT, TEILT_NEU } from "../shared/regeln.ts";
+import { PLANER } from "../shared/generaele.ts";
 import { grenze, r4 } from "./basis.ts";
+import { beginneBericht, schliesseBericht } from "./bericht.ts";
 import { schlageVor } from "./fernwaffen.ts";
 import { raeumeWeiter } from "./kessel.ts";
-import { etappenstand, rueckeZielNach } from "./frontlinie.ts";
+import { etappenstand, rueckeZielNach, verteileNeu } from "./frontlinie.ts";
+import { eigenschaft } from "./generaele.ts";
 import { FEIND, type Lage, OFFEN } from "./lage.ts";
 import { type Armee, AUF_SEE, type Brigade, FESSELN, LANDUNG, NACH_ARMEE, NACH_VORBEREITUNG, ohneAngriff } from "./zustand.ts";
 
@@ -20,6 +24,12 @@ export function halteAn(l: Lage, a: Armee) {
       b.weg = [];
       b.fort = 0;
     }
+}
+/** Bricht die laufende Operation auf Befehl ab. Der Plan bleibt. */
+export function stoppe(l: Lage, a: Armee) {
+  halteAn(l, a);
+  Object.assign(a, { ab: -1, feuerBis: -1, pause: false });
+  schliesseBericht(l, a, ANGEHALTEN);
 }
 /** Mittlere Kampffähigkeit der Brigaden, die der General führt */
 export function mittlereOrga(br: readonly Brigade[]): number {
@@ -55,7 +65,11 @@ export function plane(l: Lage, a: Armee) {
     a.los = true;
     l.melde(a.staat, "kampf", `${a.name}: Der Angriff geht weiter${a.ziel >= 0 ? `, Richtung ${netz.ortsname(a.ziel)}` : ""}.`, a.anker);
   }
-  a.plan = r4(a.los ? Math.max(0, a.plan - c.armee.planVerfallJeStunde) : Math.min(1, a.plan + 1 / c.armee.planStunden));
+  a.plan = r4(
+    a.los
+      ? Math.max(0, a.plan - c.armee.planVerfallJeStunde)
+      : Math.min(1, a.plan + (1 + eigenschaft(l, a.id, PLANER)) / c.armee.planStunden),
+  );
 }
 /** Ein Punkt ist genommen, sobald er uns gehört, eine Linie ab dem eingestellten Teil */
 const genommen = (l: Lage, a: Armee, ziel: number) =>
@@ -81,7 +95,12 @@ function erreiche(l: Lage, a: Armee): boolean {
       `${a.name}: ${a.zange ? `Treffpunkt ${ort}` : linie ? `Angriffslinie bei ${ort}` : `Angriffsziel ${ort}`} erreicht.`,
       hier,
     );
+    const bericht = schliesseBericht(l, a, ERREICHT);
+    const meldung = l.staat(a.staat).meldungen.at(-1);
+    if (bericht && meldung) meldung.bericht = bericht;
     streiche(a);
+    a.fertig = l.z.stunde;
+    if (a.danach === TEILT_NEU) verteileNeu(l, a, hier);
     return false;
   }
   a.ziel = naechste;
@@ -121,6 +140,7 @@ function warte(l: Lage, a: Armee) {
   a.ab = -1;
   a.feuerBis = -1;
   a.los = true;
+  beginneBericht(l, a);
   l.melde(a.staat, "kampf", `${a.name} greift an${a.ziel >= 0 ? `, Ziel ${l.r.netz.ortsname(a.ziel)}` : ""}.`, a.anker);
 }
 /** Trommelfeuer bleibt niemandem verborgen: Der Gegner weiß, wo es gleich losgeht */

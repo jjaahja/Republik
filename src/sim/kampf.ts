@@ -1,9 +1,14 @@
 /** Eine Spielstunde Marsch und Gefecht. */
+import type { SpielConfig } from "../../spiel.config.ts";
 import { DROHNENTECHNIK, HEERESTECHNIK, stufe } from "./industrie.ts";
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { ganz, grenze, r4 } from "./basis.ts";
 import { heimat } from "./front.ts";
+import { FUERSORGE, RUECKZUEGE } from "../shared/generaele.ts";
+import { trifft } from "./bericht.ts";
+import { eigenschaft, fuehrung, lerne } from "./generaele.ts";
 import { ergibSich } from "./kessel.ts";
+import { bleibtLiegen, standhaft, weichtUnter } from "./verteidigung.ts";
 import { FEIND, feuer, haerte, type Lage, OFFEN, soll, zustand } from "./lage.ts";
 import { zermuerbe } from "./operation.ts";
 import { fahreWeiter, kehreUm } from "./seewege.ts";
@@ -20,7 +25,6 @@ import {
   type Gefecht,
   GES,
   GRA,
-  HALTEN,
   LANDEN,
   NORMAL,
   PZ,
@@ -103,7 +107,10 @@ export function bewegeUndKaempfe(l: Lage) {
     if (b.orga < 1) {
       // Wer hungert, kommt nicht wieder zu Kräften
       const hoechstens = Math.min(1, c.kampf.orgaOhneVorrat + b.vorrat);
-      if (b.orga < hoechstens) b.orga = r4(Math.min(hoechstens, b.orga + c.kampf.orgaErholung * (0.2 + 0.8 * b.vorrat)));
+      if (b.orga < hoechstens)
+        b.orga = r4(
+          Math.min(hoechstens, b.orga + c.kampf.orgaErholung * (0.2 + 0.8 * b.vorrat) * (1 + eigenschaft(l, b.armee, FUERSORGE))),
+        );
       if (b.lage === RUECKZUG && b.orga > c.kampf.rueckzugOrga * 2.5) b.lage = NORMAL;
     }
     if (b.grab < 1 && !b.weg.length && b.lage === NORMAL) {
@@ -198,6 +205,12 @@ export function nimmEin(l: Lage, b: Pick<Brigade, "staat" | "armee">, m: number)
   const seit = z.stunde - l.r.c.angriff.gelaendeStunden;
   z.bewegt = z.bewegt.filter((x) => x[0] !== m && x[1] > seit);
   z.bewegt.push([m, z.stunde, alt, b.armee]);
+  const sieger = l.armeen.get(b.armee)?.lauf;
+  if (sieger) sieger.plus++;
+  for (const f of z.fronten) {
+    const verlierer = f.staat === alt ? l.armeen.get(f.wer[f.zellen.indexOf(m)] ?? 0)?.lauf : null;
+    if (verlierer) verlierer.minus++;
+  }
   z.gefechte = z.gefechte.filter((g) => g.zelle !== m);
   l.erobere(m, neu);
   for (const w of z.kriege)
@@ -217,6 +230,8 @@ export function treffe(l: Lage, b: Brigade, menschen: number, fahrzeuge: number,
   const m = Math.min(b.menschen, ganz(z, menschen));
   b.menschen -= m;
   s.gefallen += m;
+  const lauf = l.armeen.get(b.armee)?.lauf;
+  if (lauf) lauf.wir += m;
   const nimm = (i: number, x: number) => {
     const n = Math.min(b.mat[i] as number, x);
     b.mat[i] = (b.mat[i] as number) - n;
@@ -316,12 +331,21 @@ function gefecht(l: Lage, m: number, an: number[], laufend: Map<number, Gefecht>
     }
     const plan = l.armeen.get(b.armee);
     const fluss = (k.fluss[b.ort] as number) & (1 << netz.kante(b.ort, m)) ? kc.flussAngriff : 1;
-    return fluss * (1 + (plan?.los ? c.armee.planBonus * plan.plan : 0));
+    return fluss * (1 + (plan?.los ? c.armee.planBonus * plan.plan : 0)) * fuehrung(l, b.armee, true, g);
   });
   // Wer neu ankommt, findet in ausgebauten Zellen schon Gräben vor
   const bau = ((z.bau[m] as number) / 100) * c.armee.bauSofort;
   const deckung = (b: Brigade) => (b.lage === RUECKZUG ? b.grab : Math.max(b.grab, bau));
-  const D = stelleAuf(l, ab, platz, (b) => (1 + kc.eingrabenBonus * deckung(b)) * (b.lage === RUECKZUG ? kc.aufDerFlucht : 1));
+  const D = stelleAuf(
+    l,
+    ab,
+    platz,
+    (b) =>
+      (1 + kc.eingrabenBonus * deckung(b)) *
+      (b.lage === RUECKZUG ? kc.aufDerFlucht : 1) *
+      fuehrung(l, b.armee, false, g) *
+      standhaft(l, b, "starrBonus"),
+  );
   const schutz = kc.gelaende[g] as number;
   // Störer blenden die Aufklärung der anderen Seite, der Himmel hilft dem, der ihn beherrscht
   const luft = l.vorteil(erster.staat, m);
@@ -347,7 +371,7 @@ function gefecht(l: Lage, m: number, an: number[], laufend: Map<number, Gefecht>
     const b = z.brigaden[nr] as Brigade;
     verlustD += b.menschen;
     schwundD += b.orga;
-    const offen = ((1 - kc.deckungEingegraben * deckung(b)) * anteil * wirkA) / schutz;
+    const offen = ((1 - kc.deckungEingegraben * deckung(b)) * anteil * wirkA * standhaft(l, b, "starrVerluste")) / schutz;
     treffe(l, b, kc.verlustMenschen * offen, kc.verlustFahrzeuge * offen, kc.verlustGeschuetze * A.geschuetze * anteil);
     b.orga = r4(Math.max(0, b.orga - kc.orgaJeStunde * grenze(q, 0.2, 5) * (0.6 + 0.4 * Math.min(1, anteil * D.l.length))));
     b.kampf = z.stunde;
@@ -366,6 +390,7 @@ function gefecht(l: Lage, m: number, an: number[], laufend: Map<number, Gefecht>
     verlustA -= b.menschen;
     schwundA -= b.orga;
   }
+  bucheAuf(l, m, A, D, { q, luft, sperre, deckung, verlustA, verlustD, aufklaerung: Math.log(lageA / lageD) - luftlog(c, luft) });
   halteFest(l, m, an, ab, laufend, { A, D, q, richtungen, deckung, verlustA, verlustD, schwundA, schwundD });
   for (const [nr] of A.l) {
     const b = z.brigaden[nr] as Brigade;
@@ -379,7 +404,56 @@ function gefecht(l: Lage, m: number, an: number[], laufend: Map<number, Gefecht>
   for (const [nr] of D.l) {
     const b = z.brigaden[nr] as Brigade;
     if (b.menschen < 200) l.vernichte(nr);
-    else if (b.orga <= (b.befehl === HALTEN ? c.angriff.haltenOrga : kc.rueckzugOrga)) weiche(l, nr, m);
+    else if (b.orga <= weichtUnter(l, b)) weiche(l, nr, m);
+  }
+}
+
+const luftlog = (c: SpielConfig, luft: number) =>
+  Math.log((1 + c.luft.kampfBonus * Math.max(0, luft)) / (1 + c.luft.kampfBonus * Math.max(0, -luft)));
+/** Erfahrung der Generäle und die Berichte laufender Operationen */
+function bucheAuf(
+  l: Lage,
+  m: number,
+  A: Seite,
+  D: Seite,
+  x: { q: number; luft: number; sperre: number; deckung: (b: Brigade) => number; verlustA: number; verlustD: number; aufklaerung: number },
+) {
+  const { z } = l;
+  const { c, k, netz } = l.r;
+  const je = (s: Seite) => {
+    const n = new Map<number, [Brigade, number][]>();
+    for (const [nr, anteil] of s.l) {
+      const b = z.brigaden[nr] as Brigade;
+      n.set(b.armee, [...(n.get(b.armee) ?? []), [b, anteil]]);
+    }
+    return n;
+  };
+  const an = je(A);
+  const ab = je(D);
+  if (z.kriege.length) lerne(l, [...an.keys(), ...ab.keys()]);
+  const summe = (l: [Brigade, number][]) => l.reduce((n, e) => n + e[1], 0);
+  for (const [id, br] of ab) if (l.armeen.get(id)?.lauf) trifft(l, id, x.verlustA * summe(br));
+  const g = k.gelaende[m] as number;
+  const mittel = (l: [Brigade, number][], f: (b: Brigade) => number) => l.reduce((n, [b, w]) => n + f(b) * w, 0) / Math.max(1e-6, summe(l));
+  for (const [id, br] of an) {
+    const a = l.armeen.get(id);
+    if (!a?.lauf) continue;
+    trifft(l, id, x.verlustD * summe(br));
+    const alle = [...ab.values()].flat();
+    const w = [
+      Math.log(1 + (a.los ? c.armee.planBonus * a.plan : 0)),
+      -Math.log(c.kampf.gelaende[g] as number),
+      -Math.log(mittel(alle, (b) => 1 + c.kampf.eingrabenBonus * x.deckung(b))),
+      mittel(br, (b) => ((k.fluss[b.ort] as number) & (1 << netz.kante(b.ort, m)) ? Math.log(c.kampf.flussAngriff) : 0)),
+      luftlog(c, x.luft),
+      x.aufklaerung,
+      -Math.log(x.sperre),
+      Math.log(fuehrung(l, id, true, g) / mittel(alle, (b) => fuehrung(l, b.armee, false, g))),
+    ];
+    // Was übrig bleibt, ist die Stärke der Truppen selbst: Zahl, Gerät, Granaten, Vorrat und Zustand
+    const staerke = Math.log(x.q) - w.reduce((n, y) => n + y, 0);
+    a.lauf.stunden++;
+    a.lauf.faktoren = [staerke, ...w].map((y, i) => r4((a.lauf?.faktoren[i] ?? 0) + y));
   }
 }
 
@@ -469,8 +543,9 @@ function weiche(l: Lage, nr: number, m: number) {
     return;
   }
   const v = l.staat(b.staat).bilanz.verloren;
+  const liegt = bleibtLiegen(l, b) * (1 - eigenschaft(l, b.armee, RUECKZUEGE));
   for (const i of [FZG, PZ, GES, GRA]) {
-    const n = Math.min(b.mat[i] as number, ganz(l.z, (b.mat[i] as number) * l.r.c.kampf.rueckzugVerlust));
+    const n = Math.min(b.mat[i] as number, ganz(l.z, (b.mat[i] as number) * liegt));
     b.mat[i] = (b.mat[i] as number) - n;
     v[i] = (v[i] as number) + n;
   }
@@ -516,6 +591,7 @@ function drohnenkrieg(l: Lage) {
     const f = ziel.mat[FZG] + ziel.mat[PZ];
     const g = f + ziel.mat[GES];
     const v = treffe(l, ziel, durch * kc.drohneMenschen, g ? (geraet * f) / g : 0, g ? (geraet * ziel.mat[GES]) / g : 0);
+    trifft(l, b.armee, v[0]);
     const u = l.staat(ziel.staat).ursache;
     u[2] += v[0];
     u[3] += v[1];
@@ -547,7 +623,7 @@ function stellungsfeuer(l: Lage) {
       const trommel = (l.armeen.get(b.armee)?.feuerBis ?? -1) >= 0;
       const [, n] = schiesse(l, b, trommel ? c.angriff.feuerGranaten : kc.granatenStellung);
       const x = (n * kc.verlustJeGranate * (1 - kc.deckungEingegraben * ziel.grab)) / (kc.gelaende[k.gelaende[m] as number] as number);
-      treffe(l, ziel, x, x * 0.03, x * 0.01);
+      trifft(l, b.armee, treffe(l, ziel, x, x * 0.03, x * 0.01)[0]);
       if (trommel) {
         zermuerbe(l, ziel, n);
         z.bau[m] = Math.max(0, (z.bau[m] as number) - ganz(z, n * c.angriff.feuerBau));

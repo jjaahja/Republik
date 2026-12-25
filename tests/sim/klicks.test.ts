@@ -205,3 +205,66 @@ it("zehnmal so viele Klicks bringen höchstens doppelten Erfolg", () => {
   expect(eifrig.befehle).toBeGreaterThanOrEqual(ruhig.befehle * 9);
   expect(eifrig.gewonnen).toBeLessThanOrEqual(ruhig.gewonnen * 2);
 }, 60_000);
+
+/**
+ * Ein Ziel je Armee und danach „weiter vorrücken“. Eifrig heißt: dazu ständig andere Regeln, Verteidigungsarten, Generäle und Pläne.
+ */
+function weiter(danach: number, tage: number, basis = 0) {
+  const { z, ids } = partie(["TUR", "SYR"]);
+  const [wir, sie] = [nr("TUR"), nr("SYR")];
+  let befehle = 0;
+  const befiehl = (a: Aktion) => {
+    befehle++;
+    try {
+      tu(z, ids[0], a);
+    } catch (e) {
+      if (!(e instanceof Spielfehler)) throw e;
+    }
+  };
+  tu(z, ids[1], { typ: "vertretung", an: true });
+  tu(z, ids[0], { typ: "krieg.erklaeren", an: sie });
+  const alle = armeen(z, "TUR").map((a) => a.id);
+  tu(z, ids[0], { typ: "front.setzen", armeen: alle, punkte: [grenze(z, wir, sie)], gegner: sie, dazu: false });
+  lauf(z, 120);
+  const vorher = z.besitz.slice();
+  const { netz } = sim.rahmen;
+  const vorn = armeen(z, "TUR").filter((a) => a.auftrag === "front");
+  const plane = (a: (typeof vorn)[number], n: number) => {
+    const ziel = netz.depots.filter((d) => z.besitz[d] === sie).sort((x, y) => netz.km(x, a.anker) - netz.km(y, a.anker))[n];
+    if (ziel !== undefined) befiehl({ typ: "plan.setzen", armeen: [a.id], ziele: [ziel], haltung: 2, danach });
+  };
+  for (const a of vorn) plane(a, 0);
+  befiehl({ typ: "angriff.start", armeen: vorn.map((a) => a.id), in: 0 });
+  const verlauf: number[] = [];
+  for (let t = 0; t < tage; t++) {
+    for (let r = 0; basis && befehle < (basis * 10 * (t + 1)) / tage; r++) {
+      const a = vorn[(t + r) % vorn.length] as (typeof vorn)[number];
+      const b = vorn[(t + r + 1) % vorn.length] as (typeof vorn)[number];
+      if (r % 4 === 0) befiehl({ typ: "general.tauschen", armeen: [a.id, b.id] });
+      else if (r % 4 === 1) befiehl({ typ: "armee.verteidigung", armeen: [a.id], art: (t + r) % 4 });
+      else if (r % 4 === 2)
+        befiehl({ typ: "armee.regeln", armee: a.id, regeln: [{ wenn: [3, 30 + (r % 40), 0], dann: [1, 0], scharf: true }] });
+      else {
+        plane(a, t % 2);
+        befiehl({ typ: "angriff.start", armeen: [a.id], in: 0 });
+      }
+    }
+    lauf(z, 24);
+    if (z.staaten[sie]?.kapituliert) break;
+    let gewonnen = 0;
+    for (let i = 0; i < z.besitz.length; i++) if (z.besitz[i] === wir && vorher[i] !== wir) gewonnen++;
+    verlauf.push(gewonnen);
+  }
+  return { befehle, verlauf };
+}
+
+it("mit „weiter vorrücken“ genügt ein einziger Plan", () => {
+  const halten = weiter(0, 20);
+  const ruhig = weiter(2, 20);
+  const eifrig = weiter(2, 20, ruhig.befehle);
+  // Wer nur anhält, kommt nach dem ersten Ziel nicht weiter
+  expect(ruhig.verlauf.at(-1)).toBeGreaterThan((halten.verlauf.at(-1) ?? 0) * 1.3);
+  expect(eifrig.befehle / eifrig.verlauf.length).toBeGreaterThanOrEqual((ruhig.befehle / ruhig.verlauf.length) * 5);
+  expect(eifrig.verlauf.length).toBeGreaterThanOrEqual(ruhig.verlauf.length / 2);
+  for (const [t, n] of eifrig.verlauf.entries()) if (t >= 3) expect(n).toBeLessThanOrEqual((ruhig.verlauf[t] ?? 100) * 2);
+}, 90_000);

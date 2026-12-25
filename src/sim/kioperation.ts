@@ -1,5 +1,7 @@
 /** Wie die KI Kräfte bündelt: Schwerpunkt, Eingreifreserve, Zange, Kessel. Bündelung und Reserve gehören zusammen, sonst reißt die eigene Front. */
+import { ANGRIFF } from "../shared/generaele.ts";
 import { Spielfehler } from "./basis.ts";
+import { tausche } from "./generaele.ts";
 import { kesselOrt, kmZurFront, raeume, starteAusbruch } from "./kessel.ts";
 import { FEIND, type Lage } from "./lage.ts";
 import { streiche } from "./operation.ts";
@@ -8,6 +10,8 @@ import { type Armee, AUF_SEE, type Gruppe } from "./zustand.ts";
 import { planeZange } from "./zange.ts";
 
 const NAME = "Schwerpunkt";
+/** Gehört der Staat jemandem, auch wenn ihn gerade die KI vertritt? Gruppen, Generäle und Verteidigungsart findet der dann unverändert wieder. */
+export const mensch = (l: Lage, s: number) => Object.values(l.z.spieler).some((x) => x.staat === l.r.k.staaten[s]?.id);
 
 export interface Kraefte {
   /** Geschätzte Überlegenheit rund um den Ankerpunkt */
@@ -53,9 +57,7 @@ export function angriffAb(l: Lage, s: number): number {
 export function waehleSchwerpunkt(l: Lage, s: number, an: readonly Armee[]): Armee | undefined {
   const { ki, operation } = l.r.c;
   let g = l.z.gruppen.find((x) => x.staat === s && x.name === NAME);
-  // Gruppen gehören den Spielenden: Wer sich nur vertreten lässt, findet sie unverändert wieder
-  const mensch = Object.values(l.z.spieler).some((x) => x.staat === l.r.k.staaten[s]?.id);
-  if (!ki.buendelt || an.length < 2 || mensch) {
+  if (!ki.buendelt || an.length < 2 || mensch(l, s)) {
     if (g) g.schwer = 0;
     return undefined;
   }
@@ -89,8 +91,17 @@ export function waehleSchwerpunkt(l: Lage, s: number, an: readonly Armee[]): Arm
     g = { id: ++l.z.zaehler, staat: s, name: NAME, schwer: 0, stufe: 0 };
     l.z.gruppen.push(g);
   }
+  if (ki.tauschtGeneraele && g.schwer !== best.id) holeAngreifer(l, best);
   Object.assign(g, { schwer: best.id, stufe: ki.schwerpunktStufe });
   return einteile(g, an, best);
+}
+/** Den Schwerpunkt führt, wer angreifen kann. Getauscht wird nur mit Armeen, die gerade nicht angreifen. */
+function holeAngreifer(l: Lage, a: Armee) {
+  if (a.los || a.general.eigen.includes(ANGRIFF)) return;
+  const besser = l.z.armeen
+    .filter((x) => x.staat === a.staat && !x.los && x.general.ab <= l.z.stunde && x.general.eigen.includes(ANGRIFF))
+    .sort((x, y) => y.general.erf - x.general.erf || x.id - y.id)[0];
+  if (besser) tausche(l, a, besser);
 }
 function einteile(g: Gruppe, an: readonly Armee[], schwer: Armee): Armee {
   for (const a of an) a.gruppe = g.id;

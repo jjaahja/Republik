@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Die Phasen 0 bis 8 sind gebaut.** Freigegeben und als Nächstes dran: 9 Operationen vertiefen, 10 Schwächen beheben, 11 Einstieg und Führung. Es ist nichts deployt, dafür braucht es eine Zustimmung.
+**Die Phasen 0 bis 9 sind gebaut.** Freigegeben und als Nächstes dran: 10 Schwächen beheben, 11 Einstieg und Führung. Es ist nichts deployt, dafür braucht es eine Zustimmung.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -15,9 +15,33 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 6. Eskalation | Cyber, Satelliten, Geheimdienste, Abschreckung mit Atomwaffen | Zufälliger Atomkrieg der KI ist im Dauertest ausgeschlossen | gebaut |
 | 7. Landkrieg vertiefen | Schwerpunkt, Reserven, Zange, Kessel, Aussicht vor dem Angriff, KI bündelt Kräfte | Eine Operation lässt sich als Ganzes planen, die angezeigte Aussicht stimmt | gebaut |
 | 8. Fronten und Schlachtplan | Fronten wählen, die mitwandern, Angriffslinien, Stoßkeile und Rückfalllinien zeichnen, Plan ausführen | Eine Operation lässt sich auf der Karte zeichnen, die Front bleibt lückenlos | gebaut |
-| 9. Operationen vertiefen | Wenn-dann-Befehle, Verteidigungsarten, Generäle, Auswertung | | freigegeben |
+| 9. Operationen vertiefen | Wenn-dann-Befehle, Verteidigungsarten, Generäle, Auswertung | Eine Armee handelt auch ohne den Spieler sinnvoll weiter, und danach sieht man, woran es lag | gebaut |
 | 10. Schwächen beheben | Bergkarabach, Ausbruch, Kriegsenden, Rechenzeit bei 50 Staaten | | freigegeben |
 | 11. Einstieg und Führung | Einführung, Lagebericht, Vorschläge des Stabs | | freigegeben |
+
+## Phase 9: Ergebnis
+
+- [x] **Wenn-dann-Befehle:** bis zu vier je Armee. Fünf Auslöser (Etappe genommen, andere Armee am Ziel, Einbruch, Erschöpfung, drohender Kessel), fünf Folgen (Plan starten, anhalten, Rückfalllinie, Reserve einsetzen, Schwerpunkt)
+- [x] **Nach dem letzten Ziel:** halten (Voreinstellung), Front neu aufteilen oder weiter vorrücken, solange die Aussicht reicht
+- [x] **Verteidigungsarten:** nach Lage, starr, beweglich mit Gegenstoß, hinhaltend
+- [x] **Generäle:** erfunden, zwei bis drei von neun Eigenschaften, Erfahrung aus Gefechten, tauschbar mit fünf Tagen Einarbeitung
+- [x] **Auswertung** jeder Operation, auch schon während sie läuft. Die Meldung am Ende führt dorthin
+- [x] Die KI verteidigt sich beweglich, wenn sie unterlegen ist, und setzt Angriffsgeneräle am Schwerpunkt ein. Beides ist abschaltbar
+- [x] Spielstände von `SCHEMA` 11 laufen weiter, Test vorhanden
+
+**Klicks:** Ein einziger Plan mit „weiter vorrücken“ schlug Syrien im Test in zehn Tagen. Ohne diese Einstellung blieb derselbe Angriff nach einer Woche bei 20 Zellen stehen. Sechsmal so viele Befehle brachten nichts dazu.
+
+**Verteidigungsarten im Vergleich** (Ukraine mit halber Truppe gegen Russland, 30 Tage, sechs Startwerte), siehe `REALISMUS.md`. Bei geringerer Unterlegenheit unterscheiden sie sich kaum, nur hinhaltend gibt dann unnötig Land auf.
+
+**KI, einzeln abgeschaltet:** Ukraine über ein Jahr mit acht Startwerten: 0 bis 3 Zellen, ohne bewegliche Verteidigung 1 bis 3, ohne Generalstausch 0 bis 4, ganz ohne Generäle 0 bis 3 (Band 0 bis 8). Ein klarer Nutzen für die KI ist in dieser Messung nicht zu sehen, ein Schaden auch nicht. Dauertest: 40 Partien, kein Atomschlag, keine Drohung.
+
+**Abweichungen in den Szenarien:** Bergkarabach wie bisher. Dazu liegt je ein Lauf knapp neben dem Band: Falkland mit 68 statt höchstens 60 Tagen (einer von zehn Startwerten, vorher keiner) und der Kessel mit 9,7 statt mindestens 10 Tagen (drei von zehn, vorher einer).
+
+**Aussicht:** Seit es Generäle gibt, ist die Eichung aus Phase 7 und 8 nicht neu geprüft. Das ist für das Ende von Phase 10 geplant, damit nur einmal neu geeicht wird.
+
+**Rechenzeit**, 99 % der Ticks ohne Störungen, zwei Durchläufe im Wechsel mit Phase 8: 20 Staaten 17,2 und 18,3 ms (vorher 17,1 und 17,3), 50 Staaten 23,1 und 24,4 ms (vorher 23,4 und 24,4).
+
+**Tests:** 192 für Regeln und Karte, 21 für den Server, 46 Browserschritte bei 360 und 1280 px.
 
 ## Phase 8: Ergebnis
 
@@ -251,3 +275,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **24.12.2026:** Phase 6 gebaut: Geheimdienste, Cyber, Satelliten, Eskalationsleiter, Atomwaffen. Damit sind alle geplanten Phasen gebaut.
 - **24.12.2026:** Phase 7 gebaut: Schwerpunkt, Staffel, Eingreifreserve, Zange, Kessel, Aussicht vor dem Angriff.
 - **24.12.2026:** Phase 8 gebaut: Fronten, die mitwandern, Angriffslinien, Stoßkeile, Rückfalllinien.
+- **25.12.2026:** Phase 9 gebaut: Wenn-dann-Befehle, Verteidigungsarten, Generäle, Auswertung.

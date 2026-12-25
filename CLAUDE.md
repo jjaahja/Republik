@@ -46,6 +46,8 @@ spiel.config.ts   alle Stellschrauben des Spiels
 src/sim/          reine Simulation: erstelleSim(config, staaten) mit tick, applyAction, viewFor
                   front.ts verteilt Brigaden, operation.ts führt Angriffspläne, ki.ts denkt für Staaten ohne Spieler
                   frontlinie.ts Fronten, die mitwandern, Angriffs- und Rückfalllinien, frontstart.ts hebt alte Spielstände
+                  regeln.ts Wenn-dann-Befehle und Weitervorrücken, verteidigung.ts Verteidigungsarten
+                  generaele.ts Eigenschaften und Erfahrung, bericht.ts Auswertung von Operationen
                   schwerpunkt.ts Umverteilung, Staffel, Eingreifreserve, zange.ts, kessel.ts erkennen, ausbrechen, aufgeben
                   kioperation.ts dasselbe für die KI, einschaetzung.ts Aussicht aus Sicht eines Staats
                   see.ts, seewege.ts, landung.ts Seekrieg, Handel und Landungen, seestab.ts führt ohne Spieler
@@ -56,12 +58,14 @@ src/sim/          reine Simulation: erstelleSim(config, staaten) mit tick, apply
 src/worker/       Worker, Durable Objects „Partie“ und „Verzeichnis“ (Konten, Partienliste), Zugang, Speicher
 src/shared/       Aktionsschema, Nachrichten, Deltas (teilsendung.ts), Kartenformat, Frontabschnitte, Politik,
                   Rohstoffe und Sanktionen (rohstoffe.ts), Friedensverträge (vertrag.ts),
+                  Wenn-dann-Befehle und Berichte (regeln.ts), Generäle (generaele.ts),
                   Aussicht eines Angriffs (aussicht.ts, Oberfläche und KI rechnen gleich),
                   Sprengköpfe, Satelliten und Stufen der Leiter (atommaechte.ts),
                   Staatenliste und Streitkräfte (erzeugt)
 src/web/          React-Oberfläche: Spiel.tsx (Karte und Kartenmodi), Heer, Angriff, Verband, Gefecht, Ruestung, Aussen.
                   Schlachtplan.tsx mit frontlage.ts für Front wählen, Linien und Keile, globus/planbild.ts zeichnet sie.
                   Operation.tsx mit aussicht.ts für Schwerpunkt, Bereitschaft, Zange, Kessel und Aussicht.
+                  Fuehrung.tsx für General, Verteidigung und Wenn-dann-Befehle, Auswertung.tsx für Operationen.
                   Luft.tsx mit luftlage.ts für Geschwader, Abwehr und Fernschläge. huelle.ts verbindet App und Server.
                   Industrie.tsx für Wirtschaft, Forschung, Sanktionen und Waffenlieferungen.
                   See.tsx mit seelage.ts für Flotten, Seezonen und Seehandel. Aussen.tsx und Frieden.tsx für Politik.

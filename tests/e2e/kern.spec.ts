@@ -296,7 +296,23 @@ test("Front zuweisen, Angriff planen, Gelände gewinnen", async () => {
   await expect(plan.getByText("Verzögerung")).toHaveCount(0);
   await passt(anna);
   await bild(anna, "09-plan");
+  await anna.getByLabel("Nach dem letzten Ziel").selectOption({ label: "weiter vorrücken" });
+  await expect(plan).toContainText("sucht sich selbst die nächste Stadt");
   await knopf(anna, "Zurück").click();
+  // Wenn-dann-Befehl, Verteidigung und General
+  await knopf(anna, "Befehl hinzufügen").click();
+  await anna.getByLabel(/^Wenn/).selectOption({ label: "der Gegner einbricht" });
+  await anna.getByLabel(/^Dann/).selectOption({ label: "auf die Rückfalllinie gehen" });
+  await expect(armee).toContainText("Dafür braucht die Armee eine Rückfalllinie");
+  await passt(anna);
+  await knopf(anna, "Befehl geben").click();
+  await expect(armee.locator(".regeln li")).toContainText(/Wenn der Gegner in \d+ Stunden 2 Zellen nimmt: auf die Rückfalllinie gehen/);
+  await anna.getByRole("radio", { name: "Beweglich" }).click();
+  await expect(anna.getByRole("radio", { name: "Beweglich" })).toHaveAttribute("aria-checked", "true");
+  await expect(armee.getByRole("heading", { name: /^General [A-Z]/ })).toBeVisible();
+  await expect(armee.locator(".eigenschaften li").nth(1)).toContainText("%");
+  await passt(anna);
+  await bild(anna, "09-fuehrung");
   await expect(armee).toContainText("Bereitet den Angriff vor");
   await expect(armee).toContainText("Etappe 1 von 2");
   await expect(armee).toContainText(/Vorbereitet zu \d+ %, bringt \+\d+ % Wirkung/);
@@ -309,6 +325,16 @@ test("Front zuweisen, Angriff planen, Gelände gewinnen", async () => {
   await expect(armee).toContainText(/Greift an|Sammelt sich/);
   await passt(anna);
   await bild(anna, "10-angriff");
+  // Die laufende Operation lässt sich schon auswerten
+  await armee.locator(".operationen button").first().click();
+  const bericht = anna.getByRole("complementary", { name: "Auswertung" });
+  await expect(bericht).toContainText(/Genommen[1-9]\d* Zelle/);
+  await expect(bericht).toContainText("Was den Ausschlag gab");
+  await expect(bericht).toContainText(/Aussicht \d+ bis \d+ %/);
+  await passt(anna);
+  await bild(anna, "10-auswertung");
+  await knopf(anna, "Zurück").click();
+  await expect(armee).toBeVisible();
 });
 
 test("Armeegruppe führen und Brigaden einzeln befehligen", async () => {

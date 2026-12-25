@@ -5,6 +5,7 @@
 import type { SpielConfig } from "../../spiel.config.ts";
 import type { Aktion } from "../shared/aktionen.ts";
 import type { Karte } from "../shared/karte.ts";
+import { WEITER } from "../shared/regeln.ts";
 import type { Streitkraft } from "../shared/streitkraefte.ts";
 import { drohkosten, eskalationsstunde, hebeEskalation, leiterstab } from "./abschreckung.ts";
 import { diensttag } from "./dienste.ts";
@@ -41,6 +42,9 @@ import { sicht } from "./sicht.ts";
 import { neueWelt } from "./start.ts";
 import { hebeFronten } from "./frontstart.ts";
 import { raeumeFronten } from "./frontlinie.ts";
+import { hebeFuehrung } from "./generaele.ts";
+import { pruefeRegeln, rueckeWeiter } from "./regeln.ts";
+import { schliesseBerichte } from "./bericht.ts";
 import { entpacke, packe, SCHEMA, type Spielart, type Vorrat, type Zustand } from "./zustand.ts";
 
 export type { Aktion };
@@ -85,6 +89,8 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
     eskalationsstunde(l);
     if (z.stunde >= z.ende) return;
     for (const a of z.armeen) {
+      if (a.regeln.length && (t + a.id) % c.armee.befehlAlleStunden === 0) pruefeRegeln(l, a);
+      if (a.danach === WEITER && (t + a.id) % 24 === 0) rueckeWeiter(l, a);
       plane(l, a);
       if ((t + a.id) % (l.imKrieg[a.staat] ? c.armee.befehlAlleStunden : 24) === 0) ordne(l, a);
     }
@@ -122,6 +128,7 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
     }
     if (t % 24 === 0) {
       raeumeFronten(l);
+      schliesseBerichte(l);
       baueStellungen(l);
       repariere(l);
       zaehleDurchfahrt(l);
@@ -188,6 +195,7 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
         (z) => hebePolitik(r, z),
         (z) => hebeEskalation(r, z),
         (z) => hebeFronten(r, z),
+        hebeFuehrung,
       ),
     /** Abweichung der Materialbilanz je Staat, muss immer null sein */
     bilanz: (z: Zustand): Vorrat[] => {

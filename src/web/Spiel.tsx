@@ -5,6 +5,7 @@ import { breite, GELAENDE, KEINE_SEE, laenge } from "../shared/karte.ts";
 import type { Ansicht } from "../sim/index.ts";
 import { T } from "../sim/sichtfelder.ts";
 import { Plan, Zielkarte } from "./Angriff.tsx";
+import { Auswertung } from "./Auswertung.tsx";
 import { Aussen, Meldungen } from "./Aussen.tsx";
 import { KesselTafel } from "./Operation.tsx";
 import { sende } from "./api.ts";
@@ -124,6 +125,7 @@ const TITEL: Record<string, string> = {
   seezone: "Seezone",
   flotte: "Flotte",
   plan: "Angriffsplan",
+  auswertung: "Auswertung",
   frieden: "Friedensvertrag",
 };
 const hexVon = (c: readonly number[]) => `rgb(${c.join(" ")})`;
@@ -739,6 +741,8 @@ function Drin({ l, a, zurListe }: { l: Lage; a: Ansicht; zurListe: () => void })
         return <Gefecht key={t.zelle} s={x} zelle={t.zelle} />;
       case "kessel":
         return <KesselTafel key={t.id} s={x} id={t.id} />;
+      case "auswertung":
+        return <Auswertung key={t.id} s={x} id={t.id} />;
       case "plan":
         return <Plan key={t.armeen.join()} s={x} armeen={t.armeen} />;
       case "heer":

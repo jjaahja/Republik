@@ -1,7 +1,7 @@
 /** Aussicht eines Angriffs aus Sicht eines Staats. Rechnet wie die Oberfläche und kennt nicht mehr als sie. */
 import { type Angreifer, type Aussicht, aussicht } from "../shared/aussicht.ts";
 import { FEIND, type Lage } from "./lage.ts";
-import { type Armee, AUF_SEE } from "./zustand.ts";
+import { type Armee, AUF_SEE, BREIT } from "./zustand.ts";
 
 export const gemeldet = (l: Lage, s: number): Map<number, number> => {
   const m = new Map<number, number>();
@@ -15,9 +15,33 @@ const truppe = (l: Lage, a: Armee): Angreifer[] =>
     .filter((b) => b.menschen > 0 && b.lage !== AUF_SEE && !l.tot.has(b))
     .map((b) => ({ ort: b.ort, menschen: b.menschen, vorrat: b.vorrat, orga: b.orga, fahrzeuge: b.mat[1], panzer: b.mat[2] }));
 
-/** `mehr` rechnet die Armee um so viel größer, etwa nach einer Bündelung. Leer, wenn kein Landweg hinführt. */
-export function aussichtFuer(l: Lage, a: Armee, ziel: number, feind: ReadonlyMap<number, number>, mehr = 1): Aussicht | undefined {
+interface Annahme {
+  plan: number;
+  haltung: number;
+  art: number;
+  linie?: readonly number[];
+}
+/** Einzelnes Ziel, fertig vorbereitet. Leer, wenn kein Landweg hinführt. */
+export const aussichtFuer = (l: Lage, a: Armee, ziel: number, feind: ReadonlyMap<number, number>) =>
+  aussichtAuf(l, a, [ziel], feind, { plan: 1, haltung: 1, art: 0 });
+/** Der Plan, wie er jetzt steht. Bei einer gezeichneten Linie zählt nur die erste Etappe, so rechnet auch die Oberfläche. */
+export function aussichtPlan(l: Lage, a: Armee): Aussicht | undefined {
+  if (a.ziel < 0 || a.art > BREIT) return undefined;
+  const linie = a.linien[a.ziel];
+  return aussichtAuf(l, a, linie ? [a.ziel] : [a.ziel, ...a.etappen], gemeldet(l, a.staat), {
+    ...a,
+    ...(linie ? { linie } : { linie: [] }),
+  });
+}
+function aussichtAuf(
+  l: Lage,
+  a: Armee,
+  ziele: readonly number[],
+  feind: ReadonlyMap<number, number>,
+  annahme: Annahme,
+): Aussicht | undefined {
   const { c, k, netz } = l.r;
+  const ziel = ziele[0] as number;
   const br = truppe(l, a);
   if (!br.length) return undefined;
   const km = (x: number, y: number) => netz.km(x, y);
@@ -27,14 +51,22 @@ export function aussichtFuer(l: Lage, a: Armee, ziel: number, feind: ReadonlyMap
   let von = -1;
   for (const i of f) if (netz.dauer(i) >= 0 && (von < 0 || netz.dauer(i) < netz.dauer(von))) von = i;
   if (von < 0) return undefined;
+  const weg = [von, ...netz.zurueck(von)];
+  for (const z of ziele.slice(1)) {
+    const ab = weg.at(-1) as number;
+    netz.feld([z], l.gebiet(a.staat, "angriff"), { ziele: [ab], hoechstens: 6000 });
+    if (netz.dauer(ab) < 0) return undefined;
+    weg.push(...netz.zurueck(ab));
+  }
   return aussicht(c, k, {
-    weg: [von, ...netz.zurueck(von)],
-    truppe: br.map((b) => ({ ...b, menschen: b.menschen * mehr })),
+    weg: ziele.length > 1 ? [...new Set(weg)] : weg,
+    truppe: br,
     feind,
     feindlich: (i) => l.darf(a.staat, i) === FEIND,
-    plan: 1,
-    haltung: 1,
-    art: 0,
+    plan: annahme.plan,
+    haltung: annahme.haltung,
+    art: annahme.art,
+    linie: annahme.linie ?? [],
     guete: gueteBekannt(l, a.staat, a.staat),
     gueteFeind: gueteBekannt(l, a.staat, l.z.besitz[ziel] as number),
     km,

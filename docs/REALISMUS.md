@@ -293,6 +293,15 @@ Die Spanne enthielt in jeder Gruppe die tatsächliche Quote. Hohe Werte sind ung
 
 **Zum Einbruch:** Der Aufbau wurde mehrmals geändert, bis ohne Reserve überhaupt ein Einbruch entstand: Das Loch ist jetzt gut 200 km breit, vier russische Armeen greifen an. Gemessen wird das verlorene Gelände im Mittel über zwei Wochen, denn am Ende dieser Zeit war es oft gleich. Die Bänder blieben unverändert. Auf acht unbenutzten Startwerten half die Reserve sechsmal deutlich (31 bis 68 %), einmal wenig (76 %) und einmal nicht (108 %).
 
+**Zu den Verteidigungsarten (Phase 9):** Sie sind nach Spielgefühl abgestimmt, nicht nach einem Vergleichsfall. Gemessen mit der Ukraine auf halber Truppenstärke gegen einen russischen Angriff, 30 Tage, sechs Startwerte:
+
+| Art | Verlorene Zellen | Eigene Verluste | Verlorenes Gerät |
+| --- | ---: | ---: | ---: |
+| Nach Lage | 54 | 77.500 | 2.517 |
+| Starr | 46 | 100.000 | 2.808 |
+| Beweglich | 34 | 70.000 | 1.922 |
+| Hinhaltend | 48 | 61.000 | 1.583 |
+
 **Zu den Kriegsenden in Phase 7:** Weil die KI besser angreift, endeten zunächst 46 % der Kriege durch Kapitulation (382 Kriege, 16 Startwerte). Seit sie schon nach 30 statt 60 Tagen verhandelt (`friedenAbTagen`), sind es 39 %. Eingestellt wurde auf acht Startwerten (37 %), die acht anderen ergaben 42 % und damit knapp zu viel.
 
 **Zum langen Krieg:** In Phase 5 und 6 brach die ukrainische Front mit etwa einem von acht Startwerten spät im Jahr ein. In Phase 7 blieb der Saldo mit allen acht Startwerten bei 1 bis 3 Zellen. Die KI hält jetzt eine Eingreifreserve. Dass sie der Grund ist, wurde nicht einzeln geprüft.

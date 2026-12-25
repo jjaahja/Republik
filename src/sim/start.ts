@@ -7,6 +7,7 @@ import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { BLOECKE, GRENZWACHT, KRIEGE, VERTRAEGE } from "../shared/politik.ts";
 import { ersteZufuhr, foerdere, industrieVorgaben, startSanktionen } from "./industrie.ts";
 import { ordne } from "./front.ts";
+import { neuerGeneral } from "./generaele.ts";
 import { stab } from "./ki.ts";
 import { Lage, type Rahmen, soll } from "./lage.ts";
 import { leerePolitik, rueckhaltVorgaben } from "./rueckhalt.ts";
@@ -68,6 +69,7 @@ export function neueArmee(z: Zustand, staat: number, name: string, auftrag: Auft
     gegner,
     abstand: 2,
     ...armeeVorgaben(),
+    general: neuerGeneral(z, staat),
   };
   z.armeen.push(a);
   return a;
@@ -99,6 +101,7 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
     kessel: [],
     gefechte: [],
     bewegt: [],
+    berichte: [],
     kriege: [],
     ultimaten: [],
     pakte: [],

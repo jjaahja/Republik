@@ -67,8 +67,16 @@ export function luecke() {
   }
   throw new Error("keine Lücke");
 }
+/** Macht aus einem gepackten Spielstand einen von vor Generälen, Regeln und Verteidigungsarten */
+export function ohneFuehrung(o: Record<string, unknown>) {
+  o.version = 11;
+  delete o.berichte;
+  for (const a of o.armeen as Record<string, unknown>[])
+    for (const f of ["danach", "fertig", "abwehr", "regeln", "general", "lauf"]) delete a[f];
+}
 /** Macht aus einem gepackten Spielstand einen von vor den wandernden Fronten: Jede Armee merkte sich nur zwei Enden */
 export function ohneFronten(o: Record<string, unknown>) {
+  ohneFuehrung(o);
   o.version = 10;
   delete o.fronten;
   for (const a of o.armeen as Record<string, unknown>[]) {

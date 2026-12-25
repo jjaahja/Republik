@@ -7,6 +7,8 @@ import { G, T } from "../sim/sichtfelder.ts";
 import { auftrag, hatPlan, landet } from "./Angriff.tsx";
 import { zahl } from "./format.ts";
 import { type ArmeeWerte, armeeWerte, bilanzVon, FEIND, wo } from "./lage.ts";
+import { Operationen } from "./Auswertung.tsx";
+import { General, Regeln, Verteidigung } from "./Fuehrung.tsx";
 import { Bereitschaft, Kesselliste, Schwerpunkt } from "./Operation.tsx";
 import { Schlachtplan } from "./Schlachtplan.tsx";
 import type { Steuerung } from "./steuerung.ts";
@@ -69,6 +71,7 @@ export function Heer({ s }: { s: Steuerung }) {
         )}
         {alle.length > 0 && a.gruppen.length < spiel.grenzen.gruppenJeStaat && <NeueGruppe s={s} />}
       </section>
+      <Operationen s={s} />
       <Aufstellen s={s} imAufbau={imAufbau} />
       <Vorlagen s={s} />
     </>
@@ -244,6 +247,7 @@ export function Gruppe({ s, id }: { s: Steuerung; id: number }) {
         <Balken n="Eingegraben" wert={mittel(T.grab)} />
       </section>
       <Schwerpunkt s={s} id={id} />
+      <Verteidigung s={s} armeen={ids} />
       <section>
         <h3>Armeen</h3>
         <Armeen s={s} l={l} />
@@ -446,6 +450,8 @@ export function Armee({ s, id }: { s: Steuerung; id: number }) {
           <p className="lagesatz">{auftrag(s, x)}</p>
           <Schlachtplan s={s} armeen={[id]} />
           <Befehle s={s} id={id} x={x} />
+          <Regeln s={s} id={id} x={x} />
+          <Verteidigung s={s} armeen={[id]} />
         </>
       )}
       {ids.length > 0 ? (
@@ -469,6 +475,8 @@ export function Armee({ s, id }: { s: Steuerung; id: number }) {
       ) : (
         <p>Diese Armee hat keine Brigaden. Teile ihr welche zu oder löse sie auf.</p>
       )}
+      {x && ids.length > 0 && <General key={`g${id}`} s={s} id={id} />}
+      {x && <Operationen s={s} armee={id} />}
       {ids.length > 0 && (
         <section>
           <div className="regler">

@@ -32,6 +32,12 @@ const HALTUNGSTEXT = [
   "Greift auch in Unterzahl an. Kostet mehr Leute.",
 ];
 
+const DANACHTEXT = [
+  "Die Armee gräbt sich auf der neuen Linie ein.",
+  "Alle Armeen dieser Front teilen sie nach ihrer Stärke neu auf.",
+  `Die Armee sucht sich selbst die nächste Stadt, solange die Aussicht mindestens ${Math.round(spiel.operation.weiterAb * 100)} % beträgt. Vorher bereitet sie sich jedes Mal vor.`,
+];
+
 type Paar = readonly [number, ArmeeSicht];
 /** Kann diese Armee losschlagen, sobald man es ihr sagt? Dieselbe Regel wie in der Simulation. */
 export const landet = (x: ArmeeSicht) => x.art === LANDUNG && x.auftrag === "reserve" && x.ziel >= 0;
@@ -52,7 +58,8 @@ export function auftrag({ k, a, seiten }: Steuerung, x: ArmeeSicht): string {
   if (x.auftrag === "eingreif") return `Eingreifreserve hinter der Front bei ${wo(k, x.anker)}`;
   if (x.raeumt && a.kessel[x.raeumt]) return x.los ? "Räumt einen Kessel" : "Bereitet sich vor, einen Kessel zu räumen";
   if (x.auftrag === "flanke") return `Deckt die Flanken von ${a.armeen[x.folgt]?.name ?? "niemandem"}`;
-  if (!hatPlan(x)) return `Hält die Front${gegen} bei ${wo(k, x.anker)}`;
+  if (!hatPlan(x))
+    return `${["Hält die Front", "Hält starr", "Verteidigt beweglich", "Verteidigt hinhaltend"][x.abwehr]}${gegen} bei ${wo(k, x.anker)}`;
   const ziel =
     x.art === FESSELN && x.ziel < 0
       ? `fesselt den Gegner bei ${wo(k, x.anker)}`
@@ -255,6 +262,7 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
   const art = gleich(l, (x) => x.art);
   const haltung = gleich(l, (x) => x.haltung);
   const abschnitt = gleich(l, (x) => x.abschnitt);
+  const danach = gleich(l, (x) => x.danach);
   const gezogen = l.some(([, x]) => x.front > 0);
   // Jede Armee hat ihren eigenen Streifen einer gezeichneten Linie
   const streifen = new Map(ids.flatMap((n) => etappenVon(s, n).flatMap((e) => (e.linie ? [[e.ziel, e] as const] : []))));
@@ -492,6 +500,22 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
           Drohnen und Raketen treffen die nächsten Depots hinter der Front. Das kostet bis zu {Math.round(spiel.fern.planAnteil * 100)} %
           des Vorrats.
         </p>
+        {!vonSee && (
+          <>
+            <Auswahlfeld
+              name="Nach dem letzten Ziel"
+              wert={danach}
+              werte={[
+                ...(danach < 0 ? ([[-1, "verschieden"]] as const) : []),
+                [0, "halten"],
+                [1, "Front neu aufteilen"],
+                [2, "weiter vorrücken"],
+              ]}
+              setze={(x) => x >= 0 && setze({ danach: x })}
+            />
+            {danach >= 0 && <p className="leise">{DANACHTEXT[danach]}</p>}
+          </>
+        )}
         {l.length === 1 && hatPlan(erste) && <Balken n={erste.los ? "Schwung" : "Vorbereitung"} wert={erste.plan} gut={0.5} />}
       </section>
     </>

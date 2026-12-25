@@ -86,6 +86,8 @@ export const aktionSchema = v.variant("typ", [
     sammeln: v.optional(v.boolean()),
     abbruch: v.optional(zahl(0, 90)),
     abschnitt: v.optional(zahl(0, 2)),
+    /** Nach dem letzten Ziel: 0 halten, 1 Front neu aufteilen, 2 weiter vorrücken */
+    danach: v.optional(zahl(0, 2)),
     /** Luftunterstützung und Fernschläge auf Depots anfordern */
     luft: v.optional(v.boolean()),
     schlag: v.optional(v.boolean()),
@@ -93,6 +95,25 @@ export const aktionSchema = v.variant("typ", [
   /** Operation beginnen: Jede Armee schlägt los, sobald ihre Startbedingung erfüllt ist, frühestens in so vielen Stunden */
   v.strictObject({ typ: typ("angriff.start"), armeen, in: zahl(0, 720) }),
   v.strictObject({ typ: typ("angriff.stopp"), armeen }),
+  /** 0 nach Lage, 1 starr, 2 beweglich, 3 hinhaltend */
+  v.strictObject({ typ: typ("armee.verteidigung"), armeen, art: zahl(0, 3) }),
+  /** Alle Wenn-dann-Befehle einer Armee. scharf: gilt wieder, auch wenn sie schon ausgelöst hat */
+  v.strictObject({
+    typ: typ("armee.regeln"),
+    armee: nr,
+    regeln: v.pipe(
+      v.array(
+        v.strictObject({
+          wenn: v.strictTuple([zahl(0, 4), zahl(0, 100), zahl(0, 1e12)]),
+          dann: v.strictTuple([zahl(0, 4), zahl(0, 1e12)]),
+          scharf: v.boolean(),
+        }),
+      ),
+      v.maxLength(20),
+    ),
+  }),
+  /** Zwei Armeen tauschen ihre Generäle */
+  v.strictObject({ typ: typ("general.tauschen"), armeen: v.strictTuple([nr, nr]) }),
 
   v.strictObject({ typ: typ("gruppe.neu"), name: nameSchema, armeen }),
   /** gruppe 0 = keine Gruppe */

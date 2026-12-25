@@ -3,6 +3,7 @@
  * Den Alltag der Front erledigt derselbe General wie bei Menschen, hier fallen nur die großen Entscheidungen.
  */
 import { KEIN_NACHBAR } from "../shared/karte.ts";
+import { BEWEGLICH, NACH_LAGE } from "../shared/regeln.ts";
 import type { Vertrag } from "../shared/vertrag.ts";
 import { Spielfehler, streu, zufall } from "./basis.ts";
 import { ANGEBOT, aufstellbar, stelleAuf, vonHand } from "./befehle.ts";
@@ -11,7 +12,7 @@ import { kriegGegen, neutralBis, paar, partner, pruefeKriegsgrund, ruheBis, schl
 import { aussichtFuer, gemeldet } from "./einschaetzung.ts";
 import { entwurf, friedenswert, nimmtAn, offen, pruefeVertrag, wert } from "./frieden.ts";
 import { heimat } from "./front.ts";
-import { angriffAb, fuehreKessel, kraefte, stelleReserve, sucheZange, waehleSchwerpunkt } from "./kioperation.ts";
+import { angriffAb, fuehreKessel, kraefte, mensch, stelleReserve, sucheZange, waehleSchwerpunkt } from "./kioperation.ts";
 import { landungsplatz, waehleHafen } from "./landung.ts";
 import { FEIND, type Lage, OFFEN, soll } from "./lage.ts";
 import { bestand, sollVon } from "./nachschub.ts";
@@ -442,6 +443,11 @@ function entscheide(l: Lage, a: Armee) {
   if (vorne < br.length * 0.6) return;
   const { q, felder } = kraefte(l, a);
   const ab = angriffAb(l, a.staat);
+  // Wer klar unterlegen ist, wehrt sich beweglich. Der Abstand zurück verhindert ständiges Umstellen.
+  if (!mensch(l, a.staat)) {
+    if (q < c.ki.beweglichUnter) a.abwehr = BEWEGLICH;
+    else if (q > c.ki.beweglichUnter * 1.25) a.abwehr = NACH_LAGE;
+  }
   if (q < ab || orga < 0.8) {
     if (q < ab * 0.8 && a.ziel >= 0) streiche(a);
     return;

@@ -50,6 +50,8 @@ Drei Ebenen: Zellen (H3-Sechsecke) für Bewegung und Fronten, Regionen für Indu
 
 **Fronten und Schlachtplan:** Eine Front ist ein eigener Eintrag: Staat, Gegner, Zellen und welche Armee welche Zelle hält. Verschiebt sich die Linie, erbt jede neue Frontzelle die Armee der nächsten früheren. Zerfällt die Front, geht jedes Stück für sich weiter. Mehrere Armeen teilen sich eine Front lückenlos nach Stärke, die Grenze zwischen zweien lässt sich verschieben. Eine Angriffslinie ist eine Etappe in der Breite: Jede Armee bekommt ihren Streifen und rückt auf ganzer Breite darauf vor. Sie gilt als genommen, wenn 80 % davon in eigener Hand sind. Ein Stoßkeil ist ein gezeichneter Weg für eine Armee. Auf eine Rückfalllinie geht die Truppe auf Befehl zurück, gedeckt von einer Nachhut, oder baut sie vorher aus.
 
+**Operationen vertiefen:** Jede Armee hat einen erfundenen General mit zwei oder drei Eigenschaften und Erfahrung aus Gefechten. Sie verteidigt nach Lage, starr, beweglich mit Gegenstoß oder hinhaltend. Bis zu vier Wenn-dann-Befehle handeln auch ohne den Spieler: Etappe genommen, andere Armee am Ziel, Einbruch, Erschöpfung oder drohender Kessel lösen Angriff, Halt, Rückzug, Reserve oder Schwerpunkt aus. Nach dem letzten Ziel hält die Armee, teilt die Front neu auf oder rückt weiter vor, solange die Aussicht reicht. Jede Operation endet mit einer Auswertung: Gelände, Verluste, Dauer, Vergleich mit der Aussicht und was in den Gefechten den Ausschlag gab.
+
 **Neu für die Gegenwart:**
 
 - **Aufklärung entscheidet.** Drohnen, Satelliten und Radar ergeben je Zelle eine Lagequalität. Man sieht Schätzungen mit Alter, nicht die Wahrheit.
@@ -191,3 +193,10 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W83 | Verbündete halten ihre Front selbst, außer man zeigt ausdrücklich in ihr Land. Grenzen von Verbündeten, die nicht mitkämpfen, zählen nicht | Ein Tipp auf Kiew soll nicht die Grenze von Belarus mitnehmen |
 | W84 | Ein Tipp wählt die Front zu einem Gegner. „Gegen alle Feinde zugleich“ ist ein Schalter und erscheint nur bei mehreren Feinden | Der häufige Fall braucht einen Tipp |
 | W85 | Beim Zeichnen bewegen zwei Finger oder die rechte Maustaste die Karte. Statt zu zeichnen, kann man Stützpunkte antippen | Zeichnen am Handy ist fummelig |
+| W86 | Generäle sind erfunden und wirken klein (6 bis 8 % im Gefecht), abschaltbar mit `generaele.wirken` | Keine echten Personen. Ein guter General hilft, ersetzt aber keine Truppe |
+| W87 | Wer Generäle tauscht, verliert fünf Tage lang die Wirkung beider | Sonst lohnte es sich, vor jedem Angriff zu tauschen |
+| W88 | Nach dem letzten Ziel hält die Armee von sich aus. „Weiter vorrücken“ muss man wählen | Mit dem Plan freigegeben. Niemand soll überrascht werden, dass seine Armee weit im Feindesland steht |
+| W89 | Starr hält zäher und kostet mehr Leute, beweglich braucht eine zweite Stellung, hinhaltend rettet Gerät und gibt Land auf | Jede Art hat im Vergleich einen eigenen Vor- und Nachteil, siehe `REALISMUS.md` |
+| W90 | Ein ausgelöster Wenn-dann-Befehl gilt erst wieder, wenn man ihn neu scharf stellt. Ist die Folge gerade nicht möglich, wartet er | Kein Hin und Her ohne Zutun, und kein Befehl verpufft unbemerkt |
+| W91 | Auswertungen gibt es nur für Staaten, die ein Mensch führt, höchstens zwölf je Staat | Spart Speicher und Rechenzeit |
+| W92 | Die Auswertung zeigt die gemessenen Faktoren der Gefechte, auch solche, die vorher niemand kannte, aber nur für die eigene Operation | Danach weiß die Truppe, woran es lag |

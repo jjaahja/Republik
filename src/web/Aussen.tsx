@@ -732,9 +732,16 @@ export function Meldungen({ s }: { s: Steuerung }) {
           return (
             <li key={m.id} className={m.art}>
               {m.zelle >= 0 ? (
-                <button type="button" onClick={() => s.zeige(m.zelle)}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    s.zeige(m.zelle);
+                    if (m.bericht && a.berichte[m.bericht]) s.oeffne({ art: "auswertung", id: m.bericht });
+                  }}
+                >
                   <time>{zeit}</time>
                   {m.text}
+                  {m.bericht && a.berichte[m.bericht] && <u>Auswertung ansehen</u>}
                 </button>
               ) : (
                 <p>

@@ -7,6 +7,7 @@ import { amKessel } from "./kessel.ts";
 import { ordneLandung } from "./landung.ts";
 import type { Gebiet } from "./netz.ts";
 import { fuehreReserve, fuehreStaffel } from "./schwerpunkt.ts";
+import { staffele } from "./verteidigung.ts";
 import { type Route, schiffeEin, seeroute } from "./seewege.ts";
 import { type Armee, AUF_SEE, AUSBRUCH, type Brigade, BREIT, DURCHBRUCH, FESSELN, LANDEN, LANDUNG, RUECKZUG, STUETZEN } from "./zustand.ts";
 
@@ -67,7 +68,7 @@ export function hinter(l: Lage, staat: number, zellen: readonly number[], tiefe:
 }
 
 /** Gleichmäßig verteilt, wenn es mehr Zellen sind, als die Truppe besetzen kann */
-const mitLuecken = (z: readonly number[], hoechstens: number) =>
+export const mitLuecken = (z: readonly number[], hoechstens: number) =>
   z.length <= hoechstens
     ? [...z]
     : Array.from({ length: hoechstens }, (_, i) => z[Math.floor(((i + 0.5) * z.length) / hoechstens)] as number);
@@ -83,7 +84,7 @@ function rueckfalllinie(l: Lage, a: Armee): number[] {
 }
 
 /** Zellen, auf die sich eine Armee an der Front stützt, die nächsten zum Ankerpunkt zuerst */
-function frontabschnitt(l: Lage, a: Armee, zahl: number): number[] {
+export function frontabschnitt(l: Lage, a: Armee, zahl: number): number[] {
   const { netz, c } = l.r;
   if (a.raeumt) {
     const am = amKessel(l, a);
@@ -212,10 +213,10 @@ function baueAus(l: Lage, a: Armee, br: Brigade[]): Brigade[] {
   return br.filter((b) => !bau.includes(b));
 }
 
-/** Ordnet eine Armee neu. Läuft im Krieg alle paar Stunden, im Frieden täglich. */
-export function ordne(l: Lage, a: Armee) {
+/** Ordnet eine Armee neu, oder nur diese Brigaden von ihr. Läuft im Krieg alle paar Stunden, im Frieden täglich. */
+export function ordne(l: Lage, a: Armee, nur?: readonly Brigade[]) {
   const { c, k, netz } = l.r;
-  const alle = l.jeArmee.get(a.id) ?? [];
+  const alle = nur ?? l.jeArmee.get(a.id) ?? [];
   let br = alle.filter((b) => !b.hand && b.lage !== AUF_SEE && b.bereit <= l.z.stunde && b.befehl !== AUSBRUCH && !l.tot.has(b));
   if (!br.length) return;
   if (a.auftrag === "staffel" && fuehreStaffel(l, a, br)) return;
@@ -249,7 +250,8 @@ export function ordne(l: Lage, a: Armee) {
       vorn = br.filter((b) => !nachhut.includes(b));
     }
     br = vorn;
-  } else if (a.auftrag === "front" && a.ausbau && a.rueckfall.length && !a.los) br = vorn = baueAus(l, a, br);
+  } else if (a.abwehr > 1 && a.auftrag === "front" && !a.los && l.imKrieg[a.staat]) br = vorn = staffele(l, a, br);
+  else if (a.auftrag === "front" && a.ausbau && a.rueckfall.length && !a.los) br = vorn = baueAus(l, a, br);
   if (a.auftrag !== "reserve" && a.auftrag !== "eingreif") {
     const zellen = frontabschnitt(l, a, br.length);
     const frisch = br.filter((b) => b.lage !== RUECKZUG && b.orga >= c.armee.abloesenUnter);

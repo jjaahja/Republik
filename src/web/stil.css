@@ -653,7 +653,7 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   text-align: right;
   font-weight: 600;
 }
-.armeen button {
+:is(.armeen, .operationen) button {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 2px 12px;
@@ -665,7 +665,7 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   background: none;
   text-align: left;
 }
-.armeen em,
+:is(.armeen, .operationen) em,
 .brigaden em {
   grid-column: 1 / -1;
   color: var(--tinte2);
@@ -673,16 +673,16 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   font-size: 0.88rem;
   line-height: 1.35;
 }
-.armeen span {
+:is(.armeen, .operationen) span {
   color: var(--tinte2);
   font-size: 0.88rem;
 }
-.armeen meter {
+:is(.armeen, .operationen) meter {
   grid-column: 1 / -1;
   margin-top: 4px;
   height: 5px;
 }
-.armeen .himmel {
+:is(.armeen, .operationen) .himmel {
   align-self: center;
 }
 .himmel {
@@ -849,6 +849,7 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
 }
 .auswahl {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   justify-items: start;
   padding: 12px;
@@ -951,6 +952,10 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   display: block;
   color: var(--tinte2);
   font-size: 0.82rem;
+}
+.berichte u {
+  display: block;
+  color: var(--tinte2);
 }
 .berichte .krieg {
   display: block;
@@ -1968,6 +1973,45 @@ input::placeholder {
 }
 .fortschritt i.gut {
   background: #54d999;
+}
+.eigenschaften,
+.regeln {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.eigenschaften li {
+  display: grid;
+  line-height: 1.35;
+}
+.eigenschaften span {
+  color: var(--tinte2);
+  font-size: 0.92rem;
+}
+.regeln li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--linie);
+}
+.regeln li > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  line-height: 1.4;
+}
+.regeln p span {
+  display: block;
+  color: var(--tinte2);
+  font-size: 0.88rem;
+}
+.regeln .erledigt strong {
+  color: var(--tinte2);
 }
 .legende .streifen-zeichen {
   width: 22px;

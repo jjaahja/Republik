@@ -70,7 +70,7 @@ describe("Speichern", () => {
       let imGefecht = 0;
       for (let t = 0; t < 240; t++) {
         sim.tick(z);
-        if (t % 50 !== 17) continue;
+        if (t % 10 !== 7) continue;
         if (z.brigaden.some((b) => b.kampf === z.stunde)) imGefecht++;
         if (neustart) z = sim.entpacke(sim.packe(z));
       }

@@ -14,6 +14,8 @@ export type Tafel =
   | { art: "gefecht"; zelle: number }
   | { art: "plan"; armeen: number[] }
   | { art: "heer" }
+  /** Auswertung einer Operation */
+  | { art: "auswertung"; id: number }
   | { art: "kessel"; id: number }
   | { art: "luft" }
   /** Luftzone mit allem, was darin fliegt */

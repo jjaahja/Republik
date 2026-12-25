@@ -2,6 +2,8 @@
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { grenze, r4 } from "./basis.ts";
 import { marschrecht } from "./front.ts";
+import { VERSORGER } from "../shared/generaele.ts";
+import { eigenschaft } from "./generaele.ts";
 import { treibstoff } from "./industrie.ts";
 import { type Lage, OFFEN, type Soll, soll } from "./lage.ts";
 import { einfuhrausfall, seeanteil } from "./seewege.ts";
@@ -170,7 +172,7 @@ export function versorge(l: Lage, staat: number) {
     b.vorrat = r4(
       b.vorrat < ziel
         ? Math.min(ziel, b.vorrat + n.auffuellenJeTag * tage * b.versorgt)
-        : Math.max(ziel, b.vorrat - (tage / n.vorratTage) * kampf),
+        : Math.max(ziel, b.vorrat - ((tage / n.vorratTage) * kampf) / (1 + eigenschaft(l, b.armee, VERSORGER))),
     );
     const fehlt = b.mat[GES] * c.kampf.granatenJeGeschuetz - b.mat[GRA];
     if (fehlt > 0) {

@@ -77,6 +77,28 @@ export const spiel = {
     ausbauAnteil: 0.15, //              dieser Teil baut auf Wunsch die Rückfalllinie aus, erlaubt 0 bis 0.8 [sofort]
   },
 
+  /** Verteidigungsarten je Armee: starr, beweglich mit Gegenstoß, hinhaltend. Ohne Vorgabe gilt kampf.rueckzugOrga, alle stehen vorn. */
+  verteidigung: {
+    weichtUnter: [0.04, 0.2, 0.45], //  unter dieser Kampffähigkeit räumt eine Brigade ihre Zelle, erlaubt 0 bis 0.95 [sofort]
+    geraet: [1.5, 0.6, 0.2], //         liegen gebliebenes Gerät dabei gegenüber sonst, erlaubt 0 bis 10 [sofort]
+    tiefe: [0, 0.25, 0.4], //           Teil der Truppe in der zweiten Stellung oder auf der Rückfalllinie, erlaubt 0 bis 0.9 [sofort]
+    starrBonus: 0.08, //                so viel zäher ist die starre Linie, erlaubt 0 bis 1 [sofort]
+    starrVerluste: 0.4, //              so viel mehr eigene Verluste kostet sie, erlaubt 0 bis 5 [sofort]
+    gegenstossStunden: 96, //           so lange nach dem Verlust einer Zelle stoßen die Reserven dorthin, erlaubt 1 bis 500 [sofort]
+    gegenstossKm: 120, //               so nah muss sie am eigenen Abschnitt liegen, erlaubt 20 bis 1000 [sofort]
+    gegenstossOrga: 0.5, //             Kampffähigkeit, die eine Brigade dafür braucht, erlaubt 0 bis 1 [sofort]
+  },
+
+  /** Erfundene Generäle, einer je Armee */
+  generaele: {
+    wirken: true, //                    false = sie stehen nur auf dem Papier [sofort]
+    /** Angreifer, Verteidiger, Bergführer, Häuserkämpfer, Waldläufer, Versorger, Planer, Umsichtig, Fürsorglich */
+    wirkung: [0.06, 0.06, 0.08, 0.08, 0.08, 0.15, 0.25, 0.4, 0.15], // erlaubt 0 bis 1 [sofort]
+    erfahrung: 0.06, //                 mehr Wirkung im Gefecht bei voller Erfahrung, erlaubt 0 bis 1 [sofort]
+    lernenJeStunde: 0.0008, //          so viel vom Fehlenden lernt ein General je Gefechtsstunde, erlaubt 0 bis 1 [sofort]
+    einarbeitungStunden: 120, //        nach einem Tausch wirkt ein General so lange nicht, erlaubt 0 bis 2000 [sofort]
+  },
+
   angriff: {
     abschnittAnteil: [0.35, 0.65, 1], // schmaler, mittlerer, breiter Abschnitt als Teil von kmVonFrontAnker, erlaubt 0.1 bis 3 [sofort]
     abschnittFangKm: 200, //            so nah an der Front muss man tippen, um einen Abschnitt zu ziehen, erlaubt 10 bis 5000 [sofort]
@@ -352,6 +374,14 @@ export const spiel = {
     eingreifKm: 300, //                 so weit fährt eine Eingreifreserve, erlaubt 50 bis 5000 [sofort]
     eingreifStand: 0.6, //              sie kommt, sobald der Angreifer in einem Gefecht so klar vorn liegt, erlaubt 0.5 bis 1 [sofort]
     zangeAbstandKm: 60, //              so weit müssen die Arme einer Zange mindestens auseinander beginnen, erlaubt 0 bis 2000 [sofort]
+    einbruchStunden: 24, //             Wenn-dann-Befehle: verlorene Zellen aus dieser Zeit zählen als Einbruch, erlaubt 1 bis 500 [sofort]
+    einbruchKm: 90, //                  so nah an einer Brigade der Armee, erlaubt 20 bis 1000 [sofort]
+    kesselAnteil: 0.3, //               „Kessel droht“: Teil der Armee, der nur noch an einem schmalen Schlauch hängt, erlaubt 0.05 bis 1 [sofort]
+    /** „Weiter vorrücken“: Umkreis für das nächste Ziel, nötige Aussicht, Vorbereitung in Prozent, verglichene Städte */
+    weiterKm: 300, //                   erlaubt 50 bis 3000 [sofort]
+    weiterAb: 0.4, //                   erlaubt 0 bis 1 [sofort]
+    weiterVorbereitung: 60, //          erlaubt 0 bis 100 [sofort]
+    weiterProbe: 4, //                  erlaubt 1 bis 20 [sofort]
     zangeEtappeAbKm: 120, //            ab dieser Länge bekommt ein Arm eine Zwischenetappe, erlaubt 20 bis 5000 [sofort]
   },
   kessel: {
@@ -549,6 +579,8 @@ export const spiel = {
     zange: true, //                     true = sie plant Zangenangriffe, wo der Frontverlauf es anbietet [sofort]
     zangeAb: 1.4, //                    so viel mehr Übermacht als für einen einfachen Angriff verlangt sie für beide Arme, erlaubt 0.1 bis 20 [sofort]
     zangeKm: 250, //                    so lang darf ein Arm höchstens sein, erlaubt 50 bis 2000 [sofort]
+    beweglichUnter: 0.6, //             unter dieser geschätzten Stärke gegenüber dem Gegner verteidigt sie beweglich, 0 = nie, erlaubt 0 bis 10 [sofort]
+    tauschtGeneraele: true, //          true = sie gibt dem Schwerpunkt einen Angreifer als General [sofort]
     ausbruchBisKm: 150, //              so nah an der eigenen Linie brechen eingeschlossene Truppen aus, erlaubt 0 bis 2000 [sofort]
     raeumenAb: 1.5, //                  Übermacht, ab der sie einen Kessel räumt statt ihn auszuhungern, erlaubt 0 bis 20 [sofort]
     frontanteil: 0.95, //               höchstens so viel der Truppe steht an der Front, erlaubt 0.1 bis 1 [sofort]
@@ -634,6 +666,8 @@ export const spiel = {
     flottenJeStaat: 40, //              Flotten, die ein Staat führen kann, erlaubt 1 bis 200 [sofort]
     zellenJeLinie: 400, //              Länge einer gezeichneten Linie in Zellen (rund 45 km), erlaubt 10 bis 2000 [sofort]
     etappenJeArmee: 6, //               Ziele nacheinander in einem Angriffsplan, erlaubt 1 bis 20 [sofort]
+    regelnJeArmee: 4, //                Wenn-dann-Befehle, erlaubt 0 bis 20 [sofort]
+    berichteJeStaat: 12, //             so viele abgeschlossene Operationen bleiben nachlesbar, erlaubt 0 bis 200 [sofort]
     armeenJeStaat: 40, //               erlaubt 1 bis 200 [sofort]
     vorlagenJeStaat: 12, //             erlaubt 3 bis 50 [sofort]
     meldungenJeStaat: 60, //            erlaubt 5 bis 500 [sofort]

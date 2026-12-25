@@ -1,4 +1,5 @@
 /** Einziger Weg, auf dem Spieldaten den Server verlassen. Was hier nicht steht, sieht niemand. */
+import type { Bericht } from "../shared/regeln.ts";
 import { type DienstSicht, dienstsicht } from "./dienstsicht.ts";
 import { fernbild } from "./dienste.ts";
 import { artVon, sichtfeld, sichtungen } from "./aufklaerung.ts";
@@ -120,7 +121,10 @@ export interface KesselSicht {
   sammeln: number;
 }
 /** Gezeichnete Linien stehen getrennt in `linien`: Die Vorbereitung ändert sich stündlich, die Linien selten */
-export type ArmeeSicht = Omit<Armee, "staat" | "id" | "linien" | "rueckfall">;
+export type ArmeeSicht = Omit<Armee, "staat" | "id" | "linien" | "rueckfall" | "regeln" | "general" | "lauf">;
+/** Wer eine Armee führt und was sie von selbst tut. Ändert sich selten, deshalb getrennt. */
+export type Fuehrungssicht = Pick<Armee, "regeln" | "general">;
+export type Berichtsicht = Omit<Bericht, "staat" | "id">;
 export type Liniensicht = Pick<Armee, "linien" | "rueckfall">;
 export type Frontsicht = Pick<Front, "gegner" | "armeen" | "zellen" | "wer" | "fest">;
 export interface Ansicht {
@@ -140,6 +144,9 @@ export interface Ansicht {
   /** Nur Armeen mit gezeichneten Angriffslinien oder Rückfalllinie */
   linien: Record<string, Liniensicht>;
   fronten: Record<string, Frontsicht>;
+  fuehrung: Record<string, Fuehrungssicht>;
+  /** Laufende und abgeschlossene Operationen */
+  berichte: Record<string, Berichtsicht>;
   /** schwer: Armee im Schwerpunkt oder 0, stufe: wie stark die anderen abgeben */
   gruppen: { id: number; name: string; schwer: number; stufe: number }[];
   kessel: Record<string, KesselSicht>;
@@ -236,6 +243,11 @@ function kampf(l: Lage, ich: number, g: Gefecht, angriff: boolean): Kampf {
 }
 
 /** Verbündete sagen, wie viele es sind. Beim Gegner zählt nur, was gesichtet ist. */
+const berichtsicht = ({ staat: _s, id: _i, ...x }: Bericht): Berichtsicht => ({
+  ...x,
+  sie: Math.round(x.sie),
+  faktoren: x.faktoren.map((f) => Math.round((f / Math.max(1, x.stunden)) * 100) / 100),
+});
 function kesselsicht(l: Lage, ich: number, x: Kessel, zellen: number[]): KesselSicht {
   const a: KesselSicht = { staat: x.staat, seit: x.seit, zellen, brigaden: 0, soldaten: 0, vorrat: -1, ausbruch: false, sammeln: -1 };
   if (!l.freund[ich * l.S + x.staat]) {
@@ -289,6 +301,8 @@ export function sicht(l: Lage, id: string): Ansicht {
     armeen: {},
     linien: {},
     fronten: {},
+    fuehrung: {},
+    berichte: {},
     gruppen: [],
     kessel: {},
     guete: {},
@@ -351,10 +365,13 @@ export function sicht(l: Lage, id: string): Ansicht {
   for (const m of st.meldungen) a.meldungen[m.id] = m;
   for (const x of z.armeen)
     if (x.staat === ich) {
-      const { staat: _s, id: nummer, linien, rueckfall, ...rest } = x;
+      const { staat: _s, id: nummer, linien, rueckfall, regeln, general, lauf, ...rest } = x;
+      a.fuehrung[nummer] = { regeln, general: { ...general, erf: Math.round(general.erf * 100) / 100 } };
+      if (lauf) a.berichte[lauf.id] = berichtsicht(lauf);
       if (rueckfall.length || Object.keys(linien).length) a.linien[nummer] = { linien, rueckfall };
       a.armeen[nummer] = { ...rest, plan: Math.round(rest.plan * 50) / 50 };
     }
+  for (const x of z.berichte) if (x.staat === ich) a.berichte[x.id] = berichtsicht(x);
   for (const { id: nummer, staat, gegner, armeen, zellen, wer, fest } of z.fronten)
     if (staat === ich) a.fronten[nummer] = { gegner, armeen, zellen, wer, fest };
   a.gruppen = z.gruppen.filter((g) => g.staat === ich).map(({ id, name, schwer, stufe }) => ({ id, name, schwer, stufe }));

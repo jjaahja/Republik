@@ -146,6 +146,41 @@ export function gruende(l: Lage, staat: number, gegner: number, armeen: readonly
   return f;
 }
 
+/** Nach einem Vorstoß: Alle Armeen dieser Front teilen sie neu nach Stärke auf */
+export function verteileNeu(l: Lage, a: Armee, bei: number) {
+  const f = frontVon(l, a);
+  if (!f) {
+    a.anker = bei;
+    return;
+  }
+  pflege(l, f);
+  const da = dabei(l, f);
+  const zellen = f.zellen.filter((_, i) => f.wer[i]);
+  if (zellen.length < da.length) return;
+  const wer = new Map<number, number>();
+  teile(l, wer, da, zellen);
+  Object.assign(f, { wer: f.zellen.map((i) => wer.get(i) ?? 0), fest: false });
+  for (const x of da) for (const b of l.jeArmee.get(x.id) ?? []) if (!b.hand && !x.los) b.posten = -1;
+}
+/** Eine Reserve rückt neben diese Armee und nimmt ihr einen Teil ihrer Front ab */
+export function verstaerke(l: Lage, a: Armee, reserve: Armee) {
+  let zellen = abschnittVon(l, a);
+  if (!zellen.length) zellen = l.front(a.staat, a.gegner).filter((i) => l.r.netz.km(i, a.anker) <= l.r.c.armee.kmVonFrontAnker / 2);
+  if (zellen.length < 2) throw new Spielfehler("Dort ist kein Platz für eine zweite Armee.");
+  anDieFront(l, reserve);
+  reserve.anker = a.anker;
+  const f = frontVon(l, a);
+  if (!f) {
+    gruende(l, a.staat, a.gegner, [a, reserve], zellen);
+    return;
+  }
+  Object.assign(reserve, { front: f.id, gegner: f.gegner });
+  f.armeen = [...f.armeen, reserve.id];
+  const wer = new Map(f.zellen.map((i, j) => [i, f.wer[j] as number]));
+  teile(l, wer, [a, reserve], zellen);
+  f.wer = f.zellen.map((i) => wer.get(i) as number);
+}
+
 /** Länge in Kilometern, ohne die Zacken der Zellen doppelt zu zählen */
 function frontlaenge(l: Lage, zellen: readonly number[]): number {
   let km = 0;

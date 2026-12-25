@@ -1,8 +1,9 @@
 /** Der Spielstand: Aufbau, Packen für den Speicher, Migration. Kennt keine Regeln. */
+import type { Bericht, Regel } from "../shared/regeln.ts";
 import type { Vertrag } from "../shared/vertrag.ts";
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 11;
+export const SCHEMA = 12;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -340,6 +341,28 @@ export interface Armee {
   zange: number;
   /** Räumt diesen Kessel, sonst 0 */
   raeumt: number;
+  /** Nach dem letzten Ziel: 0 halten, 1 Front neu aufteilen, 2 weiter vorrücken, solange die Übermacht reicht */
+  danach: number;
+  /** Spielstunde, in der sie ihren letzten Plan erfüllt hat, sonst -1 */
+  fertig: number;
+  /** Art der Verteidigung: 0 nach Lage, 1 starr, 2 beweglich, 3 hinhaltend */
+  abwehr: number;
+  regeln: Regel[];
+  general: General;
+  /** Laufende Operation, über die Buch geführt wird, nur bei Menschen */
+  lauf: Bericht | null;
+}
+/** Erfundener Befehlshaber einer Armee */
+export interface General {
+  /** Der wievielte General seines Staats. Wird eine Armee aufgelöst, ist der Platz wieder frei. */
+  platz: number;
+  /** Daraus entsteht der Name */
+  nr: number;
+  eigen: number[];
+  /** Erfahrung 0 bis 1 */
+  erf: number;
+  /** Kennt die Armee noch nicht und wirkt erst ab dieser Spielstunde */
+  ab: number;
 }
 /** Kein Angriff geplant */
 export const ohneAngriff = () => ({
@@ -373,6 +396,12 @@ export const armeeVorgaben = () => ({
   ausbau: false,
   nachhut: -1,
   erreicht: 0,
+  danach: 0,
+  fertig: -1,
+  abwehr: 0,
+  regeln: [] as Regel[],
+  general: { platz: 0, nr: 0, eigen: [], erf: 0, ab: 0 } as General,
+  lauf: null as Bericht | null,
 });
 /** Frontlinie, die sich mehrere Armeen lückenlos teilen */
 export interface Front {
@@ -546,6 +575,8 @@ export interface Meldung {
   art: "krieg" | "kampf" | "diplomatie" | "ruestung" | "luft" | "see";
   text: string;
   zelle: number;
+  /** Dazu gibt es eine Auswertung mit dieser Nummer */
+  bericht?: number;
 }
 export interface Krieg {
   id: number;
@@ -637,6 +668,8 @@ export interface Zustand {
   /** Paare mit gegenseitiger Beistandspflicht, dritte Zahl: gekündigt zum (0 = ungekündigt) */
   pakte: [number, number, number][];
   /** Wer wem Durchmarsch gewährt */
+  /** Abgeschlossene Operationen, die neuesten zuletzt */
+  berichte: Bericht[];
   durchmarsch: [number, number][];
   /** Nach einer Waffenruhe geschützte Paare bis zur Spielstunde */
   ruhe: [number, number, number][];
@@ -739,6 +772,7 @@ export function entpacke(
   hebe8: (z: Zustand) => void,
   hebe9: (z: Zustand) => void,
   hebe11: (z: Zustand) => void,
+  hebe12: (z: Zustand) => void,
 ): Zustand {
   const z = roh as Zustand & { besitz: unknown; brigaden: unknown };
   if (!z || typeof z !== "object" || !Number.isInteger(z.version) || !Number.isInteger(z.stunde) || !z.spieler)
@@ -770,6 +804,7 @@ export function entpacke(
   if (fertig.version === 6) hebe6(fertig);
   if (fertig.version < 10) hebe10(fertig);
   if (fertig.version < 11) hebe11(fertig);
+  if (fertig.version < 12) hebe12(fertig);
   fertig.version = SCHEMA;
   return fertig;
 }
