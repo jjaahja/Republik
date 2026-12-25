@@ -2,11 +2,11 @@
 import { ANGRIFF } from "../shared/generaele.ts";
 import { Spielfehler } from "./basis.ts";
 import { tausche } from "./generaele.ts";
-import { kesselOrt, kmZurFront, raeume, starteAusbruch } from "./kessel.ts";
+import { entsetze, kesselOrt, kmZurFront, raeume, starteAusbruch } from "./kessel.ts";
 import { FEIND, type Lage } from "./lage.ts";
 import { streiche } from "./operation.ts";
 import { entbehrlich } from "./schwerpunkt.ts";
-import { type Armee, AUF_SEE, type Gruppe } from "./zustand.ts";
+import { type Armee, AUF_SEE, type Gruppe, type Kessel } from "./zustand.ts";
 import { planeZange } from "./zange.ts";
 
 const NAME = "Schwerpunkt";
@@ -119,7 +119,7 @@ export function stelleReserve(l: Lage, s: number, front: readonly number[], an: 
   }
   if (!reserve) {
     const zahl = (a: Armee) => l.jeArmee.get(a.id)?.length ?? 0;
-    const frei = an.filter((a) => a !== schwer && !a.los && !a.raeumt && zahl(a) >= 3);
+    const frei = an.filter((a) => a !== schwer && !a.los && !a.raeumt && !a.entsetzt && zahl(a) >= 3);
     if (!frei.length) return an;
     reserve = frei.reduce((p, q) => (zahl(q) < zahl(p) ? q : p));
     streiche(reserve);
@@ -152,7 +152,7 @@ export function sucheZange(l: Lage, a: Armee, ziel: number): boolean {
   const ab = angriffAb(l, a.staat) * ki.zangeAb;
   if (kraefte(l, a).q < ab) return false;
   for (const b of l.z.armeen) {
-    if (b === a || b.staat !== a.staat || b.auftrag !== "front" || b.los || b.zange || b.raeumt) continue;
+    if (b === a || b.staat !== a.staat || b.auftrag !== "front" || b.los || b.zange || b.raeumt || b.entsetzt) continue;
     const km = netz.km(a.anker, b.anker);
     if (km < operation.zangeAbstandKm || km > ki.zangeKm || netz.km(b.anker, ziel) > ki.zangeKm || kraefte(l, b).q < ab) continue;
     try {
@@ -167,13 +167,31 @@ export function sucheZange(l: Lage, a: Armee, ziel: number): boolean {
   return false;
 }
 
+/** Die nächste Armee stößt den Eingeschlossenen entgegen, wenn sie dafür stark genug ist. Lieber der Schwerpunkt als gar keine. */
+function schickeEntsatz(l: Lage, an: readonly Armee[], x: Kessel) {
+  const { ki, armee } = l.r.c;
+  const { netz } = l.r;
+  const drin = new Set(x.zellen);
+  const mitte = x.zellen[Math.floor(x.zellen.length / 2)] as number;
+  const ab = angriffAb(l, x.staat) * ki.entsatzAb;
+  const a = an
+    .filter((y) => !y.raeumt && !y.entsetzt && !y.zange && !drin.has(y.anker) && netz.km(y.anker, mitte) < armee.kmVonFrontAnker)
+    .filter((y) => (l.jeArmee.get(y.id) ?? []).some((b) => !drin.has(b.ort)) && kraefte(l, y).q >= ab)
+    .sort((p, q) => netz.km(p.anker, mitte) - netz.km(q.anker, mitte) || p.id - q.id)[0];
+  if (!a) return;
+  entsetze(l, a, x);
+  l.melde(x.staat, "kampf", `${a.name} stößt zum Kessel bei ${kesselOrt(l, x)} durch.`, a.anker);
+}
+
 /** Eigene Kessel: ausbrechen, solange es geht. Fremde: räumen, wenn die Kräfte daneben reichen, sonst aushungern. */
 export function fuehreKessel(l: Lage, s: number, an: readonly Armee[], schwer: Armee | undefined) {
   const { ki, armee } = l.r.c;
   const { netz } = l.r;
   for (const x of l.z.kessel) {
     if (x.staat === s) {
-      if (x.ausbruch || kmZurFront(l, x) > ki.ausbruchBisKm) continue;
+      const km = kmZurFront(l, x);
+      if (km <= ki.entsatzBisKm && !an.some((a) => a.entsetzt === x.id)) schickeEntsatz(l, an, x);
+      if (x.ausbruch || km > ki.ausbruchBisKm) continue;
       starteAusbruch(l, x);
       l.melde(s, "kampf", `Der Ausbruch aus dem Kessel bei ${kesselOrt(l, x)} beginnt.`, x.zellen[0]);
       continue;
@@ -182,7 +200,7 @@ export function fuehreKessel(l: Lage, s: number, an: readonly Armee[], schwer: A
     const mitte = x.zellen[Math.floor(x.zellen.length / 2)] as number;
     let drin = 0;
     for (const i of x.zellen) drin += l.staat(s).sichtungen[i]?.[3] ?? 0;
-    const frei = an.filter((a) => a !== schwer && !a.los && !a.raeumt && netz.km(a.anker, mitte) < armee.kmVonFrontAnker);
+    const frei = an.filter((a) => a !== schwer && !a.los && !a.raeumt && !a.entsetzt && netz.km(a.anker, mitte) < armee.kmVonFrontAnker);
     if (!frei.length) continue;
     const a = frei.reduce((p, q) => (netz.km(q.anker, mitte) < netz.km(p.anker, mitte) ? q : p));
     const da = (l.jeArmee.get(a.id) ?? []).reduce((n, b) => n + b.menschen, 0);

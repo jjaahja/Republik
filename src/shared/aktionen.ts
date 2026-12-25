@@ -52,6 +52,8 @@ export const aktionSchema = v.variant("typ", [
   v.strictObject({ typ: typ("plan.zange"), armeen: v.strictTuple([nr, nr]), treff: zelle }),
   /** Eingeschlossene: ausbrechen oder halten */
   v.strictObject({ typ: typ("kessel.ausbruch"), kessel: nr, an: v.boolean() }),
+  /** Von außen auf einen eigenen oder verbündeten Kessel zustoßen */
+  v.strictObject({ typ: typ("kessel.entsatz"), kessel: nr, armeen, an: v.boolean() }),
   /** Belagerer: räumen oder nur abriegeln */
   v.strictObject({ typ: typ("kessel.raeumen"), kessel: nr, armeen, an: v.boolean() }),
   /**

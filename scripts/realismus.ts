@@ -1,4 +1,4 @@
-/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 19] */
+/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 20] */
 import { spiel as grund } from "../spiel.config.ts";
 import heere from "../src/shared/streitkraefte.json" with { type: "json" };
 import { breite, KEIN_NACHBAR, laenge } from "../src/shared/karte.ts";
@@ -239,14 +239,36 @@ for (const seed of dran(4) ? saaten : []) {
   zeige("Luftüberlegenheit an Tag 7", himmel * 100, 90, 100, " %");
 }
 
+const zelleBei = (b: number, l: number) => {
+  const weit = (i: number) => ((k.breite[i] as number) / 32767) * 90 - b;
+  const quer = (i: number) => (((k.laenge[i] as number) / 32767) * 180 - l) * Math.cos((b / 180) * Math.PI);
+  return [...k.breite.keys()].reduce((p, q) => (Math.hypot(weit(q), quer(q)) < Math.hypot(weit(p), quer(p)) ? q : p));
+};
+/** Mitten in den Zellen, die 2020 vor Kriegsbeginn unter armenischer Kontrolle standen */
+const LINIE_2020 = [
+  [40.34, 46.06],
+  [39.92, 46.03],
+  [39.68, 46.47],
+  [40.09, 46.5],
+  [39.85, 46.94],
+  [39.43, 46.9],
+] as const;
 for (const seed of dran(5) ? saaten : []) {
   console.log(`\n5. Drohnen gegen gepanzerte Verbände, 44 Tage, Startwert ${seed}`);
   const [T, V] = [nr("AZE"), nr("ARM")];
-  const sim = erstelleSim({ ...spiel, ki: { ...spiel.ki, friedenswille: 0 } }, k, {
-    AZE: basis.AZE as Streitkraft,
-    // Mit den Verbänden aus Bergkarabach, die 2020 noch dazugehörten
-    ARM: { ...(basis.ARM as Streitkraft), brigaden: [10, 4, 3] },
-  });
+  // Die Linie von 1994 bis 2020: Bergkarabach und die Bezirke ringsum standen unter armenischer Kontrolle.
+  // Kelbadschar, Latschin, Agdere, Schuscha mit Hadrut, Füzuli mit Dschabrajil, dazu Kubatli
+  const kontrolle = k.kontrolle.slice();
+  for (const [breite, laenge] of LINIE_2020) kontrolle[zelleBei(breite, laenge)] = V;
+  const sim = erstelleSim(
+    { ...spiel, ki: { ...spiel.ki, friedenswille: 0 } },
+    { ...k, kontrolle },
+    {
+      AZE: basis.AZE as Streitkraft,
+      // Mit den Verbänden aus Bergkarabach, die 2020 noch dazugehörten
+      ARM: { ...(basis.ARM as Streitkraft), brigaden: [10, 4, 3] },
+    },
+  );
   const z = sim.neueWelt({ seed });
   z.kriege = [];
   krieg(z, T, V);
@@ -755,6 +777,69 @@ for (const seed of dran(19) ? saaten : []) {
   );
   zeige("Tempo ohne Reserve in den ersten fünf Tagen", (tiefe[0] as number) / 5, 4, 20, " km am Tag");
   zeige("Einbruch mit Reserve gegenüber ohne", (100 * Math.max(0, zellen[1] as number)) / Math.max(0.1, zellen[0] as number), 0, 70, " %");
+}
+
+for (const seed of dran(20) ? saaten : []) {
+  console.log(`\n20. Ausbruch mit Entsatz, Startwert ${seed}`);
+  // Wie bei Tscherkassy 1944: ein Ring aus drei Brigaden je Zelle, dahinter wenig, draußen eine gebündelte Armee. Beide Seiten führt die KI.
+  for (const hilft of [false, true]) {
+    const ki = { ...spiel.ki, friedenswille: 0, ausbruchBisKm: 1000, entsatzBisKm: hilft ? spiel.ki.entsatzBisKm : 0 };
+    const sim = erstelleSim({ ...spiel, ki }, k, basis);
+    const z = sim.neueWelt({ seed });
+    const { netz } = sim.rahmen;
+    const front = [...z.besitz.keys()].filter((i) => z.besitz[i] === U && umkreis(i, 1).some((m) => z.besitz[m] === R));
+    const nah = (i: number) => Math.min(...front.map((g) => netz.km(g, i)));
+    const mitte = [...z.besitz.keys()]
+      .filter((i) => z.besitz[i] === R && nah(i) < 250 && umkreis(i, 2).length === 19 && umkreis(i, 2).every((x) => z.besitz[x] === R))
+      .reduce((p, q) => (nah(q) < nah(p) ? q : p));
+    const km = (b: { ort: number }) => netz.km(b.ort, mitte);
+    const zellen = umkreis(mitte, 1);
+    const rand = umkreis(mitte, 2).filter((i) => !zellen.includes(i));
+    const l = new Lage(sim.rahmen, z);
+    const setze = { lage: 0, weg: [], posten: -1, orga: 1, vorrat: 1, armee: 0, hand: 1, grab: 0 };
+    const russen = (l.jeStaat[R] ?? []).filter((b) => km(b) < 350).sort((p, q) => km(p) - km(q));
+    for (const [i, b] of russen.entries()) {
+      if (i < rand.length * 3) Object.assign(b, setze, { ort: rand[i % rand.length] });
+      else Object.assign(b, { ort: k.staaten[R]?.haupt, weg: [], hand: 1 });
+    }
+    const wir = [...(l.jeStaat[U] ?? [])];
+    const br = wir.slice(0, 10);
+    for (const i of zellen) z.besitz[i] = U;
+    for (const [i, b] of br.entries()) Object.assign(b, setze, { ort: zellen[i % zellen.length] });
+    const tor = front.reduce((p, q) => (netz.km(q, mitte) < netz.km(p, mitte) ? q : p));
+    const a = z.armeen.filter((x) => x.staat === U).reduce((p, q) => (netz.km(q.anker, mitte) < netz.km(p.anker, mitte) ? q : p));
+    for (const b of wir) if (b.armee === a.id) b.armee = 0;
+    const helfer = wir
+      .slice(10)
+      .sort((p, q) => km(p) - km(q))
+      .slice(0, 12);
+    for (const b of helfer) Object.assign(b, setze, { ort: tor, armee: a.id, hand: 0 });
+    Object.assign(a, { anker: tor, auftrag: "front" });
+    const da = new Set(br.map((b) => b.id));
+    const rest = () => z.brigaden.filter((b) => da.has(b.id));
+    const leute = () => rest().reduce((n, b) => n + b.menschen, 0);
+    const geraet = () => rest().reduce((n, b) => n + (b.mat[1] as number) + (b.mat[2] as number) + (b.mat[3] as number), 0);
+    const anfang = [leute(), geraet()] as const;
+    let zuFuss = 0;
+    let tag = 0;
+    for (let t = 1; t <= 60 * 24 && !tag; t++) {
+      const vorher = new Map(rest().map((b) => [b.id, b.menschen]));
+      const gefangen = z.staaten[U]?.gefangen ?? 0;
+      sim.tick(z);
+      for (const b of rest()) vorher.delete(b.id);
+      const weg = [...vorher.values()].reduce((n, x) => n + x, 0);
+      if (weg) zuFuss += Math.max(0, weg - (z.staaten[U]?.gefangen ?? 0) + gefangen);
+      if (t > 24 && !z.kessel.some((x) => x.staat === U)) tag = t / 24;
+    }
+    const heraus = (100 * (leute() + zuFuss)) / anfang[0];
+    if (!hilft) {
+      console.log(`         Ohne Entsatz: ${rest().length} von 10 Brigaden kommen als Verband durch, ${Math.round(heraus)} % der Leute`);
+      continue;
+    }
+    zeige("Brigaden, die als Verband durchkommen", rest().length, 1, 10);
+    zeige("Mit Entsatz entkommen", heraus, 40, 80, " %");
+    zeige("Dabei verlorenes schweres Gerät", 100 * (1 - geraet() / anfang[1]), 50, 100, " %");
+  }
 }
 
 console.log(daneben ? `\n${daneben} Werte liegen außerhalb der Bänder.` : "\nAlle Werte liegen in den Bändern.");

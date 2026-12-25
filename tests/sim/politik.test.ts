@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { spiel } from "../../spiel.config.ts";
 import { regionZellen, type Vertrag } from "../../src/shared/vertrag.ts";
+import { untergang } from "../../src/sim/frieden.ts";
 import { erstelleSim, type Zustand } from "../../src/sim/index.ts";
+import { Lage } from "../../src/sim/lage.ts";
 import { SCHEMA } from "../../src/sim/zustand.ts";
 import { ausgeglichen, HEERE, heer, haupt, karte, kopie, lauf, nr, ohnePolitik, partie, R, sim, tu, U } from "./hilfe.ts";
 
@@ -183,6 +185,48 @@ describe("KI und Frieden", () => {
     lauf(z, 48);
     expect(z.frieden.length).toBe(1);
     expect(besetzt(z)).toBe(0);
+  });
+});
+
+describe("KI vor dem Untergang", () => {
+  const [D, A] = [nr("DEU"), nr("AUT")];
+  /** Deutschland überfällt Österreich und nimmt auf einen Schlag diesen Teil der Einwohner. Die Truppen stehen danach still. */
+  const ueberfall = (anteil: number) => {
+    const { z, ids } = partie(["DEU"]);
+    tu(z, ids[0], { typ: "krieg.erklaeren", an: A });
+    for (let t = 0; t < 24 * 10 && !z.kriege.some((w) => w.angreifer === D); t++) lauf(z, 1);
+    for (const b of z.brigaden)
+      if (b.staat === D || b.staat === A) Object.assign(b, { ort: haupt(b.staat === D ? "DEU" : "AUT"), hand: 1, weg: [] });
+    const land = [...z.besitz.keys()].filter((i) => z.besitz[i] === A);
+    const bev = (l: number[]) => l.reduce((n, i) => n + (karte.bev[i] as number), 0);
+    const ziel = anteil * bev(land);
+    for (const i of land) {
+      if (bev(land.filter((x) => z.besitz[x] === D)) >= ziel) break;
+      if (i === haupt("AUT")) continue;
+      z.besitz[i] = D;
+      z.bewegt.push([i, z.stunde, A, 0]);
+    }
+    return { z, seit: z.kriege.find((w) => w.angreifer === D)?.seit ?? -1 };
+  };
+  const angebot = (z: Zustand) => z.angebote.find((g) => g.art === "frieden" && g.von === A && g.an === D);
+
+  it("sieht den Untergang kommen und bietet lange vor der üblichen Frist einen Vertrag an", () => {
+    const { z, seit } = ueberfall(0.35);
+    expect(seit).toBeGreaterThanOrEqual(0);
+    const l = new Lage(sim.rahmen, z);
+    expect(untergang(l, A, D)).toBeGreaterThan(0.5);
+    expect(untergang(l, D, A)).toBe(0);
+    while (!angebot(z) && z.stunde < seit + 24 * (spiel.ki.friedenAbTagen - 5)) lauf(z, 1);
+    expect(angebot(z)?.vertrag).toBeDefined();
+  });
+
+  it("ohne Verluste wartet sie wie bisher", () => {
+    const { z, seit } = ueberfall(0);
+    expect(untergang(new Lage(sim.rahmen, z), A, D)).toBe(0);
+    while (z.stunde < seit + 24 * (spiel.ki.friedenAbTagen - 5)) {
+      lauf(z, 1);
+      expect(angebot(z)).toBeUndefined();
+    }
   });
 });
 

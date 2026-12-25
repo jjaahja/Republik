@@ -16,6 +16,7 @@ import {
   lauf,
   nachbarn,
   nr,
+  ohneEntsatz,
   ohneOperation,
   partie,
   R,
@@ -229,6 +230,46 @@ describe("Kessel", () => {
     expect(ausgeglichen(z)).toBe(true);
   });
 
+  it("ein dichter Ring hält allein, mit Entsatz von außen reißt er auf", () => {
+    const lage = kessel({ brigaden: 10, ring: 3, tief: 2, allein: true });
+    lauf(lage.z, 25);
+    const spiele = (hilft: boolean) => {
+      const z = kopie(lage.z);
+      const k = z.kessel.find((x) => x.staat === U) as Zustand["kessel"][number];
+      const da = new Set(lage.br.map((b) => b.id));
+      const a = armeen(z, "UKR").reduce((p, q) => (km(q.anker, lage.mitte) < km(p.anker, lage.mitte) ? q : p));
+      const drinnen = new Set(k.zellen);
+      heer(z, "UKR")
+        .filter((b) => !da.has(b.id))
+        .sort((p, q) => km(p.ort, a.anker) - km(q.ort, a.anker) || p.id - q.id)
+        .slice(0, 14)
+        .forEach((b) => {
+          Object.assign(b, { ort: a.anker, armee: a.id, hand: 0, lage: 0, weg: [], posten: -1, orga: 1, vorrat: 1 });
+        });
+      if (hilft) {
+        const vorher = kopie(z);
+        expect(() => tu(z, lage.r, { typ: "kessel.entsatz", kessel: k.id, armeen: [a.id], an: true })).toThrow();
+        expect(isDeepStrictEqual(z, vorher)).toBe(true);
+        tu(z, lage.u, { typ: "kessel.entsatz", kessel: k.id, armeen: [a.id], an: true });
+        expect([a.entsetzt, a.los, drinnen.has(a.anker)]).toEqual([k.id, false, false]);
+      }
+      tu(z, lage.u, { typ: "kessel.ausbruch", kessel: k.id, an: true });
+      if (hilft) {
+        lauf(z, 6);
+        // Beide warten aufeinander und zielen auf dieselbe Zelle
+        expect([k.tor, a.los, z.stunde < k.sammeln]).toEqual([a.ziel, false, true]);
+        lauf(z, k.sammeln - z.stunde + 1);
+        expect(a.los).toBe(true);
+      }
+      lauf(z, 24 * 14);
+      expect(ausgeglichen(z)).toBe(true);
+      expect(a.entsetzt).toBe(0);
+      return z.brigaden.filter((b) => da.has(b.id) && b.versorgt > 0).length;
+    };
+    expect(spiele(false)).toBeLessThan(3);
+    expect(spiele(true)).toBeGreaterThan(5);
+  });
+
   it("der Belagerer räumt oder riegelt nur ab, fremde Kessel sind tabu", () => {
     const { z, r, u, da } = kessel({ brigaden: 2, vorrat: 0.3 });
     lauf(z, 25);
@@ -240,6 +281,11 @@ describe("Kessel", () => {
     lauf(z, 1);
     expect([a.raeumt, a.los, k.zellen.includes(a.ziel)]).toEqual([k.id, true, true]);
     tu(z, r, { typ: "kessel.raeumen", kessel: k.id, armeen: [a.id], an: false });
+    expect([a.raeumt, a.los, a.ziel]).toEqual([0, false, -1]);
+    tu(z, r, { typ: "kessel.raeumen", kessel: k.id, armeen: [a.id], an: true });
+    lauf(z, 1);
+    tu(z, r, { typ: "angriff.stopp", armeen: [a.id] });
+    lauf(z, 2);
     expect([a.raeumt, a.los, a.ziel]).toEqual([0, false, -1]);
     tu(z, r, { typ: "kessel.raeumen", kessel: k.id, armeen: da.map((x) => x.id), an: true });
     lauf(z, 24 * 25);
@@ -299,6 +345,18 @@ describe("Sicht", () => {
 });
 
 describe("Migration", () => {
+  it("Spielstände von vor dem Entsatzangriff laufen gleich weiter", () => {
+    const { z } = kessel({ brigaden: 3, vorrat: 0.5 });
+    lauf(z, 25);
+    const o = JSON.parse(sim.packe(z)) as Record<string, unknown>;
+    ohneEntsatz(o);
+    const neu = sim.entpacke(JSON.stringify(o));
+    expect(neu.version).toBe(SCHEMA);
+    lauf(neu, 48);
+    lauf(z, 48);
+    expect(isDeepStrictEqual(JSON.parse(sim.packe(neu)), JSON.parse(sim.packe(z)))).toBe(true);
+  });
+
   it("Spielstände von vor Schwerpunkt, Zange und Kessel laufen weiter", () => {
     const { z, ids } = partie(["RUS"]);
     tu(z, ids[0], {

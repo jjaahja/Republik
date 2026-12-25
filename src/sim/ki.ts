@@ -10,7 +10,7 @@ import { ANGEBOT, aufstellbar, stelleAuf, vonHand } from "./befehle.ts";
 import { atommacht, gewarnt } from "./abschreckung.ts";
 import { kriegGegen, neutralBis, paar, partner, pruefeKriegsgrund, ruheBis, schliesse, verbuendet, verkuende } from "./diplomatie.ts";
 import { aussichtFuer, gemeldet } from "./einschaetzung.ts";
-import { entwurf, friedenswert, nimmtAn, offen, pruefeVertrag, wert } from "./frieden.ts";
+import { entwurf, friedenswert, nimmtAn, offen, pruefeVertrag, untergang, wert } from "./frieden.ts";
 import { heimat } from "./front.ts";
 import { angriffAb, fuehreKessel, kraefte, mensch, stelleReserve, sucheZange, waehleSchwerpunkt } from "./kioperation.ts";
 import { landungsplatz, waehleHafen } from "./landung.ts";
@@ -276,7 +276,7 @@ function fuehreKrieg(l: Lage, s: number) {
       an.filter((a) => a !== schwer),
     );
   }
-  for (const a of an) if (!a.raeumt) entscheide(l, a);
+  for (const a of an) if (!a.raeumt && !a.entsetzt) entscheide(l, a);
 }
 
 /**
@@ -343,7 +343,7 @@ function richteAus(l: Lage, front: number[], an: Armee[]) {
     if (min > w[0]) weit[best] = [min, i];
   }
   an.forEach((a, j) => {
-    if (a.los || a.plan > 0.5) return;
+    if (a.los || a.plan > 0.5 || a.entsetzt) return;
     const [x, y, z] = summe[j] as [number, number, number];
     if (!x && !y && !z) {
       // Doppelt besetzt: dorthin, wo die nächste Armee am weitesten weg ist
@@ -502,11 +502,13 @@ const rest = (l: Lage, s: number) => (l.zaehlung().bev[s] as number) / Math.max(
 
 /** Steht in diesem Krieg eine letzte Warnung im Raum? */
 const atomgefahr = (l: Lage, w: Krieg) => gewarnt(l, w.angreifer) >= 0 || gewarnt(l, w.verteidiger) >= 0;
-/** Ein Krieg muss erst eine Weile gedauert haben, bevor jemand an Frieden denkt */
-function langGenug(l: Lage, w: Krieg): boolean {
+/** Ein Krieg muss erst eine Weile gedauert haben, bevor jemand an Frieden denkt. Wem der Untergang droht, der wartet nicht so lange. */
+function langGenug(l: Lage, w: Krieg, s: number): boolean {
   const { c } = l.r;
+  const droht = untergang(l, s, w.angreifer === s ? w.verteidiger : w.angreifer);
+  const tage = c.ki.friedenAbTagen + droht * Math.min(0, c.ki.friedenFruehestens - c.ki.friedenAbTagen);
   const anfang = l.z.ende - (l.z.art === "dauerwelt" ? c.zeit.dauerweltTage : c.zeit.abendTage) * 24;
-  return l.z.stunde - Math.max(w.seit, anfang) >= c.ki.friedenAbTagen * 24;
+  return l.z.stunde - Math.max(w.seit, anfang) >= tage * 24;
 }
 function biete(l: Lage, von: number, an: number, vertrag: Vertrag) {
   l.z.angebote.push({ id: ++l.z.zaehler, art: "frieden", von, an, bis: l.z.stunde + l.r.c.diplomatie.angebotStunden, vertrag });
@@ -524,12 +526,12 @@ function antworteFrieden(l: Lage, s: number, g: Angebot): boolean {
     throw e;
   }
   // Wer alles bekommt, was er will, muss nicht warten
-  const reif = !w || langGenug(l, w) || wert(l, s, g.von, s, v) > 5;
+  const reif = !w || langGenug(l, w, s) || wert(l, s, g.von, s, v) > 5;
   if (reif && nimmtAn(l, s, g.von, s, v)) {
     nimmtAngebotAn(l, g);
     return true;
   }
-  if (w && !langGenug(l, w)) return false;
+  if (w && !langGenug(l, w, s)) return false;
   const gegen = entwurf(l, s, g.von);
   if (!gegen || (!w && gegen.land === 2)) return false;
   l.z.angebote = l.z.angebote.filter((x) => x !== g);
@@ -585,7 +587,7 @@ function verwalte(l: Lage, s: number) {
 function willFrieden(l: Lage, s: number, w: Krieg): boolean {
   const { c } = l.r;
   if (atomgefahr(l, w)) return true;
-  if (!langGenug(l, w)) return false;
+  if (!langGenug(l, w, s)) return false;
   const r = rest(l, s);
   // Wer verliert, will Frieden. Wer vorrückt oder klar stärker ist, nicht. Dazwischen entscheidet, ob sich die Front noch bewegt.
   if (r < 0.9) return true;
@@ -632,7 +634,7 @@ function aussenpolitik(l: Lage, s: number) {
       l.melde(an, "diplomatie", `${l.name(s)} ${ANGEBOT.waffenruhe}.`);
       continue;
     }
-    if (c.ki.friedenswille > 0 && langGenug(l, w)) {
+    if (c.ki.friedenswille > 0 && langGenug(l, w, s)) {
       const lust = friedenswert(l, s, an);
       if (lust > 0 && zufall(z) < c.ki.friedenswille * (1 + lust)) {
         const v = entwurf(l, s, an);

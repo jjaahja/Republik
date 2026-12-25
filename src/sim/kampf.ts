@@ -88,6 +88,7 @@ export function bewegeUndKaempfe(l: Lage) {
     if (b.fort < 1) continue;
     b.fort = 0;
     b.weg.shift();
+    if (b.befehl === AUSBRUCH) spiessrute(l, b, m);
     l.versetze(nr, m);
     if (recht === FEIND) {
       b.posten = -1;
@@ -118,6 +119,20 @@ export function bewegeUndKaempfe(l: Lage) {
       if (b.grab < bau) b.grab = r4(Math.min(bau, b.grab + 1 / c.armee.besetzenStunden));
       else if (l.imKrieg[b.staat] || maske[b.ort]) b.grab = r4(Math.min(1, b.grab + 1 / c.kampf.eingrabenStunden));
     }
+  }
+}
+
+/** Der Korridor eines Ausbruchs liegt unter Feuer von beiden Seiten: Er kostet Leute, und kaum ein Fahrzeug kommt durch */
+function spiessrute(l: Lage, b: Brigade, m: number) {
+  const { kessel } = l.r.c;
+  const n = bedrohung(l, b.staat, m);
+  if (!n) return;
+  treffe(l, b, b.menschen * Math.min(0.9, kessel.korridorVerlust * n), 0, 0);
+  const v = l.staat(b.staat).bilanz.verloren;
+  for (const i of [FZG, PZ, GES]) {
+    const x = Math.min(b.mat[i] as number, ganz(l.z, (b.mat[i] as number) * Math.min(1, kessel.korridorGeraet * n)));
+    b.mat[i] = (b.mat[i] as number) - x;
+    v[i] = (v[i] as number) + x;
   }
 }
 
@@ -279,6 +294,15 @@ interface Seite {
   stoert: boolean;
   drohnen: boolean;
 }
+export const breiteVon = (l: Lage, b: Brigade): number => {
+  const v = l.staat(b.staat).vorlagen.find((x) => x.id === b.vorlage);
+  return v ? soll(l.r.c, v.bat).breite : 8;
+};
+/** Platz für Angreifer auf diese Zelle, je nach Gelände und Zahl der Richtungen */
+export const kampfplatz = (l: Lage, m: number, richtungen: number): number => {
+  const { c, k } = l.r;
+  return (c.kampf.frontbreite + c.kampf.frontbreiteWeitere * (richtungen - 1)) * (c.kampf.platz[k.gelaende[m] as number] as number);
+};
 function stelleAuf(l: Lage, nummern: number[], platz: number, zuschlag: (b: Brigade) => number): Seite {
   const { c } = l.r;
   const br = l.z.brigaden;
@@ -323,8 +347,11 @@ function gefecht(l: Lage, m: number, an: number[], laufend: Map<number, Gefecht>
   if (!ab.length) return;
   const g = k.gelaende[m] as number;
   const richtungen = new Set(an.map((nr) => (z.brigaden[nr] as Brigade).ort)).size;
-  const platz = (kc.frontbreite + kc.frontbreiteWeitere * (richtungen - 1)) * (kc.platz[g] as number);
-  const A = stelleAuf(l, an, platz, (b) => {
+  const platz = kampfplatz(l, m, richtungen);
+  // Ausbruch und Entsatz treffen den Riegel von zwei Seiten: Beide haben vollen Platz, der Verteidiger muss nach vorn und hinten sichern
+  const bricht = an.filter((nr) => (z.brigaden[nr] as Brigade).befehl === AUSBRUCH).length;
+  const seiten = bricht && bricht < an.length ? 2 : 1;
+  const A = stelleAuf(l, an, platz * seiten, (b) => {
     if (b.lage === AUF_SEE) {
       const see = Math.max(0, l.seevorteil(b.staat, k.seezone[m] as number));
       return c.see.landungAngriff * (1 + c.see.landungFeuer * see);
@@ -401,10 +428,24 @@ function gefecht(l: Lage, m: number, an: number[], laufend: Map<number, Gefecht>
       b.fort = 0;
     }
   }
+  // Wer ausbricht, will nur hindurch. Durch einen dünnen Riegel findet er Lücken, ein dichter muss geschlagen werden.
+  let durch = false;
+  let riegel = 0;
+  if (bricht)
+    for (const nr of ab) riegel += breiteVon(l, z.brigaden[nr] as Brigade) * ((z.brigaden[nr] as Brigade).lage === RUECKZUG ? 0 : 1);
+  const luecke = 1 - riegel / (platz * seiten);
+  if (bricht && luecke > 0)
+    for (const [nr] of A.l) {
+      const b = z.brigaden[nr] as Brigade;
+      if (b.befehl !== AUSBRUCH) continue;
+      const zeit = (netz.marsch[b.ort * 6 + netz.kante(b.ort, m)] as number) / c.kessel.ausbruchTempo;
+      b.fort = r4(Math.min(1, b.fort + (10 / zeit) * (0.3 + 0.7 * b.vorrat) * luecke * c.kessel.lueckenTempo));
+      if (b.fort >= 1) durch = true;
+    }
   for (const [nr] of D.l) {
     const b = z.brigaden[nr] as Brigade;
     if (b.menschen < 200) l.vernichte(nr);
-    else if (b.orga <= weichtUnter(l, b)) weiche(l, nr, m);
+    else if (durch || b.orga <= weichtUnter(l, b)) weiche(l, nr, m);
   }
 }
 

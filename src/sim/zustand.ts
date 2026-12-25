@@ -3,7 +3,7 @@ import type { Bericht, Regel } from "../shared/regeln.ts";
 import type { Vertrag } from "../shared/vertrag.ts";
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 12;
+export const SCHEMA = 13;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -341,6 +341,8 @@ export interface Armee {
   zange: number;
   /** Räumt diesen Kessel, sonst 0 */
   raeumt: number;
+  /** Stößt von außen zu diesem eigenen oder verbündeten Kessel durch, sonst 0 */
+  entsetzt: number;
   /** Nach dem letzten Ziel: 0 halten, 1 Front neu aufteilen, 2 weiter vorrücken, solange die Übermacht reicht */
   danach: number;
   /** Spielstunde, in der sie ihren letzten Plan erfüllt hat, sonst -1 */
@@ -375,6 +377,7 @@ export const ohneAngriff = () => ({
   pause: false,
   zange: 0,
   raeumt: 0,
+  entsetzt: 0,
   linien: {} as Record<string, number[]>,
 });
 /** Was eine neue Armee mitbringt, solange niemand plant */
@@ -805,6 +808,8 @@ export function entpacke(
   if (fertig.version < 10) hebe10(fertig);
   if (fertig.version < 11) hebe11(fertig);
   if (fertig.version < 12) hebe12(fertig);
+  // Seit Version 13 gibt es den Entsatzangriff
+  if (fertig.version < 13) fertig.armeen = fertig.armeen.map((a) => ({ ...a, entsetzt: 0 }));
   fertig.version = SCHEMA;
   return fertig;
 }

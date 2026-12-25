@@ -393,11 +393,18 @@ export const spiel = {
     ausbruchTempo: 0.7, //              Marsch durch die Lücke, wie feindesland. Wer nur durch will, sichert kein Gelände, erlaubt 0.05 bis 1 [sofort]
     ausbruchNaehe: 0.25, //             wie feindNaehe, für Ausbrechende, erlaubt 0 bis 20 [sofort]
     sammelStunden: 18, //               so lange sammeln sich die Ausbrechenden höchstens vor dem Stoß, erlaubt 0 bis 500 [sofort]
-    ausbruchGegner: 6, //               so viele Marschstunden Umweg ist jede gesichtete Brigade im Ring wert, erlaubt 0 bis 200 [sofort]
+    lueckenTempo: 1, //               so schnell kommt ein Ausbruch durch einen Ring, in dem kaum jemand steht, gemessen am freien Marsch. Je dichter der Riegel, desto langsamer, erlaubt 0 bis 5 [sofort]
+    korridorVerlust: 0.06, //           Teil der Leute, der auf jeder Zelle des Wegs hinaus liegen bleibt, je kampffähiger Feindbrigade daneben (höchstens vier), erlaubt 0 bis 1 [sofort]
+    korridorGeraet: 0.22, //             dasselbe für Fahrzeuge, Panzer und Geschütze, erlaubt 0 bis 1 [sofort]
+    abloesenUnter: 0.35, //             darunter wird eine Brigade an der Spitze des Ausbruchs abgelöst, erlaubt 0 bis 1 [sofort]
+    entsatzStunden: 36, //              so lange stellt sich eine Armee bereit, bevor sie von außen zu einem Kessel durchstößt, erlaubt 0 bis 500 [sofort]
+    entsatzVerhaeltnis: 0.5, //         Kräfteverhältnis, ab dem sie angreift. Wer Eingeschlossene holt, wagt mehr als sonst, erlaubt 0 bis 10 [sofort]
+    ausbruchGegner: 3, //               so viele Marschstunden Umweg ist jede gesichtete Brigade im Ring wert, erlaubt 0 bis 200 [sofort]
     ausbruchEinzeln: 12, //             Umweg in Stunden, den ein Tor wert ist, das aus mehreren Richtungen angreifbar ist, erlaubt 0 bis 200 [sofort]
+    ausbruchJeKm: 0.25, //              Umweg in Stunden, den jeder Kilometer zwischen Truppe und Tor zählt, erlaubt 0 bis 10 [sofort]
     ausbruchEnde: 0.4, //               Wahrscheinlichkeit je Tag, dass sich eine Brigade ohne jeden Vorrat beim Ausbruch auflöst, erlaubt 0 bis 1 [sofort]
-    sickernKm: 120, //                  so nah an der eigenen Linie schlagen sich Reste zu Fuß durch, erlaubt 0 bis 1000 [sofort]
-    sickernAnteil: 0.6, //              so viele von ihnen kommen an, erlaubt 0 bis 1 [sofort]
+    sickernKm: 150, //                  so nah an der eigenen Linie schlagen sich Reste zu Fuß durch, erlaubt 0 bis 1000 [sofort]
+    sickernAnteil: 0.75, //              so viele von ihnen kommen an, erlaubt 0 bis 1 [sofort]
   },
   nachschub: {
     alleStunden: 6, //                  so oft wird Nachschub verteilt, erlaubt 1 bis 24 [sofort]
@@ -526,6 +533,7 @@ export const spiel = {
     grundwunsch: 2, //                  so viel ist ihr Frieden immer wert, erlaubt 0 bis 100 [sofort]
     muedigkeit: 25, //                  dazu je nach fehlendem Rückhalt, erlaubt 0 bis 200 [sofort]
     lage: 8, //                         mehr, wenn sie zurückweicht, weniger, wenn sie vorrückt, erlaubt 0 bis 200 [sofort]
+    untergang: 40, //                   dazu, wenn ihr die Kapitulation droht, erlaubt 0 bis 200 [sofort]
     anspruch: 0.35, //                  Wert eines verlorenen, aber noch beanspruchten Gebiets, erlaubt 0 bis 1 [sofort]
     titel: 0.4, //                      Mehrwert, wenn besetztes Land rechtmäßig wird, erlaubt 0 bis 1 [sofort]
     reparationen: 25, //                Punkte für ein Jahr lang die ganze Rüstung, erlaubt 0 bis 200 [sofort]
@@ -582,6 +590,8 @@ export const spiel = {
     beweglichUnter: 0.6, //             unter dieser geschätzten Stärke gegenüber dem Gegner verteidigt sie beweglich, 0 = nie, erlaubt 0 bis 10 [sofort]
     tauschtGeneraele: true, //          true = sie gibt dem Schwerpunkt einen Angreifer als General [sofort]
     ausbruchBisKm: 150, //              so nah an der eigenen Linie brechen eingeschlossene Truppen aus, erlaubt 0 bis 2000 [sofort]
+    entsatzBisKm: 250, //               so weit entfernten Eingeschlossenen kommt sie von außen entgegen, erlaubt 0 bis 2000 [sofort]
+    entsatzAb: 0.6, //                  dafür genügt dieser Teil der Übermacht, ab der sie sonst angreift, erlaubt 0 bis 5 [sofort]
     raeumenAb: 1.5, //                  Übermacht, ab der sie einen Kessel räumt statt ihn auszuhungern, erlaubt 0 bis 20 [sofort]
     frontanteil: 0.95, //               höchstens so viel der Truppe steht an der Front, erlaubt 0.1 bis 1 [sofort]
     brigadenJeFrontzelle: 3, //         so dicht will sie eine Front besetzen, erlaubt 0.2 bis 20 [sofort]
@@ -599,6 +609,8 @@ export const spiel = {
     landungVorteil: 0.35, //            dafür nötiger Vorteil zur See vor der Küste, erlaubt -1 bis 1 [sofort]
     landungBrigaden: 3, //              dafür nötiger Platz auf Landungsschiffen in Brigaden, erlaubt 1 bis 50 [sofort]
     friedenAbTagen: 30, //              vorher nimmt sie keine Waffenruhe an, erlaubt 0 bis 3000 [sofort]
+    friedenFruehestens: 4, //           so früh verhandelt sie, wenn ihr die Kapitulation droht, erlaubt 0 bis 3000 [sofort]
+    trendTage: 20, //                   so weit rechnet sie ihre Geländeverluste dafür voraus, erlaubt 0 bis 365 [sofort]
   },
 
   dienste: {

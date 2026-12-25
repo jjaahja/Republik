@@ -4,7 +4,7 @@ import { PLANER } from "../shared/generaele.ts";
 import { grenze, r4 } from "./basis.ts";
 import { beginneBericht, schliesseBericht } from "./bericht.ts";
 import { schlageVor } from "./fernwaffen.ts";
-import { raeumeWeiter } from "./kessel.ts";
+import { entsetzeWeiter, raeumeWeiter } from "./kessel.ts";
 import { etappenstand, rueckeZielNach, verteileNeu } from "./frontlinie.ts";
 import { eigenschaft } from "./generaele.ts";
 import { FEIND, type Lage, OFFEN } from "./lage.ts";
@@ -30,6 +30,8 @@ export function stoppe(l: Lage, a: Armee) {
   halteAn(l, a);
   Object.assign(a, { ab: -1, feuerBis: -1, pause: false });
   schliesseBericht(l, a, ANGEHALTEN);
+  // Diese Aufträge setzen Ziel und Beginn selbst und liefen sonst in der nächsten Stunde weiter
+  if (a.raeumt || a.entsetzt) streiche(a);
 }
 /** Mittlere Kampffähigkeit der Brigaden, die der General führt */
 export function mittlereOrga(br: readonly Brigade[]): number {
@@ -50,6 +52,7 @@ const kriegsziel = (l: Lage, a: Armee) =>
 /** Vorbereitung und Verbrauch des Planungsbonus, erreichte Etappen, Beginn nach Plan. Stündlich für jede Armee. */
 export function plane(l: Lage, a: Armee) {
   if (a.raeumt && !raeumeWeiter(l, a)) return;
+  if (a.entsetzt && !entsetzeWeiter(l, a)) return;
   if (a.ziel < 0 && a.art !== FESSELN) return;
   if (!hatPlan(a)) return;
   const { c, netz } = l.r;

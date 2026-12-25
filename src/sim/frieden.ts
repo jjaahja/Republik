@@ -148,6 +148,23 @@ function kraefte(l: Lage, a: ReadonlySet<number>, b: ReadonlySet<number>): numbe
   const x = summe(a);
   return x / (x + summe(b));
 }
+/**
+ * Wie nah ein Staat der Kapitulation ist, von 0 bis 1: verlorene Einwohner und das Tempo der letzten Tage,
+ * hochgerechnet auf `trendTage`. Wer nichts verliert oder die besseren Kräfte hat, dem droht nichts.
+ */
+export function untergang(l: Lage, s: number, gegner: number): number {
+  const { z, r } = l;
+  const start = Math.max(1, r.startBev[s] as number);
+  const fenster = Math.max(48, r.c.angriff.gelaendeStunden);
+  const { a, b } = lager(l, s, gegner);
+  let neu = 0;
+  for (const [i, stunde, vorher] of z.bewegt)
+    if (z.recht[i] === s && a.has(vorher) && b.has(z.besitz[i] as number) && stunde > z.stunde - fenster) neu += r.k.bev[i] as number;
+  const weg = Math.max(0, 1 - (l.zaehlung().bev[s] as number) / start);
+  const bald = (neu / start) * (r.c.ki.trendTage / (fenster / 24));
+  const droht = grenze((weg + bald) / r.c.kampf.kapitulationAnteil, 0, 1);
+  return droht && kraefte(l, a, b) < 0.5 ? droht : 0;
+}
 /** So viele Punkte gäbe ein Staat gerade für den Frieden her. Negativ: Er verspricht sich vom Krieg mehr. */
 export function friedenswert(l: Lage, s: number, gegner: number): number {
   const { z } = l;
@@ -162,7 +179,12 @@ export function friedenswert(l: Lage, s: number, gegner: number): number {
   }
   const laeuft = grenze(zug / 12, -1, 1);
   const staerke = l.imKrieg[s] ? (kraefte(l, a, b) - 0.5) * 2 : 0;
-  return c.grundwunsch + (c.muedigkeit * Math.max(0, l.r.c.rueckhalt.grund - st.rueckhalt)) / 100 - c.lage * (laeuft + 0.5 * staerke);
+  return (
+    c.grundwunsch +
+    (c.muedigkeit * Math.max(0, l.r.c.rueckhalt.grund - st.rueckhalt)) / 100 -
+    c.lage * (laeuft + 0.5 * staerke) +
+    c.untergang * untergang(l, s, gegner)
+  );
 }
 export const nimmtAn = (l: Lage, s: number, von: number, an: number, v: Vertrag) =>
   wert(l, s, von, an, v) + friedenswert(l, s, s === von ? an : von) >= 0;

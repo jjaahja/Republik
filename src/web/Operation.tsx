@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { spiel } from "../../spiel.config.ts";
 import type { Aussicht } from "../shared/aussicht.ts";
 import type { ArmeeSicht } from "../sim/index.ts";
+import { T } from "../sim/sichtfelder.ts";
 import { aussichtVon } from "./aussicht.ts";
 import { zahl } from "./format.ts";
 import { armVon, armeeWerte, FEIND, FREUND, ICH, kmZwischen, lohnendeZiele, nameVon, wo, zieleVon } from "./lage.ts";
@@ -295,10 +296,9 @@ export function KesselTafel({ s, id }: { s: Steuerung; id: number }) {
         <Wert n="Ohne Nachschub">{tage(alter)}</Wert>
       </dl>
       {seite === ICH && <Eigener s={s} id={id} />}
+      {(seite === ICH || seite === FREUND) && <Entsatz s={s} id={id} />}
       {seite === FEIND && <Fremder s={s} id={id} />}
-      {seite === FREUND && (
-        <p className="leise">Nur ihre eigene Führung kann einen Ausbruch befehlen. Du kannst ihnen von außen den Weg öffnen.</p>
-      )}
+      {seite === FREUND && <p className="leise">Nur ihre eigene Führung kann einen Ausbruch befehlen.</p>}
     </>
   );
 }
@@ -324,7 +324,8 @@ function Eigener({ s, id }: { s: Steuerung; id: number }) {
         <>
           <p className="leise">
             Unter {prozent(spiel.kessel.aufgabeAb)} % Vorrat geben jeden Tag Brigaden auf. Gefangene kehren nicht zurück. Beim Ausbruch
-            bleibt {prozent(spiel.kessel.ausbruchGeraet)} % des schweren Geräts stehen.
+            bleibt {prozent(spiel.kessel.ausbruchGeraet)} % des schweren Geräts sofort stehen, weiteres geht im Feuer verloren. Allein
+            gelingt der Ausbruch nur durch einen dünnen Ring.
           </p>
           <div className="reihe">
             <Knopf art="haupt" tu={() => befiehl(true)}>
@@ -337,15 +338,53 @@ function Eigener({ s, id }: { s: Steuerung; id: number }) {
     </section>
   );
 }
-function Fremder({ s, id }: { s: Steuerung; id: number }) {
-  const { a, k } = s;
-  const x = a.kessel[id];
-  if (!x) return null;
-  const ort = mitte(x.zellen);
-  const front = Object.entries(a.armeen)
+/** Eigene Armeen an der Front, die nächste zuerst */
+const armeenNah = ({ a, k }: Steuerung, ort: number) =>
+  Object.entries(a.armeen)
     .filter(([n, y]) => y.auftrag === "front" && armeeWerte(a, Number(n)).brigaden.length)
     .map(([n, y]) => ({ n: Number(n), y, km: kmZwischen(k, y.anker, ort) }))
     .sort((p, q) => p.km - q.km);
+function Entsatz({ s, id }: { s: Steuerung; id: number }) {
+  const { a } = s;
+  const x = a.kessel[id];
+  if (!x) return null;
+  const drin = new Set(x.zellen);
+  const front = armeenNah(s, mitte(x.zellen)).filter(({ n }) => armeeWerte(a, n).brigaden.some(([, t]) => !drin.has(t[T.ort] as number)));
+  const dran = front.filter(({ y }) => y.entsetzt === id);
+  const frei = front.filter(({ y }) => y.entsetzt !== id).slice(0, 4);
+  if (!front.length) return null;
+  const befiehl = (n: number, an: boolean) => welt.tu({ typ: "kessel.entsatz", kessel: id, armeen: [n], an });
+  return (
+    <section>
+      <h3>Entsatz von außen</h3>
+      <p className="leise">
+        Eine Armee sammelt sich {spiel.kessel.entsatzStunden} Stunden vor der dünnsten Stelle des Rings und stößt dann hinein. Brechen die
+        Eingeschlossenen aus, beginnen beide gemeinsam an derselben Stelle.
+      </p>
+      {dran.map(({ n, y }) => (
+        <div key={n} className="regler">
+          <span>
+            {y.name} {y.los ? "greift an" : "stellt sich bereit"}
+          </span>
+          <Knopf tu={() => befiehl(n, false)}>Entsatz abbrechen</Knopf>
+        </div>
+      ))}
+      {frei.map(({ n, y, km }) => (
+        <div key={n} className="regler">
+          <span>
+            {y.name}, {zahl(Math.round(km))} km
+          </span>
+          <Knopf tu={() => befiehl(n, true)}>Entsatz befehlen</Knopf>
+        </div>
+      ))}
+    </section>
+  );
+}
+function Fremder({ s, id }: { s: Steuerung; id: number }) {
+  const { a } = s;
+  const x = a.kessel[id];
+  if (!x) return null;
+  const front = armeenNah(s, mitte(x.zellen));
   const dran = front.filter(({ y }) => y.raeumt === id);
   const frei = front.filter(({ y }) => y.raeumt !== id).slice(0, 4);
   return (

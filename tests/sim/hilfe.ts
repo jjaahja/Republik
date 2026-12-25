@@ -67,8 +67,14 @@ export function luecke() {
   }
   throw new Error("keine Lücke");
 }
+/** Macht aus einem gepackten Spielstand einen von vor dem Entsatzangriff */
+export function ohneEntsatz(o: Record<string, unknown>) {
+  o.version = 12;
+  for (const a of o.armeen as Record<string, unknown>[]) delete a.entsetzt;
+}
 /** Macht aus einem gepackten Spielstand einen von vor Generälen, Regeln und Verteidigungsarten */
 export function ohneFuehrung(o: Record<string, unknown>) {
+  ohneEntsatz(o);
   o.version = 11;
   delete o.berichte;
   for (const a of o.armeen as Record<string, unknown>[])

@@ -57,6 +57,7 @@ export function auftrag({ k, a, seiten }: Steuerung, x: ArmeeSicht): string {
   if (x.auftrag === "staffel") return `Folgt ${a.armeen[x.folgt]?.name ?? "niemandem"} als zweite Staffel`;
   if (x.auftrag === "eingreif") return `Eingreifreserve hinter der Front bei ${wo(k, x.anker)}`;
   if (x.raeumt && a.kessel[x.raeumt]) return x.los ? "Räumt einen Kessel" : "Bereitet sich vor, einen Kessel zu räumen";
+  if (x.entsetzt && a.kessel[x.entsetzt]) return x.los ? "Stößt zu einem Kessel durch" : "Stellt sich zum Entsatz eines Kessels bereit";
   if (x.auftrag === "flanke") return `Deckt die Flanken von ${a.armeen[x.folgt]?.name ?? "niemandem"}`;
   if (!hatPlan(x))
     return `${["Hält die Front", "Hält starr", "Verteidigt beweglich", "Verteidigt hinhaltend"][x.abwehr]}${gegen} bei ${wo(k, x.anker)}`;

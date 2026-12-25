@@ -146,7 +146,7 @@ export function pruefeRegeln(l: Lage, a: Armee) {
 
 /** Nach erfülltem Plan täglich: das nächste Ziel suchen, das mit den eigenen Kräften zu nehmen ist */
 export function rueckeWeiter(l: Lage, a: Armee) {
-  if (a.fertig < 0 || a.ziel >= 0 || a.auftrag !== "front" || a.raeumt) return;
+  if (a.fertig < 0 || a.ziel >= 0 || a.auftrag !== "front" || a.raeumt || a.entsetzt) return;
   const { c, netz, k } = l.r;
   const { weiterKm, weiterAb, weiterVorbereitung, weiterProbe } = c.operation;
   if (mittlereOrga(truppe(l, a)) < c.angriff.weiterAbOrga) return;

@@ -243,6 +243,7 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
       return planeZange(l, x, y, zelle(l, a.treff));
     }
     case "kessel.ausbruch":
+    case "kessel.entsatz":
     case "kessel.raeumen":
       return kesselbefehl(l, ich, a, (ids) => mehrere(l, ich, ids));
     case "front.setzen":

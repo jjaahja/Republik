@@ -3,10 +3,10 @@ import type { Aktion } from "../shared/aktionen.ts";
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { Spielfehler, zufall } from "./basis.ts";
 import { setzeWeg } from "./front.ts";
-import { nimmEin } from "./kampf.ts";
+import { breiteVon, kampfplatz, nimmEin } from "./kampf.ts";
 import { FEIND, type Lage, OFFEN } from "./lage.ts";
 import { halteAn, streiche } from "./operation.ts";
-import { type Armee, AUF_SEE, AUSBRUCH, BREIT, type Brigade, FZG, GES, type Kessel, NORMAL, PZ, RUECKZUG } from "./zustand.ts";
+import { type Armee, AUF_SEE, AUSBRUCH, BREIT, type Brigade, DURCHBRUCH, FZG, GES, type Kessel, NORMAL, PZ, RUECKZUG } from "./zustand.ts";
 
 const STADT = 4;
 const lebt = (l: Lage, b: Brigade) => b.lage !== AUF_SEE && b.menschen > 0 && !l.tot.has(b);
@@ -138,7 +138,8 @@ export function ergibSich(l: Lage, nr: number, m: number, melden = true) {
 /** Schweres Gerät bleibt zurück, dann geht es mit allem, was laufen kann, auf die dünnste Stelle des Rings */
 export function starteAusbruch(l: Lage, x: Kessel) {
   const { verloren } = l.staat(x.staat).bilanz;
-  Object.assign(x, { ausbruch: true, tor: -1 });
+  // Mit einer Entsatzarmee ist die Stelle schon verabredet
+  Object.assign(x, { ausbruch: true, tor: helfer(l, x).length ? x.tor : -1 });
   for (const b of truppe(l, x)) {
     for (const i of [FZG, PZ, GES]) {
       const n = Math.floor((b.mat[i] as number) * l.r.c.kessel.ausbruchGeraet);
@@ -148,6 +149,8 @@ export function starteAusbruch(l: Lage, x: Kessel) {
     Object.assign(b, { befehl: AUSBRUCH, hand: 0, posten: -1, weg: [], fort: 0 });
   }
 }
+/** Armeen, die von außen entgegenkommen */
+const helfer = (l: Lage, x: Kessel) => l.z.armeen.filter((a) => a.entsetzt === x.id);
 /** Luftlinie von einem Kessel zur eigenen Front */
 export function kmZurFront(l: Lage, x: Kessel): number {
   const drin = new Set(l.z.kessel.filter((y) => y.staat === x.staat).flatMap((y) => y.zellen));
@@ -156,6 +159,38 @@ export function kmZurFront(l: Lage, x: Kessel): number {
   return min;
 }
 
+/** Wo reißt der Ring am leichtesten? Gerechnet wird ab der eigenen Linie draußen, danach steht der Weg dorthin im Netz bereit. */
+function waehleTor(l: Lage, x: Kessel, zellen: ReadonlySet<number>, br: readonly Brigade[]) {
+  const { netz, c } = l.r;
+  const drin = new Set(l.z.kessel.filter((y) => y.staat === x.staat).flatMap((y) => y.zellen));
+  const linie = l.front(x.staat, -1).filter((i) => !zellen.has(i) && !drin.has(i));
+  const rand = [...ring(l, x.staat, zellen)];
+  netz.feld(linie, l.gebiet(x.staat, "angriff"), { ziele: rand, hoechstens: 4000 });
+  let best = -1;
+  let min = Infinity;
+  const nb = l.r.k.nachbarn;
+  const davor = (m: number) => {
+    const da: number[] = [];
+    for (let e = m * 6; e < m * 6 + 6; e++) if (zellen.has(nb[e] as number)) da.push(nb[e] as number);
+    return da;
+  };
+  for (const m of rand) {
+    const d = netz.dauer(m);
+    if (d < 0) continue;
+    // Aus mehreren Richtungen kommen mehr Brigaden zugleich zum Zug
+    let w = d / 10 + c.kessel.ausbruchEinzeln / davor(m).length;
+    // Wer schon eine Lücke gerissen hat, stößt dort weiter, statt quer durch den Kessel zu ziehen
+    let km = 0;
+    for (const b of br) km += netz.km(b.ort, m);
+    w += (km / br.length) * c.kessel.ausbruchJeKm;
+    for (const b of l.in(m)) if (l.verfeindet(x.staat, b.staat)) w += c.kessel.ausbruchGegner;
+    if (w < min) {
+      min = w;
+      best = m;
+    }
+  }
+  return { best, rand, davor };
+}
 /** Führt laufende Ausbrüche, so oft wie ein General seine Brigaden ordnet */
 export function fuehreAusbrueche(l: Lage) {
   for (const x of l.z.kessel) if (x.ausbruch && (l.z.stunde + x.id) % l.r.c.armee.befehlAlleStunden === 0) brichAus(l, x);
@@ -172,39 +207,20 @@ function brichAus(l: Lage, x: Kessel) {
     for (const b of br) b.befehl = 0;
     return;
   }
-  const g = l.gebiet(x.staat, "angriff");
-  const draussen = (i: number) => !zellen.has(i) && l.darf(x.staat, i) === OFFEN;
-  const an = netz.feld([...zellen], g, { bis: draussen, hoechstens: 3000 });
-  if (an < 0 || !draussen(an)) return;
-  const rand = [...ring(l, x.staat, zellen)];
-  netz.feld([an], g, { ziele: rand, hoechstens: 4000 });
-  let best = -1;
-  let min = Infinity;
-  const nb = l.r.k.nachbarn;
-  const davor = (m: number) => {
-    const da: number[] = [];
-    for (let e = m * 6; e < m * 6 + 6; e++) if (zellen.has(nb[e] as number)) da.push(nb[e] as number);
-    return da;
-  };
-  for (const m of rand) {
-    const d = netz.dauer(m);
-    if (d < 0) continue;
-    // Aus mehreren Richtungen kommen mehr Brigaden zugleich zum Zug
-    let w = d / 10 + c.kessel.ausbruchEinzeln / davor(m).length;
-    for (const b of l.in(m)) if (l.verfeindet(x.staat, b.staat)) w += c.kessel.ausbruchGegner;
-    if (w < min) {
-      min = w;
-      best = m;
-    }
-  }
+  const hilfe = helfer(l, x)[0];
+  const { best, rand, davor } = waehleTor(l, x, zellen, br);
   if (best < 0) return;
   // Einmal gewählt, bleibt es dabei: Wer ständig die Richtung wechselt, kommt nirgends durch
-  if (netz.dauer(x.tor) < 0 || !rand.includes(x.tor)) Object.assign(x, { tor: best, sammeln: l.z.stunde + c.kessel.sammelStunden });
+  if (netz.dauer(x.tor) < 0 || !rand.includes(x.tor)) {
+    // Gesammelt wird nur vor dem ersten Stoß. Ist die erste Zelle genommen, geht es ohne Halt weiter.
+    if (x.tor < 0) x.sammeln = l.z.stunde + c.kessel.sammelStunden;
+    x.tor = best;
+  }
   const weg = [x.tor, ...netz.zurueck(x.tor)];
   const vorn = davor(x.tor);
   const dran = br.filter((b) => b.lage === NORMAL && zellen.has(b.ort));
   const da = dran.filter((b) => vorn.includes(b.ort)).length;
-  const los = !l.feindIn(x.staat, x.tor) || l.z.stunde >= x.sammeln || da >= dran.length * 0.8;
+  const los = !l.feindIn(x.staat, x.tor) || l.z.stunde >= x.sammeln || (!hilfe && da >= dran.length * 0.8);
   // Vor dem Stoß verteilen sich alle auf die Zellen am Tor, danach schließt jeder auf dem kürzesten Weg auf
   const marsch = l.gebiet(x.staat, "marsch");
   const je = Math.ceil(dran.length / vorn.length);
@@ -215,7 +231,8 @@ function brichAus(l: Lage, x: Kessel) {
     if (!n || (!los && n.length >= je)) rest.push(b);
     else n.push(b);
   }
-  for (const n of steht.values()) for (const b of n) setzeWeg(b, los ? [...weg] : []);
+  const spitze = los && l.feindIn(x.staat, x.tor) ? stossgruppe(l, x.tor, [...steht.values()].flat()) : null;
+  for (const n of steht.values()) for (const b of n) setzeWeg(b, los && (!spitze || spitze.has(b)) ? [...weg] : []);
   for (const [i, n] of steht) {
     const frei = los ? rest.length : je - n.length;
     if (frei <= 0 || !rest.length) continue;
@@ -223,6 +240,19 @@ function brichAus(l: Lage, x: Kessel) {
     rest.sort((p, q) => netz.dauer(p.ort) - netz.dauer(q.ort) || p.id - q.id);
     for (const b of rest.splice(0, frei)) if (netz.dauer(b.ort) > 0) setzeWeg(b, netz.zurueck(b.ort));
   }
+}
+/** Vorn stoßen die Kampffähigsten, so viele, wie am Tor Platz haben. Der Rest schont sich und geht durch, sobald es offen ist. */
+function stossgruppe(l: Lage, tor: number, br: Brigade[]): Set<Brigade> {
+  const { c } = l.r;
+  const wert = (b: Brigade) => (b.weg[0] === tor && b.orga > c.kessel.abloesenUnter ? 2 : 0) + b.orga + b.vorrat / 10;
+  const da = new Set<Brigade>();
+  let frei = kampfplatz(l, tor, new Set(br.map((b) => b.ort)).size);
+  for (const b of [...br].sort((p, q) => wert(q) - wert(p) || p.id - q.id)) {
+    if (frei <= 0) break;
+    da.add(b);
+    frei -= breiteVon(l, b);
+  }
+  return da;
 }
 
 /** Nächstes Ziel einer Armee, die einen Kessel räumt. Falsch, wenn nichts mehr zu räumen ist. */
@@ -242,6 +272,60 @@ export function raeumeWeiter(l: Lage, a: Armee): boolean {
   }
   if (!a.pause) a.los = true;
   return true;
+}
+/** Befehl zum Entsatz: von der nächsten Stelle der Front auf den Kessel zu. Bricht die Truppe drinnen aus, beginnen beide gemeinsam. */
+export function entsetze(l: Lage, a: Armee, x: Kessel) {
+  const { netz, c } = l.r;
+  const zellen = new Set(x.zellen);
+  const { best, rand } = waehleTor(l, x, zellen, truppe(l, x));
+  const tor = x.tor >= 0 && rand.includes(x.tor) && netz.dauer(x.tor) >= 0 ? x.tor : best;
+  const anker = tor < 0 ? -1 : (netz.zurueck(tor).at(-1) ?? -1);
+  if (anker < 0) throw new Spielfehler("Von der eigenen Front führt kein Weg zum Kessel.");
+  if (x.tor < 0 || !x.ausbruch) x.tor = tor;
+  halteAn(l, a);
+  streiche(a);
+  Object.assign(a, {
+    auftrag: "front",
+    gegner: -1,
+    art: DURCHBRUCH,
+    haltung: Math.max(1, a.haltung),
+    entsetzt: x.id,
+    front: 0,
+    folgt: 0,
+    anker,
+  });
+  for (const b of l.jeArmee.get(a.id) ?? []) if (!b.hand) b.posten = -1;
+  // Läuft der Ausbruch schon, zählt jede Stunde. Sonst nimmt sich die Armee Zeit zum Bereitstellen.
+  if (!x.ausbruch || l.z.stunde < x.sammeln) x.sammeln = Math.max(x.sammeln, l.z.stunde + c.kessel.entsatzStunden);
+}
+/** Nächstes Ziel des Entsatzes. Falsch, wenn gerade nichts zu tun ist. */
+export function entsetzeWeiter(l: Lage, a: Armee): boolean {
+  const { netz } = l.r;
+  const x = l.z.kessel.find((y) => y.id === a.entsetzt);
+  if (!x || !l.freund[a.staat * l.S + x.staat]) {
+    l.melde(a.staat, "kampf", `${a.name}: Der Entsatzangriff ist beendet.`, a.anker);
+    halteAn(l, a);
+    streiche(a);
+    return false;
+  }
+  if (x.tor >= 0 && l.darf(a.staat, x.tor) === FEIND) a.ziel = x.tor;
+  else if (a.ziel < 0 || l.darf(a.staat, a.ziel) !== FEIND) {
+    const drin = new Set(x.zellen);
+    const i = netz.feld([a.anker], l.gebiet(a.staat, "angriff"), { bis: (j) => drin.has(j), hoechstens: 6000 });
+    a.ziel = drin.has(i) ? (netz.zurueck(i).find((j) => l.darf(a.staat, j) === FEIND) ?? -1) : -1;
+    if (a.ziel < 0) return false;
+  }
+  if (!a.pause) a.los = l.z.stunde >= x.sammeln;
+  return true;
+}
+/** Eigene Zellen vor der Stelle, an der der Ring reißen soll: Dort sammelt sich der ganze Entsatz */
+export function amTor(l: Lage, a: Armee): number[] {
+  const x = l.z.kessel.find((y) => y.id === a.entsetzt);
+  if (!x || a.ziel < 0) return [];
+  const drin = new Set(x.zellen);
+  return [...l.r.k.nachbarn.subarray(a.ziel * 6, a.ziel * 6 + 6)].filter(
+    (i) => i !== KEIN_NACHBAR && !drin.has(i) && l.darf(a.staat, i) === OFFEN,
+  );
 }
 /** Eigene Zellen direkt am Kessel: Von dort wird geräumt */
 export function amKessel(l: Lage, a: Armee): number[] {
@@ -275,7 +359,7 @@ export function bekannteZellen(l: Lage, ich: number, x: Kessel): number[] {
 }
 /** Eingeschlossene dieses Staats, die sich nicht gerade zurückziehen */
 export function kesselbefehl(l: Lage, ich: number, a: Aktion, armeen: (ids: number[]) => Armee[]): string | undefined {
-  if (a.typ !== "kessel.ausbruch" && a.typ !== "kessel.raeumen") return;
+  if (a.typ !== "kessel.ausbruch" && a.typ !== "kessel.raeumen" && a.typ !== "kessel.entsatz") return;
   const x = l.z.kessel.find((y) => y.id === a.kessel);
   if (a.typ === "kessel.ausbruch") {
     if (!x || x.staat !== ich) throw new Spielfehler("Diesen Kessel gibt es nicht mehr.");
@@ -289,6 +373,22 @@ export function kesselbefehl(l: Lage, ich: number, a: Aktion, armeen: (ids: numb
     return "Die Truppe hält den Kessel.";
   }
   const alle = armeen(a.armeen);
+  if (a.typ === "kessel.entsatz") {
+    if (!a.an) {
+      for (const y of alle)
+        if (y.entsetzt) {
+          halteAn(l, y);
+          streiche(y);
+        }
+      return "Der Entsatzangriff ist abgebrochen.";
+    }
+    if (!x || !l.freund[ich * l.S + x.staat]) throw new Spielfehler("Diesen Kessel gibt es nicht mehr.");
+    const drin = new Set(x.zellen);
+    if (alle.some((y) => (l.jeArmee.get(y.id) ?? []).every((b) => drin.has(b.ort))))
+      throw new Spielfehler("Den Entsatz führt eine Armee, die außerhalb des Kessels steht.");
+    for (const y of alle) entsetze(l, y, x);
+    return alle.length === 1 ? "Die Armee stößt zum Kessel durch." : `${alle.length} Armeen stoßen zum Kessel durch.`;
+  }
   if (!a.an) {
     for (const y of alle)
       if (y.raeumt) {

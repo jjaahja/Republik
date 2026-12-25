@@ -3,7 +3,7 @@ import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { grenze, streu } from "./basis.ts";
 import { FEIND, kampfkraft, type Lage, OFFEN, soll } from "./lage.ts";
 import { abschnittVon, etappenzellen } from "./frontlinie.ts";
-import { amKessel } from "./kessel.ts";
+import { amKessel, amTor } from "./kessel.ts";
 import { ordneLandung } from "./landung.ts";
 import type { Gebiet } from "./netz.ts";
 import { fuehreReserve, fuehreStaffel } from "./schwerpunkt.ts";
@@ -88,6 +88,10 @@ export function frontabschnitt(l: Lage, a: Armee, zahl: number): number[] {
   const { netz, c } = l.r;
   if (a.raeumt) {
     const am = amKessel(l, a);
+    if (am.length) return am;
+  }
+  if (a.entsetzt) {
+    const am = amTor(l, a);
     if (am.length) return am;
   }
   const hoechstens = Math.max(1, Math.floor(zahl * c.armee.zellenJeBrigade));
@@ -445,7 +449,11 @@ function greifeAn(l: Lage, a: Armee, br: Brigade[], feld: Angriffsfeld) {
   // Der Durchbruch hält einen schmalen Korridor, der breite Angriff nimmt, was sich bietet
   const korridor = a.art === DURCHBRUCH ? feld.kuerzeste + c.angriff.korridorStunden * 10 : Infinity;
   const umweg = a.art === BREIT ? Infinity : 40;
-  const verhaeltnis = fesselt ? c.angriff.fesselnVerhaeltnis : (c.armee.mindestVerhaeltnis[a.haltung] as number);
+  const verhaeltnis = fesselt
+    ? c.angriff.fesselnVerhaeltnis
+    : a.entsetzt
+      ? c.kessel.entsatzVerhaeltnis
+      : (c.armee.mindestVerhaeltnis[a.haltung] as number);
   const ziele = new Map<number, number[]>();
   for (const [i] of frei) {
     const hier = feld.dauer.get(i);
