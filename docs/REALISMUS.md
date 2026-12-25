@@ -268,8 +268,8 @@ Stand Phase 10 bei Bergkarabach, Kesselschlacht, Ausbruch mit Entsatz und den Kr
 | Einzelgefecht | 1 gegen 1 hält, 3 gegen 1 bricht nach 3,5 Tagen durch | im Band |
 | Golfkrieg | 27 bis 28 % der Panzer und 41 bis 42 % der Geschütze aus der Luft zerstört, 17 bis 32 eigene Maschinen verloren | im Band |
 | Leere Abwehr | Ohne Abfangraketen und Jäger kommt jede Rakete durch | erfüllt |
-| Bergkarabach | Sechs Startwerte: 159 bis 243 schwere Geräte verloren, 69 bis 82 % davon durch Drohnen und Luft | **zweimal unter dem Band** (159 und 184 statt 200) |
-| Bergkarabach, Gelände | Aserbaidschan gewinnt in jedem Lauf drei Zellen | im Band |
+| Bergkarabach | Neun Startwerte, davon sechs unbenutzt: 159 bis 243 schwere Geräte verloren, 64 bis 85 % davon durch Drohnen und Luft | **viermal unter dem Band** (159 bis 191 statt 200) |
+| Bergkarabach, Gelände | Aserbaidschan gewinnt in jedem der neun Läufe zwei bis drei Zellen | im Band |
 | Schwarzes Meer | 9 bis 16 russische Schiffe verloren, ukrainischer Seehandel bei 55 bis 58 % | Handel im Band, **Schiffe einmal um eins über 15** |
 | Vollständige Blockade | Handel ab Tag 14 bei 8 bis 9 %, Rüstung sinkt um 14 bis 15 % | im Band |
 | Rotes Meer | Durchfahrten minus 78 bis 79 %, ägyptischer Seehandel minus 12 %, deutscher kaum betroffen | im Band, Durchfahrten am oberen Rand |
@@ -299,7 +299,19 @@ Stand Phase 10 bei Bergkarabach, Kesselschlacht, Ausbruch mit Entsatz und den Kr
 
 Die Spanne enthielt in jeder Gruppe die tatsächliche Quote. Hohe Werte sind ungenauer, weil es dort weniger Fälle gab. Dauer und Verluste lassen sich nur grob vorhersagen (rund 30 und 26 % der Unterschiede erklärt), deshalb stehen dort breite Bereiche.
 
-**Zur Kesselschlacht:** Zehn ukrainische Brigaden in einem geschlossenen Ring. Zwei Dinge entstanden erst nach dem ersten Lauf: Wer sich zu Fuß durchschlägt, zählt als entkommen (vorher zählten nur ganze Brigaden, das ergab null), und der Anteil `sickernAnteil` stieg von 0,5 auf 0,6. **Als Verband kam keine Brigade durch**, alle Entkommenen sind Leute ohne Gerät. Auf acht unbenutzten Startwerten lagen zwei Kessel mit 9 und 10 Tagen unter dem Band und ein Ausbruch mit 34 %.
+**Nachgeprüft in Phase 10**, seit es Generäle, Verteidigungsarten und den neuen Ausbruch gibt: 3.309 Angriffe auf einzelne Orte und 2.761 auf gezeichnete Linien, 100 Startwerte (301 bis 400), die nie zum Einstellen dienten.
+
+| Angezeigt, Orte | 5 % | 14 % | 24 % | 35 % | 45 % | 55 % | 65 % | 75 % | 84 % | 92 % |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Gelungen | 4 % | 12 % | 23 % | 44 % | 38 % | 53 % | 66 % | 76 % | 78 % | 93 % |
+
+| Angezeigt, Linien | 1 % | 10 % | 32 % | 59 % | 80 % |
+| --- | --- | --- | --- | --- | --- |
+| Gelungen | 1 % | 8 % | 32 % | 48 % (66 Fälle) | 81 % |
+
+Alle Angriffe auf Orte mit 50 bis 70 % Aussicht: im Mittel 60 % angezeigt, 59 % gelungen. **Die alten Gewichte bleiben:** Neue, auf 60 Startwerten eingestellt, waren auf den übrigen 40 nicht messbar besser und hätten das Verhalten der KI verändert. Bei Linien ist die Anzeige um 60 % etwas zu günstig, auch dort half neues Einstellen in der Fünferprobe nicht. Die Fallzahl ist dort klein.
+
+**Zur Kesselschlacht in Phase 7:** Zehn ukrainische Brigaden in einem geschlossenen Ring. Zwei Dinge entstanden erst nach dem ersten Lauf: Wer sich zu Fuß durchschlägt, zählt als entkommen (vorher zählten nur ganze Brigaden, das ergab null), und der Anteil `sickernAnteil` stieg von 0,5 auf 0,6. **Als Verband kam keine Brigade durch**, alle Entkommenen sind Leute ohne Gerät. Auf acht unbenutzten Startwerten lagen zwei Kessel mit 9 und 10 Tagen unter dem Band und ein Ausbruch mit 34 %.
 
 **Zum Ausbruch in Phase 10:** Vorher hielt eine einzelne Brigade eine 45 km breite Zelle tagelang gegen einen ganzen Kessel. Jetzt reißt eine Lücke auf, je nachdem, wie viel der Breite niemand deckt. Greift zugleich eine Armee von außen dieselbe Zelle an, muss der Ring nach zwei Seiten halten. Gemessen in einer Lage dicht an der eigenen Linie:
 
@@ -311,7 +323,7 @@ Die Spanne enthielt in jeder Gruppe die tatsächliche Quote. Hohe Werte sind ung
 
 Das Ergebnis kippt also schnell zwischen „alle“ und „keiner“, ein Teilerfolg ist selten. Tscherkassy war so ein Teilerfolg, das bildet das Spiel nicht ab. Liegt der Kessel 100 km hinter einer voll besetzten Front, hilft auch der Entsatz nicht.
 
-Die Werte `korridorVerlust`, `korridorGeraet`, `sickernAnteil` (0,6 auf 0,75), `sickernKm` (120 auf 150 km) und `ausbruchGegner` (6 auf 3) wurden nachträglich auf acht bis zwölf Startwerten so eingestellt, dass beide Ausbruchs-Szenarien im Band liegen. Unabhängig geprüft ist das nur auf sechs weiteren Startwerten der Lage dicht an der Linie.
+Die Werte `korridorVerlust`, `korridorGeraet`, `sickernAnteil` (0,6 auf 0,75), `sickernKm` (120 auf 150 km) und `ausbruchGegner` (6 auf 3) wurden nachträglich auf acht bis zwölf Startwerten so eingestellt, dass beide Ausbruchs-Szenarien im Band liegen. **Gegenprobe auf sechs unbenutzten Startwerten (201 bis 206):** beide Szenarien in jedem Lauf im Band. Ohne Hilfe entkamen 41 bis 73 %, mit Entsatz 76 bis 79 % und alle zehn Brigaden.
 
 **Zum Einbruch:** Der Aufbau wurde mehrmals geändert, bis ohne Reserve überhaupt ein Einbruch entstand: Das Loch ist jetzt gut 200 km breit, vier russische Armeen greifen an. Gemessen wird das verlorene Gelände im Mittel über zwei Wochen, denn am Ende dieser Zeit war es oft gleich. Die Bänder blieben unverändert. Auf acht unbenutzten Startwerten half die Reserve sechsmal deutlich (31 bis 68 %), einmal wenig (76 %) und einmal nicht (108 %).
 

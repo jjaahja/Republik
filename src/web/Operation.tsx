@@ -332,7 +332,7 @@ function Eigener({ s, id }: { s: Steuerung; id: number }) {
               Ausbrechen
             </Knopf>
           </div>
-          <p className="leise">Ohne Befehl hält sie den Kessel, bis der Vorrat aufgebraucht ist oder Hilfe von außen kommt.</p>
+          <p className="leise">Ohne Befehl halten sie den Kessel, bis der Vorrat aufgebraucht ist oder Hilfe von außen kommt.</p>
         </>
       )}
     </section>

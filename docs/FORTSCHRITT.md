@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Die Phasen 0 bis 9 sind gebaut.** Freigegeben und als Nächstes dran: 10 Schwächen beheben, 11 Einstieg und Führung. Es ist nichts deployt, dafür braucht es eine Zustimmung.
+**Die Phasen 0 bis 10 sind gebaut.** Freigegeben und als Nächstes dran: 11 Einstieg und Führung. Es ist nichts deployt, dafür braucht es eine Zustimmung.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -16,8 +16,39 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 7. Landkrieg vertiefen | Schwerpunkt, Reserven, Zange, Kessel, Aussicht vor dem Angriff, KI bündelt Kräfte | Eine Operation lässt sich als Ganzes planen, die angezeigte Aussicht stimmt | gebaut |
 | 8. Fronten und Schlachtplan | Fronten wählen, die mitwandern, Angriffslinien, Stoßkeile und Rückfalllinien zeichnen, Plan ausführen | Eine Operation lässt sich auf der Karte zeichnen, die Front bleibt lückenlos | gebaut |
 | 9. Operationen vertiefen | Wenn-dann-Befehle, Verteidigungsarten, Generäle, Auswertung | Eine Armee handelt auch ohne den Spieler sinnvoll weiter, und danach sieht man, woran es lag | gebaut |
-| 10. Schwächen beheben | Bergkarabach, Ausbruch, Kriegsenden, Rechenzeit bei 50 Staaten | | freigegeben |
+| 10. Schwächen beheben | Bergkarabach, Ausbruch mit Entsatz, Kriegsenden, Rechenzeit bei 50 Staaten, Aussicht neu geeicht | Die offenen Punkte aus Phase 7 bis 9 sind behoben oder stehen begründet im Bericht | gebaut |
 | 11. Einstieg und Führung | Einführung, Lagebericht, Vorschläge des Stabs | | freigegeben |
+
+## Phase 10: Ergebnis
+
+- [x] **Bergkarabach:** Das Szenario kämpft jetzt entlang der Linie von 1994. Aserbaidschan gewinnt in jedem von neun Läufen Gelände (vorher nie). Kein Spielwert wurde dafür geändert
+- [x] **Ausbruch:** Im Ring reißt nach und nach eine Lücke auf, durch die ganze Verbände entkommen
+- [x] **Entsatzangriff:** neuer Befehl an eine Armee außerhalb, auch für Verbündete. Sie greift dieselbe Stelle an, beide beginnen gemeinsam. Die KI nutzt ihn auch
+- [x] **Kriegsenden:** Eine KI, die ihrem Untergang entgegengeht, verhandelt schon ab Tag 4 und gesteht mehr zu. Auf 16 unbenutzten Startwerten sank der Anteil der Kapitulationen von 42 auf 33 % (Band 15 bis 40 %)
+- [x] **Rechenzeit:** rund ein Siebtel weniger bei gleichem Verhalten, siehe unten
+- [x] Neues Szenario 20 „Ausbruch mit Entsatz“, Spielstände von `SCHEMA` 12 laufen weiter, Test vorhanden
+- [x] **Aussicht nachgeprüft** an 6.070 neuen Angriffen auf 100 Startwerten. Die Eichung aus Phase 7 und 8 gilt weiter und bleibt unverändert
+
+**Aussicht:** Von den Angriffen auf Orte mit 50 bis 70 % Aussicht gelangen 59 % (angezeigt im Mittel 60 %). Bei gezeichneten Linien waren es 48 % statt 59 %, aus nur 66 Fällen. Dort ist die Anzeige etwas zu günstig, neues Einstellen brachte keine Verbesserung.
+
+**Szenarien:** alle 20 mit drei Startwerten. Neben dem Band liegen nur vier Einzelwerte: Falkland mit 68 statt höchstens 60 Tagen (wie in Phase 9), ein Ausbruch mit 38,75 statt 40 % und zweimal zu wenig verlorenes Gerät bei Bergkarabach (159 und 184 statt 200). Ukraine über ein Jahr mit acht Startwerten: 0 bis 3 Zellen (Band 0 bis 8).
+
+**Gegenprobe auf unbenutzten Startwerten:** Kessel und Entsatz lagen in sechs von sechs Läufen im Band. Bei Bergkarabach stimmte das Gelände immer, das verlorene Gerät lag zweimal knapp darunter.
+
+**Dauertest:** 40 Partien der KI über je ein Jahr, kein Atomschlag und keine Drohung.
+
+**Rechenzeit**, 99 % der Ticks ohne Störungen, zwei Durchläufe im Wechsel mit dem Stand davor: 20 Staaten 14,2 und 14,8 ms (vorher 16,7 und 17,0), 50 Staaten **20,2 und 18,3 ms** (vorher 23,6 und 22,7, Grenze 25). Der Endzustand einer Partie ist Bit für Bit derselbe.
+
+**Gefundener Fehler:** „Anhalten“ stoppte einen Räumungs- oder Entsatzbefehl nur für eine Stunde, danach lief er weiter. Behoben, Test vorhanden.
+
+**Offen aus Phase 10:**
+
+- Die Aussicht für Linien um 60 % ist etwas zu günstig, siehe oben
+- Ein Ausbruch gelingt meist ganz oder gar nicht. Teilerfolge wie in Tscherkassy sind selten
+- Bei Bergkarabach stimmt die Reihenfolge nicht: Schuscha fällt zuerst, 2020 fiel es zuletzt. Eine Zelle ist rund 45 km groß, die Stadt liegt dadurch direkt an der Front
+- Die Belege zu Bergkarabach stammen aus Auszügen der Suchmaschine, die Seiten selbst waren von hier nicht lesbar
+
+**Tests:** 196 für Regeln und Karte, 21 für den Server, 46 Browserschritte bei 360 und 1280 px.
 
 ## Phase 9: Ergebnis
 
