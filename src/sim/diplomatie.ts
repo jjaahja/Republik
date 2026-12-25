@@ -283,6 +283,7 @@ function kapituliere(l: Lage, s: number, sieger: number) {
   z.geschwader = z.geschwader.filter((g) => g.staat !== s);
   z.stellungen = z.stellungen.filter((x) => x.staat !== s);
   for (let i = 0; i < z.besitz.length; i++) if (z.besitz[i] === s) z.besitz[i] = sieger;
+  l.landVeraltet();
   streicheBuendnisse(l, s);
   z.reparationen = z.reparationen.filter((x) => x[0] !== s && x[1] !== s);
   z.neutral = z.neutral.filter((x) => x[0] !== s);

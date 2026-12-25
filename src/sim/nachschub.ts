@@ -29,6 +29,7 @@ export function sollVon(l: Lage, b: Brigade): Soll {
 }
 let bedarf = new Float32Array(0);
 let anteil = new Float32Array(0);
+let benutzt = new Uint8Array(0);
 /** Arbeitsfelder für die Kesselsuche: 0 offen, 1 abgeschnitten, 2 angebunden */
 let urteil = new Uint8Array(0);
 let gesehen = new Uint32Array(0);
@@ -94,6 +95,7 @@ export function versorge(l: Lage, staat: number) {
     if (bedarf.length !== k.n) {
       bedarf = new Float32Array(k.n);
       anteil = new Float32Array(k.n);
+      benutzt = new Uint8Array(k.n);
     }
     const quellen = angebunden(
       l,
@@ -108,13 +110,12 @@ export function versorge(l: Lage, staat: number) {
       strand.set(i, [Math.max(c.see.strandTonnen, c.see.hafenTonnen * hafen), seeanteil(l, staat, k.seezone[i] as number)]);
     };
     for (const [s, i] of l.z.koepfe) if (l.freund[staat * l.S + s] && l.darf(staat, i) === OFFEN && !quellen.includes(i)) landeAus(i);
-    const reihe: number[] = [];
     const recht = marschrecht(l, staat);
     // Auf fremden Landmassen ohne Depot braucht das erste Feld niemanden zu suchen
     const { landmasse } = netz;
     const versorgt = new Set([...quellen, ...strand.keys()].map((i) => landmasse[i]));
     const ziele = [...new Set(br.map((b) => b.ort))];
-    netz.feld([...quellen, ...strand.keys()], recht, { ziele: ziele.filter((i) => versorgt.has(landmasse[i])) }, reihe);
+    netz.feld([...quellen, ...strand.keys()], recht, { ziele: ziele.filter((i) => versorgt.has(landmasse[i])) });
     // Inseln und Außenposten ohne eigenes Depot: Was sie brauchen, kommt über ihre Häfen
     const offen = ziele.filter((i) => netz.dauer(i) < 0);
     if (offen.length) {
@@ -124,9 +125,23 @@ export function versorge(l: Lage, staat: number) {
           dort.has(landmasse[h]) && netz.dauer(h) < 0 && l.freund[staat * l.S + (l.z.besitz[h] as number)] && l.darf(staat, h) === OFFEN,
       );
       haefen.forEach(landeAus);
-      if (haefen.length) netz.feld(haefen, recht, { ziele: offen, weiter: true }, reihe);
+      if (haefen.length) netz.feld(haefen, recht, { ziele: offen, weiter: true });
     }
-    for (const i of reihe) bedarf[i] = 0;
+    // Nur wo Bedarf vorbeikommt, gibt es etwas zu rechnen: die Wege von der Truppe zurück zum Depot, von innen nach außen
+    for (const b of br)
+      if (netz.dauer(b.ort) >= 0)
+        for (let i = b.ort; !benutzt[i]; i = netz.vorgaenger(i)) {
+          benutzt[i] = 1;
+          if (!netz.dauer(i)) break;
+        }
+    const reihe: number[] = [];
+    for (let r = 0; r < netz.anzahl; r++) {
+      const i = netz.reihe[r] as number;
+      if (!benutzt[i]) continue;
+      benutzt[i] = 0;
+      bedarf[i] = 0;
+      reihe.push(i);
+    }
     for (const b of br) {
       if (netz.dauer(b.ort) < 0) continue;
       const s = sollVon(l, b);

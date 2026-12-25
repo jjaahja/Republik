@@ -1,7 +1,7 @@
 /** Der Stab für Luft und Fernwaffen: führt für die KI und für alle, die es ihm überlassen. */
 import { ganz, zufall } from "./basis.ts";
 import { vonHand } from "./befehle.ts";
-import { type Salve, startplatz, starte } from "./fernwaffen.ts";
+import { type Salve, startplaetze, startplatz, starte } from "./fernwaffen.ts";
 import type { Lage } from "./lage.ts";
 import { reicht } from "./luft.ts";
 import { kmZurFront, luecke, neuesGeschwader, flugplaetze } from "./luftstart.ts";
@@ -188,9 +188,10 @@ function planeSchlaege(l: Lage, s: number) {
   if (n[0] < 8 && n[1] + n[2] < 1) return;
   const ziele: [number, number, number, number][] = [];
   const weit = Math.max(...n.map((x, i) => (x ? (c.reichweite[i] as number) : 0)));
+  const plaetze = startplaetze(l, s);
   for (const d of netz.depots) {
     if (!l.verfeindet(s, z.besitz[d] as number)) continue;
-    const [, km] = startplatz(l, s, d);
+    const [, km] = startplatz(l, s, d, plaetze);
     if (km > weit) continue;
     const da = z.schaeden[d];
     const stadt = Math.sqrt((k.bev[d] as number) / 1e5) + 1;
@@ -205,7 +206,7 @@ function planeSchlaege(l: Lage, s: number) {
   }
   for (const ort of new Set(z.geschwader.filter((g) => l.verfeindet(s, g.staat)).map((g) => g.ort))) {
     if (!r.istFlugplatz[ort]) continue;
-    const [, km] = startplatz(l, s, ort);
+    const [, km] = startplatz(l, s, ort, plaetze);
     if (km <= weit) ziele.push([ort, Z_FLUGPLATZ, 3 * (1 - (z.schaeden[ort]?.[Z_FLUGPLATZ] ?? 0) / 120), km]);
   }
   if (!ziele.length) return;

@@ -65,7 +65,13 @@ export function seeanteil(l: Lage, s: number, zone: number): number {
       s,
       see.raeume.map((x) => x.zone),
     );
-    return Float64Array.from({ length: see.n }, (_, z) => (feld.kosten[z] === Infinity ? 0 : ueberlebt(l, s, see.spur(feld, z))));
+    const heil = Float64Array.from({ length: see.n }, (_, z) => 1 - verlustIn(l, s, z));
+    return Float64Array.from({ length: see.n }, (_, z) => {
+      if (feld.kosten[z] === Infinity) return 0;
+      let x = 1;
+      for (let i = z; i >= 0; i = feld.vor[i] as number) x *= heil[i] as number;
+      return x;
+    });
   });
   return f[zone] as number;
 }

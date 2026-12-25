@@ -12,6 +12,11 @@ export class Seenetz {
   /** Je Zone: Nachbar, Kilometer, Engstelle oder -1 */
   readonly wege: readonly (readonly [number, number, number])[][];
   readonly n: number;
+  /** Dieselben Wege hintereinander: Zone z hat die Einträge ab[z] bis ab[z + 1] */
+  private readonly ab: Uint32Array;
+  private readonly nachbar: Uint16Array;
+  private readonly strecke: Float64Array;
+  private readonly enge_: Int16Array;
   /** Zellen mit Hafen, die an einer Seezone liegen */
   readonly haefen: number[];
   /** Alle Zellen an einer Seezone */
@@ -32,6 +37,14 @@ export class Seenetz {
     this.n = k.seezonen.length;
     this.weit = c.see.fliegerKm;
     this.wege = k.seezonen.map((z) => z.wege);
+    const alle = this.wege.flat();
+    this.ab = new Uint32Array(this.n + 1);
+    this.wege.forEach((w, z) => {
+      this.ab[z + 1] = (this.ab[z] as number) + w.length;
+    });
+    this.nachbar = Uint16Array.from(alle, (x) => x[0]);
+    this.strecke = Float64Array.from(alle, (x) => x[1]);
+    this.enge_ = Int16Array.from(alle, (x) => x[2]);
     for (let i = 0; i < k.n; i++) if (k.seezone[i] !== KEINE_SEE) this.kueste.push(i);
     this.haefen = this.kueste.filter((i) => (k.anlagen[i] as number) & 1);
     this.bedarf = Float64Array.from(k.seezonen, (z) => c.see.flaeche * Math.max(0.35, Math.sqrt(z.gross / 200)));
@@ -59,7 +72,7 @@ export class Seenetz {
   }
   /** Günstigste Wege ab mehreren Quellen. `preis` liefert die Kosten einer Fahrt, Infinity sperrt sie. */
   feld(quellen: readonly (readonly [number, number])[], preis: (km: number, von: number, nach: number, enge: number) => number): Wegfeld {
-    const { n, wege } = this;
+    const { n, ab, nachbar, strecke, enge_ } = this;
     const kosten = new Float64Array(n).fill(Infinity);
     const vor = new Int16Array(n).fill(-1);
     const fertig = new Uint8Array(n);
@@ -71,14 +84,22 @@ export class Seenetz {
       }
     while (offen.length) {
       let j = 0;
-      for (let i = 1; i < offen.length; i++) if ((kosten[offen[i] as number] as number) < (kosten[offen[j] as number] as number)) j = i;
+      let min = kosten[offen[0] as number] as number;
+      for (let i = 1; i < offen.length; i++) {
+        const x = kosten[offen[i] as number] as number;
+        if (x < min) {
+          min = x;
+          j = i;
+        }
+      }
       const z = offen[j] as number;
       offen[j] = offen[offen.length - 1] as number;
       offen.pop();
       fertig[z] = 1;
-      for (const [m, km, enge] of wege[z] as (readonly [number, number, number])[]) {
+      for (let e = ab[z] as number, ende = ab[z + 1] as number; e < ende; e++) {
+        const m = nachbar[e] as number;
         if (fertig[m]) continue;
-        const x = (kosten[z] as number) + preis(km, z, m, enge);
+        const x = min + preis(strecke[e] as number, z, m, enge_[e] as number);
         if (x >= (kosten[m] as number)) continue;
         if (kosten[m] === Infinity) offen.push(m);
         kosten[m] = x;

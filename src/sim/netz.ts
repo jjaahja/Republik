@@ -56,10 +56,15 @@ export class Netz {
 
   /** Kosten je Zelle plus `basis` des Laufs. Jeder Lauf beginnt tiefer als der vorige, alte Einträge sind darum immer zu groß. */
   private kosten: Uint32Array;
+  /** Je Zelle sechs Paare: Nachbar, darunter Marschzeit und Zeit mit der Bahn in einer Zahl. Liegt dicht beieinander, das spart bei der Wegsuche. */
+  private kanten: Uint32Array;
   private basis = OBEN;
   private eltern: Uint32Array;
   private gesucht: Uint32Array;
   private laufNr = 0;
+  /** Die Zellen des letzten Feldes in der Reihenfolge ihrer Entfernung, gültig sind die ersten `anzahl` */
+  readonly reihe: Uint32Array;
+  anzahl = 0;
   /** Je Kostenfach eine Warteschlange als verkettete Liste. Jede Kante reiht eine Zelle höchstens einmal ein. */
   private erster = new Int32Array(FAECHER);
   private letzter = new Int32Array(FAECHER);
@@ -115,9 +120,20 @@ export class Netz {
         }
       nr++;
     }
-    this.kosten = new Uint32Array(n).fill(OBEN);
+    this.kanten = new Uint32Array(n * 12);
+    for (let e = 0; e < n * 6; e++) {
+      const m = k.nachbarn[e] as number;
+      const zu = this.marsch[e] as number;
+      const bahn = this.bahn[e] as number;
+      // Wo kein Nachbar ist, steht die Zelle n: Sie kostet nie etwas und wird deshalb nie besser
+      this.kanten[e * 2] = m === KEIN_NACHBAR ? n : m;
+      this.kanten[e * 2 + 1] = zu | ((bahn !== 0 && bahn < zu ? bahn : zu) << 16);
+    }
+    this.kosten = new Uint32Array(n + 1).fill(OBEN);
+    this.kosten[n] = 0;
     this.eltern = new Uint32Array(n);
     this.gesucht = new Uint32Array(n);
+    this.reihe = new Uint32Array(n);
     this.eintrag = new Uint32Array(n * 7 + 1);
     this.danach = new Int32Array(n * 7 + 1);
 
@@ -216,13 +232,15 @@ export class Netz {
    * Wegfeld ab mehreren Quellen. Endet, sobald alle `ziele` erreicht sind, `bis` zutrifft oder der nächste Schritt länger
    * als `hoechstens` Zehntelstunden dauert. Danach liefern `dauer` und `zurueck` Ergebnisse bis zum nächsten Aufruf.
    */
-  feld(quellen: readonly number[], g: Gebiet, o: Ende, reihe: number[] | null = null): number {
-    const { kosten, eltern, erster, letzter, eintrag, danach, nb, marsch, bahn, gesucht } = this;
+  feld(quellen: readonly number[], g: Gebiet, o: Ende): number {
+    const { reihe, kosten, eltern, erster, letzter, eintrag, danach, kanten, gesucht } = this;
     if (!o.weiter) {
+      this.anzahl = 0;
       this.laufNr++;
       if (this.basis === 0) {
         this.basis = OBEN;
         kosten.fill(OBEN);
+        kosten[this.n] = 0;
       }
       this.basis -= SPANNE;
     }
@@ -240,6 +258,7 @@ export class Netz {
     erster.fill(-1);
     let platz = 0;
     let offen = 0;
+    let { anzahl } = this;
     for (const q of quellen) {
       if ((kosten[q] as number) < oben) continue;
       kosten[q] = basis;
@@ -257,27 +276,28 @@ export class Netz {
         const i = eintrag[j] as number;
         offen--;
         if (kosten[i] !== d) continue;
-        if (reihe !== null) reihe.push(i);
+        reihe[anzahl++] = i;
         if (gesucht[i] === nr) {
           gesucht[i] = 0;
-          if (--fehlen === 0) return i;
+          if (--fehlen === 0) {
+            this.anzahl = anzahl;
+            return i;
+          }
         }
-        if (d > grenze || bis?.(i)) return i;
+        if (d > grenze || bis?.(i)) {
+          this.anzahl = anzahl;
+          return i;
+        }
         const zug = g[i] === 2;
-        for (let e = i * 6, ende = e + 6; e < ende; e++) {
-          const m = nb[e] as number;
-          if (m === KEIN_NACHBAR) continue;
+        for (let e = i * 12, ende = e + 12; e < ende; e += 2) {
+          const m = kanten[e] as number;
           // Jeder Schritt kostet mindestens eins: Was schon so nah liegt, wird nicht besser
           const bisher = kosten[m] as number;
           if (bisher <= d + 1) continue;
           const gm = g[m];
           if (gm === 0) continue;
-          let x = marsch[e] as number;
-          if (zug && gm === 2) {
-            const schnell = bahn[e] as number;
-            if (schnell !== 0 && schnell < x) x = schnell;
-          }
-          x += d;
+          const beide = kanten[e + 1] as number;
+          const x = d + (zug && gm === 2 ? beide >>> 16 : beide & 0xffff);
           if (x >= bisher) continue;
           kosten[m] = x;
           eltern[m] = i;
@@ -292,6 +312,7 @@ export class Netz {
       }
       erster[f] = -1;
     }
+    this.anzahl = anzahl;
     return -1;
   }
   /** Zehntelstunden bis zur nächsten Quelle des letzten Feldes, -1 = nicht erreicht */

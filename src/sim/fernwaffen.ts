@@ -30,20 +30,25 @@ export type Salve = [number, number, number];
 export const WAFFEN = ["Drohnen", "Marschflugkörper", "ballistische Raketen"] as const;
 const ZIELNAME = ["Depot", "Bahn", "Flugplatz", "Rüstungsbetriebe", "Luftabwehr", "Hafen", "Kraftwerke", "Raffinerie"] as const;
 
+/** Alle Orte, von denen aus dieser Staat schießen kann */
+export function startplaetze(l: Lage, s: number): number[] {
+  const { besitz } = l.z;
+  const da: number[] = [];
+  for (const liste of [l.r.netz.depots, l.r.flugplaetze]) for (const i of liste) if (besitz[i] === s) da.push(i);
+  return da;
+}
 /** Nächster Ort, von dem aus geschossen werden kann, und die Entfernung */
-export function startplatz(l: Lage, s: number, ziel: number): [number, number] {
-  const { netz, flugplaetze } = l.r;
+export function startplatz(l: Lage, s: number, ziel: number, plaetze: readonly number[] = startplaetze(l, s)): [number, number] {
+  const { netz } = l.r;
   let best = -1;
   let min = Infinity;
-  for (const liste of [netz.depots, flugplaetze])
-    for (const i of liste) {
-      if (l.z.besitz[i] !== s) continue;
-      const d = netz.nah(i, ziel);
-      if (d < min) {
-        min = d;
-        best = i;
-      }
+  for (const i of plaetze) {
+    const d = netz.nah(i, ziel);
+    if (d < min) {
+      min = d;
+      best = i;
     }
+  }
   return [best, best < 0 ? Infinity : netz.km(best, ziel)];
 }
 /** Gibt es an diesem Ort etwas von dieser Art zu treffen? */

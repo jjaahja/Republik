@@ -82,7 +82,7 @@ export function vollziehe(l: Lage, von: number, an: number, v: Vertrag) {
     recht[i] = wer;
   }
   z.recht = recht;
-  l.frontVeraltet();
+  l.landVeraltet();
   const besetzt = new Set(neu.map((x) => l.r.k.region[x[0]] as number));
   z.widerstand = Object.fromEntries(Object.entries(z.widerstand).filter(([r]) => !besetzt.has(Number(r))));
   z.bewegt = z.bewegt.filter((x) => z.besitz[x[0]] !== x[2]);

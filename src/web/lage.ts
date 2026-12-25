@@ -419,15 +419,13 @@ export function versorgungVon(k: Karte, a: Pick<Ansicht, "besitz" | "durchmarsch
     const m = k.nachbarn[e] as number;
     if (m !== KEIN_NACHBAR && seiten[besitz[m] as number] === FEIND) front[Math.floor(e / 6)] = 1;
   }
-  const reihe: number[] = [];
   n.feld(
     n.depots.filter((d) => offen[besitz[d] as number]),
     baueGebiet(k, offen, besitz, front),
     {},
-    reihe,
   );
   const v = new Uint8Array(k.n);
-  for (const i of reihe) {
+  for (const i of n.reihe.subarray(0, n.anzahl)) {
     const anteil = Math.exp((-n.dauer(i) / 10 / spiel.nachschub.reichweite) * Math.log(3));
     let s = 0;
     while (s + 1 < VERSORGUNG.length && anteil >= (VERSORGUNG[s + 1]?.ab ?? 2)) s++;

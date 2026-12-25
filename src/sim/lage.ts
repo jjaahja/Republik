@@ -84,7 +84,24 @@ class Land {
   besetzt: Besetzt[] | null = null;
   abgetreten: { w: Record<string, number>; gilt: object } | null = null;
   unruhe: { m: Float32Array; gilt: object } | null = null;
-  gebiete = new Map<string, { staat: number; art: Gebietsart; g: Gebiet }>();
+  gebiete = new Map<string, Marschgebiet>();
+  /** Von vor der letzten Änderung an Kriegen oder Bündnissen, beim selben Besitz aller Zellen. Für die meisten Staaten gilt das weiter. */
+  vorher: { gebiete: Map<string, Marschgebiet>; maske: Uint8Array | null } | null = null;
+  /** Zellen, an denen sich die Frontmaske seitdem unterscheidet */
+  andereFront: number[] | null = null;
+}
+interface Marschgebiet {
+  staat: number;
+  art: Gebietsart;
+  g: Gebiet;
+  /** Rechte je Staat, mit denen es gebaut wurde */
+  recht: Uint8Array;
+}
+/** Neue Übersicht nach geänderten Beziehungen. Gebaute Gebiete bleiben als Vorlage erhalten. */
+function neuesLand(alt: Land): Land {
+  const land = new Land();
+  land.vorher = alt.gebiete.size ? { gebiete: alt.gebiete, maske: alt.maske } : alt.vorher;
+  return land;
 }
 function gleich(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false;
@@ -209,7 +226,7 @@ export class Lage {
     if (alt && alt.recht === z.recht && gleich(alt.besitz, z.besitz) && gleich(alt.zugang, this.zugang)) {
       this.land = alt.land;
       r.land = null;
-    }
+    } else if (alt && gleich(alt.besitz, z.besitz)) this.land = neuesLand(alt.land);
     this.kopf = new Int32Array(r.k.n).fill(-1);
     this.naechste = new Int32Array(z.brigaden.length + 64).fill(-1);
     this.jeStaat = Array.from({ length: S }, () => []);
@@ -232,7 +249,7 @@ export class Lage {
   /** Nach jeder Änderung an Kriegen, Pakten oder Durchmarsch neu aufrufen */
   beziehungen() {
     const { S, zugang, freund, z, imKrieg } = this;
-    this.land = new Land();
+    this.land = neuesLand(this.land);
     zugang.fill(GESPERRT);
     freund.fill(0);
     imKrieg.fill(0);
@@ -354,8 +371,12 @@ export class Lage {
     for (let i = 0; i < m.length; i++) if (m[i]) l.push(i);
     return (this.land.fronten = l);
   }
-  /** Nach Änderungen an Kriegen oder großen Gebietswechseln */
+  /** Nach Änderungen an Kriegen */
   frontVeraltet() {
+    this.land = neuesLand(this.land);
+  }
+  /** Nachdem viele Zellen auf einmal den Besitzer gewechselt haben, an `erobere` vorbei */
+  landVeraltet() {
     this.land = new Land();
   }
   /** Marschgebiet eines Staats für die Wegsuche */
@@ -367,10 +388,32 @@ export class Lage {
       const { S } = this;
       const recht = new Uint8Array(S);
       for (let s = 0; s < S; s++) recht[s] = this.erlaubt(staat, art, s);
-      x = { staat, art, g: baueGebiet(this.r.k, recht, this.z.besitz, art === "marsch" ? this.frontmaske() : null) };
+      const g = this.gebietVonVorher(schluessel, art, recht);
+      x = { staat, art, g: g ?? baueGebiet(this.r.k, recht, this.z.besitz, art === "marsch" ? this.frontmaske() : null), recht };
       gebiete.set(schluessel, x);
     }
     return x.g;
+  }
+  /** Dürfte ein Staat vorher dasselbe betreten, ändern sich höchstens die Zellen an neuen oder erloschenen Fronten */
+  private gebietVonVorher(schluessel: string, art: Gebietsart, recht: Uint8Array): Gebiet | null {
+    const { land } = this;
+    const alt = land.vorher?.gebiete.get(schluessel);
+    if (!alt || !recht.every((x, s) => x === alt.recht[s])) return null;
+    const g = alt.g.slice();
+    if (art !== "marsch") return g;
+    const maske = this.frontmaske();
+    const vorher = land.vorher?.maske;
+    if (!vorher) return null;
+    if (!land.andereFront) {
+      land.andereFront = [];
+      for (let i = 0; i < maske.length; i++) if (maske[i] !== vorher[i]) land.andereFront.push(i);
+    }
+    const { kontrolle } = this.r.k;
+    for (const i of land.andereFront) {
+      const s = this.z.besitz[i] as number;
+      if (recht[s]) g[i] = maske[i] === 0 && s === kontrolle[i] ? 2 : 1;
+    }
+    return g;
   }
   private erlaubt(staat: number, art: Gebietsart, s: number): number {
     const x = this.zugang[staat * this.S + s] as number;
@@ -400,6 +443,7 @@ export class Lage {
     this.z.besitz[i] = neu;
     const { land } = this;
     if (this.r.land?.land === land) this.r.land = null;
+    land.vorher = null;
     land.fronten = land.zahlen = land.wechsel = land.besetzt = land.unruhe = null;
     land.frontVon = new Map();
     if (!land.maske) {

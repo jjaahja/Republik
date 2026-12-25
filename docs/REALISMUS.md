@@ -69,7 +69,16 @@ Festgelegt am 23.12.2026, bevor Luftkrieg und Fernwaffen gebaut waren. Gemessen 
 | Davon durch Drohnen und Luftangriffe | mindestens 563 sichere Treffer aller Art, etwa 13 am Tag [13] | mindestens 40 % |
 | Ergebnis | rund ein Viertel des Gebiets im Kampf verloren [15] | Aserbaidschan gewinnt Gelände |
 
-Im Spiel gehört das Gebiet schon Aserbaidschan. Das Szenario kämpft deshalb an der heutigen Grenze und prüft nur Verluste und Richtung.
+Im Spiel gehört das Gebiet schon Aserbaidschan. Seit Phase 10 stellt das Szenario die Lage vor dem Krieg nach: Armenien hält Bergkarabach und die Bezirke ringsum, die Front folgt grob der Linie von 1994. Das sind sechs Zellen: Kelbadschar, Latschin, Agdere, Schuscha mit Hadrut, Füzuli mit Dschabrajil und Kubatli. Karte und Spiel bleiben unverändert.
+
+| Beleg für die Aufstellung | Angabe |
+|---|---|
+| Länge der Kontaktlinie | 180 bis 200 km [64] |
+| Vor 2020 armenisch gehaltene Bezirke | Kelbadschar, Latschin, Kubatli, Sangilan, Dschabrajil ganz, Agdam zu rund 35 % und Füzuli zu rund 25 % nach armenischer Angabe [65][66]. Die Flächen nennt eine aserbaidschanische Agentur [67] |
+| 2020 im Kampf genommen | Füzuli, Dschabrajil, Sangilan, Kubatli. Agdam, Kelbadschar und Latschin wurden danach übergeben [65] |
+| Gelände | Der Süden am Aras ist flacher und dünner besiedelt als der Norden, der Durchbruch gelang nur dort [68][69] |
+
+Die Tage, an denen einzelne Orte fielen, stammen meist von aserbaidschanischen staatlichen Stellen. Sie dienen nicht als Band.
 
 ## 7. Drohnen an der Front
 
@@ -220,7 +229,7 @@ SIPRI schätzt für Januar 2026 rund 12.187 Sprengköpfe, davon 9.745 in Militä
 | Debalzewe 2015 [59] | bis 8.000, umstritten | wenige Tage bis zum Rückzug | rund 2.500 ziehen ab, amtlich 13 Tote, 90 Gefangene, 82 Vermisste. Überlebende berichten von mehr |
 | Mariupol 2022 [60] | 3.500 bis 8.000 | 82 bis 86 Tage | einer Brigade geht nach etwa sechs Wochen die Munition aus. Am Ende laut Russland 2.439 Gefangene |
 
-**Band für das Spiel, gesetzt nach diesen Fällen:** Ein Kessel ohne Entsatz fällt nach 10 bis 90 Tagen. Wer früh ausbricht, bringt 40 bis 80 % der Leute heraus und verliert mindestens die Hälfte des schweren Geräts. Vier Fälle sind eine dünne Grundlage, das Band ist deshalb weit.
+**Band für das Spiel, gesetzt nach diesen Fällen (unverändert seit Phase 7, gilt auch für den Ausbruch mit Entsatz):** Ein Kessel ohne Entsatz fällt nach 10 bis 90 Tagen. Wer früh ausbricht, bringt 40 bis 80 % der Leute heraus und verliert mindestens die Hälfte des schweren Geräts. Vier Fälle sind eine dünne Grundlage, das Band ist deshalb weit.
 
 ## 25. Kräfteverhältnis und Erfolg eines Angriffs
 
@@ -248,7 +257,7 @@ Eine Sammlung von 752 Gefechten auf Divisionsebene von 1904 bis 1991 [61]:
 
 ## Ergebnis
 
-Stand Phase 7, je Szenario drei Startwerte, sofern nicht anders angegeben. Nachmessen: `npm run realismus -- 3`.
+Stand Phase 10 bei Bergkarabach, Kesselschlacht, Ausbruch mit Entsatz und den Kriegsenden, sonst Phase 7. In Phase 10 liefen alle 20 Szenarien erneut: Außer den unten genannten Werten blieb alles im Band. Je Szenario drei Startwerte, sofern nicht anders angegeben. Nachmessen: `npm run realismus -- 3`.
 
 | Szenario | Messung | Urteil |
 |---|---|---|
@@ -259,19 +268,20 @@ Stand Phase 7, je Szenario drei Startwerte, sofern nicht anders angegeben. Nachm
 | Einzelgefecht | 1 gegen 1 hält, 3 gegen 1 bricht nach 3,5 Tagen durch | im Band |
 | Golfkrieg | 27 bis 28 % der Panzer und 41 bis 42 % der Geschütze aus der Luft zerstört, 17 bis 32 eigene Maschinen verloren | im Band |
 | Leere Abwehr | Ohne Abfangraketen und Jäger kommt jede Rakete durch | erfüllt |
-| Bergkarabach | 199 bis 233 schwere Geräte verloren, 85 bis 91 % davon durch Drohnen und Luft | **einmal ein Gerät unter dem Band** |
-| Bergkarabach, Gelände | **Aserbaidschan gewinnt nichts** | **außerhalb** |
+| Bergkarabach | Sechs Startwerte: 159 bis 243 schwere Geräte verloren, 69 bis 82 % davon durch Drohnen und Luft | **zweimal unter dem Band** (159 und 184 statt 200) |
+| Bergkarabach, Gelände | Aserbaidschan gewinnt in jedem Lauf drei Zellen | im Band |
 | Schwarzes Meer | 9 bis 16 russische Schiffe verloren, ukrainischer Seehandel bei 55 bis 58 % | Handel im Band, **Schiffe einmal um eins über 15** |
 | Vollständige Blockade | Handel ab Tag 14 bei 8 bis 9 %, Rüstung sinkt um 14 bis 15 % | im Band |
 | Rotes Meer | Durchfahrten minus 78 bis 79 %, ägyptischer Seehandel minus 12 %, deutscher kaum betroffen | im Band, Durchfahrten am oberen Rand |
-| Falkland | 2 bis 9 britische Schiffe versenkt, Sieg 29 bis 57 Tage nach der Landung | im Band |
+| Falkland | 3 bis 8 britische Schiffe versenkt, Sieg 41 bis 68 Tage nach der Landung | **einmal acht Tage über dem Band**, seit Phase 9 |
 | Raffinerien | 18 bis 22 % der Kapazität fallen aus, die Ölmenge sinkt um 5 bis 9 % | im Band |
 | Technische Sanktionen | Russland deckt 69 % seines Bedarfs an Chips (ein Startwert) | im Band |
 | Kraftwerke | 32 bis 46 % der Leistung fallen aus, die Rüstung sinkt dadurch um 8 bis 17 % | im Band |
 | Langer Krieg | Ohne Handel gewinnt Russland in einem Jahr 144 bis 285 Zellen mehr als mit Handel | im Band |
 | Rückhalt | sinkt in einem Jahr Krieg um 10 bis 11 Punkte (Ukraine) und 9 bis 10 (Russland) | im Band |
-| Wie Kriege enden | 417 beendete Kriege der KI aus 16 Startwerten: 39 % durch Kapitulation, 61 % durch Vertrag oder Waffenruhe | **am oberen Rand von 40 %**, siehe unten |
-| Kesselschlacht | Ohne Ausbruch fällt der Kessel nach 11 bis 25 Tagen. Beim Ausbruch entkommen 45 bis 54 % der Leute, alles schwere Gerät bleibt zurück | im Band, auf anderen Startwerten **teils darunter** |
+| Wie Kriege enden | 450 beendete Kriege der KI aus 16 unbenutzten Startwerten: 33 % durch Kapitulation, 67 % durch Vertrag oder Waffenruhe | im Band |
+| Kesselschlacht | Zehn Startwerte: Beim Ausbruch ohne Hilfe entkommen 39 bis 73 % der Leute, fast nie ein ganzer Verband. Ohne Ausbruch fällt der Kessel nach 11 bis 18 Tagen | **einmal 39 statt 40 %** |
+| Ausbruch mit Entsatz | Zehn Startwerte: Mit Hilfe von außen kommen alle zehn Brigaden als Verband durch, mit 75 bis 76 % der Leute und rund 18 % des schweren Geräts. Dieselbe Lage ohne Hilfe: keine Brigade, 48 bis 54 % der Leute | im Band |
 | Einbruch | 9 km am Tag ohne Reserve. Mit Eingreifreserve geht im Mittel 54 bis 65 % des Geländes verloren, das ohne sie fällt | im Band, auf anderen Startwerten **teils darüber** |
 | Geheimdienste | Netze bleiben im Median 89 Tage unentdeckt. Nach 142 Tagen trägt ein Netz einen Cyberangriff, 73 von 200 werden so alt | im Band
 | Cyber | Strom 1,5 Tage gestört, Aufklärung 5 Tage | im Band (Dauer ist gesetzt)
@@ -291,6 +301,18 @@ Die Spanne enthielt in jeder Gruppe die tatsächliche Quote. Hohe Werte sind ung
 
 **Zur Kesselschlacht:** Zehn ukrainische Brigaden in einem geschlossenen Ring. Zwei Dinge entstanden erst nach dem ersten Lauf: Wer sich zu Fuß durchschlägt, zählt als entkommen (vorher zählten nur ganze Brigaden, das ergab null), und der Anteil `sickernAnteil` stieg von 0,5 auf 0,6. **Als Verband kam keine Brigade durch**, alle Entkommenen sind Leute ohne Gerät. Auf acht unbenutzten Startwerten lagen zwei Kessel mit 9 und 10 Tagen unter dem Band und ein Ausbruch mit 34 %.
 
+**Zum Ausbruch in Phase 10:** Vorher hielt eine einzelne Brigade eine 45 km breite Zelle tagelang gegen einen ganzen Kessel. Jetzt reißt eine Lücke auf, je nachdem, wie viel der Breite niemand deckt. Greift zugleich eine Armee von außen dieselbe Zelle an, muss der Ring nach zwei Seiten halten. Gemessen in einer Lage dicht an der eigenen Linie:
+
+| Brigaden je Zelle des Rings | Ausbruch allein | Ausbruch mit Entsatz | Nur aushalten |
+| --- | --- | --- | --- |
+| 2 | alle kommen durch | alle kommen durch | fällt nach 17 bis 42 Tagen |
+| 3 | keine Brigade, die Hälfte der Leute | alle kommen durch | fällt nach 15 bis 23 Tagen |
+| 4 | keine Brigade, 48 % der Leute | in drei von sechs Läufen | fällt nach 15 bis 21 Tagen |
+
+Das Ergebnis kippt also schnell zwischen „alle“ und „keiner“, ein Teilerfolg ist selten. Tscherkassy war so ein Teilerfolg, das bildet das Spiel nicht ab. Liegt der Kessel 100 km hinter einer voll besetzten Front, hilft auch der Entsatz nicht.
+
+Die Werte `korridorVerlust`, `korridorGeraet`, `sickernAnteil` (0,6 auf 0,75), `sickernKm` (120 auf 150 km) und `ausbruchGegner` (6 auf 3) wurden nachträglich auf acht bis zwölf Startwerten so eingestellt, dass beide Ausbruchs-Szenarien im Band liegen. Unabhängig geprüft ist das nur auf sechs weiteren Startwerten der Lage dicht an der Linie.
+
 **Zum Einbruch:** Der Aufbau wurde mehrmals geändert, bis ohne Reserve überhaupt ein Einbruch entstand: Das Loch ist jetzt gut 200 km breit, vier russische Armeen greifen an. Gemessen wird das verlorene Gelände im Mittel über zwei Wochen, denn am Ende dieser Zeit war es oft gleich. Die Bänder blieben unverändert. Auf acht unbenutzten Startwerten half die Reserve sechsmal deutlich (31 bis 68 %), einmal wenig (76 %) und einmal nicht (108 %).
 
 **Zu den Verteidigungsarten (Phase 9):** Sie sind nach Spielgefühl abgestimmt, nicht nach einem Vergleichsfall. Gemessen mit der Ukraine auf halber Truppenstärke gegen einen russischen Angriff, 30 Tage, sechs Startwerte:
@@ -304,13 +326,15 @@ Die Spanne enthielt in jeder Gruppe die tatsächliche Quote. Hohe Werte sind ung
 
 **Zu den Kriegsenden in Phase 7:** Weil die KI besser angreift, endeten zunächst 46 % der Kriege durch Kapitulation (382 Kriege, 16 Startwerte). Seit sie schon nach 30 statt 60 Tagen verhandelt (`friedenAbTagen`), sind es 39 %. Eingestellt wurde auf acht Startwerten (37 %), die acht anderen ergaben 42 % und damit knapp zu viel.
 
+**Zu den Kriegsenden in Phase 10:** Auf 16 unbenutzten Startwerten endeten vor der Änderung 42 % der Kriege durch Kapitulation, mehr als die Hälfte davon vor Tag 30, also bevor die KI überhaupt verhandelte. Jetzt rechnet sie ihre verlorenen Einwohner und das Tempo der letzten drei Tage 20 Tage voraus. Kommt sie der Kapitulation nahe und ist unterlegen, verhandelt sie schon ab Tag 4 und gesteht mehr zu. Das ergibt auf denselben 16 Startwerten 33 %. Die Werte wurden vor der Messung gesetzt und danach nicht verändert. Ein zweiter Satz mit weiterem Blick brachte auf acht anderen Startwerten nichts (34 statt 29 %).
+
 **Zum langen Krieg:** In Phase 5 und 6 brach die ukrainische Front mit etwa einem von acht Startwerten spät im Jahr ein. In Phase 7 blieb der Saldo mit allen acht Startwerten bei 1 bis 3 Zellen. Die KI hält jetzt eine Eingreifreserve. Dass sie der Grund ist, wurde nicht einzeln geprüft.
 
 **Zu den Kriegsenden:** In drei Kalibrierläufen in Phase 5 endete auch der Krieg zwischen Russland und der Ukraine durch Vertrag, an Tag 71, 86 und 99. Im Ergebnislauf wurde das nicht einzeln mitgeschrieben. Im Szenario „Langer Krieg“ ist der Friedenswille der KI abgeschaltet.
 
 **Zur Industrie:** Die Mengen in den Szenarien 11 und 13 sind gesetzt: 60 Drohnen am Tag gegen eine Raffinerie, 55 Drohnen und 5 Raketen gegen eine Stadt. Wirkung und Reparaturdauer wurden so eingestellt, dass die Bänder passen. Die Streuung zwischen den Startwerten ist groß.
 
-**Bekannte Abweichung:** Im Bergkarabach-Szenario zermürben die Drohnen den Verteidiger, aber der Durchbruch bleibt aus. Zwei Gründe: Das Szenario kämpft an der heutigen Grenze im Gebirge, nicht im Tiefland, in dem Aserbaidschan 2020 vorankam. Seit Phase 7 bündelt die KI ihre Kräfte, das reicht hier aber nicht: Die Gebirgszellen haben eine Verteidigung von 58 bis 108, auf einer Frontbreite passen nur etwa 25 bis 50 Angriffskraft.
+**Zu Bergkarabach:** Bis Phase 9 gewann Aserbaidschan nichts, weil das Szenario an der heutigen Grenze im Gebirge kämpfte. Entlang der Linie von 1994 kommt es voran, ohne dass ein Spielwert geändert wurde. Auf zehn Startwerten fiel zuerst Schuscha mit Hadrut um Tag 7, dann Füzuli mit Dschabrajil zwischen Tag 16 und 33, dann Agdere oder Sangilan zwischen Tag 20 und 44. **Die Reihenfolge stimmt nicht:** 2020 fiel zuerst das Tiefland im Süden, Schuscha erst am Ende. Bei 45 km großen Zellen liegt Schuscha direkt an der Front. Armenien verliert außerdem eher zu wenig Gerät, die Heeresdaten geben ihm auch nur wenig.
 
 **Zum Seekrieg:** Im Falkland-Szenario zählen argentinische Bombenladungen als Seezielraketen (80 statt der echten Handvoll), weil das Spiel über See nur Raketen kennt. Die Ergebnisse streuen stark. In einem Lauf mit fünf Startwerten lag ein britischer Verlust mit einem Schiff unter dem Band. Die Werte für Küstenraketen, Flugzeuge und Seedrohnen wurden so eingestellt, dass die Bänder passen. Das Verhältnis der drei Ursachen ist nicht belegt.
 
@@ -381,5 +405,11 @@ Die Abweichung aus Phase 1, dass beide Seiten in der Ukraine gleich viel verlier
 61. Dupuy Institute zu [752 Gefechten](https://dupuyinstitute.org/2019/10/31/tests-using-the-752-case-division-level-data-base/) und zu [Westeuropa 1944](https://dupuyinstitute.org/2019/10/22/the-u-s-army-three-to-one-rule/)
 62. [Al Jazeera zur Übermacht bei Charkiw](https://www.aljazeera.com/news/2022/9/12/ukraine-troops-outnumbered-russias-8-times-in-counterattack) und [Jamestown Foundation zum Ablauf](https://jamestown.org/ukrainian-balakliya-kupyansk-offensive-sequence-of-events-mechanics-and-consequences/)
 63. [Kyiv Independent, zehn Tage Kursk](https://kyivindependent.com/10-days-of-kursk-from-first-shot-to-capture-of-sudzha) und [PBS zu den Gebietsgewinnen](https://www.pbs.org/newshour/world/ukraine-controls-nearly-400-square-miles-of-russias-kursk-region-top-commander-says)
+64. [Wikipedia zur Kontaktlinie](https://en.wikipedia.org/wiki/Line_of_Contact_(Nagorno-Karabakh))
+65. [Wikipedia zu den Bezirken um Bergkarabach](https://en.wikipedia.org/wiki/Armenian-occupied_territories_surrounding_Nagorno-Karabakh)
+66. [Büro der Republik Bergkarabach in Washington, armenische Sicht](http://www.nkrusa.org/nk_conflict/references.shtml)
+67. [Turan, aserbaidschanische Sicht](https://www.turan.az/ext/news/2020/10/free/analytics/en/129102.htm)
+68. [Wikipedia zum Feldzug im Aras-Tal](https://en.wikipedia.org/wiki/Aras_Valley_campaign) und [zum Krieg 2020](https://en.wikipedia.org/wiki/Second_Nagorno-Karabakh_War)
+69. [Abschlussarbeit der Karls-Universität Prag](https://dspace.cuni.cz/bitstream/handle/20.500.11956/206497/130449128.pdf?sequence=1&isAllowed=y)
 
 Ausgewertet wurden Zusammenfassungen der Suchmaschine, nicht jeder Artikel im Volltext.
