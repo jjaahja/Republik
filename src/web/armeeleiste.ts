@@ -124,10 +124,25 @@ export const tasten = (l: readonly Kartengruppe[]): number[][] =>
 export const gleich = (x: readonly number[], y: readonly number[]) => x.length === y.length && x.every((n) => y.includes(n));
 
 /** Mitte und Höhe, aus der man alle Brigaden dieser Armeen sieht */
-export function ausschnitt(k: Karte, a: Pick<Ansicht, "truppen">, armeen: readonly number[]): { zelle: number; hoehe: number } | null {
-  const orte = Object.values(a.truppen).flatMap((t) =>
-    armeen.includes(t[T.armee] as number) && t[T.lage] !== 2 ? [t[T.ort] as number] : [],
+export function ausschnitt(
+  k: Karte,
+  a: Pick<Ansicht, "truppen" | "armeen">,
+  armeen: readonly number[],
+): { zelle: number; hoehe: number } | null {
+  const truppen = Object.values(a.truppen).filter((t) => armeen.includes(t[T.armee] as number) && t[T.lage] !== 2);
+  // Wer noch anmarschiert, soll die Karte nicht von der Front wegziehen: Es zählt, wer schon in der Nähe seines Abschnitts ist
+  const vorn = armeen.flatMap((n) => {
+    const x = a.armeen[n];
+    return x?.auftrag === "front" && x.anker >= 0 ? [[n, ortVon(k, x.anker), x.anker] as const] : [];
+  });
+  const da = truppen.filter((t) =>
+    vorn.some(([n, p]) => {
+      if (n !== t[T.armee]) return false;
+      const q = ortVon(k, t[T.ort] as number);
+      return Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < NAH;
+    }),
   );
+  const orte = vorn.length ? [...vorn.map(([, , z]) => z), ...da.map((t) => t[T.ort] as number)] : truppen.map((t) => t[T.ort] as number);
   if (!orte.length) return null;
   const p = orte.map((i) => ortVon(k, i));
   const m = [0, 1, 2].map((c) => p.reduce((y, q) => y + (q[c] as number), 0) / p.length) as Ort;
@@ -137,6 +152,8 @@ export function ausschnitt(k: Karte, a: Pick<Ansicht, "truppen">, armeen: readon
   const weit = p.map(weg).sort((x, y) => x - y)[Math.floor((p.length - 1) * 0.9)] as number;
   return { zelle: orte[nah] as number, hoehe: Math.min(1.4, Math.max(0.12, weit * 2.4)) };
 }
+/** 500 km, gemessen in Erdradien */
+const NAH = 500 / 6371;
 type Ort = [number, number, number];
 const ortVon = (k: Karte, i: number): Ort => {
   const [b, l] = [(breite(k, i) * Math.PI) / 180, (laenge(k, i) * Math.PI) / 180];

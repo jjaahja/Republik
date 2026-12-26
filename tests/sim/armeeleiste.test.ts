@@ -97,4 +97,14 @@ describe("Armeeleiste", () => {
     expect(orte).toContain(x?.zelle);
     expect(ausschnitt(karte, s.a, [])).toBeNull();
   });
+  it("wer noch anmarschiert, zieht die Karte nicht von der Front weg", () => {
+    const { z, r, id } = front();
+    const s = bild(z, r);
+    const vorher = ausschnitt(karte, s.a, [id[0] as number]);
+    const t = Object.values(s.a.truppen).filter((x) => x[T.armee] === id[0]);
+    for (const x of t.slice(0, -1)) x[T.ort] = haupt("JPN");
+    const nachher = ausschnitt(karte, s.a, [id[0] as number]);
+    expect(nachher?.hoehe).toBeLessThanOrEqual((vorher?.hoehe ?? 0) + 0.2);
+    expect(nachher?.zelle).not.toBe(haupt("JPN"));
+  });
 });

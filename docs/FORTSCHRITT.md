@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Die Phasen 0 bis 15 sind gebaut.** Eine weitere ist nicht freigegeben. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
+**Die Phasen 0 bis 16 sind gebaut,** Phase 17 „Das Gefecht vertiefen“ ist freigegeben und dran. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -22,6 +22,27 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 13. Luft und See im selben Plan | Luftunterstützung, Fernschläge und Landungen als eigene Zeilen der Zeitleiste | Eine Operation führt Heer, Luft und See gemeinsam | gebaut |
 | 14. Gefechte führen | Verlauf je Gefecht, Feuer auf eine Stelle zusammenziehen, Vorgaben für Ablösung und Verluste je Armeegruppe | Man sieht, wann und warum ein Gefecht kippte, und kann es rechtzeitig beeinflussen | gebaut |
 | 15. Ein Gegner, der mitdenkt | Die KI zieht Feuer zusammen, deutet Vorbereitungen, plant Operationen in Phasen und achtet auf Verluste | Wer vor einer KI aufmarschiert, trifft auf Reserven, und sie greift selbst mit Plan an | **nur teilweise erreicht:** Abwehrfeuer ist an, der Rest gebaut, aber ohne messbaren Nutzen und deshalb aus |
+| 16. Führen auf der Karte | Leiste der Armeen mit Befehlen und Tasten, Front mit Farbe und Richtung, Geländegewinn, Gefechte auf der Front | Eine Armeegruppe greift mit höchstens halb so vielen Klicks an wie vorher, und man sieht ohne Menü, wo es gut oder schlecht läuft | gebaut |
+| 17. Das Gefecht vertiefen | Angriffsweise, Kampf um Städte in Abschnitten, Erfahrung der Brigaden | Jede Angriffsweise gewinnt mindestens eine Lage und verliert eine andere | dran |
+
+## Phase 16: Ergebnis
+
+- [x] **Leiste der Armeen** am unteren Rand, nach Armeegruppen geordnet: Brigaden, Kampffähigkeit, Vorbereitung, Stand der Gefechte, gewonnene und verlorene Orte. Einklappbar, am Handy eine wischbare Zeile
+- [x] **Befehle direkt daneben:** Front, Ziel, Linie, Keil, Rückfall, Feuer, Start, Halt, Gruppe. Sie gelten genau für die Auswahl. Was gerade nicht geht, nennt den Grund
+- [x] **Tasten am PC:** 1 bis 9 wählt, F Z L K R B S H befiehlt, Umschalt nimmt dazu, Escape geht eine Ebene zurück. Rechtsklick setzt das Ziel
+- [x] **Ziel setzen und angreifen in einem Schritt.** Vorher 8 Klicks, jetzt 3 am PC und 4 am Handy (mit echten Klicks im alten und im neuen Stand gezählt)
+- [x] **Front mit Farbe und Richtung:** grün, wo wir vorrücken, rot, wo wir weichen, dazu Winkel für die Richtung. Gewonnenes Gelände ist grün gefüllt, verlorenes rot schraffiert, wahlweise für 24 Stunden oder 3 Tage
+- [x] **Gefechtspunkte liegen auf der Front,** Truppenzeichen weichen aus. Größe nach Brigaden, ein Keil zeigt, wer angreift
+- [x] **Pfeile mit demselben Ziel verschmelzen** und füllen sich mit dem Weg, den die Armee geschafft hat
+- [x] **Hinweis am Mauszeiger** zu Gefecht und Truppenzeichen, ohne Klick
+- [x] **Beim Öffnen im Krieg** zeigt die Karte die Front, nicht mehr die Mitte des Landes
+- [x] Kein neues `SCHEMA`, keine neuen Daten vom Server
+
+**Tests:** 333 für Regeln und Karte, 21 für den Server, 58 Browserschritte bei 360 und 1280 px. Neu: eine Gruppe ganz über die Leiste führen, am PC mit Tasten.
+
+**Bildrate:** Im selben Krieg, beim Ziehen und mit Grafik in Software, braucht das Skript 0,5 bis 2,1 ms je Bild, vorher 0,5 bis 3,9 ms. Weil sich der Startausschnitt geändert hat, belegt das nur: nicht langsamer. Auf echter Grafikkarte ist weiter nichts gemessen.
+
+**Verschoben:** Der Rückblick über 7 Tage kommt mit Phase 17, weil er einen neuen gespeicherten Stand braucht (Entscheidung W138).
 
 ## Phase 15: Ergebnis
 
@@ -450,3 +471,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **26.12.2026:** Phase 13 gebaut: Luft, Fernschläge und Flotten in Operationen, Vorschlag des Stabs dazu.
 - **26.12.2026:** Phase 12 gebaut: Operationen in Phasen, Zeitleiste, Planspiel, gemeinsame Operationen.
 - **26.12.2026:** Phase 15 gebaut: Die KI zieht in der Abwehr Feuer zusammen. Deuten, Operationen in Phasen und Verlustgrenze sind fertig, aber ohne messbaren Nutzen und deshalb aus.
+- **26.12.2026:** Phase 16 gebaut: Leiste der Armeen mit Befehlen und Tasten, Front mit Farbe und Richtung, Geländegewinn auf der Karte.

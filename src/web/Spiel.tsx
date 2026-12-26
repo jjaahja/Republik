@@ -573,9 +573,16 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     if (!da || !start.current) return;
     start.current = false;
     const s = staatNr(da.karte, a.ich.staat);
-    // Im Krieg gleich dorthin, wo gekämpft wird
-    const vorn = Object.keys(a.armeen).filter((n) => a.armeen[Number(n)]?.auftrag === "front");
-    const x = Object.keys(a.gefechte).length ? ausschnitt(da.karte, a, vorn.map(Number)) : null;
+    // Im Krieg gleich dorthin, wo die eigenen Armeen dem Gegner gegenüberstehen
+    const wer = seitenVon(da.karte, a);
+    const vorn = Object.entries(a.armeen).filter(
+      ([, x]) => x.auftrag === "front" && (x.gegner < 0 ? wer.includes(FEIND) : wer[x.gegner] === FEIND),
+    );
+    const x = ausschnitt(
+      da.karte,
+      a,
+      vorn.map(([n]) => Number(n)),
+    );
     if (x) da.globus.fliegeZuZelle(x.zelle, Math.max(0.25, x.hoehe));
     else if (s >= 0) da.globus.fliegeZuStaat(s);
   }, [da, a]);

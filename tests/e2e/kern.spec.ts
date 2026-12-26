@@ -595,8 +595,9 @@ test("Operation in Phasen planen, verschieben, starten und eine Phase anhalten",
   await knopf(anna, "Operation starten").click();
   await tempo(anna, 4);
   await expect(op).toContainText("Läuft, Phase 1 von 3", { timeout: 30_000 });
+  // Erst wenn eine Spielstunde vergangen ist, greift Phase 1 an
+  await expect(op.locator(".phasenkopf").nth(0)).toContainText("Greift an", { timeout: 30_000 });
   await tempo(anna, 0);
-  await expect(op.locator(".phasenkopf").nth(0)).toContainText("Greift an");
   await expect(op.locator(".einsaetze")).toContainText("läuft");
   await knopf(anna, "Phase anhalten").click();
   await expect(op.locator(".phasenkopf").nth(0)).toContainText("Steht");
