@@ -29,6 +29,16 @@ const an = (x: ArmeeSicht) => x.auftrag === "front" || x.auftrag === "linie";
 const plusVon = (x: ArmeeSicht) => Math.round(x.plan * spiel.armee.planBonus * 100);
 const rund = (km: number) => `${zahl(Math.max(10, Math.round(km / 10) * 10))} km`;
 
+/** Linie, Stoßkeil oder Rückfalllinie auf der Karte zeichnen lassen */
+export const zeichneFuer = (s: Steuerung, was: Zeichenmodus["was"], wer: number[]) =>
+  s.frage({
+    art: "zeichnen",
+    was,
+    armeen: wer,
+    zuege: [],
+    dazu: wer.some((n) => zieleVon(s.a.armeen[n] as ArmeeSicht).length > 0),
+    ausbau: was === "rueckfall" && wer.some((n) => s.a.armeen[n]?.ausbau),
+  });
 /** Werkzeuge und Schalter für eine Armee oder eine ganze Gruppe */
 export function Schlachtplan({ s, armeen }: { s: Steuerung; armeen: number[] }) {
   const { a } = s;
@@ -42,15 +52,7 @@ export function Schlachtplan({ s, armeen }: { s: Steuerung; armeen: number[] }) 
   const dran = l.filter(([, x]) => x.auftrag === "front").map(([n]) => n);
   const bereit = dran.length === l.length;
   const einzeln = l.length === 1 ? (l[0] as (typeof l)[number]) : null;
-  const zeichne = (was: Zeichenmodus["was"], wer: number[]) =>
-    s.frage({
-      art: "zeichnen",
-      was,
-      armeen: wer,
-      zuege: [],
-      dazu: wer.some((n) => zieleVon(a.armeen[n] as ArmeeSicht).length > 0),
-      ausbau: was === "rueckfall" && wer.some((n) => a.armeen[n]?.ausbau),
-    });
+  const zeichne = (was: Zeichenmodus["was"], wer: number[]) => zeichneFuer(s, was, wer);
   const mitRueckfall = l.filter(([n]) => a.linien[n]?.rueckfall.length);
   const zurueck = mitRueckfall.filter(([, x]) => x.auftrag === "front").map(([n]) => n);
   const hinten = l.filter(([, x]) => x.auftrag === "linie").map(([n]) => n);

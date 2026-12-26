@@ -640,6 +640,17 @@ export function Zielkarte({
       >
         {n > 1 ? `Als ${n}. Etappe übernehmen` : "Als Ziel übernehmen"}
       </Knopf>
+      {!(eigen || frei || !b) && seiten.includes(FEIND) && !l.some(([, x]) => landet(x) || laeuft(x)) && (
+        <Knopf
+          voll
+          tu={async () => {
+            if (!schon && !(await setzeZiele(l, (alt) => (alt.includes(zelle) ? alt : [...alt, zelle])))) return;
+            if ((await welt.tu({ typ: "angriff.start", armeen: l.map(([x]) => x), in: 0 }, "Der Plan läuft.")).ok) fertig(true);
+          }}
+        >
+          {schon ? "Sofort angreifen" : "Übernehmen und sofort angreifen"}
+        </Knopf>
+      )}
     </div>
   );
 }

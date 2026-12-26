@@ -374,9 +374,11 @@ progress::-moz-progress-bar {
   pointer-events: auto;
 }
 .ebenenblock {
+  position: absolute;
+  z-index: 3;
+  inset: auto 8px calc(76px + var(--unten));
   display: none;
   gap: 8px;
-  padding-bottom: 8px;
 }
 .ebenenblock.auf {
   display: grid;
@@ -978,7 +980,8 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   .mein {
     padding: 0 2px 0 10px;
   }
-  .verdeckt {
+  .verdeckt,
+  .unten:has(~ .ebenenblock.auf) {
     display: none;
   }
 }
@@ -1021,9 +1024,8 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
     padding-bottom: 16px;
   }
   .ebenenblock {
-    display: grid;
-    justify-items: center;
-    padding: 0;
+    inset: auto 16px 164px auto;
+    width: 300px;
   }
   .nur-schmal {
     display: none !important;
@@ -1061,15 +1063,6 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
     margin-left: auto;
     font-size: 0.8rem;
   }
-  .legende {
-    justify-self: center;
-    max-width: 640px;
-    justify-content: center;
-  }
-  .ebenen {
-    flex-wrap: nowrap;
-    width: 500px;
-  }
   .auskunft {
     inset: 72px auto auto 12px;
     width: 372px;
@@ -1078,9 +1071,13 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
     border-radius: 18px;
     padding: 6px 22px 24px;
   }
-  .auskunft ~ .unten,
+  .unten {
+    width: max-content;
+    max-width: calc(100% - 168px);
+  }
   .unten.verdeckt {
     left: calc(50% + 192px);
+    max-width: calc(100% - 552px);
   }
 }
 
@@ -1518,23 +1515,14 @@ input::placeholder {
   clip-path: inset(50%);
 }
 .legende .rund-zeichen,
-.legende .punkt-zeichen,
-.legende .raute-zeichen {
-  border-radius: 50%;
+.legende .gewonnen-zeichen,
+.legende .verloren-zeichen {
+  width: 14px;
+  height: 10px;
+  background: #2fd183;
 }
-.legende .punkt-zeichen,
-.legende .raute-zeichen {
-  width: 9px;
-  height: 9px;
-  background: #1f9d62;
-  box-shadow: 0 0 0 1.5px #ffffff;
-}
-.legende .raute-zeichen {
-  width: 8px;
-  height: 8px;
-  border-radius: 1px;
-  background: #d23b2f;
-  rotate: 45deg;
+.legende .verloren-zeichen {
+  background: repeating-linear-gradient(135deg, #a31f16 0 2px, #e98a80 2px 5px);
 }
 .stand {
   position: relative;
@@ -2023,7 +2011,7 @@ input::placeholder {
   border-radius: 4px;
   background: linear-gradient(90deg, #5233c0 48%, #ffffff 48% 54%, #bd5600 54%);
 }
-.unten.weicht {
+.weicht {
   visibility: hidden;
 }
 
@@ -2796,4 +2784,315 @@ form.auswahl > .zuteilung {
 }
 .wendepunkte .kippt {
   font-weight: 650;
+}
+
+/* ---------- Armeeleiste ---------- */
+.armeeleiste {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.armeekarten,
+.befehlszeile {
+  min-width: 0;
+  background: var(--glas);
+  border-radius: 14px;
+  box-shadow: var(--schatten);
+}
+.armeekarten {
+  display: flex;
+  align-items: stretch;
+  justify-self: start;
+  max-width: 100%;
+}
+.armeeleiste.zu .armeekarten {
+  width: max-content;
+}
+.klappe {
+  flex: none;
+  align-self: center;
+}
+.armeekarten > ul {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 8px 6px 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rahmen) transparent;
+}
+.armeekarten ul ul {
+  display: flex;
+  gap: 4px;
+}
+.armeekarten .mit-namen {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  margin: -3px 0;
+  border-radius: 10px;
+  background: rgb(157 208 220 / 0.14);
+}
+.gruppenname {
+  width: 84px;
+  display: grid;
+  align-content: space-between;
+  justify-items: start;
+  padding: 5px 7px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 0.85rem;
+  font-weight: 620;
+}
+.gruppenname span {
+  max-width: 100%;
+  overflow: hidden;
+  line-height: 1.15;
+  hyphens: auto;
+  text-align: left;
+}
+.gruppenname .fuss {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.gruppenname[aria-pressed="true"] {
+  background: var(--tinte);
+  color: var(--auf-hell);
+}
+.armeekarte {
+  position: relative;
+  width: 108px;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-height: 62px;
+  padding: 4px 7px 6px;
+  border: 0;
+  border-top: 4px solid;
+  border-radius: 7px;
+  background: var(--blatt2);
+  text-align: left;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.armeekarte[aria-pressed="true"] {
+  background: var(--tinte);
+  color: var(--auf-hell);
+}
+.armeekarte .zeile {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+.armeekarte strong {
+  overflow: hidden;
+  font-weight: 620;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.armeekarte .schwerpunkt-zeichen {
+  flex: none;
+}
+.armeeleiste .taste {
+  display: none;
+}
+.standpunkt {
+  margin-left: auto;
+  min-width: 24px;
+  height: 20px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.standpunkt.gut {
+  background: #17794b;
+}
+.standpunkt.offen {
+  background: #f2c14e;
+  color: var(--auf-hell);
+}
+.standpunkt.schlecht {
+  background: #b3261e;
+}
+.staerke {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(6 26 38 / 0.45);
+}
+.staerke i {
+  display: block;
+  height: 100%;
+  background: var(--eigen);
+}
+.armeekarte[aria-pressed="true"] .staerke {
+  background: rgb(6 26 38 / 0.22);
+}
+.armeekarte[aria-pressed="true"] .staerke i:not([class]) {
+  background: #1f7fae;
+}
+.staerke .gut {
+  background: #2fb877;
+}
+.staerke .offen {
+  background: #e0a62b;
+}
+.staerke .schlecht {
+  background: #e4533f;
+}
+.befehlszeile {
+  display: grid;
+  gap: 2px;
+  padding: 6px 4px 4px;
+}
+.befehlszeile p {
+  display: flex;
+  gap: 8px;
+  padding: 0 8px;
+  overflow: hidden;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.befehlszeile p span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--tinte2);
+  text-overflow: ellipsis;
+}
+.befehlszeile > div {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.befehlszeile button {
+  position: relative;
+  flex: 1 0 auto;
+  min-width: 58px;
+  min-height: 50px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: 0.78rem;
+  font-weight: 560;
+  line-height: 1.2;
+}
+.befehlszeile button[aria-disabled="true"] {
+  color: #7d9aa4;
+}
+.befehlszeile .los {
+  background: var(--eigen);
+  color: var(--auf-hell);
+}
+@media (hover: hover) {
+  .befehlszeile button:hover:not(.los),
+  .armeekarte:hover:not([aria-pressed="true"]),
+  .gruppenname:hover:not([aria-pressed="true"]) {
+    background: #245266;
+  }
+}
+@media (min-width: 900px) and (hover: hover) {
+  .armeeleiste .taste {
+    display: grid;
+    place-items: center;
+    flex: none;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    background: rgb(6 26 38 / 0.45);
+    color: #d3e6ea;
+    font: normal 650 0.7rem / 1 var(--text);
+  }
+  .befehlszeile .taste {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+  }
+}
+@media (min-width: 900px) {
+  .armeeleiste {
+    justify-items: center;
+  }
+  .armeekarten {
+    justify-self: center;
+  }
+  .befehlszeile {
+    max-width: 100%;
+    width: max-content;
+  }
+  .befehlszeile p {
+    max-width: 640px;
+  }
+  .befehlszeile button {
+    min-width: 66px;
+  }
+}
+.armeekarte .plus,
+.armeekarte .minus {
+  font-size: 0.78rem;
+  color: #7df0b4;
+}
+.armeekarte .minus {
+  color: #ffb3a6;
+}
+.armeekarte[aria-pressed="true"] .plus {
+  color: #17794b;
+}
+.armeekarte[aria-pressed="true"] .minus {
+  color: #b3261e;
+}
+.kurzinfo {
+  position: absolute;
+  z-index: 6;
+  max-width: 280px;
+  display: grid;
+  gap: 1px;
+  padding: 7px 11px 8px;
+  border-radius: 9px;
+  background: var(--tinte);
+  color: var(--auf-hell);
+  box-shadow: var(--schatten);
+  font-size: 0.84rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.rueckblick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0;
+  padding: 6px 12px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--glas);
+  font-size: 0.85rem;
+}
+.rueckblick legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  color: var(--tinte2);
+}
+.rueckblick label {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }

@@ -13,6 +13,8 @@ export type Tafel =
   | { art: "ort"; zelle: number }
   | { art: "armee"; id: number }
   | { art: "gruppe"; id: number }
+  /** In der Armeeleiste gewählt. Dazu gehört keine Tafel, die Karte bleibt frei. */
+  | { art: "armeen"; ids: number[] }
   /** Einzelne Brigaden, von Hand geführt */
   | { art: "auswahl"; ids: number[] }
   /** Laufendes Gefecht um diese Zelle, sonst das jüngste dort. id: ein bestimmtes, auch beendetes */
@@ -118,6 +120,7 @@ export function armeenIm(tafel: Tafel | null, modus: Modus | null, a: Pick<Ansic
   if (modus && "armeen" in modus) return modus.armeen;
   if (modus || !tafel) return [];
   if (tafel.art === "armee") return tafel.id ? [tafel.id] : [];
+  if (tafel.art === "armeen") return tafel.ids.filter((n) => a.armeen[n]);
   if (tafel.art === "plan" || tafel.art === "feuer") return tafel.armeen;
   if (tafel.art === "operation" || tafel.art === "einsatz")
     return (a.operationen[tafel.art === "einsatz" ? tafel.operation : tafel.id]?.phasen ?? [])

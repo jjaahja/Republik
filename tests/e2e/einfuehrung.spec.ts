@@ -173,11 +173,9 @@ test("Einführung von Anfang bis Ende, der eigene Spielstand bleibt unberührt",
   await bild(page, "6");
 
   await schritt(page, 6, "Nachschub ansehen");
-  // Am Handy liegen die Ebenen hinter einem Knopf, am PC stehen sie immer offen
-  if (w < 900) {
-    await folge(page, "Schließen");
-    await folge(page, "Karte");
-  }
+  // Die Ebenen liegen hinter einem Knopf, am Handy verdeckt ihn die offene Tafel
+  if (w < 900) await folge(page, "Schließen");
+  await folge(page, "Karte");
   await folge(page, "Nachschub");
   await schritt(page, 7, "Gelände gewinnen");
   await folge(page, /^Stufe 4,/);

@@ -66,6 +66,10 @@ export interface Pfeil {
   phase: number;
   /** Armee eines Verbündeten */
   fremd: boolean;
+  /** Schon zurückgelegter Anteil des Wegs, 0 bis 1 */
+  weit: number;
+  /** So viele Armeen stehen hinter diesem Pfeil */
+  zahl: number;
 }
 
 const RAD = Math.PI / 180;
@@ -205,6 +209,112 @@ function ruecke(l: Marke[], d: number) {
   }
 }
 
+interface Platz {
+  x: number;
+  y: number;
+  b: number;
+}
+/**
+ * Rückt Truppenzeichen von den Gefechtspunkten weg, damit die Punkte auf der Front frei liegen, und dann voneinander.
+ * Weiter als `hoechstens` Bildpunkte verlässt kein Zeichen seinen Ort.
+ */
+export function raeume(l: readonly Platz[], punkte: readonly { x: number; y: number; r: number }[], hoechstens = 30) {
+  const ort = l.map(({ x, y }) => ({ x, y }));
+  const setze = (i: number, dx: number, dy: number) => {
+    const [z, o] = [l[i] as Platz, ort[i] as { x: number; y: number }];
+    z.x = Math.min(o.x + hoechstens, Math.max(o.x - hoechstens, z.x + dx));
+    z.y = Math.min(o.y + hoechstens, Math.max(o.y - hoechstens, z.y + dy));
+  };
+  for (let runde = 0; runde < 5; runde++) {
+    let bewegt = false;
+    for (let i = 0; i < l.length; i++) {
+      const z = l[i] as Platz;
+      for (let j = i + 1; j < l.length; j++) {
+        const o = l[j] as Platz;
+        const oy = HOCH - Math.abs(o.y - z.y);
+        if (oy <= 0) continue;
+        const ox = (z.b + o.b) / 2 - Math.abs(o.x - z.x);
+        if (ox <= 0) continue;
+        bewegt = true;
+        if (oy <= ox) {
+          const s = (o.y >= z.y ? oy : -oy) / 2;
+          setze(i, 0, -s);
+          setze(j, 0, s);
+        } else {
+          const s = (o.x >= z.x ? ox : -ox) / 2;
+          setze(i, -s, 0);
+          setze(j, s, 0);
+        }
+      }
+    }
+    // Zuletzt die Punkte: Sie haben Vorrang
+    for (const p of punkte)
+      for (let i = 0; i < l.length; i++) {
+        const z = l[i] as Platz;
+        const oy = HOCH / 2 + p.r + 2 - Math.abs(z.y - p.y);
+        const ox = z.b / 2 + p.r + 2 - Math.abs(z.x - p.x);
+        if (ox <= 0 || oy <= 0) continue;
+        bewegt = true;
+        if (oy <= ox) setze(i, 0, z.y >= p.y ? oy : -oy);
+        else setze(i, z.x >= p.x ? ox : -ox, 0);
+      }
+    if (!bewegt) return;
+  }
+}
+/** Pfeil auf dem Bildschirm */
+export interface Bildpfeil {
+  f: Pfeil;
+  von: { x: number; y: number };
+  nach: { x: number; y: number };
+}
+/** Armeen mit demselben Ziel teilen sich einen breiten Pfeil, solange sie auf dem Bildschirm nah beieinander starten */
+export function buendle(l: readonly Bildpfeil[], nah = 120): Bildpfeil[] {
+  const frei: Bildpfeil[] = [];
+  const buendel: { l: Bildpfeil[]; von: { x: number; y: number }; nach: { x: number; y: number } }[] = [];
+  const mittel = (p: readonly { x: number; y: number }[]) => ({
+    x: p.reduce((s, q) => s + q.x, 0) / p.length,
+    y: p.reduce((s, q) => s + q.y, 0) / p.length,
+  });
+  for (const p of l) {
+    if (p.f.nr !== 1 || p.f.zange || p.f.fremd) {
+      frei.push(p);
+      continue;
+    }
+    const da = buendel.find(
+      ({ l: [erster], von, nach }) =>
+        erster?.f.los === p.f.los &&
+        erster.f.gewaehlt === p.f.gewaehlt &&
+        erster.f.breit === p.f.breit &&
+        Math.hypot(nach.x - p.nach.x, nach.y - p.nach.y) < nah / 4 &&
+        Math.hypot(von.x - p.von.x, von.y - p.von.y) < nah,
+    );
+    if (!da) buendel.push({ l: [p], von: p.von, nach: p.nach });
+    else {
+      da.l.push(p);
+      da.von = mittel(da.l.map((x) => x.von));
+      da.nach = mittel(da.l.map((x) => x.nach));
+    }
+  }
+  const schnitt = (l: readonly Bildpfeil[], was: "plan" | "weit") => l.reduce((s, p) => s + p.f[was], 0) / l.length;
+  return [
+    ...frei,
+    ...buendel.map(({ l, von, nach }) => {
+      const f = (l[0] as Bildpfeil).f;
+      return {
+        f: {
+          ...f,
+          plan: schnitt(l, "plan"),
+          weit: schnitt(l, "weit"),
+          phase: l.every((p) => p.f.phase === f.phase) ? f.phase : 0,
+          zahl: l.length,
+        },
+        von,
+        nach,
+      };
+    }),
+  ];
+}
+
 // ---------- Zeichnung ----------
 
 export const TINTE = "#0b2a39";
@@ -337,7 +447,10 @@ export function zeichne(s: CanvasRenderingContext2D, m: Marke, x: number, y: num
   s.globalAlpha = 1;
 }
 
-/** Gebogener Pfeil vom Frontabschnitt zum Ziel. Während der Vorbereitung füllt er sich, beim Angriff ist er voll. */
+/**
+ * Gebogener Pfeil vom Frontabschnitt zum Ziel. Hell mit dünnem Rand: Der Plan wird vorbereitet, die Füllung zeigt wie weit.
+ * Kräftig: Der Angriff läuft, dunkel ist der Weg, der schon geschafft ist. Je mehr Armeen, desto breiter.
+ */
 export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: number }, z: { x: number; y: number }, f: Pfeil) {
   const lang = Math.hypot(z.x - a.x, z.y - a.y);
   if (lang < 14) return;
@@ -346,7 +459,7 @@ export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: num
   const dy = (z.y - a.y) / lang;
   const bauch = lang * (f.zange ? 0.28 * f.zange : 0.13);
   const m = { x: (a.x + z.x) / 2 - dy * bauch, y: (a.y + z.y) / 2 + dx * bauch };
-  const kopf = Math.min(f.breit ? 34 : 22, lang * 0.4);
+  const kopf = Math.min(f.breit ? 34 : 18 + 4 * Math.min(f.zahl, 5), lang * 0.4);
   const n = 18;
   const bahn = (t: number) => {
     const u = 1 - t;
@@ -375,7 +488,7 @@ export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: num
     return;
   }
   const ende = 1 - kopf / lang;
-  const [dick, spitz] = f.breit ? [Math.min(38, lang * 0.3), 0.35] : [Math.min(13, lang * 0.12), 0.55];
+  const [dick, spitz] = f.breit ? [Math.min(38, lang * 0.3), 0.35] : [Math.min(9 + 5 * Math.min(f.zahl, 5), lang * 0.2), 0.5];
   const breit = (t: number) => dick * (1 - spitz * (t / ende)) * 0.5 + 1.5;
   const links: [number, number][] = [];
   const rechts: [number, number][] = [];
@@ -402,16 +515,17 @@ export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: num
   s.strokeStyle = f.gewaehlt ? "#ffffff" : "rgb(255 255 255 / 0.75)";
   s.lineWidth = f.gewaehlt ? 5 : 3.5;
   s.stroke(form);
-  s.fillStyle = f.los ? farbe : f.fremd ? "rgb(203 240 220 / 0.6)" : "rgb(196 235 255 / 0.55)";
+  const anteil = f.los ? f.weit : f.plan;
+  s.fillStyle = f.fremd ? (f.los ? farbe : "rgb(203 240 220 / 0.6)") : f.los ? "rgb(52 146 199 / 0.88)" : "rgb(196 235 255 / 0.5)";
   s.fill(form);
-  if (!f.los && f.plan > 0) {
+  if (anteil > 0) {
     s.save();
     s.clip(form);
-    // Halbebene quer zur Richtung, wächst mit der Vorbereitung
-    const r = lang * f.plan;
+    // Halbebene quer zur Richtung, wächst mit der Vorbereitung oder dem Weg
+    const r = lang * anteil;
     s.translate(a.x, a.y);
     s.rotate(Math.atan2(dy, dx));
-    s.fillStyle = farbe;
+    s.fillStyle = f.los && !f.fremd ? "#07415f" : farbe;
     s.fillRect(-20, -lang, r + 20, lang * 2);
     s.restore();
   }

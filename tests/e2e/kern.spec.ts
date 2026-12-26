@@ -45,7 +45,9 @@ async function passt(p: Page) {
       const r = (e.closest("label") ?? e).getBoundingClientRect();
       if (!r.width) continue;
       const n = e.textContent?.slice(0, 30) || e.getAttribute("aria-label") || e.id;
-      if (r.right > b + 1 || r.left < -1) f.push(`${n}: ragt hinaus`);
+      // In der wischbaren Zeile der Armeen zählt nur die Zeile selbst
+      const zeile = e.closest(".armeekarten > ul, .befehlszeile")?.getBoundingClientRect() ?? r;
+      if (zeile.right > b + 1 || zeile.left < -1) f.push(`${n}: ragt hinaus`);
       if (r.height < 43) f.push(`${n}: nur ${r.height} px hoch`);
     }
     return f;
@@ -438,6 +440,45 @@ test("Armeegruppe führen und Brigaden einzeln befehligen", async () => {
   await knopf(anna, "An den General").click();
   await expect(knopf(anna, "An den General")).toHaveCount(0);
   await knopf(anna, "Schließen").click();
+});
+
+test("Armeegruppe über die Leiste führen: wählen, Ziel, Start, Halt", async () => {
+  // Am PC mit Tasten, am Handy mit dem Finger
+  const pc = (anna.viewportSize()?.width ?? 0) >= 900;
+  const leiste = anna.getByRole("region", { name: "Armeen führen" });
+  const befehl = (name: string, taste: string) =>
+    pc ? anna.keyboard.press(taste) : leiste.getByRole("button", { name, exact: true }).click();
+  await expect(leiste.getByRole("toolbar")).toHaveCount(0);
+  if (pc) await anna.keyboard.press("1");
+  else await leiste.getByRole("button", { name: /^Auswahl Gruppe Pruth/ }).click();
+  await expect(leiste.getByRole("button", { name: /^Auswahl Gruppe Pruth, 2 Armeen/ })).toHaveAttribute("aria-pressed", "true");
+  // Die Karte bleibt frei, es öffnet sich keine Tafel
+  await expect(anna.getByRole("complementary")).toHaveCount(0);
+  await expect(leiste.getByRole("toolbar", { name: "Befehle" })).toBeVisible();
+  await expect(leiste.getByRole("button", { name: "Keil", exact: true })).toHaveAttribute("aria-disabled", "true");
+  await passt(anna);
+  await bild(anna, "11-leiste");
+  await befehl("Ziel", "z");
+  // Das Ziel steht schon im Plan der Zange, angreifen geht trotzdem gleich von hier
+  await suche(anna, "chișinău");
+  await expect(anna.locator(".zielkarte")).toContainText("Chișinău");
+  await passt(anna);
+  await bild(anna, "11-ziel");
+  await knopf(anna, /sofort angreifen$/i).click();
+  await expect(leiste.getByRole("button", { name: "Halt", exact: true })).toHaveAttribute("aria-disabled", "false");
+  await expect(leiste.getByRole("button", { name: "Start", exact: true })).toHaveAttribute("aria-disabled", "true");
+  await befehl("Halt", "h");
+  await expect(leiste.getByRole("button", { name: "Halt", exact: true })).toHaveAttribute("aria-disabled", "true");
+  // Eine einzelne Armee der Gruppe, danach alles wieder abwählen
+  await leiste.locator(".armeekarte").first().click();
+  await expect(leiste.getByRole("button", { name: "Keil", exact: true })).toHaveAttribute("aria-disabled", "false");
+  if (pc) await anna.keyboard.press("Escape");
+  else
+    await leiste
+      .locator(".armeekarte")
+      .first()
+      .click({ modifiers: ["Shift"] });
+  await expect(leiste.getByRole("toolbar")).toHaveCount(0);
 });
 
 test("Operation in Phasen planen, verschieben, starten und eine Phase anhalten", async () => {

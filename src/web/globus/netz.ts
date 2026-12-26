@@ -166,17 +166,28 @@ export function grenzen(k: Karte, kontrolle: Uint8Array, p: Int16Array): Strecke
   for (let i = 0; i < staat.length; i += 2) art.push(1);
   return strecken(l.concat(staat), art, p);
 }
-/** Linien zwischen eigener oder verbündeter Hand und dem Feind. Art 0: Schein, 1: Linie */
-export function frontlinien(k: Karte, besitz: Uint8Array, seite: (staat: number) => number, p: Int16Array): Strecken {
-  const l: number[] = [];
+/** Stück Front: unsere Zelle, die des Gegners, zwei Ecken */
+export type Frontkante = readonly [hier: number, dort: number, v: number, w: number];
+/** Wohin sich die Front an dieser Stelle bewegt: 1 vorwärts, -1 zurück, 0 ruhig */
+export type Bewegung = (hier: number, dort: number) => -1 | 0 | 1;
+/** Kanten zwischen uns und dem Gegner */
+export function frontkanten(k: Karte, besitz: Uint8Array, seite: (staat: number) => number): Frontkante[] {
+  const l: Frontkante[] = [];
   kanten(k, (a, b, v, w) => {
     if (besitz[a] === besitz[b]) return;
     const x = seite(besitz[a] as number);
     const y = seite(besitz[b] as number);
-    if ((x === FEIND && (y === ICH || y === FREUND)) || (y === FEIND && (x === ICH || x === FREUND))) l.push(v, w);
+    if (y === FEIND && (x === ICH || x === FREUND)) l.push([a, b, v, w]);
+    else if (x === FEIND && (y === ICH || y === FREUND)) l.push([b, a, v, w]);
   });
-  const n = l.length / 2;
-  return strecken(l.concat(l), [...new Array<number>(n).fill(0), ...new Array<number>(n).fill(1)], p);
+  return l;
+}
+/** Art 0: dunkler Saum, 1: ruhig, 2: Wir rücken vor, 3: Wir weichen */
+export function frontlinien(l: readonly Frontkante[], lage: Bewegung, p: Int16Array): Strecken {
+  const ecken = l.flatMap(([, , v, w]) => [v, w]);
+  const art = l.map(([hier, dort]) => [1, 2, 3].at(lage(hier, dort)) as number);
+  // -1 trifft den letzten Eintrag, 0 den ersten
+  return strecken(ecken.concat(ecken), [...new Array<number>(l.length).fill(0), ...art], p);
 }
 /** Umriss einer Zellmenge */
 export function umriss(k: Karte, zellen: (i: number) => boolean, liste: number[], art: number, p: Int16Array, mitKueste = false): Strecken {

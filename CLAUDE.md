@@ -71,6 +71,7 @@ src/shared/       Aktionsschema, Nachrichten, Deltas (teilsendung.ts), Kartenfor
                   Sprengköpfe, Satelliten und Stufen der Leiter (atommaechte.ts),
                   Staatenliste und Streitkräfte (erzeugt)
 src/web/          React-Oberfläche: Spiel.tsx (Karte und Kartenmodi), Heer, Angriff, Verband, Gefecht, Ruestung, Aussen.
+                  Armeeleiste.tsx mit armeeleiste.ts für Auswahl, Befehle und Tasten am unteren Rand, Kurzinfo.tsx für Hinweise am Mauszeiger.
                   Schlachtplan.tsx mit frontlage.ts für Front wählen, Linien und Keile, globus/planbild.ts zeichnet sie.
                   Operation.tsx mit aussicht.ts für Schwerpunkt, Bereitschaft, Zange, Kessel und Aussicht.
                   Unternehmen.tsx mit zeitleiste.ts für Operationen in Phasen, Planspiel.tsx mit planspiel.ts zum Durchspielen.

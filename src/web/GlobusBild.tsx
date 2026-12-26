@@ -17,7 +17,7 @@ import {
   type Weg,
 } from "./globus/globus.ts";
 import { ladeWelt } from "./globus/laden.ts";
-import type { Rgb } from "./globus/netz.ts";
+import type { Bewegung, Rgb } from "./globus/netz.ts";
 import { Knopf } from "./teile.tsx";
 
 export default function GlobusBild(p: {
@@ -33,6 +33,7 @@ export default function GlobusBild(p: {
   wahl: ReadonlySet<number>;
   gefechte: Gefechtszeichen[];
   wechsel: Wechsel[];
+  bewegung: Bewegung;
   kessel: Kesselzeichen[];
   /** Atomar zerstörte Städte */
   atomorte: readonly Rgb[];
@@ -83,6 +84,7 @@ export default function GlobusBild(p: {
           rechts: (x) => jetzt.current.tun.rechts(x),
           rahme: (x) => jetzt.current.tun.rahme(x),
           zeichne: (x) => jetzt.current.tun.zeichne(x),
+          schwebe: (x) => jetzt.current.tun.schwebe(x),
           griff: (nr, zelle, fertig) => jetzt.current.tun.griff(nr, zelle, fertig),
         });
         g = neu;
@@ -120,6 +122,7 @@ export default function GlobusBild(p: {
   useEffect(() => void globus?.setzeWahl(p.wahl), [globus, p.wahl]);
   useEffect(() => void globus?.setzeGefechte(p.gefechte), [globus, p.gefechte]);
   useEffect(() => void globus?.setzeWechsel(p.wechsel), [globus, p.wechsel]);
+  useEffect(() => void globus?.setzeBewegung(p.bewegung), [globus, p.bewegung]);
   useEffect(() => void globus?.setzeKessel(p.kessel), [globus, p.kessel]);
   useEffect(() => void globus?.setzeAtomorte(p.atomorte), [globus, p.atomorte]);
   useEffect(() => void globus?.setzeMarschwege(p.wege), [globus, p.wege]);

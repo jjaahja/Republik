@@ -4,7 +4,8 @@ import { breite, KEIN_NACHBAR, type Karte, laenge } from "../shared/karte.ts";
 import { phaseVon } from "../shared/operationen.ts";
 import { spiel } from "../../spiel.config.ts";
 import type { Ansicht } from "../sim/index.ts";
-import { PARTNERFARBE, punkt, type Rgb } from "./globus/netz.ts";
+import { G } from "../sim/sichtfelder.ts";
+import { type Bewegung, PARTNERFARBE, punkt, type Rgb } from "./globus/netz.ts";
 import type { Eingabe, Linieneingabe, Planzeichen } from "./globus/planbild.ts";
 import { FEIND, FREUND, ICH, netzVon, zieleVon } from "./lage.ts";
 import type { Modus } from "./steuerung.ts";
@@ -53,6 +54,24 @@ export function eigeneFronten(s: Lagebild): EigeneFront[] {
   const l = [...m].map(([gegner, zellen]) => ({ gegner, krieg: krieg(gegner), zellen })).sort((x, y) => x.gegner - y.gegner);
   zuletzt = { k, besitz: a.besitz, seiten, l };
   return l;
+}
+/**
+ * Wohin sich die Front bewegt. Der jüngste Wechsel an dieser Stelle zählt. Hat dort niemand etwas genommen,
+ * entscheidet ein klares Gefecht: Unser Angriff läuft gut oder unsere Verteidigung schlecht.
+ */
+export function bewegungVon(a: Pick<Ansicht, "bewegt" | "gefechte" | "zeit">, stunden: number): Bewegung {
+  const seit = (i: number) => {
+    const x = a.bewegt[i];
+    return x && a.zeit.stunde - x[0] <= stunden ? x[0] : -1;
+  };
+  return (hier, dort) => {
+    const [plus, minus] = [seit(hier), seit(dort)];
+    if (plus >= 0 || minus >= 0) return plus > minus ? 1 : -1;
+    const [vor, ab] = [a.gefechte[dort], a.gefechte[hier]];
+    const gut = vor?.[G.angriff] === 1 && (vor[G.stand] as number) >= 55;
+    const schlecht = ab?.[G.angriff] === 0 && (ab[G.stand] as number) <= 45;
+    return gut === schlecht ? 0 : gut ? 1 : -1;
+  };
 }
 /** Welche Front ist gemeint? Ein Tipp ins Land des Gegners meint die Front zu ihm, sonst zählt die nächste. */
 function gemeint(s: Lagebild, punkte: readonly number[]): EigeneFront | null {
@@ -241,7 +260,13 @@ export function grenzeZwischen(s: Lagebild, x: number, y: number): number {
 }
 
 /** Alles, was vom Schlachtplan auf der Karte steht */
-export function planVon(s: Lagebild, gewaehlt: ReadonlySet<number>, modus: Modus | null, zeichen: Planzeichen[] = []): Eingabe {
+export function planVon(
+  s: Lagebild,
+  gewaehlt: ReadonlySet<number>,
+  modus: Modus | null,
+  zeichen: Planzeichen[] = [],
+  lage: Bewegung = () => 0,
+): Eingabe {
   const { a } = s;
   const e: Eingabe = { streifen: [], linien: [], griffe: [], fronten: [], zeichen };
   const phase = (id: number) => phaseVon(a.operationen ?? {}, id);
@@ -258,8 +283,7 @@ export function planVon(s: Lagebild, gewaehlt: ReadonlySet<number>, modus: Modus
         zellen,
         gewaehlt: gewaehlt.has(id),
         gegen: (i) => feind(s, f.gegner, i),
-        // Grün, wo wir gerade Boden gewinnen, rot, wo der Gegner ihn nimmt
-        lage: (hier, dort) => (a.bewegt[dort] ? -1 : a.bewegt[hier] ? 1 : 0),
+        lage,
       });
     }
   for (const [n, l] of Object.entries(a.linien)) {

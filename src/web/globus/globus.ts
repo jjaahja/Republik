@@ -30,6 +30,9 @@ import {
   DICHTE,
   dichteStufe,
   farbeVon,
+  type Bewegung,
+  type Frontkante,
+  frontkanten,
   frontlinien,
   GELAENDEFARBE,
   grenzen,
@@ -62,7 +65,7 @@ import {
   zeichneKreis,
   zeichnePlatz,
 } from "./luftbild.ts";
-import { breiteVon, gruppiere, HOCH, type Marke, type Pfeil, type Trupp, zeichne, zeichnePfeil } from "./marken.ts";
+import { breiteVon, buendle, gruppiere, HOCH, type Marke, type Pfeil, raeume, type Trupp, zeichne, zeichnePfeil } from "./marken.ts";
 import {
   RUHIG,
   type Seebild,
@@ -110,10 +113,13 @@ import {
   sammle,
   type Wechsel,
   type Weg,
+  mitteVon,
   zeichneEtappe,
   zeichnePhase,
   zeichneGefecht,
   zeichneAtomschlag,
+  zeichneGelaende,
+  zeichneSchub,
   zeichneWechsel,
   zeichneWeg,
 } from "./zeichen.ts";
@@ -147,6 +153,15 @@ export interface Bedienung {
   zeichne: (zellen: number[]) => void;
   /** Ein Griff wird gezogen. fertig: Der Finger ist wieder oben */
   griff: (nr: number, zelle: number, fertig: boolean) => void;
+  /** Der Mauszeiger ruht auf einem Zeichen, null: auf keinem mehr */
+  schwebe: (x: Schwebe | null) => void;
+}
+/** Zeichen unter dem Mauszeiger und seine Stelle auf dem Bildschirm */
+export interface Schwebe {
+  x: number;
+  y: number;
+  marke: Marke | null;
+  gefecht: Gefechtsgruppe | null;
 }
 const KEINE: ReadonlySet<number> = new Set();
 const ERDRADIUS = 6371;
@@ -243,7 +258,14 @@ export class Globus {
   private wahl = KEINE;
   private gefechte: Gefechtszeichen[] = [];
   private gefechtsgruppen: Gefechtsgruppe[] = [];
-  private wechsel: Wechsel[] = [];
+  private wechsel: (Wechsel & { ecken: Rgb[] })[] = [];
+  private kanten: Frontkante[] = [];
+  private lage: Bewegung = () => 0;
+  /** Stellen, an denen sich die Front bewegt, mit einem Schritt in diese Richtung */
+  private schub: { p: Rgb; q: Rgb; vor: boolean }[] = [];
+  /** Mauszeiger ohne gedrückte Taste */
+  private maus: { x: number; y: number } | null = null;
+  private schwebt: Marke | Gefechtsgruppe | null = null;
   private atomorte: readonly Rgb[] = [];
   private marschwege: Weg[] = [];
   private kessel: Kesselform[] = [];
@@ -434,7 +456,16 @@ export class Globus {
       [1, 0, 0, 0],
     );
     this.grenzNetz = dazu(this.streckenNetz(grenzen(k, this.besitz, ecken)), this.grenzlinien, 3);
-    this.frontStift = stift([new Vector4(0.42, 0.03, 0.02, 0.8), new Vector4(1, 0.93, 0.72, 1)], 0, [1, 0, 0, 0]);
+    this.frontStift = stift(
+      [
+        new Vector4(0.42, 0.03, 0.02, 0.8),
+        new Vector4(1, 0.93, 0.72, 1),
+        new Vector4(0.16, 0.86, 0.5, 1),
+        new Vector4(0.86, 0.09, 0.06, 1),
+      ],
+      0,
+      [1, 0, 0, 0],
+    );
 
     for (let i = 0; i < k.n; i++) {
       const f = this.fach(breite(k, i), laenge(k, i));
@@ -550,7 +581,24 @@ export class Globus {
     m.geometry = this.streckenNetz(s);
   }
   private zieheFront() {
-    const s = frontlinien(this.karte, this.besitz, (x) => this.seiten[x] as number, this.umrisse.ecken);
+    this.kanten = frontkanten(this.karte, this.besitz, (x) => this.seiten[x] as number);
+    this.faerbeFront();
+  }
+  /** Bewegung an der Front: färbt die Linie, dazu Winkel in ihre Richtung */
+  setzeBewegung(lage: Bewegung) {
+    this.lage = lage;
+    this.faerbeFront();
+    this.male();
+  }
+  private faerbeFront() {
+    const k = this.karte;
+    const s = frontlinien(this.kanten, this.lage, this.umrisse.ecken);
+    this.schub = this.kanten.flatMap(([hier, dort]) => {
+      const vor = this.lage(hier, dort);
+      if (!vor) return [];
+      const [a, b] = [punkt(breite(k, hier), laenge(k, hier)), punkt(breite(k, dort), laenge(k, dort))];
+      return [{ p: mitteVon(a, b), q: vor > 0 ? b : a, vor: vor > 0 }];
+    });
     if (this.frontNetz) this.tausche(this.frontNetz, s);
     else if (s.n) {
       this.frontNetz = new Mesh(this.streckenNetz(s), this.frontStift);
@@ -578,7 +626,16 @@ export class Globus {
     this.male();
   }
   setzeWechsel(l: Wechsel[]) {
-    this.wechsel = l;
+    this.wechsel = l.map((w) => ({
+      ...w,
+      ecken: [0, 1, 2, 3, 4, 5].map((j) => {
+        const v = (this.karte.zellEcken[w.zelle * 6 + j] as number) * 3;
+        const { ecken } = this.umrisse;
+        const p = [ecken[v] as number, ecken[v + 1] as number, ecken[v + 2] as number];
+        const n = Math.hypot(...p) || 1;
+        return p.map((x) => x / n) as Rgb;
+      }),
+    }));
     this.male();
   }
   setzeAtomorte(l: readonly Rgb[]) {
@@ -990,7 +1047,13 @@ export class Globus {
         if (!alt) {
           // Mit gedrückter rechter Taste bewegt die Maus die Karte auch dann, wenn die linke zeichnet
           const r = this.rechtsAb;
-          if (!r) return;
+          if (!r) {
+            if (e.pointerType === "mouse") {
+              this.maus = neu;
+              this.schwebe(neu);
+            }
+            return;
+          }
           const vorher = { x: r.x, y: r.y };
           r.weit += Math.hypot(neu.x - r.x, neu.y - r.y);
           Object.assign(r, neu);
@@ -1055,6 +1118,14 @@ export class Globus {
       }
       this.zug.weit = 99;
     };
+    l.addEventListener(
+      "pointerleave",
+      () => {
+        this.maus = null;
+        this.schwebe(null);
+      },
+      o,
+    );
     l.addEventListener("pointerup", los, o);
     l.addEventListener("pointercancel", los, o);
     l.addEventListener("contextmenu", (e) => e.preventDefault(), o);
@@ -1085,6 +1156,17 @@ export class Globus {
       o,
     );
     l.addEventListener("webglcontextrestored", () => this.male(), o);
+  }
+  /** Meldet nur, wenn ein anderes Zeichen unter den Zeiger kommt */
+  private schwebe(p: { x: number; y: number } | null) {
+    const z = p && this.gefechteDa.findLast((q) => Math.hypot(q.x - p.x, q.y - p.y) <= radius(q.g) + 2);
+    const m = p && !z ? this.markeBei(p.x, p.y, 1) : null;
+    const neu = z?.g ?? m;
+    if (neu === this.schwebt) return;
+    this.schwebt = neu;
+    this.leinwand.style.cursor = neu ? "pointer" : "";
+    const ort = z ?? this.aufBildschirm.find((q) => q.m === m);
+    this.tun.schwebe(ort ? { x: ort.x, y: ort.y, marke: m, gefecht: z?.g ?? null } : null);
   }
   private griffBei(x: number, y: number): { nr: number; zelle: number } | null {
     let best: { nr: number; zelle: number } | null = null;
@@ -1178,12 +1260,15 @@ export class Globus {
     const nah = weich(0.05, 0.35, km);
     setze(this.grenzlinien, [nah * 1.1, 0.6 + 1.1 * weich(0.03, 0.35, km), 0, 0]);
     setze(this.wege, [1.1 * weich(0.12, 0.5, km), 0.6 + 1.6 * weich(0.06, 0.6, km), 0.3 + 1.0 * weich(0.06, 0.6, km), 0]);
-    setze(this.frontStift, [9 + 8 * nah, 1.6 + 1.8 * weich(0.03, 0.35, km), 0, 0]);
+    const front = weich(0.03, 0.35, km);
+    setze(this.frontStift, [9 + 8 * nah, 1.6 + 1.8 * front, 2.4 + 3.4 * front, 2.4 + 3.4 * front]);
     setze(this.auswahlLinien, [9 + 7 * nah, 2.2, 0.8 + 0.6 * nah, 2 * weich(0.12, 0.3, km)]);
     const punktgroesse = this.zellen.uniforms.punkt;
     if (punktgroesse) punktgroesse.value = d;
     this.r.render(this.szene, this.leer);
     this.beschrifte(km);
+    // Unter dem Zeiger liegt danach vielleicht etwas anderes
+    if (this.maus && !this.zeiger.size) this.schwebe(this.maus);
   };
   /** 1: Man schaut senkrecht auf den Ort, 0: Er liegt genau am Rand der Kugel */
   private aufsicht(p: Rgb): number {
@@ -1286,6 +1371,12 @@ export class Globus {
     const inLuft = this.ebene === "luft";
     const zahlen: Rechteck[] = [];
     if (inLuft) this.zeichneLuft(km, zahlen);
+    // Unter den Ortsnamen, damit sie lesbar bleiben
+    if (km > 0.12 && !inLuft)
+      zeichneGelaende(
+        s,
+        this.wechsel.filter((w) => this.aufsicht(w.p) > 0.05).map((w) => ({ gewonnen: w.gewonnen, ecken: w.ecken.map(this.sicher) })),
+      );
     if (km >= 0.09) this.beschrifteOrte(km, belegt, frei);
     if (inLuft) {
       this.zeichneSchlaege(km);
@@ -1297,12 +1388,15 @@ export class Globus {
     const { plan } = this;
     if (km > 0.03) for (const f of plan.streifen) zeichneStreifen(s, f, this.sicher, km > 0.3 ? 1 : km > 0.1 ? 0.8 : 0.55);
     for (const f of plan.fronten) zeichneFront(s, f, this.sicher);
+    if (km > 0.05 && !plan.fronten.length) this.zeichneSchuebe();
     for (const f of plan.linien) zeichneLinie(s, f, this.sicher);
-    for (const p of this.pfeile) {
-      const von = this.aufsicht(p.von) > 0.05 && this.projiziere(p.von);
-      const nach = this.aufsicht(p.nach) > 0.05 && this.projiziere(p.nach);
-      if (von && nach) zeichnePfeil(s, von, nach, p);
-    }
+    const pfeile = buendle(
+      this.pfeile.flatMap((f) => {
+        const [von, nach] = [this.sicher(f.von), this.sicher(f.nach)];
+        return von && nach ? [{ f, von, nach }] : [];
+      }),
+    );
+    for (const { f, von, nach } of pfeile) zeichnePfeil(s, von, nach, f);
     for (const w of this.marschwege)
       zeichneWeg(
         s,
@@ -1310,23 +1404,21 @@ export class Globus {
         w.punkte.map((p) => (this.aufsicht(p) > 0.05 ? this.projiziere(p) : null)),
       );
     for (const z of this.aufBildschirm) zeichne(s, z.m, z.x, z.y, d);
-    if (km > 0.05)
+    if (km > 0.05 && km <= 0.12)
       for (const w of this.wechsel) {
         const o = this.aufsicht(w.p) > 0.12 && this.aufBild(w.p);
-        if (o) zeichneWechsel(s, w, o.x, o.y, km > 0.35 ? 4.5 : km > 0.12 ? 3.2 : 2.2);
+        if (o) zeichneWechsel(s, w, o.x, o.y, 2.2);
       }
     this.zeichneSchlaege(km);
     for (const p of this.atomorte) {
       const o = this.aufsicht(p) > 0.12 && this.aufBild(p);
       if (o) zeichneAtomschlag(s, o.x, o.y, km > 0.35 ? 13 : 10);
     }
-    for (const { g, x, y } of this.gefechteDa) zeichneGefecht(s, g, x, y);
+    for (const { g, x, y } of this.gefechteDa) zeichneGefecht(s, g, x, y, this.winkel(g.p, g.richtung));
     for (const { z, x, y, b } of this.kesselDa) zeichneKesselschild(s, z, x, y, b);
-    for (const p of this.pfeile) {
-      const o = p.zaehlt && this.aufsicht(p.nach) > 0.05 && this.projiziere(p.nach);
-      if (o) zeichneEtappe(s, o.x, o.y, p.nr, p.gewaehlt);
-      const [von, nach] = p.phase ? [this.sicher(p.von), this.sicher(p.nach)] : [];
-      if (von && nach && Math.hypot(nach.x - von.x, nach.y - von.y) > 44)
+    for (const { f: p, von, nach } of pfeile) {
+      if (p.zaehlt) zeichneEtappe(s, nach.x, nach.y, p.nr, p.gewaehlt);
+      if (p.phase && Math.hypot(nach.x - von.x, nach.y - von.y) > 44)
         zeichnePhase(s, (von.x + nach.x) / 2, (von.y + nach.y) / 2, p.phase, p.gewaehlt);
     }
     this.zeichneEinsaetze(km, null);
@@ -1390,6 +1482,26 @@ export class Globus {
         voll.push(r);
         break;
       }
+    }
+  }
+  /** Richtung eines kurzen Schritts von hier auf dem Bildschirm */
+  private winkel(p: Rgb, schritt: Rgb): number | null {
+    const n = Math.hypot(...schritt);
+    if (!n) return null;
+    const m = 0.004 / n;
+    const [a, b] = [this.projiziere(p), this.projiziere([p[0] + schritt[0] * m, p[1] + schritt[1] * m, p[2] + schritt[2] * m])];
+    return a && b ? Math.atan2(b.y - a.y, b.x - a.x) : null;
+  }
+  /** Winkel an der Front mit etwas Abstand, damit sie eine Richtung zeigen und kein Muster */
+  private zeichneSchuebe() {
+    const da: { x: number; y: number }[] = this.gefechteDa.map(({ x, y }) => ({ x, y }));
+    for (const { p, q, vor } of this.schub) {
+      const o = this.aufsicht(p) > 0.12 && this.aufBild(p);
+      if (!o || da.some((d) => Math.abs(d.x - o.x) + Math.abs(d.y - o.y) < 34)) continue;
+      const w = this.winkel(p, [q[0] - p[0], q[1] - p[1], q[2] - p[2]]);
+      if (w === null) continue;
+      da.push(o);
+      zeichneSchub(this.schrift, o.x, o.y, w, vor);
     }
   }
   private sicher = (p: Rgb) => (this.aufsicht(p) > 0.05 ? this.projiziere(p) : null);
@@ -1506,6 +1618,10 @@ export class Globus {
         const o = this.aufsicht(g.p) > 0.12 && this.aufBild(g.p);
         if (o) this.gefechteDa.push({ g, ...o });
       }
+    raeume(
+      this.aufBildschirm,
+      this.gefechteDa.map(({ g, x, y }) => ({ x, y, r: radius(g) })),
+    );
   }
   private beschrifteOrte(km: number, belegt: [number, number, number, number][], frei: (r: [number, number, number, number]) => boolean) {
     const s = this.schrift;

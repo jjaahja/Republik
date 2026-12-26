@@ -156,7 +156,7 @@ const nahAn = (p: Rgb, q: Rgb) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
 /** Angriffspfeile: vom Schwerpunkt der vorderen Hälfte zum ersten Ziel. Spätere Etappen nur bei gewählten Armeen. */
 export function pfeileVon(
   k: Karte,
-  a: Pick<Ansicht, "truppen" | "armeen" | "linien" | "fronten" | "operationen" | "partner">,
+  a: Pick<Ansicht, "truppen" | "armeen" | "linien" | "fronten" | "operationen" | "partner"> & Partial<Pick<Ansicht, "bewegt">>,
   gewaehlt: ReadonlySet<number>,
   vorschau: { armeen: readonly number[]; zelle: number } | null,
 ): Pfeil[] {
@@ -174,7 +174,7 @@ export function pfeileVon(
       const linie = x.linien[z];
       const nach = stelle(k, linie?.[Math.floor(linie.length / 2)] ?? z);
       const p: Pfeil = {
-        ...{ von, nach, nr: i + 1, plan: x.plan, los: x.los, gewaehlt: wahl, zange: 0, breit: !!linie, fremd: true },
+        ...{ von, nach, nr: i + 1, plan: x.plan, los: x.los, gewaehlt: wahl, zange: 0, breit: !!linie, fremd: true, weit: 0, zahl: 1 },
         zaehlt: wahl && x.etappen.length > 0 && !linie,
         phase: i ? 0 : phaseVon(a.operationen, Number(n)),
       };
@@ -218,6 +218,11 @@ export function pfeileVon(
       const quer = [von[1] * q[2] - von[2] * q[1], von[2] * q[0] - von[0] * q[2], von[0] * q[1] - von[1] * q[0]] as const;
       zange = quer[0] * p[0] + quer[1] * p[1] + quer[2] * p[2] > 0 ? 1 : -1;
     }
+    // Der Pfeil beginnt dort, wo der Vorstoß begann: So viel Weg liegt schon hinter der Armee
+    const tiefe = x.los && ziele.length ? geschafft(k, a.bewegt ?? {}, n, von, nach) : 0;
+    const rest = winkel(von, nach);
+    const weit = tiefe / (tiefe + rest || 1);
+    if (tiefe) von = rueckwaerts(von, nach, tiefe);
     for (const [i, z] of (wahl || zange ? ziele : ziele.slice(0, 1)).entries()) {
       const p = spitze(z);
       const breit = !!streifen(z);
@@ -234,6 +239,8 @@ export function pfeileVon(
         breit,
         phase: i ? 0 : phase,
         fremd: false,
+        weit: i ? 0 : weit,
+        zahl: 1,
       });
       von = p;
     }
@@ -250,18 +257,40 @@ export function pfeileVon(
         breit: false,
         phase: 0,
         fremd: false,
+        weit: 0,
+        zahl: 1,
       });
     return r;
   });
   return [...fremde, ...eigene];
+}
+const winkel = (p: Rgb, q: Rgb) => Math.acos(Math.max(-1, Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2])));
+/** So weit liegt das hinterste Gelände, das die Armee zuletzt genommen hat, hinter ihrer Front. Bogenmaß auf der Kugel. */
+function geschafft(k: Karte, bewegt: Ansicht["bewegt"], armee: number, von: Rgb, nach: Rgb): number {
+  const rest = winkel(von, nach);
+  let tiefe = 0;
+  // Eine Zelle ist rund 45 km breit: So weit hinter ihr begann der Schritt
+  for (const [z, x] of Object.entries(bewegt))
+    if (x[2] === armee) tiefe = Math.max(tiefe, winkel(stelle(k, Number(z)), nach) - rest + 45 / 6371);
+  return tiefe;
+}
+/** Vom Ziel weg um diesen Winkel zurück */
+function rueckwaerts(von: Rgb, nach: Rgb, tiefe: number): Rgb {
+  const c = von[0] * nach[0] + von[1] * nach[1] + von[2] * nach[2];
+  const quer = [0, 1, 2].map((i) => (nach[i] as number) - c * (von[i] as number)) as Rgb;
+  const l = Math.hypot(...quer) || 1;
+  return [0, 1, 2].map((i) => (von[i] as number) * Math.cos(tiefe) - ((quer[i] as number) / l) * Math.sin(tiefe)) as Rgb;
 }
 const ort = (k: Karte, i: number) => [breite(k, i), laenge(k, i)] as const;
 /** Laufende Gefechte als Zeichen zwischen den beiden Zellen */
 export function gefechteVon(k: Karte, a: Pick<Ansicht, "gefechte">, gewaehlt: number): Gefechtszeichen[] {
   return Object.entries(a.gefechte).map(([z, g]) => {
     const zelle = Number(z);
+    const [von, nach] = [stelle(k, g[G.von] as number), stelle(k, zelle)];
     return {
       p: mitte(ort(k, g[G.von] as number), ort(k, zelle)),
+      angriff: g[G.angriff] === 1,
+      richtung: [nach[0] - von[0], nach[1] - von[1], nach[2] - von[2]],
       zelle,
       stand: g[G.stand] as number,
       trend: g[G.trend] as number,
@@ -270,16 +299,39 @@ export function gefechteVon(k: Karte, a: Pick<Ansicht, "gefechte">, gewaehlt: nu
     };
   });
 }
-/** Jüngst gewonnene und verlorene Zellen */
-export function wechselVon(k: Karte, a: Pick<Ansicht, "bewegt" | "besitz" | "zeit">, seiten: Uint8Array): Wechsel[] {
-  return Object.entries(a.bewegt).map(([z, [stunde]]) => {
+/** Zellen, die in den letzten `stunden` gewonnen oder verloren wurden */
+export function wechselVon(
+  k: Karte,
+  a: Pick<Ansicht, "bewegt" | "besitz" | "zeit">,
+  seiten: Uint8Array,
+  stunden: number = spiel.angriff.gelaendeStunden,
+): Wechsel[] {
+  return Object.entries(a.bewegt).flatMap(([z, [stunde]]) => {
     const i = Number(z);
-    return {
-      p: stelle(k, i),
-      gewonnen: unser(k, a, seiten, i),
-      alter: Math.min(1, Math.max(0, (a.zeit.stunde - stunde) / spiel.angriff.gelaendeStunden)),
-    };
+    const alter = a.zeit.stunde - stunde;
+    if (alter > stunden) return [];
+    return [{ p: stelle(k, i), zelle: i, gewonnen: unser(k, a, seiten, i), alter: Math.min(1, Math.max(0, alter / stunden)) }];
   });
+}
+/** Verlorene Zellen je Armee. Der Server nennt nur, wer etwas genommen hat, also zählt die Armee, die dort am nächsten steht. */
+export function verlusteJeArmee(s: { k: Karte; a: Ansicht; seiten: Uint8Array }, hoechstensKm = 150): Map<number, number> {
+  const m = new Map<number, number>();
+  const weg = Object.keys(s.a.bewegt)
+    .map(Number)
+    .filter((z) => !unser(s.k, s.a, s.seiten, z));
+  if (!weg.length) return m;
+  const netz = netzVon(s.k);
+  const orte = new Map<number, number>();
+  for (const t of Object.values(s.a.truppen)) if (t[T.armee] && t[T.lage] !== 2) orte.set(t[T.ort] as number, t[T.armee] as number);
+  for (const z of weg) {
+    let [armee, min] = [0, hoechstensKm];
+    for (const [o, n] of orte) {
+      const km = netz.km(z, o);
+      if (km < min) [armee, min] = [n, km];
+    }
+    if (armee) m.set(armee, (m.get(armee) ?? 0) + 1);
+  }
+  return m;
 }
 const unser = (k: Karte, a: Pick<Ansicht, "besitz">, seiten: Uint8Array, i: number) => {
   const s = seiten[a.besitz[i] ?? (k.kontrolle[i] as number)];

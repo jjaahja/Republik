@@ -1,11 +1,14 @@
 /** Rahmen: Globus im Hintergrund, Kopfzeile, Tafeln, Ebenen, Fenster. */
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { spiel } from "../../spiel.config.ts";
 import type { Karte } from "../shared/karte.ts";
 import { breite, GELAENDE, KEINE_SEE, laenge } from "../shared/karte.ts";
 import { E_LUFT, E_SCHLAG, E_SEE } from "../shared/operationen.ts";
 import type { Ansicht } from "../sim/index.ts";
 import { T } from "../sim/sichtfelder.ts";
 import { Plan, Zielkarte } from "./Angriff.tsx";
+import { Armeeleiste } from "./Armeeleiste.tsx";
+import { ausschnitt } from "./armeeleiste.ts";
 import { Auswertung } from "./Auswertung.tsx";
 import { Aussen, Meldungen } from "./Aussen.tsx";
 import { KesselTafel } from "./Operation.tsx";
@@ -17,7 +20,7 @@ import { drohungenGegen, Schlussbild, Warnband } from "./Dienste.tsx";
 import { Frieden, schalteRegion } from "./Frieden.tsx";
 import { Einstellungen, Leute, Suche, type Ziel } from "./Fenster.tsx";
 import { datum, datumKurz, uhrzeit } from "./format.ts";
-import { planVon, verschiebeEnde, waehleFront } from "./frontlage.ts";
+import { bewegungVon, planVon, verschiebeEnde, waehleFront } from "./frontlage.ts";
 import { Feuertafel } from "./Feuer.tsx";
 import { batterienUm, beschiessbar, feuerzeichen } from "./feuerlage.ts";
 import { Gefecht } from "./Gefecht.tsx";
@@ -46,6 +49,7 @@ import {
   wegeVon,
   wo,
 } from "./lage.ts";
+import { Kurzinfo, type Zeiger } from "./Kurzinfo.tsx";
 import { Lagebericht, useBesuch } from "./Lagebericht.tsx";
 import { Ort } from "./Ort.tsx";
 import { Ruestung } from "./Ruestung.tsx";
@@ -236,10 +240,10 @@ function Legende({ ebene, seiten, krieg, a }: { ebene: Ebene; seiten: Uint8Array
               <i className="rund-zeichen" style={{ background: SCHLECHT }} /> schlecht
             </span>
             <span>
-              <i className="punkt-zeichen" /> gewonnen
+              <i className="gewonnen-zeichen" /> gewonnen
             </span>
             <span>
-              <i className="raute-zeichen" /> verloren
+              <i className="verloren-zeichen" /> verloren
             </span>
           </>
         )}
@@ -386,6 +390,10 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
   const ruhig = ruhigWahl === null ? wenigBewegung : ruhigWahl === "1";
   const [ebeneWahl, setzeEbene] = useState<Ebene>("staaten");
   const [ebenenAuf, setzeEbenenAuf] = useState(false);
+  const kurz = useRef<Zeiger | null>(null);
+  /** So viele Stunden zeigt die Karte Gewinne und Verluste zurück */
+  const [rueckblick, setzeRueckblick] = useState(() => (lies("rueckblick") === "24" ? 24 : spiel.angriff.gelaendeStunden));
+  const [leisteZu, setzeLeisteZu] = useState(() => lies("leiste") === "zu");
   const [tafel, setzeTafel] = useState<Tafel | null>(null);
   const [modus, setzeModus] = useState<Modus | null>(null);
   const [fenster, setzeFenster] = useState<"suche" | "leute" | "einstellungen" | null>(null);
@@ -441,12 +449,12 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     return k
       ? pfeileVon(
           k,
-          { truppen, armeen, linien: a.linien, fronten: a.fronten, operationen, partner },
+          { truppen, armeen, linien: a.linien, fronten: a.fronten, operationen, partner, bewegt },
           new Set(armeenIm(tafel, modus, { armeen, operationen, partner })),
           vorschau,
         )
       : [];
-  }, [k, truppen, armeen, a.linien, a.fronten, operationen, partner, tafel, modus]);
+  }, [k, truppen, armeen, a.linien, a.fronten, operationen, partner, bewegt, tafel, modus]);
   const offenesGefecht = tafel?.art === "gefecht" ? tafel.zelle : -1;
   const gefechte = useMemo(() => (k ? gefechteVon(k, { gefechte: kaempfe }, offenesGefecht) : []), [k, kaempfe, offenesGefecht]);
   const offenerKessel = tafel?.art === "kessel" ? tafel.id : -1;
@@ -454,7 +462,11 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     () => (seiten ? kesselVon({ kessel: kesseldaten }, seiten, offenerKessel) : []),
     [kesseldaten, seiten, offenerKessel],
   );
-  const wechsel = useMemo(() => (k && seiten ? wechselVon(k, { bewegt, besitz, zeit }, seiten) : []), [k, seiten, bewegt, besitz, zeit]);
+  const wechsel = useMemo(
+    () => (k && seiten ? wechselVon(k, { bewegt, besitz, zeit }, seiten, rueckblick) : []),
+    [k, seiten, bewegt, besitz, zeit, rueckblick],
+  );
+  const bewegung = useMemo(() => bewegungVon({ bewegt, gefechte: kaempfe, zeit }, rueckblick), [bewegt, kaempfe, zeit, rueckblick]);
   // Wege nur für einzeln Gewählte, bei ganzen Armeen wäre die Karte voll davon
   const einzeln = modus ? "brigaden" in modus || modus.art === "waehlen" : tafel?.art === "auswahl";
   const wege = useMemo(
@@ -475,9 +487,10 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
                 ? []
                 : feuerzeichen(k, { armeen, zeit }, new Set(armeenIm(tafel, modus, { armeen, operationen, partner })), tafel)),
             ],
+            bewegung,
           )
         : null,
-    [k, seiten, besitz, armeen, fronten, linien, operationen, partner, bewegt, zeit, politik, tafel, modus, ebene],
+    [k, seiten, besitz, armeen, fronten, linien, operationen, partner, bewegt, bewegung, zeit, politik, tafel, modus, ebene],
   );
   const versorgung = useMemo(
     () => (k && seiten && ebene === "nachschub" ? versorgungVon(k, { besitz, durchmarsch }, seiten) : null),
@@ -560,8 +573,12 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     if (!da || !start.current) return;
     start.current = false;
     const s = staatNr(da.karte, a.ich.staat);
-    if (s >= 0) da.globus.fliegeZuStaat(s);
-  }, [da, a.ich.staat]);
+    // Im Krieg gleich dorthin, wo gekämpft wird
+    const vorn = Object.keys(a.armeen).filter((n) => a.armeen[Number(n)]?.auftrag === "front");
+    const x = Object.keys(a.gefechte).length ? ausschnitt(da.karte, a, vorn.map(Number)) : null;
+    if (x) da.globus.fliegeZuZelle(x.zelle, Math.max(0.25, x.hoehe));
+    else if (s >= 0) da.globus.fliegeZuStaat(s);
+  }, [da, a]);
 
   // Neues seit dem Öffnen: Kriege und Verträge erscheinen kurz im Bild, Kämpfe nur als Zähler
   const letzteMeldung = Math.max(0, ...Object.keys(a.meldungen).map(Number));
@@ -772,8 +789,17 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     const ids = modus && "brigaden" in modus ? modus.brigaden : tafel?.art === "auswahl" ? tafel.ids.filter((n) => truppen[n]) : [];
     const ziel = gefecht ?? marke?.zelle ?? zelle;
     if (ziel === null || !mein) return;
+    // Ganze Armeen bekommen ein Ziel. Wer noch keine Front hat, bekommt erst die zu diesem Gegner.
+    const ganze = ids.length ? [] : armeenIm(tafel, modus, a).filter((n) => armeen[n]);
+    if (ganze.length && k && seiten) {
+      const vorn = ganze.filter((n) => armeen[n]?.auftrag === "front");
+      const wahl = vorn.length ? null : waehleFront({ k, a, seiten }, [ziel]);
+      if (vorn.length) setzeModus({ art: "ziel", armeen: vorn, vorschau: ziel });
+      else if (wahl) setzeModus({ art: "front", armeen: ganze, wahl, dazu: true });
+      return;
+    }
     if (!ids.length) {
-      welt.hinweis("Wähle zuerst eigene Verbände aus, dann befiehlt der Rechtsklick.", false);
+      welt.hinweis("Wähle zuerst eine Armee oder eigene Verbände, dann befiehlt der Rechtsklick.", false);
       return;
     }
     void marschiere(ids, ziel, dazu && ids.some((n) => (truppen[n]?.[T.ziel] ?? -1) >= 0));
@@ -829,6 +855,22 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     else oeffne(zelle === null ? null : { art: "ort", zelle });
   };
 
+  // Escape nimmt eine Ebene zurück: erst die Frage, dann die Tafel oder Auswahl
+  const zurueck = useRef(() => {});
+  zurueck.current = () => {
+    if (fenster) return;
+    if (modus) beende();
+    else if (ebenenAuf) setzeEbenenAuf(false);
+    else if (tafel) oeffne(null);
+  };
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented && !(e.target as HTMLElement | null)?.closest?.("dialog")) zurueck.current();
+    };
+    addEventListener("keydown", f);
+    return () => removeEventListener("keydown", f);
+  }, []);
+
   const gesehen = useRef(0);
   const letzte = l.chat.filter((c) => c.von !== a.ich.id).at(-1)?.id ?? 0;
   if (fenster === "leute") gesehen.current = letzte;
@@ -856,7 +898,7 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
         }
       : null;
   // Beim Zielen gehört der Bildschirm der Karte
-  const offen = !!tafel && !!s && !modus;
+  const offen = !!tafel && tafel.art !== "armeen" && !!s && !modus;
   /** Unten liegt gerade eine Karte über dem Globus, dann weicht die Leiste */
   const karteUnten =
     (modus?.art === "ziel" && modus.vorschau !== null) ||
@@ -914,6 +956,8 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
         return <Meldungen s={x} />;
       case "lage":
         return <Lagebericht s={x} />;
+      case "armeen":
+        return null;
     }
   };
   const tafelTitel = tafel ? { ...Object.fromEntries(TAFELN), ...TITEL }[tafel.art] : undefined;
@@ -934,6 +978,7 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
           wahl={wahl}
           gefechte={gefechte}
           wechsel={wechsel}
+          bewegung={bewegung}
           kessel={kessel}
           atomorte={atomorte}
           wege={wege}
@@ -947,10 +992,11 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
           ruhig={ruhig}
           links={offen && breit ? 384 : 0}
           unten={offen && !breit ? Math.round(innerHeight * 0.46) : 0}
-          tun={{ tippe, rechts, rahme, zeichne, griff: greife }}
+          tun={{ tippe, rechts, rahme, zeichne, griff: greife, schwebe: (x) => kurz.current?.zeige(x) }}
           fertig={setzeDa}
         />
       </Suspense>
+      {k && !modus && <Kurzinfo ref={kurz} k={k} a={a} />}
       <header className="kopf">
         <div className="zeit">
           <Uhr l={l} />
@@ -1006,26 +1052,57 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
       ) : (
         da && !mein && tafel === null && <p className="aufforderung">Tippe auf einen Staat und übernimm ihn</p>
       )}
-      <div className={`unten${offen ? " verdeckt" : ""}${karteUnten ? " weicht" : ""}`}>
-        <div className={`ebenenblock${ebenenAuf ? " auf" : ""}`} id="ebenen">
-          <Legende ebene={ebene} seiten={seiten} krieg={!!seiten?.includes(FEIND)} a={a} />
-          <div className="ebenen" role="radiogroup" aria-label="Kartenebene">
-            {EBENEN.filter(([x]) => mein || !["nachschub", "luft", "see"].includes(x)).map(([x, n]) => (
-              // biome-ignore lint/a11y/useSemanticElements: Knöpfe mit Radiorolle, damit sie sich wie eine Leiste gestalten lassen
-              <button
-                key={x}
-                type="button"
-                role="radio"
-                aria-checked={x === ebene}
-                onClick={() => {
-                  setzeEbene(x);
-                  if (eigene && x !== eigene) oeffne(null);
-                }}
-              >
-                {n}
-              </button>
+      {s && mein && (
+        <div className={`unten${offen ? " verdeckt" : ""}${karteUnten ? " weicht" : ""}`}>
+          <Armeeleiste
+            s={s}
+            wahl={armeenIm(tafel, modus, a)}
+            befiehlt={!modus && tafel?.art === "armeen"}
+            zu={leisteZu}
+            setzeZu={(x) => {
+              setzeLeisteZu(x);
+              merke("leiste", x ? "zu" : "auf");
+            }}
+          />
+        </div>
+      )}
+      <div className={`ebenenblock${ebenenAuf ? " auf" : ""}${karteUnten ? " weicht" : ""}`} id="ebenen">
+        <Legende ebene={ebene} seiten={seiten} krieg={!!seiten?.includes(FEIND)} a={a} />
+        {ebene === "staaten" && seiten?.includes(FEIND) && spiel.angriff.gelaendeStunden > 24 && (
+          <fieldset className="rueckblick">
+            <legend>Vormarsch und Verluste der letzten</legend>
+            {[24, spiel.angriff.gelaendeStunden].map((h) => (
+              <label key={h}>
+                <input
+                  type="radio"
+                  name="rueckblick"
+                  checked={rueckblick === h}
+                  onChange={() => {
+                    setzeRueckblick(h);
+                    merke("rueckblick", String(h));
+                  }}
+                />
+                {h === 24 ? "24 Stunden" : `${Math.round(h / 24)} Tage`}
+              </label>
             ))}
-          </div>
+          </fieldset>
+        )}
+        <div className="ebenen" role="radiogroup" aria-label="Kartenebene">
+          {EBENEN.filter(([x]) => mein || !["nachschub", "luft", "see"].includes(x)).map(([x, n]) => (
+            // biome-ignore lint/a11y/useSemanticElements: Knöpfe mit Radiorolle, damit sie sich wie eine Leiste gestalten lassen
+            <button
+              key={x}
+              type="button"
+              role="radio"
+              aria-checked={x === ebene}
+              onClick={() => {
+                setzeEbene(x);
+                if (eigene && x !== eigene) oeffne(null);
+              }}
+            >
+              {n}
+            </button>
+          ))}
         </div>
       </div>
       <nav className={`tafeln${offen ? " verdeckt" : ""}`} aria-label="Führung">
@@ -1071,6 +1148,16 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
       </nav>
       {breit && (
         <div className="zoom">
+          <button
+            type="button"
+            className="rund"
+            aria-label="Karte"
+            aria-expanded={ebenenAuf}
+            aria-controls="ebenen"
+            onClick={() => setzeEbenenAuf(!ebenenAuf)}
+          >
+            <Zeichen n="ebenen" />
+          </button>
           <button type="button" className="rund" aria-label="Näher" onClick={() => da?.globus.zoome(0.7)}>
             <Zeichen n="plus" />
           </button>

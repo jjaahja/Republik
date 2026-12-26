@@ -11,6 +11,10 @@ export interface Gefechtszeichen {
   trend: number;
   brigaden: number;
   gewaehlt: boolean;
+  /** Greifen wir an, oder der Gegner? */
+  angriff: boolean;
+  /** Richtung des Angriffs als kurzer Schritt auf der Kugel */
+  richtung: Rgb;
 }
 export interface Gefechtsgruppe extends Gefechtszeichen {
   zahl: number;
@@ -18,6 +22,7 @@ export interface Gefechtsgruppe extends Gefechtszeichen {
 /** Eine Zelle, die gerade den Besitzer gewechselt hat */
 export interface Wechsel {
   p: Rgb;
+  zelle: number;
   gewonnen: boolean;
   /** 0 frisch bis 1 fast vergessen */
   alter: number;
@@ -53,8 +58,14 @@ export function sammle(l: readonly Gefechtszeichen[], km: number): Gefechtsgrupp
     const s = [0, 1, 2].map((i) => x.reduce((y, g) => y + (g.p[i] as number) * g.brigaden, 0)) as Rgb;
     const len = Math.hypot(...s) || 1;
     const gross = x.reduce((a, b) => (b.brigaden > a.brigaden ? b : a));
+    // Der Punkt bleibt auf der Front: beim Gefecht, das der Mitte am nächsten liegt
+    const nah = (g: Gefechtszeichen) => (g.p[0] * s[0] + g.p[1] * s[1] + g.p[2] * s[2]) / len;
+    const wir = x.reduce((y, g) => y + (g.angriff ? g.brigaden : -g.brigaden), 0) >= 0;
+    const dabei = x.filter((g) => g.angriff === wir);
     return {
-      p: [s[0] / len, s[1] / len, s[2] / len] as Rgb,
+      p: x.reduce((a, b) => (nah(b) > nah(a) ? b : a)).p,
+      angriff: wir,
+      richtung: [0, 1, 2].map((i) => dabei.reduce((y, g) => y + (g.richtung[i] as number) * g.brigaden, 0)) as Rgb,
       zelle: gross.zelle,
       stand: Math.round(x.reduce((y, g) => y + g.stand * g.brigaden, 0) / n),
       trend: Math.sign(Math.round(x.reduce((y, g) => y + g.trend * g.brigaden, 0) / n)),
@@ -64,10 +75,14 @@ export function sammle(l: readonly Gefechtszeichen[], km: number): Gefechtsgrupp
     };
   });
 }
-export const radius = (g: Gefechtsgruppe) => (g.zahl > 1 ? 14 : 12);
+/** Größer, je mehr Brigaden dort kämpfen */
+export const radius = (g: Pick<Gefechtsgruppe, "brigaden">) => Math.min(17, 10 + Math.sqrt(g.brigaden));
 
-/** Runder Punkt mit der Aussicht als Zahl und Ring. Der Winkel oben oder unten zeigt, wohin es kippt. */
-export function zeichneGefecht(s: CanvasRenderingContext2D, g: Gefechtsgruppe, x: number, y: number) {
+/**
+ * Runder Punkt mit der Aussicht als Zahl und Ring. Die Spitze zeigt, wohin angegriffen wird: blau wir, rot der Gegner.
+ * Ein kleines Dreieck oben links zeigt, wohin es kippt.
+ */
+export function zeichneGefecht(s: CanvasRenderingContext2D, g: Gefechtsgruppe, x: number, y: number, winkel: number | null) {
   const r = radius(g);
   const farbe = gefechtsfarbe(g.stand);
   if (g.gewaehlt) {
@@ -76,18 +91,22 @@ export function zeichneGefecht(s: CanvasRenderingContext2D, g: Gefechtsgruppe, x
     s.fillStyle = "#ffffff";
     s.fill();
   }
-  if (g.trend) {
-    const oben = g.trend > 0 ? -1 : 1;
+  if (winkel !== null) {
+    s.save();
+    s.translate(x, y);
+    s.rotate(winkel);
     s.beginPath();
-    s.moveTo(x - 6, y + oben * (r + 1));
-    s.lineTo(x, y + oben * (r + 8));
-    s.lineTo(x + 6, y + oben * (r + 1));
+    s.moveTo(r - 2, -7);
+    s.lineTo(r + 8, 0);
+    s.lineTo(r - 2, 7);
     s.closePath();
-    s.fillStyle = g.trend > 0 ? GUT : SCHLECHT;
+    s.fillStyle = g.angriff ? "#0b5f92" : SCHLECHT;
     s.strokeStyle = "#ffffff";
-    s.lineWidth = 2;
+    s.lineWidth = 2.5;
+    s.lineJoin = "round";
     s.stroke();
     s.fill();
+    s.restore();
   }
   s.beginPath();
   s.arc(x, y, r, 0, 7);
@@ -113,6 +132,19 @@ export function zeichneGefecht(s: CanvasRenderingContext2D, g: Gefechtsgruppe, x
   s.textAlign = "center";
   s.textBaseline = "middle";
   s.fillText(String(g.stand), x, y + 0.5);
+  if (g.trend) {
+    const [u, v, oben] = [x - r * 0.8, y - r * 0.8, g.trend > 0 ? -1 : 1];
+    s.beginPath();
+    s.moveTo(u - 5, v - oben * 3.5);
+    s.lineTo(u, v + oben * 4.5);
+    s.lineTo(u + 5, v - oben * 3.5);
+    s.closePath();
+    s.fillStyle = g.trend > 0 ? GUT : SCHLECHT;
+    s.strokeStyle = "#ffffff";
+    s.lineWidth = 2.5;
+    s.stroke();
+    s.fill();
+  }
   if (g.zahl > 1) {
     const text = String(g.zahl);
     const b = 9 + text.length * 6;
@@ -144,6 +176,62 @@ export function zeichneWechsel(s: CanvasRenderingContext2D, w: Wechsel, x: numbe
   s.fillStyle = w.gewonnen ? "#1f9d62" : "#d23b2f";
   s.fill();
   s.globalAlpha = 1;
+}
+/** Kleine Winkel quer zur Front zeigen, wohin sie wandert, auch ohne Farbe lesbar */
+export function zeichneSchub(s: CanvasRenderingContext2D, x: number, y: number, winkel: number, vor: boolean) {
+  s.save();
+  s.translate(x, y);
+  s.rotate(winkel);
+  s.beginPath();
+  s.moveTo(3, -5);
+  s.lineTo(9, 0);
+  s.lineTo(3, 5);
+  s.lineCap = s.lineJoin = "round";
+  s.strokeStyle = "#ffffff";
+  s.lineWidth = 5.5;
+  s.stroke();
+  s.strokeStyle = vor ? GUT : SCHLECHT;
+  s.lineWidth = 2.8;
+  s.stroke();
+  s.restore();
+}
+/** Gewonnenes Gelände grün, verlorenes rot schraffiert */
+export function zeichneGelaende(
+  s: CanvasRenderingContext2D,
+  l: readonly { gewonnen: boolean; ecken: ({ x: number; y: number } | null)[] }[],
+) {
+  for (const gewonnen of [true, false]) {
+    s.beginPath();
+    for (const f of l) {
+      if (f.gewonnen !== gewonnen || f.ecken.includes(null)) continue;
+      f.ecken.forEach((p, i) => {
+        if (p) i ? s.lineTo(p.x, p.y) : s.moveTo(p.x, p.y);
+      });
+      s.closePath();
+    }
+    s.fillStyle = gewonnen ? "rgb(47 209 131 / 0.5)" : (schraffur(s) ?? "rgb(210 59 47 / 0.5)");
+    s.fill();
+  }
+}
+let muster: CanvasPattern | null = null;
+function schraffur(s: CanvasRenderingContext2D) {
+  if (muster) return muster;
+  const c = document.createElement("canvas");
+  c.width = c.height = 8;
+  const m = c.getContext("2d");
+  if (!m) return null;
+  m.fillStyle = "rgb(210 59 47 / 0.35)";
+  m.fillRect(0, 0, 8, 8);
+  m.strokeStyle = "#a31f16";
+  m.lineWidth = 2;
+  for (const x of [-8, 0, 8]) {
+    m.beginPath();
+    m.moveTo(x, 8);
+    m.lineTo(x + 8, 0);
+    m.stroke();
+  }
+  muster = s.createPattern(c, "repeat");
+  return muster;
 }
 /** Atomar zerstörte Stadt: das genormte Warnzeichen für Strahlung */
 export function zeichneAtomschlag(s: CanvasRenderingContext2D, x: number, y: number, r: number) {
@@ -234,8 +322,8 @@ export function zeichneEtappe(s: CanvasRenderingContext2D, x: number, y: number,
   s.textBaseline = "middle";
   s.fillText(String(nr), x, y + 0.5);
 }
-export const mitte = (a: readonly [number, number], b: readonly [number, number]): Rgb => {
-  const [p, q] = [punkt(...a), punkt(...b)];
+export const mitte = (a: readonly [number, number], b: readonly [number, number]): Rgb => mitteVon(punkt(...a), punkt(...b));
+export const mitteVon = (p: Rgb, q: Rgb): Rgb => {
   const s = [p[0] + q[0], p[1] + q[1], p[2] + q[2]] as Rgb;
   const l = Math.hypot(...s) || 1;
   return [s[0] / l, s[1] / l, s[2] / l];
