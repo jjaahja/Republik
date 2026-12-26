@@ -1,7 +1,8 @@
 /** Schlachtplan: Front wählen und teilen, Angriffslinie, Stoßkeil und Rückfalllinie zeichnen, ausführen, Fortschritt lesen. */
 import { spiel } from "../../spiel.config.ts";
 import type { ArmeeSicht } from "../sim/index.ts";
-import { BREIT, hatPlan, laeuft, landet, Start } from "./Angriff.tsx";
+import { laeuft, Start } from "./Angriff.tsx";
+import { BREIT, hatPlan, landet } from "./plan.ts";
 import { zahl } from "./format.ts";
 import {
   beimGegner,

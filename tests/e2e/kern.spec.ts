@@ -39,6 +39,7 @@ async function passt(p: Page) {
   const fehler = await p.evaluate(() => {
     const b = document.documentElement.clientWidth;
     const f: string[] = document.documentElement.scrollWidth > b + 1 ? ["Seite zu breit"] : [];
+    for (const e of document.querySelectorAll(".auskunft")) if (e.scrollWidth > e.clientWidth + 1) f.push("Tafel zu breit");
     for (const e of document.querySelectorAll("button, input, select")) {
       // Bei Auswahlfeldern zählt die ganze Beschriftung als Tippfläche
       const r = (e.closest("label") ?? e).getBoundingClientRect();
@@ -466,9 +467,10 @@ test("Operation in Phasen planen, verschieben, starten und eine Phase anhalten",
   await op.getByLabel("Beginnt").selectOption({ label: "nach Phase 1" });
   await expect(op.locator(".phasenkopf").nth(1)).toContainText("24 Stunden nach Phase 1");
   const beginn = op.getByRole("slider", { name: "Beginn von Phase 2" });
-  await beginn.scrollIntoViewIfNeeded();
+  // Zeigt erst darauf, wenn nichts mehr darüber liegt, auch nicht die feste Kopfzeile
+  const { width, height } = (await beginn.boundingBox()) ?? { width: 0, height: 0 };
+  await beginn.hover({ position: { x: width * 0.3, y: height / 2 } });
   const r = (await beginn.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
-  await anna.mouse.move(r.x + r.width * 0.3, r.y + r.height / 2);
   await anna.mouse.down();
   await anna.mouse.move(r.x + r.width * 0.6, r.y + r.height / 2, { steps: 5 });
   await anna.mouse.up();
@@ -481,6 +483,28 @@ test("Operation in Phasen planen, verschieben, starten und eine Phase anhalten",
   await passt(anna);
   await op.locator(".zeitleiste").scrollIntoViewIfNeeded();
   await bild(anna, "10-op-zeit");
+  // Vorher durchspielen, den Plan ändern und beide Fassungen vergleichen
+  const spielteil = op.locator(".planspiel");
+  await knopf(anna, "Operation durchspielen").click();
+  await expect(spielteil.getByRole("status")).toContainText("von 12 Durchläufen");
+  await expect(knopf(anna, "Noch einmal durchspielen")).toBeVisible({ timeout: 90_000 });
+  await expect(spielteil).toContainText("von 12");
+  await expect(spielteil).toContainText("Eigene Gefallene");
+  await expect(spielteil).not.toContainText("ließ sich nicht rechnen");
+  const regler = op.getByRole("slider", { name: "Front nach Tagen" });
+  await regler.fill("14");
+  await expect(regler).toHaveAttribute("aria-valuetext", "14 Tage");
+  await passt(anna);
+  await bild(anna, "10-op-planspiel");
+  await beginn.press("ArrowRight");
+  await expect(spielteil).toContainText("Du hast den Plan seitdem geändert");
+  await knopf(anna, "Neue Fassung durchspielen").click();
+  await expect(knopf(anna, "Noch einmal durchspielen")).toBeVisible({ timeout: 90_000 });
+  await expect(spielteil).toContainText("Was du geändert hast");
+  await expect(spielteil).toContainText("Phase 2 beginnt");
+  await passt(anna);
+  await spielteil.locator("table").scrollIntoViewIfNeeded();
+  await bild(anna, "10-op-vergleich");
   // Starten: Phase 1 beginnt, Phase 2 wartet. Danach hält nur Phase 1 an.
   await knopf(anna, "Operation starten").click();
   await tempo(anna, 4);
@@ -738,6 +762,69 @@ test("Besatzung, Friedensvertrag mit Gegenangebot, Allianz", async () => {
   await anna.getByRole("radio", { name: "Verträge", exact: true }).click();
   await expect(anna.locator("details").filter({ hasText: "<b>Donaubund</b>" })).toContainText("wir und 1");
   await knopf(anna, "Schließen").click();
+});
+
+test("Verbündete planen eine gemeinsame Operation", async () => {
+  // Beide Mitglieder des Donaubunds erklären demselben Gegner den Krieg
+  for (const p of [anna, ben]) {
+    await suche(p, "ukraine");
+    await knopf(p, "Krieg erklären").click();
+    await knopf(p, "Ja, Ultimatum stellen").click();
+    await expect(auskunft(p)).toContainText("Unser Ultimatum läuft");
+  }
+  // Die Zeit läuft erst, wenn beide wollen
+  await ben.getByRole("radio", { name: /^Stufe 4/ }).dispatchEvent("click");
+  await tempo(anna, 4);
+  for (const p of [anna, ben]) await expect(auskunft(p)).toContainText("Wir sind im Krieg.", { timeout: 60_000 });
+  await tempo(anna, 0);
+
+  await tafel(anna, "Heer");
+  await knopf(anna, "Operation planen").click();
+  await anna.getByLabel("Name der Operation").fill("<b>Dnister</b>");
+  await anna.locator(".zuteilung label").filter({ hasNotText: ", alle" }).locator("select").first().selectOption({ label: "Phase 1" });
+  await knopf(anna, "Anlegen").click();
+  const fuehrt = anna.getByRole("complementary", { name: "Operation" });
+  const zeile = fuehrt.locator(".liste li").filter({ hasText: "Republik Moldau" });
+  await zeile.getByRole("button", { name: "Einladen" }).click();
+  await expect(zeile).toContainText("Eingeladen");
+  await passt(anna);
+  await bild(anna, "14-op-einladen");
+
+  // Ben sieht die Einladung als Vorschlag und diese eine Operation, führen darf er nur eigene Armeen
+  await tafel(ben, "Heer");
+  const rat = ben.locator(".stab li[data-anlass=einladung]");
+  await expect(rat).toContainText("Rumänien lädt zur Operation <b>Dnister</b> ein");
+  await rat.getByRole("button", { name: "Ansehen" }).click();
+  const gast = ben.getByRole("complementary", { name: "Operation" });
+  await expect(gast).toContainText("Rumänien lädt euch ein");
+  await expect(knopf(ben, "Operation starten")).toHaveCount(0);
+  await passt(ben);
+  await bild(ben, "14-op-einladung");
+  await knopf(ben, "Mitmachen").click();
+  await expect(gast).toContainText("Rumänien führt und gibt den Start");
+  await expect(zeile).toContainText("Macht mit");
+  await knopf(ben, "Eigene Armeen zuordnen").click();
+  await ben.locator(".zuteilung select").last().selectOption({ label: "Phase 1" });
+  await knopf(ben, "Fertig").click();
+  await gast.locator(".phasenkopf").first().click();
+  await expect(gast.locator(".phase .armeen li")).toHaveCount(2);
+  await fuehrt.locator(".phasenkopf").first().click();
+  await expect(fuehrt.locator(".phase .armeen li")).toHaveCount(2);
+  await expect(fuehrt.locator(".zeitleiste")).toContainText("(Republik Moldau)");
+  await passt(ben);
+  await bild(ben, "14-op-dabei");
+  await passt(anna);
+  await bild(anna, "14-op-gemeinsam");
+  // Aussteigen: Auf beiden Seiten ist sofort Schluss mit dem Einblick
+  await knopf(ben, "Aussteigen").click();
+  await knopf(ben, "Ja, aussteigen").click();
+  await expect(fuehrt.locator(".phase .armeen li")).toHaveCount(1);
+  await expect(ben.locator(".operationen")).toHaveCount(0);
+  await knopf(anna, "Operation auflösen").click();
+  await knopf(anna, "Ja, Operation auflösen").click();
+  await expect(knopf(anna, "Operation planen")).toBeVisible();
+  await knopf(anna, "Schließen").click();
+  await ben.keyboard.press("Escape");
 });
 
 test("Pause und Gerätewechsel", async ({ browser }) => {

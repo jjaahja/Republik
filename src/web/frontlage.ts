@@ -4,14 +4,15 @@ import { breite, KEIN_NACHBAR, type Karte, laenge } from "../shared/karte.ts";
 import { phaseVon } from "../shared/operationen.ts";
 import { spiel } from "../../spiel.config.ts";
 import type { Ansicht } from "../sim/index.ts";
-import { punkt, type Rgb } from "./globus/netz.ts";
+import { PARTNERFARBE, punkt, type Rgb } from "./globus/netz.ts";
 import type { Eingabe, Linieneingabe } from "./globus/planbild.ts";
 import { FEIND, FREUND, ICH, netzVon, zieleVon } from "./lage.ts";
 import type { Modus } from "./steuerung.ts";
 
 export interface Lagebild {
   k: Karte;
-  a: Pick<Ansicht, "besitz" | "armeen" | "fronten" | "linien" | "bewegt" | "zeit" | "welt"> & Partial<Pick<Ansicht, "operationen">>;
+  a: Pick<Ansicht, "besitz" | "armeen" | "fronten" | "linien" | "bewegt" | "zeit" | "welt"> &
+    Partial<Pick<Ansicht, "operationen" | "partner">>;
   seiten: Uint8Array;
 }
 /** Eine eigene Front zu einem Gegner oder Nachbarn. Bei mehreren Feinden gibt es dazu eine gegen alle zugleich (-1). */
@@ -281,6 +282,20 @@ export function planVon(s: Lagebild, gewaehlt: ReadonlySet<number>, modus: Modus
     if (l.rueckfall.length && (gemeinsam.gewaehlt || x.auftrag === "linie"))
       e.linien.push({ ...gemeinsam, art: "rueckfall", zellen: l.rueckfall, genommen: [], text: "Rückfalllinie" });
   }
+  for (const [n, x] of Object.entries(a.partner ?? {}))
+    zieleVon(x).forEach((z, i) => {
+      const zellen = x.linien[z];
+      if (!zellen) return;
+      const da = new Set(beiUns(s, zellen));
+      e.linien.push({
+        farbe: PARTNERFARBE,
+        gewaehlt: gewaehlt.has(Number(n)),
+        art: "angriff",
+        zellen,
+        genommen: zellen.map((y) => da.has(y)),
+        text: `${x.name}, Phase ${phase(Number(n))}, ${x.etappen.length ? `${x.erreicht + i + 1}: ` : ""}${Math.round((da.size / zellen.length) * 100)} %`,
+      });
+    });
   if (modus) entwurf(s, modus, e);
   return e;
 }

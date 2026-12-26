@@ -13,6 +13,7 @@ import {
   S_WARTEN,
 } from "../shared/operationen.ts";
 import { Spielfehler } from "./basis.ts";
+import { verbuendet } from "./diplomatie.ts";
 import { etappenstand } from "./frontlinie.ts";
 import type { Lage } from "./lage.ts";
 import { hatPlan, stoppe } from "./operation.ts";
@@ -40,6 +41,42 @@ export function schlageLos(l: Lage, armeen: readonly Armee[], ab: number, weiter
 /** Greift an, bereitet den Angriff gerade vor oder holt dabei Luft */
 const aktiv = (a: Armee) => a.los || a.ab >= 0 || a.pause;
 const beteiligt = (o: Operation) => [o.staat, ...o.gaeste.filter((g) => g[1]).map((g) => g[0])];
+/** Kämpfen beide gegen denselben Gegner? */
+const gemeinsamerGegner = (l: Lage, a: number, b: number) => l.r.k.staaten.some((_, x) => l.verfeindet(a, x) && l.verfeindet(b, x));
+/** Kann dieser Staat bei einer Operation mitmachen? Nur Verbündete mit gemeinsamem Gegner, die mit niemandem darin Krieg führen. */
+const darfMit = (l: Lage, o: Operation, s: number) =>
+  verbuendet(l, o.staat, s) &&
+  !l.staat(s).kapituliert &&
+  gemeinsamerGegner(l, o.staat, s) &&
+  !beteiligt(o).some((x) => x !== s && l.verfeindet(x, s));
+/**
+ * Was ein Staat von einer Operation sehen darf: alles, wenn er sie führt, eingeladen oder dabei ist. Endet das Bündnis, ist sofort Schluss,
+ * auch wenn die Teilnahme erst zur nächsten Spielstunde erlischt. Leer, wenn er nichts davon wissen darf.
+ */
+export function einblick(l: Lage, o: Operation, ich: number): Operation | undefined {
+  if (o.staat !== ich && !(o.gaeste.some((g) => g[0] === ich) && verbuendet(l, o.staat, ich))) return undefined;
+  if (!o.gaeste.length) return o;
+  const fremd = (s: number) => s !== ich && s !== o.staat && (!verbuendet(l, o.staat, s) || l.verfeindet(ich, s));
+  const gaeste = o.gaeste.filter((g) => !fremd(g[0]));
+  if (gaeste.length === o.gaeste.length) return o;
+  return {
+    ...o,
+    gaeste,
+    phasen: o.phasen.map((p) => ({ ...p, armeen: p.armeen.filter((id) => !fremd(l.armeen.get(id)?.staat ?? ich)) })),
+    anteile: o.anteile.filter((x) => !fremd(x.staat)),
+  };
+}
+/** Alle Armeen, die gerade in einer Operation stehen */
+export function imEinsatz(l: Lage): Set<number> {
+  const da = new Set<number>();
+  for (const o of l.z.operationen) if (offen(o)) for (const p of o.phasen) for (const id of p.armeen) da.add(id);
+  return da;
+}
+/** Nimmt einen Verbündeten mit seinen Armeen heraus. Seine Pläne und laufenden Angriffe behält er. */
+export function entlasse(o: Operation, s: number, armeen: Lage["armeen"]) {
+  o.gaeste = o.gaeste.filter((g) => g[0] !== s);
+  for (const p of o.phasen) p.armeen = p.armeen.filter((id) => armeen.get(id)?.staat !== s);
+}
 
 function melde(l: Lage, o: Operation, text: string) {
   const ort = l.armeen.get(o.phasen.find((p) => p.armeen.length)?.armeen[0] ?? 0)?.anker ?? -1;
@@ -159,6 +196,11 @@ export function fuehreOperationen(l: Lage) {
       else beende(l, o, "Keine Armee ist mehr dabei. Die Operation ist beendet.");
       continue;
     }
+    if (l.staat(o.staat).kapituliert) {
+      // Wer führt, ist besiegt: Die Armeen der anderen greifen auf eigene Rechnung weiter an
+      beende(l, o, `${l.name(o.staat)} hat kapituliert. Die Operation ist beendet.`);
+      continue;
+    }
     if (o.seit < 0 || o.seit > z.stunde || o.halt >= 0) continue;
     const begonnen = o.phasen.some((p) => p.ab >= 0);
     if (begonnen && beteiligt(o).every((s) => !l.imKrieg[s])) {
@@ -176,8 +218,15 @@ export function fuehreOperationen(l: Lage) {
     beende(l, o, o.phasen.every((p) => p.stand < 0 || p.stand === 100) ? "Alle Ziele sind genommen." : "Die Operation ist beendet.");
   }
 }
-/** Aufgelöste Armeen fallen heraus, leere Phasen vor ihrem Beginn auch */
+/** Aufgelöste Armeen und frühere Verbündete fallen heraus, leere Phasen auch */
 function pflege(l: Lage, o: Operation) {
+  for (const [s, dabei] of o.gaeste) {
+    if (darfMit(l, o, s)) continue;
+    entlasse(o, s, l.armeen);
+    if (!dabei) continue;
+    melde(l, o, `${l.name(s)} ist nicht mehr dabei.`);
+    l.melde(s, "diplomatie", `Unsere Armeen gehören nicht mehr zur Operation ${o.name}.`, l.r.k.staaten[s]?.haupt ?? -1);
+  }
   for (const p of o.phasen) if (p.armeen.some((id) => !l.armeen.has(id))) p.armeen = p.armeen.filter((id) => l.armeen.has(id));
   if (o.phasen.some((p) => !p.armeen.length)) o.phasen = o.phasen.filter((p) => p.armeen.length);
 }
@@ -223,9 +272,35 @@ function setzeFort(l: Lage, o: Operation) {
     }
 }
 
+/** Ein Verbündeter macht mit, sagt ab, steigt aus oder nimmt eine beendete Operation aus seiner Liste */
+function antworte(l: Lage, o: Operation, ich: number, dabei: boolean): string | undefined {
+  const g = o.gaeste.find((x) => x[0] === ich);
+  if (!g) throw new Spielfehler("Zu dieser Operation bist du nicht eingeladen.");
+  if (dabei) {
+    if (!offen(o)) throw new Spielfehler("Diese Operation ist schon beendet.");
+    if (g[1]) return;
+    if (!darfMit(l, o, ich)) throw new Spielfehler("Ihr kämpft nicht mehr gegen denselben Gegner.");
+    o.gaeste = o.gaeste.map((x) => (x === g ? [ich, 1, l.z.stunde] : x));
+    l.melde(o.staat, "diplomatie", `${l.name(ich)} macht bei der Operation ${o.name} mit.`, l.r.k.staaten[ich]?.haupt ?? -1);
+    return "Ihr seid dabei. Ordne jetzt deine Armeen einer Phase zu.";
+  }
+  const lief = offen(o);
+  if (lief) entlasse(o, ich, l.armeen);
+  else o.gaeste = o.gaeste.filter((x) => x !== g);
+  if (!lief) return;
+  l.melde(
+    o.staat,
+    "diplomatie",
+    g[1] ? `${l.name(ich)} steigt aus der Operation ${o.name} aus.` : `${l.name(ich)} sagt für die Operation ${o.name} ab.`,
+    l.r.k.staaten[ich]?.haupt ?? -1,
+  );
+  leereWeg(l);
+  return g[1] ? "Ihr seid ausgestiegen. Eure Pläne bleiben." : "Abgesagt.";
+}
+
 export function operationsbefehl(l: Lage, ich: number, a: Operationsaktion): string | undefined {
   const { z } = l;
-  const { c } = l.r;
+  const { c, k } = l.r;
   const eigene = (ids: readonly number[]) =>
     [...new Set(ids)].map((id) => {
       const x = l.armeen.get(id);
@@ -261,7 +336,10 @@ export function operationsbefehl(l: Lage, ich: number, a: Operationsaktion): str
     return `${a.name} ist angelegt.`;
   }
   const o = z.operationen.find((x) => x.id === a.operation);
-  if (!o || o.staat !== ich) throw new Spielfehler("Diese Operation gibt es nicht mehr.");
+  if (!o || !einblick(l, o, ich)) throw new Spielfehler("Diese Operation gibt es nicht mehr.");
+  if (a.typ === "operation.antwort") return antworte(l, o, ich, a.dabei);
+  if (o.staat !== ich && !(a.typ === "operation.zuteilen" && o.gaeste.some((g) => g[0] === ich && g[1])))
+    throw new Spielfehler(`Das entscheidet ${l.name(o.staat)}.`);
   if (a.typ === "operation.ende" && !offen(o)) {
     z.operationen = z.operationen.filter((x) => x !== o);
     return;
@@ -276,7 +354,8 @@ export function operationsbefehl(l: Lage, ich: number, a: Operationsaktion): str
   switch (a.typ) {
     case "operation.zuteilen": {
       const ids = eigene(a.armeen).map((x) => x.id);
-      if (a.phase > o.phasen.length) throw new Spielfehler("Diese Phase gibt es nicht mehr.");
+      if (a.phase > o.phasen.length || (a.phase === o.phasen.length && o.staat !== ich))
+        throw new Spielfehler("Diese Phase gibt es nicht mehr.");
       if (a.phase === c.grenzen.phasenJeOperation)
         throw new Spielfehler(`Mehr als ${c.grenzen.phasenJeOperation} Phasen sind nicht möglich.`);
       const ziel = a.phase < 0 ? null : (o.phasen[a.phase] ?? neuePhase([], [P_ZIELE, c.operation.zieleVorgabe]));
@@ -318,6 +397,23 @@ export function operationsbefehl(l: Lage, ich: number, a: Operationsaktion): str
       if (!armeenVon(l, phase(0)).some(hatPlan)) throw new Spielfehler("In Phase 1 hat keine Armee ein Angriffsziel.");
       o.seit = z.stunde + a.in;
       return a.in ? `${o.name} beginnt in ${a.in} Stunden.` : `${o.name} beginnt.`;
+    }
+    case "operation.einladen": {
+      const wer = l.name(a.staat);
+      const da = o.gaeste.find((g) => g[0] === a.staat);
+      if (!a.rein) {
+        if (!da) return;
+        entlasse(o, a.staat, l.armeen);
+        l.melde(a.staat, "diplomatie", `${l.name(ich)} plant die Operation ${o.name} ohne uns.`, k.staaten[ich]?.haupt ?? -1);
+        leereWeg(l);
+        return `${wer} ist nicht mehr dabei.`;
+      }
+      if (da) return;
+      if (!verbuendet(l, ich, a.staat)) throw new Spielfehler("Einladen könnt ihr nur Verbündete.");
+      if (!darfMit(l, o, a.staat)) throw new Spielfehler(`${wer} kämpft nicht gegen denselben Gegner.`);
+      o.gaeste = [...o.gaeste, [a.staat, 0, z.stunde]];
+      l.melde(a.staat, "diplomatie", `${l.name(ich)} lädt uns zur Operation ${o.name} ein.`, k.staaten[ich]?.haupt ?? -1);
+      return `${wer} ist eingeladen.`;
     }
     case "operation.halt":
       if (o.seit < 0) throw new Spielfehler("Die Operation hat noch nicht begonnen.");

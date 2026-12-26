@@ -12,6 +12,8 @@ export type Rgb = [number, number, number];
 export const NEUTRAL = 0;
 export const ICH = 1;
 export const FREUND = 2;
+/** Verbündete in gemeinsamen Operationen, passend zum Grün ihrer Zeichen */
+export const PARTNERFARBE = "#0c6e52";
 export const FEIND = 3;
 
 export const punkt = (b: number, l: number): Rgb => {
@@ -295,6 +297,9 @@ export const VERSORGUNG: { ab: number; farbe: string; text: string }[] = [
   { ab: 0.6, farbe: "#8fa968", text: "60 bis 80 %" },
   { ab: 0.8, farbe: "#bfe6c0", text: "über 80 %" },
 ];
+
+/** Planspiel: 1 bis 4 gewonnen, 5 bis 8 verloren, jeweils von selten bis fast immer */
+export const VORHERSAGE = ["#ddd6ef", "#ac9ad8", "#7859b8", "#46298a", "#efd3a8", "#dda45f", "#b56a2a", "#7a3c10"];
 
 /** Kräftig an der Staatsgrenze, zart im Landesinneren: Abstand zur Grenze je Zelle, an den Ecken gemittelt. */
 export function grenzsaum(k: Karte, kontrolle: Uint8Array): Uint8Array {

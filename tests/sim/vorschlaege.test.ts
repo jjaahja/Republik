@@ -78,6 +78,24 @@ describe("Vorschläge des Stabs", () => {
     expect(aus(z, ids[0]).find((y) => y.id === `fertig/${id}`)?.titel).toBe(`${x.name} ist am Ziel`);
   });
 
+  it("macht aus einzelnen Plänen gegen denselben Gegner eine Operation, wer fesselt, beginnt", () => {
+    const { z, r, id } = front();
+    const kiew = karte.staaten[U]?.haupt as number;
+    const rat = () => aus(z, r).find((v) => v.art === "operation");
+    tu(z, r, { typ: "angriff.stopp", armeen: id });
+    for (const a of armeen(z, "RUS")) Object.assign(a, { ziel: -1, etappen: [], art: 0 });
+    tu(z, r, { typ: "plan.setzen", armeen: [id[0]], ziele: [kiew], haltung: 1, art: 0 });
+    expect(rat()).toBeUndefined();
+    tu(z, r, { typ: "plan.setzen", armeen: [id[1]], ziele: [kiew], haltung: 1, art: 0 });
+    tu(z, r, { typ: "plan.setzen", armeen: [id[2]], ziele: [], haltung: 1, art: 3 });
+    const v = rat();
+    expect(v?.titel).toBe("3 Armeen planen einzeln gegen Ukraine");
+    for (const x of v?.aktionen ?? []) tu(z, r, x);
+    expect(z.operationen.map((o) => o.phasen.map((p) => p.armeen))).toEqual([[[id[2]], [id[0], id[1]]]]);
+    expect(z.operationen[0]?.seit).toBe(-1);
+    expect(rat()).toBeUndefined();
+  });
+
   it("eingeschlossene Truppen stehen ganz oben, mit Ausbruch und Entsatz zugleich", () => {
     const { z, u } = front();
     const eigene = (i: number) => umkreis(i, 1).some((m) => z.besitz[m] === R);

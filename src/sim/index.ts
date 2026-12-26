@@ -49,7 +49,7 @@ import { fuehreOperationen } from "./unternehmen.ts";
 import { entpacke, packe, SCHEMA, type Spielart, type Vorrat, type Zustand } from "./zustand.ts";
 
 export type { Aktion };
-export type { Ansicht, ArmeeSicht, Fremde, HeerSicht, Operationssicht } from "./sicht.ts";
+export type { Ansicht, ArmeeSicht, Fremde, HeerSicht, Operationssicht, Partnersicht } from "./sicht.ts";
 export { G, type Kampf, T, type Truppe } from "./sichtfelder.ts";
 export type { DienstSicht, NetzSicht } from "./dienstsicht.ts";
 export type { Stand } from "./wertung.ts";

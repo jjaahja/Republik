@@ -2,8 +2,22 @@
 import { spiel } from "../../spiel.config.ts";
 import { type Operation, P_BEFEHL, P_START, P_STUNDEN, P_ZIELE } from "../shared/operationen.ts";
 import { ERREICHT, LAEUFT } from "../shared/regeln.ts";
-import type { Ansicht, ArmeeSicht } from "../sim/index.ts";
+import type { ArmeeSicht, Partnersicht } from "../sim/index.ts";
 
+/** Eigene Armee oder die eines Verbündeten: Beide tragen, was die Leiste braucht */
+type Einheit = Pick<ArmeeSicht, keyof Partnersicht & keyof ArmeeSicht>;
+interface Verlauf {
+  armee: number;
+  seit: number;
+  bis: number;
+  ende: number;
+  aussicht: readonly number[];
+}
+interface Bild {
+  zeit: { stunde: number };
+  armeen: Readonly<Record<string, Einheit>>;
+  berichte: Readonly<Record<string, Verlauf>>;
+}
 /** Alle Zeiten als Spielstunde */
 export interface Zeile {
   armee: number;
@@ -42,11 +56,11 @@ export type Verschiebung = { phase: number; stunden: number } | { armee: number;
 
 const [SOFORT, NACH_STUNDEN, NACH_VORBEREITUNG, NACH_ARMEE] = [0, 1, 2, 3];
 const FESSELN = 3;
-const plant = (x: ArmeeSicht) =>
+const plant = (x: Einheit) =>
   x.art === 4 ? x.auftrag === "reserve" && x.ziel >= 0 : x.auftrag === "front" && (x.ziel >= 0 || x.art === FESSELN);
 
 /** Teil der Ziele, den eine Armee hat. Bei Linien zählt, was davon schon genommen ist. */
-export function anteilVon(a: Pick<Ansicht, "armeen">, id: number, linie = 0): number {
+export function anteilVon(a: Pick<Bild, "armeen">, id: number, linie = 0): number {
   const x = a.armeen[id];
   if (!x) return 0;
   if (x.fertig >= 0) return 1;
@@ -59,7 +73,7 @@ export function anteilVon(a: Pick<Ansicht, "armeen">, id: number, linie = 0): nu
  */
 export function zeitleiste(
   o: Pick<Operation, "phasen" | "seit" | "bis">,
-  a: Pick<Ansicht, "armeen" | "berichte" | "zeit">,
+  a: Bild,
   dauer: (armee: number) => readonly [number, number] | null,
   linie: (armee: number) => number = () => 0,
   neu?: Verschiebung,

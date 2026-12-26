@@ -245,6 +245,8 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
     case "operation.start":
     case "operation.halt":
     case "operation.phase":
+    case "operation.einladen":
+    case "operation.antwort":
     case "operation.ende":
       return operationsbefehl(l, ich, a);
     case "plan.zange": {

@@ -9,15 +9,29 @@ import { KEIN_NACHBAR, type Karte } from "../shared/karte.ts";
 import type { Ansicht, ArmeeSicht } from "../sim/index.ts";
 import { baueGebiet } from "../sim/netz.ts";
 import { T } from "../sim/sichtfelder.ts";
+import { hatPlan } from "./plan.ts";
 import { aussichtVon } from "./aussicht.ts";
 import { type EigeneFront, eigeneFronten, waehleFront } from "./frontlage.ts";
-import { type ArmeeWerte, armeeWerte, besitzFeld, FEIND, FREUND, ICH, kmZwischen, lohnendeZiele, nameVon, netzVon, wo } from "./lage.ts";
+import {
+  type ArmeeWerte,
+  armeeWerte,
+  besitzFeld,
+  FEIND,
+  FREUND,
+  ICH,
+  kmZwischen,
+  lohnendeZiele,
+  nameVon,
+  netzVon,
+  staatNr,
+  wo,
+} from "./lage.ts";
 import type { Modus, Tafel } from "./steuerung.ts";
 
 export interface Vorschlag {
   /** Bleibt gleich, solange der Anlass derselbe ist */
   id: string;
-  art: "kessel" | "luecke" | "untaetig" | "fertig" | "plan";
+  art: "einladung" | "kessel" | "luecke" | "untaetig" | "fertig" | "operation" | "plan";
   titel: string;
   text: string;
   /** Darum geht es auf der Karte */
@@ -55,14 +69,35 @@ export function vorschlaege(s: Bild, aus: ReadonlySet<string> = new Set()): Vors
   // Wer schon für eine Lücke vorgesehen ist, wird nicht noch einmal eingeteilt
   const vergeben = new Set<number>();
   const l = [
+    ausEinladungen(s),
     ausKesseln(s, armeen),
     ausLuecken(s, armeen, fronten, vergeben),
     ausReserven(s, armeen, fronten, vergeben),
+    ausEinzelplaenen(s, armeen),
     ausPlaenen(s, armeen),
   ];
   return l.flatMap((x) => x.filter((v) => !aus.has(v.id)).slice(0, jeAnlass)).slice(0, hoechstens);
 }
 
+/** Verbündete warten auf eine Antwort */
+function ausEinladungen({ k, a }: Bild): Vorschlag[] {
+  const ich = staatNr(k, a.ich.staat);
+  return Object.entries(a.operationen).flatMap(([n, o]) => {
+    if (o.bis >= 0 || !o.gaeste.some((g) => g[0] === ich && !g[1])) return [];
+    const da = o.phasen.flatMap((p) => p.armeen.flatMap((x) => a.partner[x] ?? []));
+    const chef = nameVon(k, o.staat);
+    return {
+      id: `einladung/${n}`,
+      art: "einladung" as const,
+      titel: `${chef} lädt zur Operation ${o.name} ein`,
+      text: `${da.length === 1 ? "Eine Armee ist" : `${da.length} Armeen sind`} schon eingeplant${da[0] && da[0].ziel >= 0 ? `, erstes Ziel ${wo(k, da[0].ziel)}` : ""}. Den Start gibt ${chef}, deine Armeen führst nur du.`,
+      zelle: da[0]?.anker ?? (k.staaten[o.staat]?.haupt as number),
+      knopf: "Mitmachen",
+      aktionen: [{ typ: "operation.antwort" as const, operation: Number(n), dabei: true }],
+      sieh: { tafel: { art: "operation" as const, id: Number(n) } },
+    };
+  });
+}
 function ausKesseln(s: Bild, armeen: readonly Truppe[]): Vorschlag[] {
   const { k, a, seiten } = s;
   const l: Vorschlag[] = [];
@@ -219,6 +254,53 @@ function ausReserven(s: Bild, armeen: readonly Truppe[], fronten: readonly Eigen
       };
     });
 }
+
+/** Mehrere Armeen haben Pläne gegen denselben Gegner, aber jede für sich: zusammen auf eine Zeitleiste */
+function ausEinzelplaenen({ k, a }: Bild, armeen: readonly Truppe[]): Vorschlag[] {
+  const { operationenJeStaat } = spiel.grenzen;
+  const ich = staatNr(k, a.ich.staat);
+  const offen = Object.values(a.operationen).filter((o) => o.bis < 0);
+  if (offen.filter((o) => o.staat === ich).length >= operationenJeStaat) return [];
+  const dabei = new Set(offen.flatMap((o) => o.phasen.flatMap((p) => p.armeen)));
+  const gegen = new Map<number, Truppe[]>();
+  for (const y of armeen) {
+    const { x } = y;
+    if (dabei.has(y.id) || x.los || x.ab >= 0 || !hatPlan(x)) continue;
+    const gegner = x.ziel >= 0 ? (a.besitz[x.ziel] ?? (k.kontrolle[x.ziel] as number)) : x.gegner;
+    gegen.set(gegner, [...(gegen.get(gegner) ?? []), y]);
+  }
+  // Wer an seinem Abschnitt gegen jeden fesselt, hilft dort, wo die meisten angreifen
+  const jeder = gegen.get(-1) ?? [];
+  gegen.delete(-1);
+  const meiste = [...gegen].sort((x, y) => y[1].length - x[1].length || x[0] - y[0])[0];
+  meiste?.[1].push(...jeder);
+  return [...gegen]
+    .filter(([, l]) => l.length >= spiel.vorschlaege.operationAb && l.some(({ x }) => x.ziel >= 0))
+    .sort((x, y) => y[1].length - x[1].length || x[0] - y[0])
+    .map(([gegner, l]) => {
+      // Wer nur fesselt, beginnt zuerst: Der Gegner soll gebunden sein, wenn die anderen losschlagen
+      const erst = l.filter(({ x }) => x.ziel < 0).map((y) => y.id);
+      const dann = l.filter(({ x }) => x.ziel >= 0);
+      const ids = dann.map((y) => y.id);
+      return {
+        id: `operation/${gegner}`,
+        art: "operation" as const,
+        titel: `${l.length} Armeen planen einzeln gegen ${nameVon(k, gegner)}`,
+        text: `${aufzaehlung(l.map((y) => y.x.name))} haben je einen eigenen Angriffsplan. In einer Operation ${erst.length ? "fesselt Phase 1 den Gegner, danach greift Phase 2 an" : "greifen sie zusammen an, und du kannst sie auf Phasen verteilen"}. Vor dem Start lässt sie sich durchspielen.`,
+        zelle: (dann[0] as Truppe).x.ziel,
+        knopf: "Operation anlegen",
+        aktionen: [
+          {
+            typ: "operation.neu" as const,
+            name: `Gegen ${nameVon(k, gegner)}`.slice(0, 24).trim(),
+            phasen: erst.length ? [erst, ids] : [ids],
+          },
+        ],
+        sieh: { tafel: { art: "plan" as const, armeen: l.map((y) => y.id) } },
+      };
+    });
+}
+const aufzaehlung = (l: readonly string[]) => (l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} und ${l.at(-1)}`);
 
 function ausPlaenen(s: Bild, armeen: readonly Truppe[]): Vorschlag[] {
   const { k, a, seiten } = s;

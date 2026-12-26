@@ -11,9 +11,9 @@ import { fahrzeit, landeziele, landungsbild, seename, seeText } from "./seelage.
 import { Aussichtsbild, spanne, useAussicht, Zangenplan } from "./Operation.tsx";
 import type { Steuerung } from "./steuerung.ts";
 import { Auswahlfeld, Balken, Knopf, Kopf, Schalter, Wahl, Zaehler, Zeichen } from "./teile.tsx";
+import { AUSGEWOGEN, BREIT, DURCHBRUCH, FESSELN, hatPlan, LANDUNG, landet } from "./plan.ts";
 import { welt } from "./welt.ts";
 
-export const [AUSGEWOGEN, DURCHBRUCH, BREIT, FESSELN, LANDUNG] = [0, 1, 2, 3, 4];
 const [SOFORT, NACH_STUNDEN, NACH_VORBEREITUNG, NACH_ARMEE] = [0, 1, 2, 3];
 const ARTEN = [
   [AUSGEWOGEN, "Ausgewogen"],
@@ -40,10 +40,7 @@ const DANACHTEXT = [
 ];
 
 type Paar = readonly [number, ArmeeSicht];
-/** Kann diese Armee losschlagen, sobald man es ihr sagt? Dieselbe Regel wie in der Simulation. */
-export const landet = (x: ArmeeSicht) => x.art === LANDUNG && x.auftrag === "reserve" && x.ziel >= 0;
-export const hatPlan = (x: ArmeeSicht) => landet(x) || (x.auftrag === "front" && (x.ziel >= 0 || x.art === FESSELN));
-export const laeuft = (x: ArmeeSicht) => x.los || x.pause || x.ab >= 0;
+export const laeuft = (x: Pick<ArmeeSicht, "los" | "ab" | "pause">) => x.los || x.pause || x.ab >= 0;
 const std = (n: number) =>
   n < 2 ? "einer Stunde" : n < 48 ? `${n} Stunden` : `${Math.floor(n / 24)} Tagen${n % 24 > 1 ? ` und ${n % 24} Stunden` : ""}`;
 

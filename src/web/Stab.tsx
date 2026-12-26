@@ -19,10 +19,13 @@ export function useRat(k: Karte | null, a: Ansicht, seiten: Uint8Array | null): 
   const kessel = Object.entries(a.kessel)
     .map(([n, x]) => `${n},${x.ausbruch}`)
     .join(";");
+  const einsaetze = Object.entries(a.operationen)
+    .map(([n, x]) => `${n}:${x.bis}:${[...x.gaeste, ...x.phasen.map((p) => p.armeen)].map((l) => l.join()).join("/")}`)
+    .join(";");
   // biome-ignore lint/correctness/useExhaustiveDependencies: Truppen und Gelände ändern sich stündlich, einmal am Tag genügt
   const rat = useMemo(
     () => (k && seiten ? vorschlaege({ k, a, seiten }, new Set(Object.keys(aus).filter((id) => (aus[id] as number) > jetzt))) : []),
-    [k, seiten, aus, befehle, kessel, Math.floor(jetzt / 24), a.heer?.vertretung],
+    [k, seiten, aus, befehle, kessel, einsaetze, Math.floor(jetzt / 24), a.heer?.vertretung],
   );
   return [rat, (id) => setze({ ...aus, [id]: jetzt + spiel.vorschlaege.ausblendenTage * 24 })];
 }

@@ -12,7 +12,7 @@ import { kriegGegen, neutralBis, paar, partner, pruefeKriegsgrund, ruheBis, schl
 import { aussichtFuer, gemeldet } from "./einschaetzung.ts";
 import { entwurf, friedenswert, nimmtAn, offen, pruefeVertrag, untergang, wert } from "./frieden.ts";
 import { heimat } from "./front.ts";
-import { angriffAb, fuehreKessel, kraefte, mensch, stelleReserve, sucheZange, waehleSchwerpunkt } from "./kioperation.ts";
+import { angriffAb, fuehreGemeinsame, fuehreKessel, kraefte, mensch, stelleReserve, sucheZange, waehleSchwerpunkt } from "./kioperation.ts";
 import { landungsplatz, waehleHafen } from "./landung.ts";
 import { FEIND, type Lage, OFFEN, soll } from "./lage.ts";
 import { bestand, sollVon } from "./nachschub.ts";
@@ -255,6 +255,7 @@ function besetze(l: Lage, s: number, front: readonly number[], gegner: number, a
 
 function fuehreKrieg(l: Lage, s: number) {
   const { c } = l.r;
+  const gebunden = fuehreGemeinsame(l, s);
   const alle = l.front(s, -1);
   const eigene = alle.filter((i) => l.z.besitz[i] === s);
   if (!alle.length) {
@@ -265,18 +266,24 @@ function fuehreKrieg(l: Lage, s: number) {
   let an = eigene.length ? besetze(l, s, eigene, -1) : besetze(l, s, alle, -1, c.ki.hilfsanteil);
   if (eigene.length) {
     const schwer = waehleSchwerpunkt(l, s, an);
-    an = stelleReserve(l, s, eigene, an, schwer);
-    richteAus(l, eigene, an);
-    fuehreKessel(l, s, an, schwer);
+    an = stelleReserve(l, s, eigene, an, schwer, gebunden);
+    richteAus(l, eigene, an, gebunden);
+    fuehreKessel(
+      l,
+      s,
+      an.filter((a) => !gebunden.has(a.id)),
+      schwer,
+    );
     // Den Schwerpunkt füllt die Bündelung der Armeegruppe, ausgeglichen wird nur unter den anderen
     gleicheAus(
       l,
       s,
       eigene,
-      an.filter((a) => a !== schwer),
+      an.filter((a) => a !== schwer && !gebunden.has(a.id)),
     );
   }
-  for (const a of an) if (!a.raeumt && !a.entsetzt) entscheide(l, a);
+  // In einer gemeinsamen Operation gibt der Verbündete den Takt vor
+  for (const a of an) if (!a.raeumt && !a.entsetzt && !gebunden.has(a.id)) entscheide(l, a);
 }
 
 /**
@@ -320,7 +327,7 @@ function planeLandung(l: Lage, s: number) {
 }
 
 /** Rückt die Ankerpunkte so, dass jeder Teil der Front eine Armee in der Nähe hat. Wer angreift, bleibt bei seiner Stoßrichtung. */
-function richteAus(l: Lage, front: number[], an: Armee[]) {
+function richteAus(l: Lage, front: number[], an: Armee[], gebunden: ReadonlySet<number>) {
   if (!an.length) return;
   const { netz } = l.r;
   const summe = an.map(() => [0, 0, 0] as [number, number, number]);
@@ -343,7 +350,7 @@ function richteAus(l: Lage, front: number[], an: Armee[]) {
     if (min > w[0]) weit[best] = [min, i];
   }
   an.forEach((a, j) => {
-    if (a.los || a.plan > 0.5 || a.entsetzt) return;
+    if (a.los || a.plan > 0.5 || a.entsetzt || gebunden.has(a.id)) return;
     const [x, y, z] = summe[j] as [number, number, number];
     if (!x && !y && !z) {
       // Doppelt besetzt: dorthin, wo die nächste Armee am weitesten weg ist

@@ -94,7 +94,7 @@ export interface Steuerung {
   zeigeSee: (zone: number) => void;
 }
 /** Eigene Armeen, um die es gerade geht */
-export function armeenIm(tafel: Tafel | null, modus: Modus | null, a: Pick<Ansicht, "armeen" | "operationen">): number[] {
+export function armeenIm(tafel: Tafel | null, modus: Modus | null, a: Pick<Ansicht, "armeen" | "operationen" | "partner">): number[] {
   if (modus && "armeen" in modus) return modus.armeen;
   if (modus || !tafel) return [];
   if (tafel.art === "armee") return tafel.id ? [tafel.id] : [];
@@ -103,7 +103,7 @@ export function armeenIm(tafel: Tafel | null, modus: Modus | null, a: Pick<Ansic
     return (a.operationen[tafel.id]?.phasen ?? [])
       .filter((_, nr) => tafel.phase === undefined || tafel.phase === nr)
       .flatMap((p) => p.armeen)
-      .filter((n) => a.armeen[n]);
+      .filter((n) => a.armeen[n] || a.partner[n]);
   if (tafel.art === "gruppe")
     return Object.entries(a.armeen)
       .filter(([, x]) => x.gruppe === tafel.id)
@@ -114,7 +114,7 @@ export function armeenIm(tafel: Tafel | null, modus: Modus | null, a: Pick<Ansic
 export function brigadenIm(
   tafel: Tafel | null,
   modus: Modus | null,
-  a: Pick<Ansicht, "armeen" | "truppen" | "operationen">,
+  a: Pick<Ansicht, "armeen" | "truppen" | "operationen" | "partner">,
 ): ReadonlySet<number> {
   if (modus?.art === "waehlen") return new Set(modus.ids);
   if (modus && "brigaden" in modus) return new Set(modus.brigaden);

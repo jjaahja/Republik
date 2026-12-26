@@ -180,6 +180,65 @@ function linien(vielfaches: number, tage: number, basis = 0) {
   return { befehle, verlauf };
 }
 
+/**
+ * Dasselbe als Operation in Phasen. Einmal geplant heißt: zwei Phasen mit je drei Etappen, danach kein Befehl mehr.
+ * Eifrig heißt: ständig neue Ziele, andere Phasen und Phasen, die von Hand beginnen.
+ */
+function phasen(vielfaches: number, tage: number, basis = 0) {
+  const { z, ids } = partie(["TUR", "SYR"]);
+  const [wir, sie] = [nr("TUR"), nr("SYR")];
+  let befehle = 0;
+  const befiehl = (a: Aktion) => {
+    befehle++;
+    try {
+      tu(z, ids[0], a);
+    } catch (e) {
+      if (!(e instanceof Spielfehler)) throw e;
+    }
+  };
+  tu(z, ids[1], { typ: "vertretung", an: true });
+  tu(z, ids[0], { typ: "krieg.erklaeren", an: sie });
+  const alle = armeen(z, "TUR").map((a) => a.id);
+  tu(z, ids[0], { typ: "front.setzen", armeen: alle, punkte: [grenze(z, wir, sie)], gegner: sie, dazu: false });
+  lauf(z, 120);
+  const vorher = z.besitz.slice();
+  const { netz } = sim.rahmen;
+  const ziele = (anker: number) => netz.depots.filter((d) => z.besitz[d] === sie).sort((x, y) => netz.km(x, anker) - netz.km(y, anker));
+  const vorn = armeen(z, "TUR").sort((a, b) => a.id - b.id);
+  for (const a of vorn) befiehl({ typ: "plan.setzen", armeen: [a.id], ziele: ziele(a.anker).slice(0, 3), art: 0, haltung: 1 });
+  const halb = Math.ceil(vorn.length / 2);
+  const gruppen = [vorn.slice(0, halb), vorn.slice(halb)].map((l) => l.map((a) => a.id)).filter((l) => l.length);
+  befiehl({ typ: "operation.neu", name: "Einmal", phasen: gruppen });
+  const op = z.operationen.at(-1)?.id as number;
+  befiehl({ typ: "operation.beginn", operation: op, phase: 1, beginn: [1, 24] });
+  befiehl({ typ: "operation.start", operation: op, in: 0 });
+  const verlauf: number[] = [];
+  for (let t = 0; t < tage; t++) {
+    for (let r = t; basis && befehle < (basis * vielfaches * (t + 1)) / tage; r++) {
+      const a = vorn[r % vorn.length] as (typeof vorn)[number];
+      const ziel = ziele(a.anker)[r % 3];
+      if (ziel !== undefined) befiehl({ typ: "plan.setzen", armeen: [a.id], ziele: [ziel], art: r % 3, haltung: 2 });
+      befiehl({ typ: "operation.zuteilen", operation: op, armeen: [a.id], phase: r % 2 });
+      befiehl({ typ: "operation.phase", operation: op, phase: r % 2, los: true });
+    }
+    lauf(z, 24);
+    if (z.staaten[sie]?.kapituliert) break;
+    let gewonnen = 0;
+    for (let i = 0; i < z.besitz.length; i++) if (z.besitz[i] === wir && vorher[i] !== wir) gewonnen++;
+    verlauf.push(gewonnen);
+  }
+  return { befehle, verlauf };
+}
+
+it("eine Operation einmal planen und laufen lassen bringt mindestens halb so viel wie ständiges Nachsteuern", () => {
+  const ruhig = phasen(1, 16);
+  const eifrig = phasen(10, 16, ruhig.befehle);
+  expect(ruhig.verlauf.at(-1)).toBeGreaterThan(5);
+  expect(eifrig.befehle / eifrig.verlauf.length).toBeGreaterThanOrEqual((ruhig.befehle / ruhig.verlauf.length) * 7);
+  expect(eifrig.verlauf.length).toBeGreaterThanOrEqual(ruhig.verlauf.length / 2);
+  for (const [t, n] of eifrig.verlauf.entries()) if (t >= 3) expect(n).toBeLessThanOrEqual((ruhig.verlauf[t] ?? 100) * 2);
+}, 60_000);
+
 it("wer einmal vier Linien zeichnet, kommt mindestens fast so weit wie jemand, der ständig neu zeichnet", () => {
   const ruhig = linien(1, 16);
   const eifrig = linien(10, 16, ruhig.befehle);

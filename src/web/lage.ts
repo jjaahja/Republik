@@ -77,6 +77,15 @@ export function seitenVon(k: Karte, a: Pick<Ansicht, "ich" | "welt">): Uint8Arra
   s[ich] = ICH;
   return s;
 }
+/** Verbündete, die gegen einen unserer Gegner kämpfen: Sie kann man zu einer Operation einladen */
+export function mitkaempfer(k: Karte, a: Pick<Ansicht, "ich" | "welt">): number[] {
+  const ich = staatNr(k, a.ich.staat);
+  const gegner = (s: number) => a.welt.kriege.flatMap((w) => (w.a.includes(s) ? w.b : w.b.includes(s) ? w.a : []));
+  const unsere = new Set(gegner(ich));
+  const freunde = new Set(a.welt.pakte.flatMap(([x, y]) => (x === ich ? [y] : y === ich ? [x] : [])));
+  for (const b of a.welt.buende) if (b.mitglieder.includes(ich)) for (const x of b.mitglieder) if (x !== ich) freunde.add(x);
+  return [...freunde].filter((s) => !unsere.has(s) && !a.welt.kapituliert.includes(s) && gegner(s).some((x) => unsere.has(x)));
+}
 /** Aufgabe einer Armee für ihr Zeichen auf der Karte */
 const rolleVon = (a: Pick<Ansicht, "armeen" | "gruppen">, id: number) => {
   const auftrag = a.armeen[id]?.auftrag;
@@ -147,7 +156,7 @@ const nahAn = (p: Rgb, q: Rgb) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
 /** Angriffspfeile: vom Schwerpunkt der vorderen Hälfte zum ersten Ziel. Spätere Etappen nur bei gewählten Armeen. */
 export function pfeileVon(
   k: Karte,
-  a: Pick<Ansicht, "truppen" | "armeen" | "linien" | "fronten" | "operationen">,
+  a: Pick<Ansicht, "truppen" | "armeen" | "linien" | "fronten" | "operationen" | "partner">,
   gewaehlt: ReadonlySet<number>,
   vorschau: { armeen: readonly number[]; zelle: number } | null,
 ): Pfeil[] {
@@ -157,7 +166,23 @@ export function pfeileVon(
     if (!n || t[T.lage] === 2 || ((a.armeen[n]?.ziel ?? -1) < 0 && !vorschau?.armeen.includes(n))) continue;
     orte.set(n, [...(orte.get(n) ?? []), stelle(k, t[T.ort] as number)]);
   }
-  return [...orte].flatMap(([n, l]) => {
+  // Pläne von Verbündeten in gemeinsamen Operationen, vom Ankerpunkt ihrer Armee aus
+  const fremde = Object.entries(a.partner).flatMap(([n, x]): Pfeil[] => {
+    const wahl = gewaehlt.has(Number(n));
+    let von = stelle(k, x.anker);
+    return zieleVon(x).map((z, i) => {
+      const linie = x.linien[z];
+      const nach = stelle(k, linie?.[Math.floor(linie.length / 2)] ?? z);
+      const p: Pfeil = {
+        ...{ von, nach, nr: i + 1, plan: x.plan, los: x.los, gewaehlt: wahl, zange: 0, breit: !!linie, fremd: true },
+        zaehlt: wahl && x.etappen.length > 0 && !linie,
+        phase: i ? 0 : phaseVon(a.operationen, Number(n)),
+      };
+      von = nach;
+      return p;
+    });
+  });
+  const eigene = [...orte].flatMap(([n, l]) => {
     const x = a.armeen[n];
     if (!x) return [];
     const wahl = gewaehlt.has(n);
@@ -208,6 +233,7 @@ export function pfeileVon(
         zange,
         breit,
         phase: i ? 0 : phase,
+        fremd: false,
       });
       von = p;
     }
@@ -223,9 +249,11 @@ export function pfeileVon(
         zange: 0,
         breit: false,
         phase: 0,
+        fremd: false,
       });
     return r;
   });
+  return [...fremde, ...eigene];
 }
 const ort = (k: Karte, i: number) => [breite(k, i), laenge(k, i)] as const;
 /** Laufende Gefechte als Zeichen zwischen den beiden Zellen */

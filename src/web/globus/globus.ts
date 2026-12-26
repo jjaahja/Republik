@@ -46,6 +46,7 @@ import {
   Umrisse,
   umriss,
   VERSORGUNG,
+  VORHERSAGE,
   verkehr,
 } from "./netz.ts";
 import {
@@ -234,6 +235,7 @@ export class Globus {
   private randAn = new Map<number, number[]>();
   private seiten: Uint8Array;
   private versorgung: Uint8Array | null = null;
+  private vorhersage: Uint8Array | null = null;
   private trupps: Trupp[] = [];
   private wahl = KEINE;
   private gefechte: Gefechtszeichen[] = [];
@@ -603,6 +605,12 @@ export class Globus {
     this.versorgung = v;
     if (this.ebene === "nachschub") this.faerbe();
   }
+  /** Je Zelle: 0 = unverändert, sonst Stelle in VORHERSAGE plus 1 */
+  setzeVorhersage(v: Uint8Array | null) {
+    if (v === this.vorhersage) return;
+    this.vorhersage = v;
+    this.faerbe();
+  }
   setzeLuft(l: Luftbild | null) {
     const vorher = this.luft;
     this.luft = l;
@@ -674,6 +682,8 @@ export class Globus {
     const alle = k.n + k.randZelle.length;
     const seite = SEITENFARBE;
     const stufen = VERSORGUNG.map((x) => farbeVon(x.farbe));
+    const kommt = this.ebene === "staaten" || this.ebene === "gelaende" ? this.vorhersage : null;
+    const wird = VORHERSAGE.map(farbeVon);
     const nachts = NACHTS.includes(this.ebene);
     const misch = (a: Rgb, b: Rgb, t: number) => a.map((x, i) => x + ((b[i] as number) - x) * t) as Rgb;
     // Ist ein Staat gewählt, tritt der Rest der Welt zurück
@@ -688,8 +698,9 @@ export class Globus {
       const z = i < k.n ? i : (k.randZelle[i - k.n] as number);
       const st = this.besitz[z] as number;
       const v = this.ebene === "nachschub" ? (this.versorgung?.[z] ?? 0) : 0;
-      const c =
-        this.ebene === "gelaende"
+      const c = kommt?.[z]
+        ? wird[kommt[z] - 1]
+        : this.ebene === "gelaende"
           ? gelaende[k.gelaende[z] as number]
           : this.ebene === "menschen"
             ? dichte[dichteStufe(k.bev[z] as number)]
@@ -712,6 +723,7 @@ export class Globus {
     const st = this.staerke.array as Uint8Array;
     if (this.ebene === "staaten" && this.gewaehlt < 0) st.set(this.saum);
     else st.fill(this.ebene === "gelaende" ? 245 : 255);
+    if (kommt) for (let i = 0; i < alle; i++) if (kommt[i < k.n ? i : (k.randZelle[i - k.n] as number)]) st.fill(255, i * 6, i * 6 + 6);
     this.staerke.needsUpdate = true;
     if (WEGE.includes(this.ebene) && !this.wegeNetz) {
       this.wegeNetz = new Mesh(this.streckenNetz(verkehr(k)), this.wege);

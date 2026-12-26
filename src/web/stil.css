@@ -502,6 +502,8 @@ progress::-moz-progress-bar {
 
 /* ---------- Auskunft ---------- */
 .auskunft {
+  /* Beim Springen mit der Tastatur verschwindet nichts unter der festen Kopfzeile */
+  scroll-padding-top: 72px;
   position: absolute;
   z-index: 3;
   inset: auto 0 0;
@@ -530,6 +532,8 @@ progress::-moz-progress-bar {
   margin-right: -10px;
   padding: 8px 0 6px;
   background: var(--blatt);
+  /* Deckt am PC den Innenabstand der Tafel darüber mit ab */
+  box-shadow: 0 -8px var(--blatt);
 }
 .auskunft > header h2 {
   flex: 1;
@@ -2350,6 +2354,7 @@ input::placeholder {
   flex: none;
   width: 10px;
   height: 10px;
+  margin-left: 2px;
   border-radius: 3px;
   box-shadow: 0 0 0 1.5px #f2fafb;
 }
@@ -2474,4 +2479,111 @@ input::placeholder {
 form.auswahl > .feld,
 form.auswahl > .zuteilung {
   width: 100%;
+}
+
+/* Planspiel */
+.planspiel .rechnet {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.planspiel progress {
+  width: 100%;
+}
+.tagregler {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+}
+.tagregler label {
+  display: grid;
+}
+.tagregler input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--eigen);
+}
+.stufen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--tinte2);
+  font-size: 0.82rem;
+}
+.stufen span {
+  display: inline-flex;
+  align-items: center;
+  white-space: pre;
+}
+.stufen i {
+  width: 15px;
+  height: 13px;
+}
+.stufen i:first-of-type {
+  margin-left: 6px;
+  border-radius: 3px 0 0 3px;
+}
+.stufen i:last-of-type {
+  margin-right: 6px;
+  border-radius: 0 3px 3px 0;
+}
+.vergleich {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  line-height: 1.35;
+}
+.vergleich caption {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.vergleich :is(th, td) {
+  padding: 9px 0 9px 12px;
+  border-top: 1px solid var(--linie);
+  text-align: right;
+  vertical-align: baseline;
+  font-weight: 600;
+}
+.vergleich td.ziffern {
+  white-space: nowrap;
+}
+.vergleich :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+  font-weight: 400;
+}
+.vergleich thead th {
+  border: 0;
+  color: var(--tinte2);
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+.vergleich .dazu td {
+  padding-top: 0;
+  border: 0;
+  color: var(--tinte2);
+  font-size: 0.88rem;
+}
+.vergleich .ort {
+  /* Groß genug für den Finger, ohne die Zeile zu dehnen */
+  display: inline-block;
+  margin: -13px 0;
+  padding: 13px 0;
+  border: 0;
+  background: none;
+  color: var(--eigen);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.aenderungen {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.4;
 }

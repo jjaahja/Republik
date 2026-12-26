@@ -43,6 +43,8 @@ export default function GlobusBild(p: {
   /** Ein Finger zieht einen Rahmen auf */
   rahmen: boolean;
   versorgung: Uint8Array | null;
+  /** Ergebnis eines Planspiels */
+  vorhersage: Uint8Array | null;
   luft: Luftbild | null;
   see: Seebild | null;
   ruhig: boolean;
@@ -110,6 +112,7 @@ export default function GlobusBild(p: {
   useEffect(() => void globus?.setzeRecht(p.recht), [globus, p.recht]);
   useEffect(() => void (p.seiten && globus?.setzeSeiten(p.seiten)), [globus, p.seiten]);
   useEffect(() => void globus?.setzeVersorgung(p.versorgung), [globus, p.versorgung]);
+  useEffect(() => void globus?.setzeVorhersage(p.vorhersage), [globus, p.vorhersage]);
   useEffect(() => void globus?.setzeLuft(p.luft), [globus, p.luft]);
   useEffect(() => void globus?.setzeSee(p.see), [globus, p.see]);
   useEffect(() => void globus?.setzeEbene(p.ebene), [globus, p.ebene]);

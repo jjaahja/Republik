@@ -1,10 +1,11 @@
 /** Einziger Weg, auf dem Spieldaten den Server verlassen. Was hier nicht steht, sieht niemand. */
-import type { Operation } from "../shared/operationen.ts";
+import { offen, type Operation } from "../shared/operationen.ts";
 import type { Bericht } from "../shared/regeln.ts";
 import { type DienstSicht, dienstsicht } from "./dienstsicht.ts";
 import { fernbild } from "./dienste.ts";
 import { artVon, sichtfeld, sichtungen } from "./aufklaerung.ts";
-import { gueteBekannt } from "./einschaetzung.ts";
+import { aussichtPlan, gueteBekannt } from "./einschaetzung.ts";
+import { einblick } from "./unternehmen.ts";
 import { bekannteZellen } from "./kessel.ts";
 import { Spielfehler, streu } from "./basis.ts";
 import { aufstellbar } from "./befehle.ts";
@@ -126,6 +127,32 @@ export type ArmeeSicht = Omit<Armee, "staat" | "id" | "linien" | "rueckfall" | "
 /** Wer eine Armee führt und was sie von selbst tut. Ändert sich selten, deshalb getrennt. */
 export type Fuehrungssicht = Pick<Armee, "regeln" | "general">;
 export type Operationssicht = Omit<Operation, "id">;
+/** Armee eines Verbündeten in einer gemeinsamen Operation: ihr Plan und wie weit sie ist, nicht mehr */
+export type Partnersicht = Pick<
+  Armee,
+  | "staat"
+  | "name"
+  | "auftrag"
+  | "art"
+  | "anker"
+  | "ziel"
+  | "etappen"
+  | "erreicht"
+  | "start"
+  | "feuer"
+  | "feuerBis"
+  | "ab"
+  | "los"
+  | "pause"
+  | "plan"
+  | "fertig"
+  | "linien"
+> & {
+  /** Erwartete Tage bis zum letzten Ziel nach der Rechnung ihres Stabs, leer, wenn sie sich nicht schätzen lässt */
+  tage: number[];
+  /** Laufender oder letzter Angriff, sonst null */
+  bericht: Pick<Bericht, "seit" | "bis" | "ende" | "aussicht"> | null;
+};
 export type Berichtsicht = Omit<Bericht, "staat" | "id">;
 export type Liniensicht = Pick<Armee, "linien" | "rueckfall">;
 export type Frontsicht = Pick<Front, "gegner" | "armeen" | "zellen" | "wer" | "fest">;
@@ -149,8 +176,10 @@ export interface Ansicht {
   fuehrung: Record<string, Fuehrungssicht>;
   /** Laufende und abgeschlossene Operationen */
   berichte: Record<string, Berichtsicht>;
-  /** Geplante, laufende und beendete Operationen, die wir führen */
+  /** Geplante, laufende und beendete Operationen, die wir führen oder zu denen uns ein Verbündeter eingeladen hat */
   operationen: Record<string, Operationssicht>;
+  /** Fremde Armeen in diesen Operationen */
+  partner: Record<string, Partnersicht>;
   /** schwer: Armee im Schwerpunkt oder 0, stufe: wie stark die anderen abgeben */
   gruppen: { id: number; name: string; schwer: number; stufe: number }[];
   kessel: Record<string, KesselSicht>;
@@ -252,6 +281,28 @@ const berichtsicht = ({ staat: _s, id: _i, ...x }: Bericht): Berichtsicht => ({
   sie: Math.round(x.sie),
   faktoren: x.faktoren.map((f) => Math.round((f / Math.max(1, x.stunden)) * 100) / 100),
 });
+/** Schätzungen der Verbündeten, höchstens einmal am Tag und bei neuem Plan gerechnet. Nur ein Zwischenspeicher, kein Teil des Spielstands. */
+const geschaetzt = new WeakMap<object, Map<number, { fuer: string; tage: number[] }>>();
+function partnersicht(l: Lage, x: Armee): Partnersicht {
+  const { staat, name, auftrag, art, anker, ziel, etappen, erreicht, start, feuer, feuerBis, ab, los, pause, fertig, linien } = x;
+  let m = geschaetzt.get(l.r);
+  if (!m) geschaetzt.set(l.r, (m = new Map()));
+  const fuer = [l.z.seed, Math.floor(l.z.stunde / 24), art, x.haltung, ziel, ...etappen].join();
+  let y = m.get(x.id);
+  if (y?.fuer !== fuer) {
+    const w = aussichtPlan(l, x);
+    // Für Linien ist nur die erste Etappe geeicht, die weiteren zählen gleich lang
+    const mal = linien[ziel] ? 1 + etappen.length : 1;
+    m.set(x.id, (y = { fuer, tage: w ? w.tage.map((t) => t * mal) : [] }));
+  }
+  const b = x.lauf ?? l.z.berichte.findLast((z) => z.armee === x.id);
+  return {
+    ...{ staat, name, auftrag, art, anker, ziel, etappen, erreicht, start, feuer, feuerBis, ab, los, pause, fertig, linien },
+    plan: Math.round(x.plan * 50) / 50,
+    tage: y.tage,
+    bericht: b ? { seit: b.seit, bis: b.bis, ende: b.ende, aussicht: b.aussicht } : null,
+  };
+}
 function kesselsicht(l: Lage, ich: number, x: Kessel, zellen: number[]): KesselSicht {
   const a: KesselSicht = { staat: x.staat, seit: x.seit, zellen, brigaden: 0, soldaten: 0, vorrat: -1, ausbruch: false, sammeln: -1 };
   if (!l.freund[ich * l.S + x.staat]) {
@@ -308,6 +359,7 @@ export function sicht(l: Lage, id: string): Ansicht {
     fuehrung: {},
     berichte: {},
     operationen: {},
+    partner: {},
     gruppen: [],
     kessel: {},
     guete: {},
@@ -380,7 +432,17 @@ export function sicht(l: Lage, id: string): Ansicht {
   for (const { id: nummer, staat, gegner, armeen, zellen, wer, fest } of z.fronten)
     if (staat === ich) a.fronten[nummer] = { gegner, armeen, zellen, wer, fest };
   a.gruppen = z.gruppen.filter((g) => g.staat === ich).map(({ id, name, schwer, stufe }) => ({ id, name, schwer, stufe }));
-  for (const { id: nummer, ...x } of z.operationen) if (x.staat === ich) a.operationen[nummer] = x;
+  for (const o of z.operationen) {
+    const x = einblick(l, o, ich);
+    if (!x) continue;
+    const { id: nummer, ...rest } = x;
+    a.operationen[nummer] = rest;
+    if (!offen(x)) continue;
+    for (const n of x.phasen.flatMap((p) => p.armeen)) {
+      const y = l.armeen.get(n);
+      if (y && y.staat !== ich) a.partner[n] = partnersicht(l, y);
+    }
+  }
   for (const x of z.kessel) {
     const zellen = bekannteZellen(l, ich, x);
     if (zellen.length) a.kessel[x.id] = kesselsicht(l, ich, x, zellen);

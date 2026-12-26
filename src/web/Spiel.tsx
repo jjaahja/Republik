@@ -45,6 +45,7 @@ import { Lagebericht, useBesuch } from "./Lagebericht.tsx";
 import { Ort } from "./Ort.tsx";
 import { Ruestung } from "./Ruestung.tsx";
 import { Frontkarte, Zeichenkarte } from "./Schlachtplan.tsx";
+import { schattierung, usePlanspiel } from "./planspiel.ts";
 import { armeenIm, brigadenIm, ebeneVon, type Modus, type Steuerung, type Tafel } from "./steuerung.ts";
 import { useRat } from "./Stab.tsx";
 import { Tempo } from "./Tempo.tsx";
@@ -407,6 +408,7 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     wege: marsch,
     gruppen,
     operationen,
+    partner,
     kessel: kesseldaten,
   } = a;
   const seiten = useMemo(() => (k ? seitenVon(k, { ich, welt: politik }) : null), [k, ich, politik]);
@@ -414,18 +416,21 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     () => (seiten ? truppsVon({ truppen, fremde, zeit, armeen, gruppen }, seiten) : []),
     [truppen, fremde, zeit, armeen, gruppen, seiten],
   );
-  const wahl = useMemo(() => brigadenIm(tafel, modus, { armeen, truppen, operationen }), [tafel, modus, armeen, truppen, operationen]);
+  const wahl = useMemo(
+    () => brigadenIm(tafel, modus, { armeen, truppen, operationen, partner }),
+    [tafel, modus, armeen, truppen, operationen, partner],
+  );
   const pfeile = useMemo(() => {
     const vorschau = modus?.art === "ziel" && modus.vorschau !== null ? { armeen: modus.armeen, zelle: modus.vorschau } : null;
     return k
       ? pfeileVon(
           k,
-          { truppen, armeen, linien: a.linien, fronten: a.fronten, operationen },
-          new Set(armeenIm(tafel, modus, { armeen, operationen })),
+          { truppen, armeen, linien: a.linien, fronten: a.fronten, operationen, partner },
+          new Set(armeenIm(tafel, modus, { armeen, operationen, partner })),
           vorschau,
         )
       : [];
-  }, [k, truppen, armeen, a.linien, a.fronten, operationen, tafel, modus]);
+  }, [k, truppen, armeen, a.linien, a.fronten, operationen, partner, tafel, modus]);
   const offenesGefecht = tafel?.art === "gefecht" ? tafel.zelle : -1;
   const gefechte = useMemo(() => (k ? gefechteVon(k, { gefechte: kaempfe }, offenesGefecht) : []), [k, kaempfe, offenesGefecht]);
   const offenerKessel = tafel?.art === "kessel" ? tafel.id : -1;
@@ -445,17 +450,24 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     () =>
       k && seiten
         ? planVon(
-            { k, a: { besitz, armeen, fronten, linien, operationen, bewegt, zeit, welt: politik }, seiten },
-            new Set(armeenIm(tafel, modus, { armeen, operationen })),
+            { k, a: { besitz, armeen, fronten, linien, operationen, partner, bewegt, zeit, welt: politik }, seiten },
+            new Set(armeenIm(tafel, modus, { armeen, operationen, partner })),
             modus,
           )
         : null,
-    [k, seiten, besitz, armeen, fronten, linien, operationen, bewegt, zeit, politik, tafel, modus],
+    [k, seiten, besitz, armeen, fronten, linien, operationen, partner, bewegt, zeit, politik, tafel, modus],
   );
   const versorgung = useMemo(
     () => (k && seiten && ebene === "nachschub" ? versorgungVon(k, { besitz, durchmarsch }, seiten) : null),
     [k, seiten, ebene, besitz, durchmarsch],
   );
+  // Planspiel: wie weit die Front am gewählten Tag meist kommt
+  const { fassungen, karte: tagbild } = usePlanspiel();
+  const vorhersage = useMemo(() => {
+    if (!k || !tagbild || tafel?.art !== "operation" || tafel.id !== tagbild.operation) return null;
+    const laeufe = fassungen[tagbild.operation]?.[tagbild.fassung]?.laeufe;
+    return laeufe?.length ? schattierung(laeufe, tagbild.tag, k.n) : null;
+  }, [k, tafel, tagbild, fassungen]);
 
   const { atomschlaege } = politik;
   const atomorte = useMemo(() => (k ? atomschlaege.map(([i]) => punkt(breite(k, i), laenge(k, i))) : []), [k, atomschlaege]);
@@ -848,6 +860,7 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
           zeichnen={modus?.art === "front" || modus?.art === "grenze" || modus?.art === "zeichnen"}
           rahmen={modus?.art === "waehlen"}
           versorgung={versorgung}
+          vorhersage={vorhersage}
           luft={luft}
           see={see}
           ruhig={ruhig}

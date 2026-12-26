@@ -51,8 +51,8 @@ export interface Operation {
   halt: number;
   /** Beendet in dieser Spielstunde, sonst -1 */
   bis: number;
-  /** Verbündete: Staat und 0 eingeladen, 1 dabei */
-  gaeste: [number, number][];
+  /** Verbündete: Staat, 0 eingeladen oder 1 dabei, und seit welcher Spielstunde */
+  gaeste: [number, number, number][];
   /** Summe aus den Berichten der Armeen: genommene und verlorene Zellen, eigene Verluste, Verluste des Gegners */
   summe: [number, number, number, number];
   /** Erst am Ende gefüllt */

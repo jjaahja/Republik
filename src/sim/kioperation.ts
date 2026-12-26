@@ -1,12 +1,16 @@
 /** Wie die KI Kräfte bündelt: Schwerpunkt, Eingreifreserve, Zange, Kessel. Bündelung und Reserve gehören zusammen, sonst reißt die eigene Front. */
 import { ANGRIFF } from "../shared/generaele.ts";
+import { offen, type Operation } from "../shared/operationen.ts";
+import { gewarnt } from "./abschreckung.ts";
 import { Spielfehler } from "./basis.ts";
+import { aussichtFuer, gemeldet } from "./einschaetzung.ts";
 import { tausche } from "./generaele.ts";
 import { entsetze, kesselOrt, kmZurFront, raeume, starteAusbruch } from "./kessel.ts";
 import { FEIND, type Lage } from "./lage.ts";
-import { streiche } from "./operation.ts";
+import { mittlereOrga, stoppe, streiche } from "./operation.ts";
 import { entbehrlich } from "./schwerpunkt.ts";
 import { type Armee, AUF_SEE, type Gruppe, type Kessel } from "./zustand.ts";
+import { entlasse, imEinsatz, schlageLos } from "./unternehmen.ts";
 import { planeZange } from "./zange.ts";
 
 const NAME = "Schwerpunkt";
@@ -109,7 +113,14 @@ function einteile(g: Gruppe, an: readonly Armee[], schwer: Armee): Armee {
 }
 
 /** Hinter dem gefährdetsten Abschnitt steht eine Armee bereit, sobald genug andere die Front halten */
-export function stelleReserve(l: Lage, s: number, front: readonly number[], an: Armee[], schwer: Armee | undefined): Armee[] {
+export function stelleReserve(
+  l: Lage,
+  s: number,
+  front: readonly number[],
+  an: Armee[],
+  schwer: Armee | undefined,
+  gebunden: ReadonlySet<number>,
+): Armee[] {
   const { ki, armee } = l.r.c;
   const { netz } = l.r;
   let reserve = l.z.armeen.find((a) => a.staat === s && a.auftrag === "eingreif" && (l.jeArmee.get(a.id)?.length ?? 0) > 0);
@@ -119,7 +130,7 @@ export function stelleReserve(l: Lage, s: number, front: readonly number[], an: 
   }
   if (!reserve) {
     const zahl = (a: Armee) => l.jeArmee.get(a.id)?.length ?? 0;
-    const frei = an.filter((a) => a !== schwer && !a.los && !a.raeumt && !a.entsetzt && zahl(a) >= 3);
+    const frei = an.filter((a) => a !== schwer && !a.los && !a.raeumt && !a.entsetzt && !gebunden.has(a.id) && zahl(a) >= 3);
     if (!frei.length) return an;
     reserve = frei.reduce((p, q) => (zahl(q) < zahl(p) ? q : p));
     streiche(reserve);
@@ -207,3 +218,116 @@ export function fuehreKessel(l: Lage, s: number, an: readonly Armee[], schwer: A
     if (da >= drin * ki.raeumenAb) raeume(l, a, x);
   }
 }
+
+/**
+ * Operationen, zu denen Verbündete einladen: zusagen, wenn eine eigene Armee an der Front steht und ihre Aussicht reicht, sonst mit Grund
+ * absagen. Danach nur noch darauf achten, dass die Truppe bei Kräften ist. Liefert die Armeen, die der Zeitplan der Operation führt.
+ */
+export function fuehreGemeinsame(l: Lage, s: number): Set<number> {
+  const da = new Set<number>();
+  if (!l.z.operationen.length || mensch(l, s)) return da;
+  const { ki } = l.r.c;
+  for (const o of [...l.z.operationen]) {
+    const g = o.gaeste.find((x) => x[0] === s);
+    if (!g || !offen(o)) continue;
+    if (!g[1]) {
+      antworteEinladung(l, s, o);
+      continue;
+    }
+    const meine = o.phasen.flatMap((p) =>
+      p.armeen.flatMap((id) => (l.armeen.get(id)?.staat === s ? [{ p, a: l.armeen.get(id) as Armee }] : [])),
+    );
+    const wartet = o.seit < 0 && l.z.stunde - g[2] > ki.gemeinsamTage * 24;
+    if (!meine.length || wartet || gewarnt(l, s) >= 0) {
+      for (const { a } of meine) streiche(a);
+      absage(
+        l,
+        s,
+        o,
+        wartet ? "Der Start lässt zu lange auf sich warten." : meine.length ? "Uns droht ein Atomschlag." : "Uns fehlt die Truppe dafür.",
+      );
+      continue;
+    }
+    for (const { p, a } of meine) {
+      const orga = mittlereOrga(l.jeArmee.get(a.id) ?? []);
+      if (a.los && orga < ki.pausenOrga) stoppe(l, a);
+      else if (p.ab >= 0 && o.halt < 0 && !a.los && a.ab < 0 && a.fertig < 0 && orga >= 0.8) schlageLos(l, [a], l.z.stunde, true);
+    }
+  }
+  for (const id of imEinsatz(l)) if (l.armeen.get(id)?.staat === s) da.add(id);
+  return da;
+}
+function absage(l: Lage, s: number, o: Operation, grund: string) {
+  entlasse(o, s, l.armeen);
+  l.melde(o.staat, "diplomatie", `${l.name(s)} macht bei der Operation ${o.name} nicht mit. ${grund}`, l.r.k.staaten[s]?.haupt ?? -1);
+}
+function antworteEinladung(l: Lage, s: number, o: Operation) {
+  const { c, k, netz } = l.r;
+  if (gewarnt(l, s) >= 0) return absage(l, s, o, "Uns droht ein Atomschlag.");
+  const schon = imEinsatz(l);
+  const frei = l.z.armeen.filter(
+    (a) =>
+      a.staat === s &&
+      a.auftrag === "front" &&
+      !a.los &&
+      !a.raeumt &&
+      !a.entsetzt &&
+      !schon.has(a.id) &&
+      (l.jeArmee.get(a.id)?.length ?? 0) >= 3 &&
+      l.front(s, -1).some((i) => netz.km(i, a.anker) < c.armee.kmVonFrontAnker),
+  );
+  if (!frei.length) return absage(l, s, o, "Wir haben keine freie Armee an der Front.");
+  // Wohin die Operation zielt: Städte in der Nähe dieser Ziele zählen mehr
+  const ziele = o.phasen.map((p) => p.armeen.flatMap((id) => zieleVon(l.armeen.get(id))));
+  const nah = (d: number, l2: readonly number[]) => l2.reduce((m, z) => Math.min(m, netz.km(d, z)), 2000);
+  const feind = gemeldet(l, s);
+  let wert = 0;
+  let mitte = 0;
+  let wahl: [Armee, number] | undefined;
+  for (const a of frei) {
+    const orte: [number, number][] = [];
+    for (const d of netz.depots) {
+      if (l.darf(s, d) !== FEIND || !l.verfeindet(o.staat, l.z.besitz[d] as number)) continue;
+      const km = netz.km(d, a.anker);
+      if (km > c.ki.gemeinsamKm) continue;
+      orte.push([((k.bev[d] as number) + 2e5) / (80 + km) ** 1.5 / (300 + nah(d, ziele.flat())), d]);
+    }
+    orte.sort((x, y) => y[0] - x[0] || x[1] - y[1]);
+    for (const [w, d] of orte.slice(0, c.ki.zieleProbe)) {
+      const x = aussichtFuer(l, a, d, feind);
+      if (!x) continue;
+      mitte = Math.max(mitte, x.mitte);
+      if (x.mitte >= c.ki.gemeinsamAb && w * x.mitte > wert) {
+        wert = w * x.mitte;
+        wahl = [a, d];
+      }
+    }
+  }
+  if (!wahl)
+    return absage(
+      l,
+      s,
+      o,
+      mitte ? `Unsere Aussicht ist zu schlecht, höchstens ${Math.round(mitte * 100)} %.` : "Vor unserer Front liegt kein lohnendes Ziel.",
+    );
+  const [a, ziel] = wahl;
+  // In die Phase, die noch nicht begonnen hat und deren Ziele am nächsten liegen, sonst in die letzte
+  let nr = -1;
+  o.phasen.forEach((p, i) => {
+    if (p.ab < 0 && (nr < 0 || nah(ziel, ziele[i] as number[]) < nah(ziel, ziele[nr] as number[]))) nr = i;
+  });
+  if (nr < 0) nr = o.phasen.length - 1;
+  streiche(a);
+  Object.assign(a, { art: 0, ziel, plan: 0, haltung: 1, luft: true });
+  const p = o.phasen[nr] as Operation["phasen"][number];
+  p.armeen = [...p.armeen, a.id];
+  o.gaeste = o.gaeste.map((x) => (x[0] === s ? [s, 1, l.z.stunde] : x));
+  if (p.ab >= 0 && o.halt < 0) schlageLos(l, [a], l.z.stunde);
+  l.melde(
+    o.staat,
+    "diplomatie",
+    `${l.name(s)} macht bei der Operation ${o.name} mit: ${a.name} in Phase ${nr + 1} gegen ${netz.ortsname(ziel)}.`,
+    a.anker,
+  );
+}
+const zieleVon = (a: Armee | undefined) => (a && a.ziel >= 0 ? [a.ziel, ...a.etappen] : []);

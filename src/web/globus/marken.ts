@@ -1,5 +1,5 @@
 /** Truppenzeichen und Angriffspfeile. Rechnet Gruppen nur bei neuen Daten oder anderem Maßstab, zeichnet aus vorgefertigten Bildern. */
-import { FEIND, FREUND, ICH, NEUTRAL, punkt, type Rgb } from "./netz.ts";
+import { PARTNERFARBE, FEIND, FREUND, ICH, NEUTRAL, punkt, type Rgb } from "./netz.ts";
 
 /** Eine Brigade oder eine gemeldete fremde Gruppe in einer Zelle */
 export interface Trupp {
@@ -64,6 +64,8 @@ export interface Pfeil {
   breit: boolean;
   /** Phase der Operation, 0 ohne */
   phase: number;
+  /** Armee eines Verbündeten */
+  fremd: boolean;
 }
 
 const RAD = Math.PI / 180;
@@ -334,6 +336,7 @@ export function zeichne(s: CanvasRenderingContext2D, m: Marke, x: number, y: num
 export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: number }, z: { x: number; y: number }, f: Pfeil) {
   const lang = Math.hypot(z.x - a.x, z.y - a.y);
   if (lang < 14) return;
+  const farbe = f.fremd ? PARTNERFARBE : "#0b5f92";
   const dx = (z.x - a.x) / lang;
   const dy = (z.y - a.y) / lang;
   const bauch = lang * (f.zange ? 0.28 * f.zange : 0.13);
@@ -359,7 +362,7 @@ export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: num
     s.lineWidth = 6;
     s.stroke();
     s.setLineDash([3, 8]);
-    s.strokeStyle = "#0b5f92";
+    s.strokeStyle = farbe;
     s.lineWidth = 3;
     s.stroke();
     s.setLineDash([]);
@@ -394,7 +397,7 @@ export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: num
   s.strokeStyle = f.gewaehlt ? "#ffffff" : "rgb(255 255 255 / 0.75)";
   s.lineWidth = f.gewaehlt ? 5 : 3.5;
   s.stroke(form);
-  s.fillStyle = f.los ? "#0b5f92" : "rgb(196 235 255 / 0.55)";
+  s.fillStyle = f.los ? farbe : f.fremd ? "rgb(203 240 220 / 0.6)" : "rgb(196 235 255 / 0.55)";
   s.fill(form);
   if (!f.los && f.plan > 0) {
     s.save();
@@ -403,7 +406,7 @@ export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: num
     const r = lang * f.plan;
     s.translate(a.x, a.y);
     s.rotate(Math.atan2(dy, dx));
-    s.fillStyle = "#0b5f92";
+    s.fillStyle = farbe;
     s.fillRect(-20, -lang, r + 20, lang * 2);
     s.restore();
   }

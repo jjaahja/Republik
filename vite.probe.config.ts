@@ -11,5 +11,6 @@ export default defineConfig(({ mode }) => ({
   publicDir: pfad("public"),
   define: { __BAU__: JSON.stringify("probe"), __PROBE__: "true", __APP__: String(mode === "app") },
   plugins: [react()],
+  worker: { format: "es" },
   build: { outDir: pfad(mode === "app" ? "dist-app" : "dist-probe"), emptyOutDir: true, target: "es2022" },
 }));

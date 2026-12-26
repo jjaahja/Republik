@@ -110,6 +110,10 @@ export const aktionSchema = v.variant("typ", [
   v.strictObject({ typ: typ("operation.halt"), operation: nr }),
   /** Eine einzelne Phase sofort beginnen oder anhalten */
   v.strictObject({ typ: typ("operation.phase"), operation: nr, phase: zahl(0, 9), los: v.boolean() }),
+  /** Verbündete einladen oder ausladen. Nur, wer die Operation führt. */
+  v.strictObject({ typ: typ("operation.einladen"), operation: nr, staat: nr, rein: v.boolean() }),
+  /** Als Verbündeter mitmachen, absagen oder aussteigen */
+  v.strictObject({ typ: typ("operation.antwort"), operation: nr, dabei: v.boolean() }),
   /** Abbrechen und auswerten, in der Planung auflösen, nach dem Ende aus der Liste nehmen */
   v.strictObject({ typ: typ("operation.ende"), operation: nr }),
   /** 0 nach Lage, 1 starr, 2 beweglich, 3 hinhaltend */

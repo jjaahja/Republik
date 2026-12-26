@@ -360,6 +360,19 @@ export const spiel = {
     spanne: 0.4, //                     halbe Breite der angezeigten Spanne bei voller Aufklärung, erlaubt 0 bis 5 [sofort]
     spanneUnbekannt: 0.7, //            zusätzlich, wenn vom Weg nichts bekannt ist, erlaubt 0 bis 5 [sofort]
   },
+  /** Planspiel: Was jeder Lauf für das annimmt, was die eigene Aufklärung nicht weiß. Spannen, geeicht mit scripts/planspiel.ts */
+  planspiel: {
+    laeufe: 12, //                      so oft wird eine Operation durchgespielt, erlaubt 2 bis 100 [sofort]
+    tage: 14, //                        so weit reicht es, erlaubt 3 bis 30 [sofort]
+    staerkeGegner: [0.5, 1] as [number, number], //   Stärke des Gegners gegenüber dem Kartenstart, erlaubt 0 bis 3 [sofort]
+    reserveNah: 0.5, //                 Teil seiner ungesehenen Truppen nahe der Front, erlaubt 0 bis 1 [sofort]
+    reserveKm: 300, //                  so nah, erlaubt 0 bis 3000 [sofort]
+    orgaGegner: [0.6, 1] as [number, number], //      seine Kampffähigkeit, erlaubt 0 bis 1 [sofort]
+    vorratGegner: [0.6, 1] as [number, number], //    sein Vorrat, erlaubt 0 bis 1 [sofort]
+    stellungGegner: [0.4, 1] as [number, number], //  wie tief er eingegraben ist, erlaubt 0 bis 1 [sofort]
+    verlustSpanne: 2, //                um so viel weiter als die Durchläufe ist die Spanne der Verluste, erlaubt 1 bis 10 [sofort]
+    altVeraltet: 0.8, //                so oft stimmt eine Meldung kurz vor dem Vergessen nicht mehr, erlaubt 0 bis 1 [sofort]
+  },
   /** Schwerpunkt, Staffeln, Eingreifreserve und Zange */
   operation: {
     abgabeAmTag: 4, //                  so viele Brigaden bekommt der Schwerpunkt einer Armeegruppe täglich, erlaubt 0 bis 50 [sofort]
@@ -589,6 +602,9 @@ export const spiel = {
     zange: true, //                     true = sie plant Zangenangriffe, wo der Frontverlauf es anbietet [sofort]
     zangeAb: 1.4, //                    so viel mehr Übermacht als für einen einfachen Angriff verlangt sie für beide Arme, erlaubt 0.1 bis 20 [sofort]
     zangeKm: 250, //                    so lang darf ein Arm höchstens sein, erlaubt 50 bis 2000 [sofort]
+    gemeinsamAb: 0.35, //               ab dieser Aussicht macht sie bei der Operation eines Verbündeten mit, erlaubt 0 bis 1 [sofort]
+    gemeinsamKm: 400, //                so weit darf ihr Ziel dafür entfernt sein, erlaubt 50 bis 3000 [sofort]
+    gemeinsamTage: 14, //               so lange wartet sie dann auf den Start, erlaubt 1 bis 365 [sofort]
     beweglichUnter: 0.6, //             unter dieser geschätzten Stärke gegenüber dem Gegner verteidigt sie beweglich, 0 = nie, erlaubt 0 bis 10 [sofort]
     tauschtGeneraele: true, //          true = sie gibt dem Schwerpunkt einen Angreifer als General [sofort]
     ausbruchBisKm: 150, //              so nah an der eigenen Linie brechen eingeschlossene Truppen aus, erlaubt 0 bis 2000 [sofort]
@@ -676,6 +692,7 @@ export const spiel = {
     planProbe: 3, //                    verglichene Orte je Armee, erlaubt 1 bis 10 [sofort]
     planOrga: 0.65, //                  nötige mittlere Kampffähigkeit, erlaubt 0 bis 1 [sofort]
     planVorbereitung: 60, //            der Angriff beginnt ab dieser Vorbereitung in Prozent, erlaubt 0 bis 100 [sofort]
+    operationAb: 2, //                  ab so vielen einzelnen Plänen gegen denselben Gegner lohnt eine Operation, erlaubt 2 bis 50 [sofort]
     marschTage: 6, //                   so lange darf eine Reserve zur Front brauchen, erlaubt 0.5 bis 100 [sofort]
     lueckeZellen: 2, //                 ab so vielen unbesetzten Frontzellen nebeneinander gilt es als Lücke, erlaubt 1 bis 50 [sofort]
     lueckeFeindKm: 100, //              und nur, wenn so nah ein Gegner gesichtet ist, erlaubt 0 bis 2000 [sofort]
