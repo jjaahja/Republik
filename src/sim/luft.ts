@@ -1,5 +1,7 @@
 /** Luftkrieg in Runden: Wer fliegt wo, wer wird abgeschossen, wem gehört der Himmel, was wird am Boden getroffen. */
 import { ganz, grenze, r4, zufall } from "./basis.ts";
+import { E_LUFT } from "../shared/operationen.ts";
+import { bucheVerlust } from "./einsatzbuch.ts";
 import { beschaedige, fluegeJeRunde, istZiel, verliere } from "./fernwaffen.ts";
 import { treffe } from "./kampf.ts";
 import type { Lage } from "./lage.ts";
@@ -193,6 +195,7 @@ function verluste(l: Lage, s: number, x: Kraft, da: Map<number, Kraft>, guete: (
     const weg = Math.min(g.zahl, ganz(z, (luft * n) / alle + boden + n * c.unfall));
     g.zahl -= weg;
     verliere(l, g.staat, g.art, weg);
+    bucheVerlust(l, E_LUFT, g, weg);
     const kaputt = Math.min(g.zahl, ganz(z, n * c.ausfallJeFlug));
     g.zahl -= kaputt;
     g.kaputt += kaputt;
@@ -277,6 +280,7 @@ function raeume(l: Lage) {
   for (const g of z.geschwader) {
     if (l.freund[g.staat * l.S + (z.besitz[g.ort] as number)]) continue;
     verliere(l, g.staat, g.art, g.kaputt);
+    bucheVerlust(l, E_LUFT, g, g.kaputt);
     g.kaputt = 0;
     let best = -1;
     let min = Infinity;

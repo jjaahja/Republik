@@ -67,8 +67,16 @@ export function luecke() {
   }
   throw new Error("keine Lücke");
 }
+/** Macht aus einem gepackten Spielstand einen von vor den Einsätzen von Luft und See in Operationen */
+export function ohneEinsaetze(o: Record<string, unknown>) {
+  o.version = 14;
+  for (const a of o.armeen as Record<string, unknown>[]) delete a.erstSee;
+  for (const x of o.operationen as { phasen: Record<string, unknown>[] }[])
+    for (const p of x.phasen) for (const f of ["einsaetze", "halt"]) delete p[f];
+}
 /** Macht aus einem gepackten Spielstand einen von vor den Operationen in Phasen */
 export function ohnePhasen(o: Record<string, unknown>) {
+  ohneEinsaetze(o);
   o.version = 13;
   delete o.operationen;
 }

@@ -435,8 +435,11 @@ export function sicht(l: Lage, id: string): Ansicht {
   for (const o of z.operationen) {
     const x = einblick(l, o, ich);
     if (!x) continue;
-    const { id: nummer, ...rest } = x;
-    a.operationen[nummer] = rest;
+    const { id: nummer, phasen, ...rest } = x;
+    a.operationen[nummer] = {
+      ...rest,
+      phasen: phasen.map((p) => ({ ...p, einsaetze: p.einsaetze.map(({ vorher: _, ...e }) => e) })),
+    };
     if (!offen(x)) continue;
     for (const n of x.phasen.flatMap((p) => p.armeen)) {
       const y = l.armeen.get(n);

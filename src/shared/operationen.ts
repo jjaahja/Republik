@@ -14,10 +14,48 @@ export const S_WARTEN = 0;
 export const S_TROTZDEM = 1;
 export const S_ANHALTEN = 2;
 
+/** Arten von Einsätzen neben den Armeen einer Phase */
+export const E_LUFT = 0;
+export const E_SCHLAG = 1;
+export const E_SEE = 2;
+/** Stand eines Einsatzes. Ausgefallen: Er kam gar nicht erst zustande. */
+export const WARTET = 0;
+export const LAEUFT = 1;
+export const VORBEI = 2;
+export const AUSGEFALLEN = 3;
+
+/** Auftrag für Geschwader oder Flotten oder ein Fernschlag, der mit einer Phase beginnt */
+export interface Einsatz {
+  id: number;
+  staat: number;
+  art: number;
+  /** So viele Stunden nach Beginn der Phase. Beim Fernschlag zählt der Einschlag, nicht der Start. */
+  nach: number;
+  /** Geschwader oder Flotten, leer beim Fernschlag */
+  wer: number[];
+  /** Auftrag der Geschwader oder Flotten, beim Fernschlag die Zielart */
+  auftrag: number;
+  /** Luft- oder Seezone, beim Fernschlag -1 */
+  zone: number;
+  /** Zelle: Ziel des Fernschlags oder festes Ziel der Flugzeuge, sonst -1 */
+  ziel: number;
+  /** Die Luftunterstützung zieht mit dieser Armee mit, sonst 0 */
+  folgt: number;
+  /** Fernschlag: Drohnen, Marschflugkörper, ballistische Raketen */
+  n: [number, number, number];
+  stand: number;
+  /** Spielstunde des Beginns oder des Einschlags, sonst -1 */
+  ab: number;
+  /** Fernschlag: gestartete und durchgekommene Waffen. Sonst verlorene Flugzeuge oder Schiffe und 0. */
+  bilanz: [number, number];
+  /** Wer die Verbände vorher führte und womit: Nummer, Führung, Auftrag, Zone, Ziel. Bleibt auf dem Server. */
+  vorher?: [number, number, number, number, number][];
+}
 export interface Phase {
   /** Art und Wert. Die erste Phase beginnt immer mit der Operation. */
   beginn: [number, number];
   armeen: number[];
+  einsaetze: Einsatz[];
   /** Spielstunde des Beginns, sonst -1 */
   ab: number;
   /** Genommene Ziele in Prozent. -1: Diese Phase hat keine, sie fesselt nur. */
@@ -28,6 +66,8 @@ export interface Phase {
   zuletzt: number;
   /** Seit dieser Spielstunde geht es nicht mehr voran, sonst -1 */
   steckt: number;
+  /** Diese Phase allein ist angehalten seit dieser Spielstunde, sonst -1 */
+  halt: number;
 }
 /** Was eine Armee in einer beendeten Operation erreicht hat */
 export interface Anteil {
@@ -60,6 +100,22 @@ export interface Operation {
 }
 /** Steht noch auf dem Papier oder läuft */
 export const offen = (o: Pick<Operation, "bis">) => o.bis < 0;
+/**
+ * Spielstunde, in der eine Phase beginnt oder begonnen hat, -1 solange das offen ist: ohne Start, auf Befehl, nach genommenen Zielen oder
+ * hinter einer steckenden Phase, auf die gewartet wird
+ */
+export function beginntUm(o: Pick<Operation, "seit" | "steckt" | "phasen">, nr: number): number {
+  const p = o.phasen[nr];
+  if (!p || o.seit < 0) return -1;
+  if (p.ab >= 0) return p.ab;
+  if (!nr) return o.seit;
+  const vor = o.phasen[nr - 1] as Phase;
+  if (vor.steckt >= 0 && o.steckt !== S_TROTZDEM) return -1;
+  const [art, wert] = p.beginn;
+  if (art === P_START) return o.seit + wert;
+  const davor = art === P_STUNDEN ? beginntUm(o, nr - 1) : -1;
+  return davor < 0 ? -1 : davor + wert;
+}
 /** Phase ab 1, in der eine Armee gerade steht, 0 ohne Operation */
 export function phaseVon(l: Readonly<Record<string, Pick<Operation, "bis" | "phasen">>>, armee: number): number {
   for (const o of Object.values(l)) {

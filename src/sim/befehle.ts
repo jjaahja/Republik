@@ -247,6 +247,8 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
     case "operation.phase":
     case "operation.einladen":
     case "operation.antwort":
+    case "operation.einsatz":
+    case "operation.einsatzweg":
     case "operation.ende":
       return operationsbefehl(l, ich, a);
     case "plan.zange": {
@@ -325,6 +327,7 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
         if (a.feuer !== undefined) x.feuer = a.feuer;
         if (a.sammeln !== undefined) x.sammeln = a.sammeln;
         if (a.luft !== undefined) x.luft = a.luft;
+        if (a.erstSee !== undefined) x.erstSee = a.erstSee;
         if (a.schlag !== undefined) x.schlag = a.schlag;
         if (a.abbruch !== undefined) x.abbruch = a.abbruch;
         if (a.danach !== undefined) x.danach = a.danach;

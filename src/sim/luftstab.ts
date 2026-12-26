@@ -1,6 +1,7 @@
 /** Der Stab für Luft und Fernwaffen: führt für die KI und für alle, die es ihm überlassen. */
 import { ganz, zufall } from "./basis.ts";
 import { vonHand } from "./befehle.ts";
+import { vorgemerkt } from "./einsatzbuch.ts";
 import { type Salve, startplaetze, startplatz, starte } from "./fernwaffen.ts";
 import type { Lage } from "./lage.ts";
 import { reicht } from "./luft.ts";
@@ -180,10 +181,13 @@ function planeSchlaege(l: Lage, s: number) {
   const { netz, k } = r;
   const c = r.c.fern;
   const st = l.staat(s);
-  if (![0, 1, 2].some((i) => (st.lager[DROHNE + i] as number) > 0) || zufall(z) < 0.5) return;
+  // Was für eine Operation eingeplant ist, bleibt liegen
+  const geplant = vorgemerkt(l, s);
+  const da = [0, 1, 2].map((i) => Math.max(0, (st.lager[DROHNE + i] as number) - (geplant[i] as number)));
+  if (!da.some((x) => x > 0) || zufall(z) < 0.5) return;
   const neu = produktion(l, s);
   const n = [0, 1, 2].map((i) =>
-    Math.min(st.lager[DROHNE + i] as number, ganz(z, ((st.lager[DROHNE + i] as number) * c.stabAnteil + (neu[DROHNE + i] as number)) * 2)),
+    Math.min(da[i] as number, ganz(z, ((da[i] as number) * c.stabAnteil + (neu[DROHNE + i] as number)) * 2)),
   ) as Salve;
   if (n[0] < 8 && n[1] + n[2] < 1) return;
   const ziele: [number, number, number, number][] = [];
@@ -193,10 +197,10 @@ function planeSchlaege(l: Lage, s: number) {
     if (!l.verfeindet(s, z.besitz[d] as number)) continue;
     const [, km] = startplatz(l, s, d, plaetze);
     if (km > weit) continue;
-    const da = z.schaeden[d];
+    const kaputt = z.schaeden[d];
     const stadt = Math.sqrt((k.bev[d] as number) / 1e5) + 1;
     const nah = 1 + 2 * Math.exp(-km / 300);
-    const wert = (art: number, w: number) => ziele.push([d, art, w * (1 - (da?.[art] ?? 0) / 120), km]);
+    const wert = (art: number, w: number) => ziele.push([d, art, w * (1 - (kaputt?.[art] ?? 0) / 120), km]);
     wert(Z_DEPOT, stadt * nah);
     wert(Z_RUESTUNG, stadt * 0.5);
     wert(Z_STROM, stadt * 0.4);

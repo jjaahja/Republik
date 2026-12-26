@@ -40,6 +40,41 @@ function pruefeOrt(l: Lage, ich: number, ort: number) {
     throw new Spielfehler("Das geht nur in eigenem oder verbündetem Land.");
 }
 
+/** Taugt dieses Ziel für den Auftrag? Gilt für sofortige und geplante Befehle, die Reichweite prüft erst, wer losfliegt. */
+export function pruefeLuftziel(l: Lage, ich: number, da: readonly Geschwader[], auftrag: number, zone: number, ziel: number) {
+  const { k } = l.r;
+  if (!k.zonen[zone]) throw new Spielfehler("Wähle eine Luftzone.");
+  if (ziel >= k.n) throw new Spielfehler("Diesen Ort gibt es nicht.");
+  if (ziel >= 0) {
+    if (auftrag !== SCHLAEGE) throw new Spielfehler("Ein festes Ziel gibt es nur für Schläge.");
+    if (k.zone[ziel] !== zone) throw new Spielfehler("Das Ziel liegt in einer anderen Luftzone.");
+    if (l.darf(ich, ziel) === OFFEN) throw new Spielfehler("Das Ziel ist in eigener oder verbündeter Hand.");
+    if (![0, 1, 2].some((x) => istZiel(l, ziel, x)) && !siehtStellung(l, ich, ziel))
+      throw new Spielfehler("Dort gibt es nichts, was sich aus der Luft zerstören lässt.");
+  }
+  if (auftrag !== UNTERSTUETZUNG && da.every((g) => g.art === HUB))
+    throw new Spielfehler("Hubschrauber können nur Truppen am Boden unterstützen.");
+}
+/** Lässt sich dort etwas mit Fernwaffen treffen? geplant: Der Krieg darf noch bevorstehen, Vorrat und Reichweite prüft der Start. */
+export function pruefeSchlagziel(l: Lage, ich: number, ziel: number, art: number, n: readonly number[], geplant = false) {
+  if (ziel < 0 || ziel >= l.r.k.n) throw new Spielfehler("Diesen Ort gibt es nicht.");
+  const wer = l.z.besitz[ziel] as number;
+  if (geplant ? l.freund[ich * l.S + wer] : !l.verfeindet(ich, wer))
+    throw new Spielfehler(
+      wer === ich ? "Das ist euer eigenes Land." : geplant ? "Das ist verbündetes Land." : `Mit ${l.name(wer)} seid ihr nicht im Krieg.`,
+    );
+  if (!n.some((x) => x > 0)) throw new Spielfehler("Wähle mindestens eine Waffe.");
+  if (art === Z_ABWEHR ? !siehtStellung(l, ich, ziel) : !istZiel(l, ziel, art))
+    throw new Spielfehler("Dort ist kein Ziel dieser Art bekannt.");
+  if (geplant) pruefeMenge(l, n);
+}
+function pruefeMenge(l: Lage, n: readonly number[]) {
+  n.forEach((x, i) => {
+    const hoechstens = l.r.c.fern.hoechstensJeSchlag[i] as number;
+    if (x > hoechstens) throw new Spielfehler(`Mehr als ${hoechstens} ${WAFFEN[i]} lassen sich nicht zugleich starten.`);
+  });
+}
+
 export function luftbefehl(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefined {
   const { z, r } = l;
   const { c, k, netz } = r;
@@ -47,17 +82,7 @@ export function luftbefehl(l: Lage, ich: number, st: StaatLage, a: Aktion): stri
     case "luft.auftrag": {
       const da = staffeln(l, ich, a.geschwader);
       if (a.auftrag !== BEREIT) {
-        if (!k.zonen[a.zone]) throw new Spielfehler("Wähle eine Luftzone.");
-        if (a.ziel >= k.n) throw new Spielfehler("Diesen Ort gibt es nicht.");
-        if (a.ziel >= 0) {
-          if (a.auftrag !== SCHLAEGE) throw new Spielfehler("Ein festes Ziel gibt es nur für Schläge.");
-          if (k.zone[a.ziel] !== a.zone) throw new Spielfehler("Das Ziel liegt in einer anderen Luftzone.");
-          if (l.darf(ich, a.ziel) === OFFEN) throw new Spielfehler("Das Ziel ist in eigener oder verbündeter Hand.");
-          if (![0, 1, 2].some((x) => istZiel(l, a.ziel, x)) && !siehtStellung(l, ich, a.ziel))
-            throw new Spielfehler("Dort gibt es nichts, was sich aus der Luft zerstören lässt.");
-        }
-        if (a.auftrag !== UNTERSTUETZUNG && da.every((g) => g.art === HUB))
-          throw new Spielfehler("Hubschrauber können nur Truppen am Boden unterstützen.");
+        pruefeLuftziel(l, ich, da, a.auftrag, a.zone, a.ziel);
         if (!da.some((g) => reicht(l, g, a.zone)))
           throw new Spielfehler(`${k.zonen[a.zone]?.name} liegt außer Reichweite. Verlege näher heran.`);
       }
@@ -120,20 +145,16 @@ export function luftbefehl(l: Lage, ich: number, st: StaatLage, a: Aktion): stri
       stellung(l, ich, a.stellung).hand = 0;
       return;
     case "schlag.starten": {
-      if (a.ziel >= k.n) throw new Spielfehler("Diesen Ort gibt es nicht.");
-      const wer = z.besitz[a.ziel] as number;
-      if (!l.verfeindet(ich, wer))
-        throw new Spielfehler(wer === ich ? "Das ist euer eigenes Land." : `Mit ${l.name(wer)} seid ihr nicht im Krieg.`);
-      if (!a.n.some((x) => x > 0)) throw new Spielfehler("Wähle mindestens eine Waffe.");
-      if (a.art === Z_ABWEHR ? !siehtStellung(l, ich, a.ziel) : !istZiel(l, a.ziel, a.art))
-        throw new Spielfehler("Dort ist kein Ziel dieser Art bekannt.");
+      pruefeSchlagziel(l, ich, a.ziel, a.art, a.n);
       const [von, km] = startplatz(l, ich, a.ziel);
       if (von < 0) throw new Spielfehler("Ohne eigene Stadt gibt es keinen Startplatz.");
       a.n.forEach((x, i) => {
         if (!x) return;
         if (x > (st.lager[DROHNE + i] as number)) throw new Spielfehler(`So viele ${WAFFEN[i]} habt ihr nicht.`);
-        if (x > (c.fern.hoechstensJeSchlag[i] as number))
-          throw new Spielfehler(`Mehr als ${c.fern.hoechstensJeSchlag[i]} ${WAFFEN[i]} lassen sich nicht zugleich starten.`);
+      });
+      pruefeMenge(l, a.n);
+      a.n.forEach((x, i) => {
+        if (!x) return;
         if (km > (c.fern.reichweite[i] as number))
           throw new Spielfehler(`Zu weit für ${WAFFEN[i]}: ${Math.round(km)} km, Reichweite ${c.fern.reichweite[i]} km.`);
       });

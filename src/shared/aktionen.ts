@@ -93,6 +93,8 @@ export const aktionSchema = v.variant("typ", [
     /** Luftunterstützung und Fernschläge auf Depots anfordern */
     luft: v.optional(v.boolean()),
     schlag: v.optional(v.boolean()),
+    /** Landung: erst einschiffen, wenn wir die Seezone vor der Küste beherrschen */
+    erstSee: v.optional(v.boolean()),
   }),
   /** Operation beginnen: Jede Armee schlägt los, sobald ihre Startbedingung erfüllt ist, frühestens in so vielen Stunden */
   v.strictObject({ typ: typ("angriff.start"), armeen, in: zahl(0, 720) }),
@@ -114,6 +116,26 @@ export const aktionSchema = v.variant("typ", [
   v.strictObject({ typ: typ("operation.einladen"), operation: nr, staat: nr, rein: v.boolean() }),
   /** Als Verbündeter mitmachen, absagen oder aussteigen */
   v.strictObject({ typ: typ("operation.antwort"), operation: nr, dabei: v.boolean() }),
+  /**
+   * Einsatz in einer Phase planen oder ändern (einsatz: seine Nummer, 0 für neu). art 0 Geschwader, 1 Fernschlag, 2 Flotten.
+   * nach: Stunden nach Beginn der Phase, beim Fernschlag die Stunde des Einschlags. auftrag und zone wie bei luft.auftrag und see.auftrag,
+   * beim Fernschlag ist auftrag die Zielart. folgt: Armee, mit der die Luftunterstützung zieht, oder 0.
+   */
+  v.strictObject({
+    typ: typ("operation.einsatz"),
+    operation: nr,
+    phase: zahl(0, 9),
+    einsatz: zahl(0, 1e12),
+    art: zahl(0, 2),
+    nach: zahl(0, 720),
+    wer: v.pipe(v.array(nr), v.maxLength(200)),
+    auftrag: zahl(0, 7),
+    zone: zahl(-1, 5000),
+    ziel: zahl(-1, 1e6),
+    folgt: zahl(0, 1e12),
+    n: v.strictTuple([stueck, stueck, stueck]),
+  }),
+  v.strictObject({ typ: typ("operation.einsatzweg"), operation: nr, einsatz: nr }),
   /** Abbrechen und auswerten, in der Planung auflösen, nach dem Ende aus der Liste nehmen */
   v.strictObject({ typ: typ("operation.ende"), operation: nr }),
   /** 0 nach Lage, 1 starr, 2 beweglich, 3 hinhaltend */

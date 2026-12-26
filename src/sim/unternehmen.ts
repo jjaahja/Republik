@@ -11,14 +11,16 @@ import {
   S_ANHALTEN,
   S_TROTZDEM,
   S_WARTEN,
+  WARTET,
 } from "../shared/operationen.ts";
 import { Spielfehler } from "./basis.ts";
 import { verbuendet } from "./diplomatie.ts";
+import { einsatzbefehl, fuehreEinsaetze, halteEinsaetze, pflegeEinsaetze, schliesse } from "./einsatz.ts";
 import { etappenstand } from "./frontlinie.ts";
 import type { Lage } from "./lage.ts";
 import { hatPlan, stoppe } from "./operation.ts";
 import { andererArm } from "./zange.ts";
-import { type Armee, FESSELN, NACH_ARMEE, NACH_STUNDEN } from "./zustand.ts";
+import { type Armee, AUF_SEE, FESSELN, NACH_ARMEE, NACH_STUNDEN } from "./zustand.ts";
 
 const armeenVon = (l: Lage, p: Phase): Armee[] => p.armeen.flatMap((id) => l.armeen.get(id) ?? []);
 /**
@@ -62,7 +64,11 @@ export function einblick(l: Lage, o: Operation, ich: number): Operation | undefi
   return {
     ...o,
     gaeste,
-    phasen: o.phasen.map((p) => ({ ...p, armeen: p.armeen.filter((id) => !fremd(l.armeen.get(id)?.staat ?? ich)) })),
+    phasen: o.phasen.map((p) => ({
+      ...p,
+      armeen: p.armeen.filter((id) => !fremd(l.armeen.get(id)?.staat ?? ich)),
+      einsaetze: p.einsaetze.filter((e) => !fremd(e.staat)),
+    })),
     anteile: o.anteile.filter((x) => !fremd(x.staat)),
   };
 }
@@ -73,9 +79,18 @@ export function imEinsatz(l: Lage): Set<number> {
   return da;
 }
 /** Nimmt einen Verbündeten mit seinen Armeen heraus. Seine Pläne und laufenden Angriffe behält er. */
-export function entlasse(o: Operation, s: number, armeen: Lage["armeen"]) {
+export function entlasse(l: Lage, o: Operation, s: number) {
   o.gaeste = o.gaeste.filter((g) => g[0] !== s);
-  for (const p of o.phasen) p.armeen = p.armeen.filter((id) => armeen.get(id)?.staat !== s);
+  for (const p of o.phasen) {
+    p.armeen = p.armeen.filter((id) => l.armeen.get(id)?.staat !== s);
+    for (const e of p.einsaetze) if (e.staat === s) schliesse(l, e);
+    p.einsaetze = p.einsaetze.filter((e) => e.staat !== s);
+  }
+}
+/** Nimmt eine Operation von der Liste. Verbände, die sie noch führt, gehen zurück. */
+function entferne(l: Lage, o: Operation) {
+  for (const p of o.phasen) for (const e of p.einsaetze) schliesse(l, e);
+  l.z.operationen = l.z.operationen.filter((x) => x !== o);
 }
 
 function melde(l: Lage, o: Operation, text: string) {
@@ -90,6 +105,7 @@ function anteil(l: Lage, a: Armee): number | undefined {
 }
 function phasenstand(l: Lage, p: Phase): number {
   const da = armeenVon(l, p);
+  if (!da.length) return -1;
   const n = da.flatMap((a) => anteil(l, a) ?? []);
   if (n.length) return Math.round((100 * n.reduce((x, y) => x + y, 0)) / n.length);
   return da.some((a) => a.art === FESSELN && hatPlan(a)) ? -1 : Math.max(0, p.stand);
@@ -143,6 +159,8 @@ function verfolge(l: Lage, o: Operation, nr: number) {
   p.fertig = -1;
   if (armeenVon(l, p).some((a) => a.feuerBis >= 0 || (a.ab >= 0 && a.start[0] !== NACH_ARMEE))) p.zuletzt = t;
   const wer = new Set(p.armeen);
+  // Auch die Überfahrt einer Landung ist ein Vorankommen
+  if (armeenVon(l, p).some((a) => (l.jeArmee.get(a.id) ?? []).some((b) => b.lage === AUF_SEE))) p.zuletzt = t;
   for (const [, stunde, , armee] of l.z.bewegt) if (stunde > p.zuletzt && wer.has(armee)) p.zuletzt = stunde;
   if (t - p.zuletzt < l.r.c.operation.stecktStunden) {
     p.steckt = -1;
@@ -163,7 +181,10 @@ function verfolge(l: Lage, o: Operation, nr: number) {
 }
 function halte(l: Lage, o: Operation) {
   o.halt = l.z.stunde;
-  for (const p of o.phasen) for (const a of armeenVon(l, p)) if (aktiv(a)) stoppe(l, a);
+  for (const p of o.phasen) {
+    for (const a of armeenVon(l, p)) if (aktiv(a)) stoppe(l, a);
+    halteEinsaetze(l, p);
+  }
 }
 /** Schließt die Operation ab und hält fest, was jede Armee erreicht hat. Von selbst endet sie erst, wenn nur noch gefesselt wird. */
 function beende(l: Lage, o: Operation, warum: string, abbruch = false) {
@@ -175,7 +196,10 @@ function beende(l: Lage, o: Operation, warum: string, abbruch = false) {
       stand: p.ab < 0 ? 0 : Math.round(100 * (anteil(l, a) ?? -0.01)),
     })),
   );
-  for (const p of o.phasen) for (const a of armeenVon(l, p)) if (aktiv(a) && (abbruch || a.art === FESSELN)) stoppe(l, a);
+  for (const p of o.phasen) {
+    for (const a of armeenVon(l, p)) if (aktiv(a) && (abbruch || a.art === FESSELN)) stoppe(l, a);
+    for (const e of p.einsaetze) schliesse(l, e);
+  }
   o.bis = l.z.stunde;
   o.halt = -1;
   melde(l, o, warum);
@@ -192,7 +216,7 @@ export function fuehreOperationen(l: Lage) {
     pflege(l, o);
     if (!o.phasen.length) {
       // Alle Armeen sind aufgelöst: Ohne Verlauf gibt es auch nichts auszuwerten
-      if (o.seit < 0 || o.seit > z.stunde) z.operationen = z.operationen.filter((x) => x !== o);
+      if (o.seit < 0 || o.seit > z.stunde) entferne(l, o);
       else beende(l, o, "Keine Armee ist mehr dabei. Die Operation ist beendet.");
       continue;
     }
@@ -201,7 +225,12 @@ export function fuehreOperationen(l: Lage) {
       beende(l, o, `${l.name(o.staat)} hat kapituliert. Die Operation ist beendet.`);
       continue;
     }
-    if (o.seit < 0 || o.seit > z.stunde || o.halt >= 0) continue;
+    if (o.seit < 0 || o.halt >= 0) continue;
+    if (o.seit > z.stunde) {
+      // Raketen starten schon vorher, damit sie zur geplanten Stunde einschlagen
+      fuehreEinsaetze(l, o);
+      continue;
+    }
     const begonnen = o.phasen.some((p) => p.ab >= 0);
     if (begonnen && beteiligt(o).every((s) => !l.imKrieg[s])) {
       beende(l, o, "Es herrscht Frieden. Die Operation ist beendet.", true);
@@ -211,7 +240,9 @@ export function fuehreOperationen(l: Lage) {
       if ((o.phasen[nr] as Phase).ab >= 0) verfolge(l, o, nr);
       else if (istDran(l, o, nr)) beginne(l, o, nr);
     }
-    if (o.halt >= 0 || o.phasen.some((p) => p.ab < 0)) continue;
+    if (o.halt >= 0) continue;
+    fuehreEinsaetze(l, o);
+    if (o.phasen.some((p) => p.ab < 0)) continue;
     const alle = o.phasen.flatMap((p) => armeenVon(l, p));
     const mitZiel = o.phasen.some((p) => p.stand >= 0);
     if (alle.some((a) => a.fertig < 0 && hatPlan(a) && (a.art !== FESSELN || !mitZiel))) continue;
@@ -222,24 +253,34 @@ export function fuehreOperationen(l: Lage) {
 function pflege(l: Lage, o: Operation) {
   for (const [s, dabei] of o.gaeste) {
     if (darfMit(l, o, s)) continue;
-    entlasse(o, s, l.armeen);
+    entlasse(l, o, s);
     if (!dabei) continue;
     melde(l, o, `${l.name(s)} ist nicht mehr dabei.`);
     l.melde(s, "diplomatie", `Unsere Armeen gehören nicht mehr zur Operation ${o.name}.`, l.r.k.staaten[s]?.haupt ?? -1);
   }
   for (const p of o.phasen) if (p.armeen.some((id) => !l.armeen.has(id))) p.armeen = p.armeen.filter((id) => l.armeen.has(id));
-  if (o.phasen.some((p) => !p.armeen.length)) o.phasen = o.phasen.filter((p) => p.armeen.length);
+  for (const p of o.phasen) if (p.einsaetze.length) pflegeEinsaetze(l, p);
+  // Eine Phase nur mit Einsätzen darf bleiben, eine Operation ganz ohne Armee nicht
+  if (!o.phasen.some((p) => p.armeen.length)) {
+    for (const p of o.phasen) for (const e of p.einsaetze) schliesse(l, e);
+    o.phasen = [];
+  } else if (o.phasen.some((p) => !p.armeen.length && !p.einsaetze.length))
+    o.phasen = o.phasen.filter((p) => p.armeen.length || p.einsaetze.length);
 }
 
+/** Das darf auch, wer als Verbündeter dabei ist: über die eigenen Verbände bestimmen */
+const GASTRECHT = new Set<string>(["operation.zuteilen", "operation.einsatz", "operation.einsatzweg"]);
 type Operationsaktion = Extract<Aktion, { typ: `operation.${string}` }>;
 const neuePhase = (armeen: number[], beginn: [number, number]): Phase => ({
   beginn,
   armeen,
+  einsaetze: [],
   ab: -1,
   stand: 0,
   fertig: -1,
   zuletzt: -1,
   steckt: -1,
+  halt: -1,
 });
 /** Nimmt Armeen aus allen offenen Operationen, in denen sie stehen */
 function loese(l: Lage, ids: readonly number[]) {
@@ -250,7 +291,7 @@ const leereWeg = (l: Lage) => {
   for (const o of [...l.z.operationen])
     if (offen(o)) {
       pflege(l, o);
-      if (!o.phasen.length) l.z.operationen = l.z.operationen.filter((x) => x !== o);
+      if (!o.phasen.length) entferne(l, o);
     }
 };
 /** Setzt nach einer Pause oder beim Start in Gang, was dran ist. Sonst täte sich bis zur nächsten Spielstunde nichts. */
@@ -259,7 +300,8 @@ function setzeFort(l: Lage, o: Operation) {
   const pause = t - o.halt;
   o.halt = -1;
   o.seit += pause;
-  for (const p of o.phasen)
+  for (const p of o.phasen) {
+    p.halt = -1;
     if (p.ab >= 0) {
       p.ab += pause;
       Object.assign(p, { zuletzt: t, steckt: -1 });
@@ -270,6 +312,7 @@ function setzeFort(l: Lage, o: Operation) {
         true,
       );
     }
+  }
 }
 
 /** Ein Verbündeter macht mit, sagt ab, steigt aus oder nimmt eine beendete Operation aus seiner Liste */
@@ -285,7 +328,7 @@ function antworte(l: Lage, o: Operation, ich: number, dabei: boolean): string | 
     return "Ihr seid dabei. Ordne jetzt deine Armeen einer Phase zu.";
   }
   const lief = offen(o);
-  if (lief) entlasse(o, ich, l.armeen);
+  if (lief) entlasse(l, o, ich);
   else o.gaeste = o.gaeste.filter((x) => x !== g);
   if (!lief) return;
   l.melde(
@@ -338,13 +381,18 @@ export function operationsbefehl(l: Lage, ich: number, a: Operationsaktion): str
   const o = z.operationen.find((x) => x.id === a.operation);
   if (!o || !einblick(l, o, ich)) throw new Spielfehler("Diese Operation gibt es nicht mehr.");
   if (a.typ === "operation.antwort") return antworte(l, o, ich, a.dabei);
-  if (o.staat !== ich && !(a.typ === "operation.zuteilen" && o.gaeste.some((g) => g[0] === ich && g[1])))
+  if (o.staat !== ich && !(GASTRECHT.has(a.typ) && o.gaeste.some((g) => g[0] === ich && g[1])))
     throw new Spielfehler(`Das entscheidet ${l.name(o.staat)}.`);
   if (a.typ === "operation.ende" && !offen(o)) {
     z.operationen = z.operationen.filter((x) => x !== o);
     return;
   }
   if (!offen(o)) throw new Spielfehler("Diese Operation ist schon beendet.");
+  if (a.typ === "operation.einsatz" || a.typ === "operation.einsatzweg") {
+    const text = einsatzbefehl(l, ich, o, a);
+    leereWeg(l);
+    return text;
+  }
   const phase = (nr: number) => {
     const p = o.phasen[nr];
     if (!p) throw new Spielfehler("Diese Phase gibt es nicht mehr.");
@@ -394,7 +442,8 @@ export function operationsbefehl(l: Lage, ich: number, a: Operationsaktion): str
         return "Die Operation geht weiter.";
       }
       if (laeuft) throw new Spielfehler("Die Operation läuft schon.");
-      if (!armeenVon(l, phase(0)).some(hatPlan)) throw new Spielfehler("In Phase 1 hat keine Armee ein Angriffsziel.");
+      if (!armeenVon(l, phase(0)).some(hatPlan) && !(phase(0).einsaetze.length && !phase(0).armeen.length))
+        throw new Spielfehler("In Phase 1 hat keine Armee ein Angriffsziel.");
       o.seit = z.stunde + a.in;
       return a.in ? `${o.name} beginnt in ${a.in} Stunden.` : `${o.name} beginnt.`;
     }
@@ -403,7 +452,7 @@ export function operationsbefehl(l: Lage, ich: number, a: Operationsaktion): str
       const da = o.gaeste.find((g) => g[0] === a.staat);
       if (!a.rein) {
         if (!da) return;
-        entlasse(o, a.staat, l.armeen);
+        entlasse(l, o, a.staat);
         l.melde(a.staat, "diplomatie", `${l.name(ich)} plant die Operation ${o.name} ohne uns.`, k.staaten[ich]?.haupt ?? -1);
         leereWeg(l);
         return `${wer} ist nicht mehr dabei.`;
@@ -428,20 +477,25 @@ export function operationsbefehl(l: Lage, ich: number, a: Operationsaktion): str
       if (!laeuft || o.halt >= 0) throw new Spielfehler("Die Operation läuft gerade nicht.");
       if (!a.los) {
         for (const x of armeenVon(l, p)) if (aktiv(x)) stoppe(l, x);
+        if (p.halt < 0) p.halt = z.stunde;
+        halteEinsaetze(l, p);
         return `Phase ${a.phase + 1} hält an.`;
       }
       const da = armeenVon(l, p).filter((x) => hatPlan(x) && x.fertig < 0);
-      if (!da.length) throw new Spielfehler("In dieser Phase hat keine Armee ein Angriffsziel.");
+      if (!da.length && !(p.einsaetze.length && !p.armeen.length))
+        throw new Spielfehler("In dieser Phase hat keine Armee ein Angriffsziel.");
       if (p.ab < 0) beginne(l, o, a.phase);
       else {
+        // Was in dieser Phase noch aussteht, verschiebt sich um die Pause
+        if (p.halt >= 0) for (const e of p.einsaetze) if (e.stand === WARTET) e.nach += z.stunde - p.halt;
         schlageLos(l, da, z.stunde, true);
-        Object.assign(p, { zuletzt: z.stunde, steckt: -1 });
+        Object.assign(p, { zuletzt: z.stunde, steckt: -1, halt: -1 });
       }
       return `Phase ${a.phase + 1} greift an.`;
     }
     case "operation.ende":
       if (o.phasen.every((p) => p.ab < 0)) {
-        z.operationen = z.operationen.filter((x) => x !== o);
+        entferne(l, o);
         return `${o.name} ist aufgelöst. Die Pläne der Armeen bleiben.`;
       }
       beende(l, o, "Die Operation ist abgebrochen.", true);

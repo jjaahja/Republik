@@ -40,6 +40,9 @@ export function waehleHafen(l: Lage, s: number, ziel: number, nahe: number): { h
   }
   return best;
 }
+/** Darf die Armee schon übersetzen? Auf Wunsch wartet sie, bis die eigene Seite vor der Küste die Oberhand hat. */
+const beherrscht = (l: Lage, a: Armee) =>
+  !a.erstSee || l.seevorteil(a.staat, l.r.k.seezone[a.ziel] as number) >= l.r.c.see.landungAbVorteil;
 /** Eine Armee mit Landeauftrag: Wer im Hafen steht, geht an Bord, die anderen marschieren dorthin. */
 export function ordneLandung(l: Lage, a: Armee, br: Brigade[]) {
   const { netz } = l.r;
@@ -51,7 +54,7 @@ export function ordneLandung(l: Lage, a: Armee, br: Brigade[]) {
   const platz = landungsplatz(l, a.staat);
   // Nicht tröpfchenweise landen: erst los, wenn die erste Welle beisammen ist
   const welle = Math.min(platz, bereit.length);
-  if (platz > 0 && da.length >= Math.max(1, Math.ceil(welle * 0.8))) {
+  if (platz > 0 && beherrscht(l, a) && da.length >= Math.max(1, Math.ceil(welle * 0.8))) {
     for (const b of da.slice(0, platz)) schiffeEin(l, b, an.route, a.ziel, LANDEN);
     l.melde(a.staat, "see", `${a.name}: Die Landungstruppen sind auf dem Weg nach ${netz.ortsname(a.ziel)}.`, a.ziel);
   }

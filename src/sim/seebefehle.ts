@@ -16,6 +16,12 @@ const dauer = (l: Lage, km: number) => {
   return h < 48 ? `${Math.max(6, h)} Stunden` : `${Math.round(h / 24)} Tagen`;
 };
 
+/** Taugt dieser Auftrag? Ob der Weg frei ist, prüft erst, wer ausläuft. */
+export function pruefeSeeauftrag(l: Lage, da: readonly Flotte[], auftrag: number, zone: number) {
+  if (!l.r.see.wege[zone]) throw new Spielfehler("Wähle eine Seezone.");
+  if (auftrag === UJAGD && da.every(istTauchflotte)) throw new Spielfehler("U-Boote jagen keine U-Boote. Nimm Überwasserschiffe.");
+}
+
 export function seebefehl(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefined {
   const { z, r } = l;
   const { c, k, netz, see } = r;
@@ -31,8 +37,7 @@ export function seebefehl(l: Lage, ich: number, st: StaatLage, a: Aktion): strin
         }
         return;
       }
-      if (!see.wege[a.zone]) throw new Spielfehler("Wähle eine Seezone.");
-      if (a.auftrag === UJAGD && da.every(istTauchflotte)) throw new Spielfehler("U-Boote jagen keine U-Boote. Nimm Überwasserschiffe.");
+      pruefeSeeauftrag(l, da, a.auftrag, a.zone);
       const bereit = da.filter((f) => zahlSchiffe(f.schiffe) > 0);
       if (!bereit.length) throw new Spielfehler("Alle Schiffe dieser Flotten liegen in der Werft.");
       const wege = bereit.flatMap((f) => {

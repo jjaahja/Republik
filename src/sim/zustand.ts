@@ -4,7 +4,7 @@ import type { Bericht, Regel } from "../shared/regeln.ts";
 import type { Vertrag } from "../shared/vertrag.ts";
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 14;
+export const SCHEMA = 15;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -93,7 +93,7 @@ export interface Geschwader {
   zone: number;
   /** Festes Ziel für Schläge oder -1 */
   ziel: number;
-  /** 1 = von Hand geführt, der Stab lässt es in Ruhe */
+  /** 1 = von Hand geführt, 2 = von einer Operation, der Stab lässt es in Ruhe */
   hand: number;
   /** Verlegung: angekommen ab dieser Spielstunde */
   bis: number;
@@ -129,6 +129,8 @@ export interface Schlag {
   n: [number, number, number];
   ab: number;
   an: number;
+  /** Nummer des geplanten Einsatzes in einer Operation, aus dem er stammt */
+  einsatz?: number;
 }
 
 /** Aufträge der Flotten */
@@ -160,7 +162,7 @@ export interface Flotte {
   dock: Schiffe;
   /** Bordabwehrraketen in den Startschächten */
   bord: number;
-  /** 1 = von Hand geführt, der Stab lässt sie in Ruhe */
+  /** 1 = von Hand geführt, 2 = von einer Operation, der Stab lässt sie in Ruhe */
   hand: number;
   /** Untergetauchte Boote sind dem Gegner bis zu dieser Spielstunde bekannt */
   bekannt: number;
@@ -326,6 +328,8 @@ export interface Armee {
   /** Die Operation fordert Luftunterstützung und Fernschläge auf Depots vor ihrer Front an */
   luft: boolean;
   schlag: boolean;
+  /** Landung: erst einschiffen, wenn die eigene Seite die Seezone vor der Küste beherrscht */
+  erstSee: boolean;
   /** Eigene Front (siehe `Front`) oder 0. Geht der Breite vor. */
   front: number;
   /** Etappen, die eine gezeichnete Linie sind: Ziel → alle Zellen des Streifens dieser Armee */
@@ -395,6 +399,7 @@ export const armeeVorgaben = () => ({
   abschnitt: 2,
   luft: false,
   schlag: false,
+  erstSee: false,
   front: 0,
   rueckfall: [] as number[],
   ausbau: false,
@@ -814,6 +819,11 @@ export function entpacke(
   if (fertig.version < 13) fertig.armeen = fertig.armeen.map((a) => ({ ...a, entsetzt: 0 }));
   // Seit Version 14 gibt es Operationen in Phasen
   if (fertig.version < 14) fertig.operationen = [];
+  // Seit Version 15 stehen Luft, Fernwaffen und Flotte mit in den Phasen
+  if (fertig.version < 15) {
+    for (const o of fertig.operationen) for (const p of o.phasen) Object.assign(p, { einsaetze: [], halt: -1 });
+    fertig.armeen = fertig.armeen.map((a) => ({ ...a, erstSee: false }));
+  }
   fertig.version = SCHEMA;
   return fertig;
 }

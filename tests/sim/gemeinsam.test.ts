@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { spiel } from "../../spiel.config.ts";
-import { P_START } from "../../src/shared/operationen.ts";
-import type { Zustand } from "../../src/sim/index.ts";
-import { armeen, grenze, haupt, kopie, lauf, nr, partie, R, sim, tu, U } from "./hilfe.ts";
+import { E_LUFT, P_START } from "../../src/shared/operationen.ts";
+import type { Aktion, Zustand } from "../../src/sim/index.ts";
+import { JET, SCHUTZ } from "../../src/sim/zustand.ts";
+import { armeen, grenze, haupt, karte, kopie, lauf, nr, partie, R, sim, tu, U } from "./hilfe.ts";
 
 const B = nr("BLR");
 const op = (z: Zustand) => z.operationen.at(-1) as Zustand["operationen"][number];
@@ -79,6 +80,42 @@ describe("Gemeinsame Operation", () => {
     expect(o.phasen[1]?.armeen).toEqual([da[1]?.id]);
     expect(sieht(z, b).op).toBe(0);
     expect(sieht(z, r).partner).toEqual([]);
+  });
+
+  it("Verbündete planen eigene Einsätze, sehen die des anderen und nehmen ihre beim Aussteigen mit", () => {
+    const { z, r, b, u, n, o } = verbuendete();
+    tu(z, r, { typ: "operation.einladen", operation: n, staat: B, rein: true });
+    const g = z.geschwader.find((x) => x.staat === B && x.art === JET) as Zustand["geschwader"][number];
+    const plan = (wer: number) =>
+      ({
+        typ: "operation.einsatz",
+        operation: n,
+        phase: 0,
+        einsatz: 0,
+        art: E_LUFT,
+        nach: 0,
+        wer: [wer],
+        auftrag: SCHUTZ,
+        zone: karte.zone[g.ort] as number,
+        ziel: -1,
+        folgt: 0,
+        n: [0, 0, 0],
+      }) as Aktion;
+    expect(() => tu(z, b, plan(g.id))).toThrow("Das entscheidet Russland");
+    tu(z, b, { typ: "operation.antwort", operation: n, dabei: true });
+    expect(() => tu(z, r, plan(g.id))).toThrow("Geschwader");
+    tu(z, b, plan(g.id));
+    const e = o.phasen[0]?.einsaetze[0] as Zustand["operationen"][number]["phasen"][number]["einsaetze"][number];
+    expect(e.staat).toBe(B);
+    expect(sim.viewFor(z, r).operationen[n]?.phasen[0]?.einsaetze[0]?.id).toBe(e.id);
+    expect(() => tu(z, r, { typ: "operation.einsatzweg", operation: n, einsatz: e.id })).toThrow("gibt es nicht mehr");
+    expect(sieht(z, u).text).not.toContain("einsaetze");
+    tu(z, r, { typ: "operation.start", operation: n, in: 0 });
+    lauf(z, 1);
+    expect(g).toMatchObject({ auftrag: SCHUTZ, hand: 2 });
+    tu(z, b, { typ: "operation.antwort", operation: n, dabei: false });
+    expect(g.hand).not.toBe(2);
+    expect(o.phasen[0]?.einsaetze).toEqual([]);
   });
 
   it("mit dem Bündnis endet der Einblick sofort, die Armeen fallen zur nächsten Stunde heraus", () => {

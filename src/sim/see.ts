@@ -3,6 +3,8 @@
  * Wer beherrscht sie, wie viel feindlichen Verkehr hält er auf, wer findet wen und schießt?
  */
 import { ganz, r4, streu, zufall } from "./basis.ts";
+import { E_SEE } from "../shared/operationen.ts";
+import { bucheVerlust } from "./einsatzbuch.ts";
 import { verliere } from "./fernwaffen.ts";
 import { type Lage, OFFEN } from "./lage.ts";
 import { bordVoll, flottenhaefen, KLASSEN, neueFlotte, zahlSchiffe } from "./seestart.ts";
@@ -385,6 +387,7 @@ export function triff(l: Lage, f: Flotte, treffer: number, taeter: number, zone:
   }
   begrenzeBord(l, f);
   const n = zahlSchiffe(verloren);
+  bucheVerlust(l, E_SEE, f, n);
   if (!n && !beschaedigt) return;
   const was = verloren.flatMap((x, i) => (x ? [x === 1 ? `ein ${SCHIFFE[i]}` : `${x} × ${SCHIFFE[i]}`] : [])).join(", ");
   const ort = seename(l, zone);

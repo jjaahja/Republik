@@ -258,7 +258,7 @@ export function fuehreGemeinsame(l: Lage, s: number): Set<number> {
   return da;
 }
 function absage(l: Lage, s: number, o: Operation, grund: string) {
-  entlasse(o, s, l.armeen);
+  entlasse(l, o, s);
   l.melde(o.staat, "diplomatie", `${l.name(s)} macht bei der Operation ${o.name} nicht mit. ${grund}`, l.r.k.staaten[s]?.haupt ?? -1);
 }
 function antworteEinladung(l: Lage, s: number, o: Operation) {

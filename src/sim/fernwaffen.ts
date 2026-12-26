@@ -1,5 +1,7 @@
 /** Angriffsdrohnen, Marschflugkörper und ballistische Raketen: Start, Abwehr, Einschlag, Schäden. */
 import { ganz, grenze, r4, zufall } from "./basis.ts";
+import { E_LUFT } from "../shared/operationen.ts";
+import { bucheEinschlag, bucheVerlust, vorgemerkt } from "./einsatzbuch.ts";
 import { fest, LUFTABWEHR, stufe, treibstoff } from "./industrie.ts";
 import type { Lage } from "./lage.ts";
 import { triffHafen } from "./see.ts";
@@ -192,7 +194,10 @@ function einschlag(l: Lage, x: Schlag) {
   for (let i = 0; i < 3; i++) st.bilanz.verbraucht[DROHNE + i] = (st.bilanz.verbraucht[DROHNE + i] as number) + (x.n[i] as number);
   const wer = z.besitz[x.ziel] as number;
   // Inzwischen Waffenruhe oder selbst erobert: Die Waffen zerlegen sich vor dem Ziel
-  if (!l.verfeindet(x.staat, wer)) return;
+  if (!l.verfeindet(x.staat, wer)) {
+    if (x.einsatz) bucheEinschlag(l, x.einsatz, 0);
+    return;
+  }
   const durch = wehreAb(l, x.ziel, wer, x.n);
   const opfer = l.staat(wer);
   let punkte = 0;
@@ -207,6 +212,7 @@ function einschlag(l: Lage, x: Schlag) {
   const alle = x.n[0] + x.n[1] + x.n[2];
   const an = durch[0] + durch[1] + durch[2];
   z.einschlaege.push([x.ziel, z.stunde, x.staat, alle, an, x.art]);
+  if (x.einsatz) bucheEinschlag(l, x.einsatz, an);
   const schaden = punkte ? beschaedige(l, x.ziel, x.art, punkte * (0.8 + 0.4 * zufall(z)), x.staat) : 0;
   const ort = l.r.netz.ortsname(x.ziel);
   const was = ZIELNAME[x.art] ?? "Ziel";
@@ -258,6 +264,7 @@ export function beschaedige(l: Lage, ziel: number, art: number, punkte: number, 
       g.kaputt -= k;
       g.zahl -= n - k;
       verliere(l, g.staat, g.art, n);
+      bucheVerlust(l, E_LUFT, g, n);
     }
   if (art === Z_HAFEN) triffHafen(l, ziel, punkte, taeter);
   return neu - vorher;
@@ -290,9 +297,13 @@ export function schlageVor(l: Lage, a: Armee) {
     .sort((x, y) => x[0] - y[0])
     .slice(0, 3);
   let zahl = 0;
+  const geplant = vorgemerkt(l, a.staat);
   nah.forEach(([, d], i) => {
     const n = [0, 1, 2].map((w) =>
-      Math.floor(((st.lager[DROHNE + w] as number) * r.c.fern.planAnteil) / (nah.length - i * r.c.fern.planAnteil)),
+      Math.floor(
+        (Math.max(0, (st.lager[DROHNE + w] as number) - (geplant[w] as number)) * r.c.fern.planAnteil) /
+          (nah.length - i * r.c.fern.planAnteil),
+      ),
     ) as Salve;
     if (starte(l, a.staat, d, Z_DEPOT, n)) zahl++;
   });
