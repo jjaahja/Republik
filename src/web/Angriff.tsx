@@ -57,6 +57,8 @@ export function auftrag({ k, a, seiten }: Steuerung, x: ArmeeSicht): string {
   if (x.raeumt && a.kessel[x.raeumt]) return x.los ? "Räumt einen Kessel" : "Bereitet sich vor, einen Kessel zu räumen";
   if (x.entsetzt && a.kessel[x.entsetzt]) return x.los ? "Stößt zu einem Kessel durch" : "Stellt sich zum Entsatz eines Kessels bereit";
   if (x.auftrag === "flanke") return `Deckt die Flanken von ${a.armeen[x.folgt]?.name ?? "niemandem"}`;
+  // Aus dem früheren Gegner ist ein Verbündeter geworden
+  if (!hatPlan(x) && seiten[x.gegner] === FREUND) return `Steht an der Grenze zu ${nameVon(k, x.gegner)} bei ${wo(k, x.anker)}`;
   if (!hatPlan(x))
     return `${["Hält die Front", "Hält starr", "Verteidigt beweglich", "Verteidigt hinhaltend"][x.abwehr]}${gegen} bei ${wo(k, x.anker)}`;
   const ziel =
@@ -591,7 +593,7 @@ export function Zielkarte({
         <>
           <p>
             {zahl(b.km)} km Weg {n > 1 ? "ab der letzten Etappe" : "ab dem Abschnitt der Armee"}, ohne Gegenwehr rund{" "}
-            {b.stunden < 36 ? `${Math.max(1, Math.round(b.stunden))} Stunden` : `${Math.round(b.stunden / 24)} Tage`}.
+            {b.stunden < 1.5 ? "1 Stunde" : b.stunden < 36 ? `${Math.round(b.stunden)} Stunden` : `${Math.round(b.stunden / 24)} Tage`}.
             {b.fluesse > 0 && ` ${b.fluesse === 1 ? "Ein Flussübergang" : `${b.fluesse} Flussübergänge`}.`}
             {b.schwer > 0.3 && " Viel schweres Gelände."}
           </p>

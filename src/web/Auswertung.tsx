@@ -8,7 +8,7 @@ import type { Steuerung } from "./steuerung.ts";
 import { Kopf, Wert, Zeile } from "./teile.tsx";
 
 const ENDE = ["Läuft", "Ziel erreicht", "Angehalten", "Beendet"] as const;
-const tage = (h: number) => (h < 36 ? `${Math.max(1, h)} Stunden` : `${Math.round(h / 24)} Tage`);
+const tage = (h: number) => (h < 2 ? "1 Stunde" : h < 36 ? `${h} Stunden` : `${Math.round(h / 24)} Tage`);
 const zellen = (n: number) => (n === 1 ? "1 Zelle" : `${zahl(n)} Zellen`);
 
 /** Laufende und jüngste Angriffe einzelner Armeen, die neuesten zuerst */

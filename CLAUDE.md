@@ -34,6 +34,7 @@ Das Repository heißt noch „Republik“, nach dem Vorgängerprojekt. Dessen le
 - **Durable Object:** ein Objekt pro Partie, SQLite, Hibernation API, kein `setInterval`. Alarme können doppelt kommen, also idempotent arbeiten.
 - **Schreiblimit:** 100.000 Zeilen pro Tag. Zustand pro Tick gebündelt schreiben, Aktionen nur ins Journal. Eine Zeile fasst höchstens 8 MB.
 - **Atomwaffen:** Die Entscheidung der KI hängt nur vom Zustand ab und ruft nie den Zufall auf. Für Menschen schlägt niemand zu. Nach Änderungen an `abschreckung.ts` oder `ki.ts` den Dauertest wiederholen.
+- **Planspiel:** Es bekommt nur die `Ansicht`, nie den Zustand. Nach Änderungen am Nachbau oder am Landkampf neu messen (`scripts/planspiel.ts`).
 - **Aussicht:** Nach Änderungen am Landkampf oder an der KI neu prüfen (`scripts/aussicht.ts`): Wo 60 % steht, müssen rund 60 % gelingen.
 - **Daten überleben Updates:** Jede Änderung am gespeicherten Zustand braucht eine versionierte Migration. Zellnummern sind Teil des Spielstands, sobald Verbände auf Zellen stehen: Danach darf ein neuer Kartenbau die Reihenfolge der Zellen nicht ändern.
 - **Sicherheit:** Spielertexte nur als Text ausgeben, nie als HTML. WebSocket-Herkunft prüfen. Sitzungsgeheimnisse nur als Hash speichern. Geheimnisse nur über `wrangler secret`, nie ins Repository.
@@ -50,6 +51,7 @@ src/sim/          reine Simulation: erstelleSim(config, staaten) mit tick, apply
                   regeln.ts Wenn-dann-Befehle und Weitervorrücken, verteidigung.ts Verteidigungsarten
                   generaele.ts Eigenschaften und Erfahrung, bericht.ts Auswertung von Operationen
                   schwerpunkt.ts Umverteilung, Staffel, Eingreifreserve, zange.ts, kessel.ts erkennen, ausbrechen, aufgeben
+                  unternehmen.ts Operationen in Phasen, auch gemeinsam mit Verbündeten
                   kioperation.ts dasselbe für die KI, einschaetzung.ts Aussicht aus Sicht eines Staats
                   see.ts, seewege.ts, landung.ts Seekrieg, Handel und Landungen, seestab.ts führt ohne Spieler
                   industrie.ts Rohstoffe, Handel, Sanktionen, Mobilmachung, Forschung, Werkstätten, Lieferungen
@@ -59,13 +61,14 @@ src/sim/          reine Simulation: erstelleSim(config, staaten) mit tick, apply
 src/worker/       Worker, Durable Objects „Partie“ und „Verzeichnis“ (Konten, Partienliste), Zugang, Speicher
 src/shared/       Aktionsschema, Nachrichten, Deltas (teilsendung.ts), Kartenformat, Frontabschnitte, Politik,
                   Rohstoffe und Sanktionen (rohstoffe.ts), Friedensverträge (vertrag.ts),
-                  Wenn-dann-Befehle und Berichte (regeln.ts), Generäle (generaele.ts),
+                  Wenn-dann-Befehle und Berichte (regeln.ts), Generäle (generaele.ts), Phasen (operationen.ts),
                   Aussicht eines Angriffs (aussicht.ts, Oberfläche und KI rechnen gleich),
                   Sprengköpfe, Satelliten und Stufen der Leiter (atommaechte.ts),
                   Staatenliste und Streitkräfte (erzeugt)
 src/web/          React-Oberfläche: Spiel.tsx (Karte und Kartenmodi), Heer, Angriff, Verband, Gefecht, Ruestung, Aussen.
                   Schlachtplan.tsx mit frontlage.ts für Front wählen, Linien und Keile, globus/planbild.ts zeichnet sie.
                   Operation.tsx mit aussicht.ts für Schwerpunkt, Bereitschaft, Zange, Kessel und Aussicht.
+                  Unternehmen.tsx mit zeitleiste.ts für Operationen in Phasen, Planspiel.tsx mit planspiel.ts zum Durchspielen.
                   Fuehrung.tsx für General, Verteidigung und Wenn-dann-Befehle, Auswertung.tsx für Operationen.
                   Luft.tsx mit luftlage.ts für Geschwader, Abwehr und Fernschläge. huelle.ts verbindet App und Server.
                   Industrie.tsx für Wirtschaft, Forschung, Sanktionen und Waffenlieferungen.
@@ -77,11 +80,13 @@ src/web/          React-Oberfläche: Spiel.tsx (Karte und Kartenmodi), Heer, Ang
                   src/web/globus/ zeichnet die Karte mit Three.js und die Zeichen darüber auf einer 2D-Ebene
 src/probe/        Soloversion ohne Server: Probierseite und Inhalt der Apps
                   leitung.ts ersetzt den Server im Browser, szenario.ts und einfuehrung.ts bauen die Einführung
+                  planspiel.ts baut die Lage aus der Ansicht nach, planspielwerk.ts und planspielwerker.ts rechnen im Hintergrund
 native/           Hüllen der Apps: android, ios (Capacitor), pc (Tauri)
 scripts/karte/    baut public/karte aus offenen Rohdaten
 scripts/belastung.ts  Rechenzeit der echten Simulation im Krieg
 scripts/dauertest.ts  spielt KI-Partien über ein Jahr und zählt Atomschläge (Ziel: 0)
 scripts/aussicht.ts   sammelt simulierte Angriffe, um die Aussicht zu eichen
+scripts/planspiel.ts  vergleicht Planspiel und Aussicht mit dem Ausgang simulierter Operationen
 scripts/realismus.ts  spielt Szenarien und vergleicht mit docs/REALISMUS.md
 tests/            sim (Regeln, Karte), worker (Durable Object), e2e (Playwright)
 ```
@@ -98,6 +103,7 @@ npm run test:e2e     Build und Browsertests bei 360 und 1280 px
 npm run belastung    Rechenzeit mit Kriegen, Grenze 25 ms pro Tick
 node scripts/aussicht.ts 1 15 roh.jsonl linie   Aussicht eichen, ohne „linie“ mit einzelnen Zielen
 node scripts/dauertest.ts 1 4   Atomschläge in KI-Partien, Startwerte 1 bis 4, „360 zwang“ für Kriege zwischen Atommächten
+node scripts/planspiel.ts 30 34 roh.jsonl       Planspiel an simulierten Operationen messen
 npm run realismus    Szenarien gegen die Bandbreiten, „-- 3“ für drei Startwerte
 npm run probe        Soloversion als statische Seite nach dist-probe/
 npm run app          Inhalt der Apps nach dist-app/, bauen siehe docs/APPS.md

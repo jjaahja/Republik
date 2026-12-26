@@ -425,3 +425,16 @@ Die Abweichung aus Phase 1, dass beide Seiten in der Ukraine gleich viel verlier
 69. [Abschlussarbeit der Karls-Universität Prag](https://dspace.cuni.cz/bitstream/handle/20.500.11956/206497/130449128.pdf?sequence=1&isAllowed=y)
 
 Ausgewertet wurden Zusammenfassungen der Suchmaschine, nicht jeder Artikel im Volltext.
+
+## Planspiel (Phase 12)
+
+Das Planspiel ist keine Bandbreite, sondern eine Vorhersage. Geprüft wird, ob sie stimmt: Simulierte Operationen werden erst aus der eigenen Ansicht durchgespielt, danach laufen sie wirklich. 234 Operationen auf 15 Startwerten, die beim Bauen nicht dabei waren (10 bis 14, 20 bis 24, 30 bis 34), 16 % der Armeen erreichten ihr Ziel.
+
+| | Aussicht | Planspiel |
+| --- | --- | --- |
+| Brier | 0,106 | 0,068 |
+| AUC | 0,84 | 0,88 |
+| Vorhersage im obersten Bereich | | 94 % angezeigt, 82 % eingetreten |
+| Vorhersage im untersten Bereich | | 4 % angezeigt, 5 % eingetreten |
+
+Von den schattierten Zellen wurden 67 % wirklich genommen, von den genommenen waren 61 % schattiert. Nachmessen: `node scripts/planspiel.ts 30 34 roh.jsonl`, danach `node scripts/planspiel.ts werte roh.jsonl`.

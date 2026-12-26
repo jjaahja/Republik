@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Die Phasen 0 bis 11 sind gebaut**, damit alles, was freigegeben war. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
+**Die Phasen 0 bis 12 sind gebaut.** Freigegeben ist noch Phase 13. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -18,6 +18,48 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 9. Operationen vertiefen | Wenn-dann-Befehle, Verteidigungsarten, Generäle, Auswertung | Eine Armee handelt auch ohne den Spieler sinnvoll weiter, und danach sieht man, woran es lag | gebaut |
 | 10. Schwächen beheben | Bergkarabach, Ausbruch mit Entsatz, Kriegsenden, Rechenzeit bei 50 Staaten, Aussicht neu geeicht | Die offenen Punkte aus Phase 7 bis 9 sind behoben oder stehen begründet im Bericht | gebaut |
 | 11. Einstieg und Führung | Spielbare Einführung, Vorschläge des Stabs, Lagebericht, Erklärungen | Wer das Spiel nicht kennt, führt nach zehn Minuten einen Angriff und schließt Frieden | gebaut, noch von keinem neuen Spieler ausprobiert |
+| 12. Große Operationen | Operation in Phasen, Zeitleiste, Planspiel, gemeinsam mit Verbündeten | Mehrere Armeegruppen lassen sich als Ganzes planen, vorher durchspielen und führen | gebaut |
+| 13. Luft und See im selben Plan | Luftunterstützung, Fernschläge und Landungen als eigene Zeilen der Zeitleiste | Eine Operation führt Heer, Luft und See gemeinsam | freigegeben, als Nächstes |
+
+## Phase 12: Ergebnis
+
+- [x] **Operation in Phasen:** Name, bis zu vier Phasen mit Armeen oder ganzen Armeegruppen. Eine Phase beginnt mit der Operation, Stunden nach der vorigen, nach einem Teil ihrer Ziele oder auf Befehl. Starten, anhalten und abbrechen geht für alles, eine Phase, eine Gruppe oder eine Armee
+- [x] **Zeitleiste** mit einer Zeile je Armee. Der Beginn lässt sich ziehen oder genau eingeben. Im Lauf stehen Plan und Wirklichkeit übereinander, auf der Karte tragen die Pläne die Nummer ihrer Phase
+- [x] **Gemeinsam mit Verbündeten:** einladen, mitmachen, absagen, aussteigen, ausladen. Staaten der KI entscheiden selbst und nennen bei einer Absage den Grund. Test über `viewFor`: Ohne Einladung, nach der Absage und nach Ende des Bündnisses ist nichts davon zu sehen
+- [x] **Planspiel:** spielt die Operation zwölfmal über 14 Tage mit der echten Simulation durch. Die Karte zeigt, wie oft jede Zelle genommen oder verloren wurde, mit einem Regler für den Tag. Zwei Fassungen eines Plans lassen sich vergleichen
+- [x] **Vorschlag des Stabs:** fasst einzelne Pläne gegen denselben Gegner zu einer Operation zusammen
+- [x] `SCHEMA` 14, Spielstände von `SCHEMA` 13 laufen weiter, Test vorhanden
+
+**Das Planspiel war an eine Bedingung geknüpft:** Es kommt nur ins Spiel, wenn es besser vorhersagt als die bisherige Aussicht. Gemessen an 234 simulierten Operationen mit 494 Armeen, auf Startwerten, die beim Bauen nicht dabei waren:
+
+| | Aussicht bisher | Planspiel |
+| --- | --- | --- |
+| Fehler der Vorhersage (Brier, kleiner ist besser) | 0,106 | 0,068 |
+| Trennt Erfolg von Misserfolg (AUC, 1 wäre perfekt) | 0,84 | 0,88 |
+
+- Es ist bei sicheren Siegen etwas zu zuversichtlich: im Mittel 94 % vorhergesagt, 82 % eingetreten. Das steht auch im Spiel
+- Gelände nach 14 Tagen: 2,6 Zellen vorhergesagt, 2,7 genommen, in 74 % der Fälle innerhalb der Spanne
+- Verluste: Die Spanne der Durchläufe enthielt den wahren Wert nur in 35 % der Fälle. Sie wird deshalb doppelt so weit angezeigt, dann sind es 80 %
+
+**Dauer eines Planspiels:** hier 9 Sekunden, mit zwei statt vier Kernen 13. Mit einem viermal langsameren Prozessor und nur einem Kern sind es 53. Auf einem Handy erwarte ich 15 bis 40 Sekunden, geschätzt. Bedienen lässt sich das Spiel dabei weiter, nur im langsamsten Fall stockt es bis zu gut 2 Sekunden
+
+**Klickregel:** Wer eine Operation einmal plant (7 Befehle), nahm im Test 26 Zellen. Wer zehnmal so viele Befehle gab, nahm 19. Test vorhanden.
+
+**KI ohne Spieler unverändert:** Drei Partien über je 120 Tage enden Bit für Bit wie in Phase 11. Dauertest (kein Atomschlag) und Eichung der Aussicht wurden deshalb nicht wiederholt.
+
+**Szenarien:** alle 20 mit drei Startwerten. Neben dem Band liegen dieselben vier Einzelwerte mit denselben Zahlen wie in Phase 10 (Falkland, ein Ausbruch, zweimal Gerät bei Bergkarabach).
+
+**Rechenzeit:** im Wechsel mit dem Stand davor gemessen, 7,3 und 7,4 ms je Tick gegen 7,0 und 7,8 ms. Kein Unterschied.
+
+**Größe des ersten Aufrufs** (Programmcode, komprimiert): 185 statt 172 kB. Die Simulation für das Planspiel lädt erst beim ersten Durchspielen.
+
+**Offen aus Phase 12:**
+
+- Dauer auf echten Handys ist nicht gemessen
+- Ob sich gemeinsames Planen mit Freunden gut anfühlt, ist nicht geprüft
+- Das Planspiel kennt weder Pläne noch Vorräte des Gegners. Ein Überraschungsangriff kommt darin nicht vor
+
+**Tests:** 239 für Regeln und Karte, 21 für den Server, 54 Browserschritte bei 360 und 1280 px.
 
 ## Phase 11: Ergebnis
 
@@ -333,3 +375,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **25.12.2026:** Phase 9 gebaut: Wenn-dann-Befehle, Verteidigungsarten, Generäle, Auswertung.
 - **25.12.2026:** Phase 10 gebaut: Bergkarabach, Ausbruch mit Entsatz, Kriegsenden, Rechenzeit.
 - **25.12.2026:** Phase 11 gebaut: spielbare Einführung, Vorschläge des Stabs, Lagebericht, Erklärungen.
+- **26.12.2026:** Phase 12 gebaut: Operationen in Phasen, Zeitleiste, Planspiel, gemeinsame Operationen.

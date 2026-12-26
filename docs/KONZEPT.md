@@ -52,6 +52,8 @@ Drei Ebenen: Zellen (H3-Sechsecke) für Bewegung und Fronten, Regionen für Indu
 
 **Operationen vertiefen:** Jede Armee hat einen erfundenen General mit zwei oder drei Eigenschaften und Erfahrung aus Gefechten. Sie verteidigt nach Lage, starr, beweglich mit Gegenstoß oder hinhaltend. Bis zu vier Wenn-dann-Befehle handeln auch ohne den Spieler: Etappe genommen, andere Armee am Ziel, Einbruch, Erschöpfung oder drohender Kessel lösen Angriff, Halt, Rückzug, Reserve oder Schwerpunkt aus. Nach dem letzten Ziel hält die Armee, teilt die Front neu auf oder rückt weiter vor, solange die Aussicht reicht. Jede Operation endet mit einer Auswertung: Gelände, Verluste, Dauer, Vergleich mit der Aussicht und was in den Gefechten den Ausschlag gab.
 
+**Große Operationen:** Mehrere Armeen und Armeegruppen kommen in bis zu vier Phasen unter einen Namen. Eine Phase beginnt mit der Operation, einige Stunden nach der vorigen, nach einem Teil ihrer Ziele oder auf Befehl. Eine Zeitleiste zeigt jede Armee mit frühestem und spätestem Ende, im Lauf Plan und Wirklichkeit übereinander. Verbündete lassen sich einladen und stellen eigene Armeen. Vor dem Start spielt das Planspiel die Operation zwölfmal über 14 Tage durch und färbt auf der Karte, wie oft jede Zelle genommen wurde.
+
 **Neu für die Gegenwart:**
 
 - **Aufklärung entscheidet.** Drohnen, Satelliten und Radar ergeben je Zelle eine Lagequalität. Man sieht Schätzungen mit Alter, nicht die Wahrheit.
@@ -212,3 +214,12 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W102 | Die Einführung ist eine echte Partie Spanien gegen Portugal mit kleineren Heeren als in den Daten. Portugal redet schon nach einem Tag über Frieden | In zehn Minuten soll jeder Schritt einmal vorkommen. Für das Spiel selbst gelten diese Zahlen nicht |
 | W103 | Ein Schritt der Einführung gilt nur, wenn er im Spiel geschehen ist. Ein „Weiter“ gibt es nicht, beenden geht immer | Wer nur weiterklickt, lernt nichts |
 | W104 | Die Einführung läuft auch bei Partien mit Server ganz im Browser und wird nie gespeichert. Die Simulation lädt erst beim Start | Kostet auf Cloudflare nichts, und der erste Aufruf bleibt klein |
+| W105 | Eine Operation hat höchstens vier Phasen, jede Armee gehört zu höchstens einer. Einzelne Pläne ohne Operation bleiben der einfache Weg | Vier Phasen passen auf einen Blick, und niemand muss Operationen benutzen |
+| W106 | Bleibt eine Phase stecken, entscheidet der Spieler schon beim Planen: spätere Phasen warten, beginnen trotzdem oder alles hält an | Dann läuft die Operation auch weiter, wenn niemand zusieht |
+| W107 | Wer eine gemeinsame Operation anlegt, gibt Start, Halt und Abbruch für alle Phasen. Ziele und Pläne einer Armee ändert nur ihr eigener Staat | Einer führt, aber niemand befehligt fremde Truppen |
+| W108 | Eingeladene sehen nur diese Operation und die Armeen darin. Mit Absage, Ausladung oder Ende des Bündnisses endet der Einblick im selben Moment | Der Server verschickt nichts, was ein Spieler nicht wissen darf |
+| W109 | Staaten der KI machen mit, wenn sie gegen denselben Gegner an der Front stehen und ihre eigene Aussicht reicht. Sonst sagen sie mit Grund ab | Ein Verbündeter ist kein Werkzeug |
+| W110 | Das Planspiel baut die Lage allein aus der Ansicht des Spielers nach und rechnet im Browser. Was die Aufklärung nicht kennt, nimmt jeder Durchlauf anders an | Verrät nichts und kostet auf Cloudflare nichts |
+| W111 | Im Planspiel beginnt eine Phase, die auf Befehl wartet, einen Tag nach der vorigen | Ein Durchlauf kann nicht nachfragen |
+| W112 | Die Spanne der Verluste im Planspiel ist um den Faktor 2 weiter als die der Durchläufe | Ohne ihn lag der wahre Wert nur in 35 % der Fälle darin, mit ihm in 80 % (gemessen an Startwerten, die beim Einstellen nicht dabei waren) |
+| W113 | Der Stab fasst einzelne Pläne gegen denselben Gegner zu einer Operation zusammen. Wer nur fesselt, kommt in Phase 1 | Der Gegner soll gebunden sein, wenn der Durchbruch beginnt |

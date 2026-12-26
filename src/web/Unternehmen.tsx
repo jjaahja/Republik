@@ -26,7 +26,7 @@ export function einsatzVon(a: Pick<Ansicht, "operationen">, armee: number): { id
   }
   return null;
 }
-const tage = (h: number) => (h < 36 ? `${Math.max(1, Math.round(h))} Stunden` : `${Math.round(h / 24)} Tage`);
+const tage = (h: number) => (h < 1.5 ? "1 Stunde" : h < 36 ? `${Math.round(h)} Stunden` : `${Math.round(h / 24)} Tage`);
 const armeen = (n: number) => (n === 1 ? "1 Armee" : `${n} Armeen`);
 /** Unsere Rolle: Wir führen sie, sind eingeladen oder machen mit */
 function rolle(s: Steuerung, o: Operationssicht): "fuehrt" | "eingeladen" | "dabei" {
@@ -39,7 +39,7 @@ function stand(o: Operationssicht, jetzt: number): string {
   if (!offen(o)) return "Beendet";
   if (o.halt >= 0) return "Angehalten";
   if (o.seit < 0) return "In Planung";
-  if (o.seit > jetzt) return `Beginnt in ${tage(o.seit - jetzt)}`;
+  if (o.seit > jetzt) return `Noch ${tage(o.seit - jetzt)} bis zum Beginn`;
   const nr = o.phasen.findLastIndex((p) => p.ab >= 0) + 1;
   return `Läuft, Phase ${Math.max(1, nr)} von ${o.phasen.length}`;
 }
