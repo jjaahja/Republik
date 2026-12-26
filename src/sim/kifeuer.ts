@@ -20,7 +20,7 @@ export function lenkeFeuer(l: Lage, s: number) {
   const dran = l.z.gefechte
     .flatMap((g) => {
       const an = g.a.includes(s);
-      if ((!an && !g.d.includes(s)) || unterFeuer.has(g.zelle) || g.zuletzt < l.z.stunde - 1) return [];
+      if ((an ? !ki.feuerBeimAngriff : !g.d.includes(s)) || unterFeuer.has(g.zelle) || g.zuletzt < l.z.stunde - 1) return [];
       const stand = gezeigterStand(g, an);
       if (stand < von || stand > bis || (an ? l.darf(s, g.zelle) !== FEIND : !l.freund[s * l.S + (l.z.besitz[g.zelle] as number)]))
         return [];

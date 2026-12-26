@@ -564,6 +564,7 @@ const schema = v.strictObject({
     fesselnAb: z(0, 10),
     fesselnStunden: g(0, 720),
     ziehtFeuerZusammen: v.boolean(),
+    feuerBeimAngriff: v.boolean(),
     feuerAlleStunden: g(1, 1000),
     feuerSpanne: l(2, z(0, 100)),
     feuerJeStunde: z(0, 100000),

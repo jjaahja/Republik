@@ -648,6 +648,7 @@ export const spiel = {
     fesselnAb: 0.8, //                  aber nur ab dieser geschätzten Übermacht, erlaubt 0 bis 10 [sofort]
     fesselnStunden: 24, //              so lange vor dem Hauptstoß, erlaubt 0 bis 720 [sofort]
     ziehtFeuerZusammen: true, //        true = sie lenkt Artillerie auf Gefechte, die auf der Kippe stehen [sofort]
+    feuerBeimAngriff: false, //         true = auch für eigene Angriffe. Das trieb die Verluste im Stellungskrieg über das Band, ohne Gelände zu bringen [sofort]
     feuerAlleStunden: 6, //             so oft sieht sie danach, erlaubt 1 bis 1000 [sofort]
     feuerSpanne: [35, 60], //           zwischen diesen geschätzten Ständen in Prozent lohnt es, erlaubt 0 bis 100 [sofort]
     feuerJeStunde: 40, //               ab so vielen Schuss je Stunde einer Armee, erlaubt 0 bis 100000 [sofort]
