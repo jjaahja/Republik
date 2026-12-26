@@ -52,6 +52,7 @@ src/sim/          reine Simulation: erstelleSim(config, staaten) mit tick, apply
                   generaele.ts Eigenschaften und Erfahrung, bericht.ts Auswertung von Operationen
                   schwerpunkt.ts Umverteilung, Staffel, Eingreifreserve, zange.ts, kessel.ts erkennen, ausbrechen, aufgeben
                   unternehmen.ts Operationen in Phasen, auch gemeinsam mit Verbündeten
+                  einsatz.ts Luft, Fernschläge und Flotten in einer Phase, Vormerken und Rückgabe
                   kioperation.ts dasselbe für die KI, einschaetzung.ts Aussicht aus Sicht eines Staats
                   see.ts, seewege.ts, landung.ts Seekrieg, Handel und Landungen, seestab.ts führt ohne Spieler
                   industrie.ts Rohstoffe, Handel, Sanktionen, Mobilmachung, Forschung, Werkstätten, Lieferungen
@@ -69,6 +70,7 @@ src/web/          React-Oberfläche: Spiel.tsx (Karte und Kartenmodi), Heer, Ang
                   Schlachtplan.tsx mit frontlage.ts für Front wählen, Linien und Keile, globus/planbild.ts zeichnet sie.
                   Operation.tsx mit aussicht.ts für Schwerpunkt, Bereitschaft, Zange, Kessel und Aussicht.
                   Unternehmen.tsx mit zeitleiste.ts für Operationen in Phasen, Planspiel.tsx mit planspiel.ts zum Durchspielen.
+                  Einsatz.tsx mit einsatzlage.ts plant Luft, Fernschläge und Flotten in einer Phase.
                   Fuehrung.tsx für General, Verteidigung und Wenn-dann-Befehle, Auswertung.tsx für Operationen.
                   Luft.tsx mit luftlage.ts für Geschwader, Abwehr und Fernschläge. huelle.ts verbindet App und Server.
                   Industrie.tsx für Wirtschaft, Forschung, Sanktionen und Waffenlieferungen.
@@ -103,7 +105,7 @@ npm run test:e2e     Build und Browsertests bei 360 und 1280 px
 npm run belastung    Rechenzeit mit Kriegen, Grenze 25 ms pro Tick
 node scripts/aussicht.ts 1 15 roh.jsonl linie   Aussicht eichen, ohne „linie“ mit einzelnen Zielen
 node scripts/dauertest.ts 1 4   Atomschläge in KI-Partien, Startwerte 1 bis 4, „360 zwang“ für Kriege zwischen Atommächten
-node scripts/planspiel.ts 30 34 roh.jsonl       Planspiel an simulierten Operationen messen
+node scripts/planspiel.ts 30 34 roh.jsonl       Planspiel an simulierten Operationen messen, dahinter „einsatz“ mit Luft und Fernschlägen
 npm run realismus    Szenarien gegen die Bandbreiten, „-- 3“ für drei Startwerte
 npm run probe        Soloversion als statische Seite nach dist-probe/
 npm run app          Inhalt der Apps nach dist-app/, bauen siehe docs/APPS.md

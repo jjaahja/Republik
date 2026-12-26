@@ -1,5 +1,5 @@
 /** Zeichen für den Krieg auf See: Flotten, Handelswege, Engstellen, Brückenköpfe, versenkte Schiffe. */
-import { GRUND, rahmen, TINTE } from "./marken.ts";
+import { GRUND, pfad, rahmen, TINTE } from "./marken.ts";
 import { FEIND, type Rgb } from "./netz.ts";
 
 export interface Schiffe {
@@ -83,7 +83,7 @@ export function stelleSchiffe(l: readonly Schiffe[], ort: (p: Rgb) => { x: numbe
   return da;
 }
 /** Kriegsschiff von der Seite, in einem Feld von 18 mal 16 Punkten */
-const FORM = new Path2D("M1 10H17L14.6 14H3.4ZM5 9V6.4H7.4V3H9.2V1.4H10.2V5H12V9Z");
+const FORM = pfad("M1 10H17L14.6 14H3.4ZM5 9V6.4H7.4V3H9.2V1.4H10.2V5H12V9Z");
 export function zeichneSchiffe(s: CanvasRenderingContext2D, x: SchiffeDa, gewaehlt: boolean) {
   const feind = x.seite === FEIND;
   s.save();
@@ -103,7 +103,7 @@ export function zeichneSchiffe(s: CanvasRenderingContext2D, x: SchiffeDa, gewaeh
   s.fillStyle = TINTE;
   s.save();
   s.translate(links, 3);
-  s.fill(FORM);
+  s.fill(FORM());
   s.restore();
   s.font = '700 13px "Archivo Variable", sans-serif';
   s.textAlign = "left";

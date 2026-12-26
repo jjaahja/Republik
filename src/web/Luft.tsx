@@ -654,7 +654,9 @@ export function Waffenwahl(p: {
   const punkte = (f: (i: number) => number) => menge.reduce((x, y, i) => x + y * f(i) * (wirkung[i] as number), 0);
   const erfahren = menge.every((x, i) => !x || q[i] !== null);
   const wirkt = (n: number) =>
-    art === Z_ABWEHR ? `rund ${batterien(Math.round(n / c.punkteJeBatterie))}` : `rund ${Math.round(Math.min(100, n))} Punkte Schaden`;
+    art === Z_ABWEHR
+      ? `rund ${batterien(Math.round(n / c.punkteJeBatterie))}`
+      : `rund ${n < 1.5 ? "1 Punkt" : `${Math.round(Math.min(100, n))} Punkte`} Schaden`;
   return (
     <>
       {WAFFEN.map((w, i) => {

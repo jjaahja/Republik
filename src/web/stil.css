@@ -2384,6 +2384,11 @@ input::placeholder {
   cursor: ew-resize;
   touch-action: pan-y;
 }
+/* Die Tippfläche ragt über die Spur hinaus, der Rahmen soll die Schrift nicht durchstreichen */
+.spur.frei:focus-visible {
+  border-radius: 3px;
+  outline-offset: -8px;
+}
 .spur > span {
   position: absolute;
   top: 0;

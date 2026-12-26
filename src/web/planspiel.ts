@@ -5,8 +5,9 @@
 import { useSyncExternalStore } from "react";
 import { spiel } from "../../spiel.config.ts";
 import type { Karte } from "../shared/karte.ts";
-import { P_BEFEHL, P_STUNDEN, P_ZIELE } from "../shared/operationen.ts";
+import { AUSGEFALLEN, E_SCHLAG, P_BEFEHL, P_STUNDEN, P_ZIELE } from "../shared/operationen.ts";
 import type { Ansicht, ArmeeSicht, Operationssicht, Partnersicht } from "../sim/index.ts";
+import { einsatzName, einsatzText } from "./einsatzlage.ts";
 
 export interface Lauf {
   /** Zellen, die die Seite wechseln, dazu als Bits die Tage, an denen das so ist */
@@ -29,6 +30,8 @@ export interface Auftrag {
 interface Planbild {
   phasen: { beginn: [number, number]; armeen: number[] }[];
   armeen: Record<number, { name: string; feuer: number; haltung: number; art: number; ziele: number[]; linien: string }>;
+  /** Einsätze von Luftwaffe, Fernwaffen und Flotte nach ihrer Nummer */
+  einsaetze: Record<number, { name: string; phase: number; nach: number; text: string; wer: string; schlag: boolean }>;
 }
 export interface Fassung {
   fuer: string;
@@ -62,8 +65,16 @@ export const usePlanspiel = () => useSyncExternalStore(melde, () => ablage);
 export const zeigeAufKarte = (karte: Ablage["karte"]) => setze({ karte });
 
 const einheit = (a: Pick<Ansicht, "armeen" | "partner">, n: number): ArmeeSicht | Partnersicht | undefined => a.armeen[n] ?? a.partner[n];
-export function planbild(o: Operationssicht, a: Pick<Ansicht, "armeen" | "partner" | "linien">): Planbild {
+export function planbild(k: Karte, o: Operationssicht, a: Pick<Ansicht, "armeen" | "partner" | "linien">): Planbild {
   const armeen: Planbild["armeen"] = {};
+  const einsaetze: Planbild["einsaetze"] = {};
+  o.phasen.forEach((p, phase) => {
+    for (const e of p.einsaetze) {
+      if (e.stand === AUSGEFALLEN) continue;
+      const { art, nach, wer } = e;
+      einsaetze[e.id] = { name: einsatzName({ k, a }, e), phase, nach, text: einsatzText(e), wer: wer.join(), schlag: art === E_SCHLAG };
+    }
+  });
   for (const n of o.phasen.flatMap((p) => p.armeen)) {
     const x = einheit(a, n);
     if (!x) continue;
@@ -79,7 +90,7 @@ export function planbild(o: Operationssicht, a: Pick<Ansicht, "armeen" | "partne
         .join("/"),
     };
   }
-  return { phasen: o.phasen.map((p) => ({ beginn: p.beginn, armeen: p.armeen })), armeen };
+  return { phasen: o.phasen.map((p) => ({ beginn: p.beginn, armeen: p.armeen })), armeen, einsaetze };
 }
 
 let lauft: (() => void) | null = null;
@@ -93,7 +104,7 @@ export function spieleDurch(k: Karte, a: Ansicht, operation: number) {
   brichAb();
   const o = a.operationen[operation];
   if (!o) return;
-  const plan = planbild(o, a);
+  const plan = planbild(k, o, a);
   const fuer = JSON.stringify(plan);
   let f: Fassung = { fuer, stunde: a.zeit.stunde, plan, laeufe: [], fehler: false, fertig: false };
   // Derselbe Plan noch einmal ersetzt seine alte Fassung, ein geänderter tritt daneben
@@ -169,6 +180,8 @@ const beginn = ([art, wert]: readonly [number, number]) =>
     : art === P_BEFEHL
       ? "auf Befehl"
       : `${wert} Stunden ${art === P_STUNDEN ? "nach der vorigen" : "nach dem Start"}`;
+const stunde = (e: { schlag: boolean; phase: number; nach: number }) =>
+  `${e.schlag ? "Einschlag" : "Beginn"} ${e.nach} Stunden nach dem Beginn von Phase ${e.phase + 1}`;
 /** Was sich zwischen zwei Fassungen eines Plans geändert hat, in kurzen Sätzen */
 export function unterschiede(alt: Planbild, neu: Planbild): string[] {
   const l: string[] = [];
@@ -192,6 +205,18 @@ export function unterschiede(alt: Planbild, neu: Planbild): string[] {
     if (x.ziele.join() !== y.ziele.join() || x.linien !== y.linien) l.push(`${y.name} hat andere Ziele.`);
   }
   for (const [n, x] of Object.entries(alt.armeen)) if (!neu.armeen[Number(n)]) l.push(`${x.name} ist nicht mehr dabei.`);
+  for (const [n, y] of Object.entries(neu.einsaetze)) {
+    const x = alt.einsaetze[Number(n)];
+    if (!x) l.push(`Mit ${y.name} in Phase ${y.phase + 1}, vorher ohne.`);
+    else {
+      if (x.name !== y.name) l.push(`${y.name} statt ${x.name}.`);
+      if (x.phase !== y.phase || x.nach !== y.nach)
+        l.push(`${y.name}: ${stunde(y)}, vorher ${x.phase === y.phase ? `nach ${x.nach} Stunden` : stunde(x)}.`);
+      if (x.text !== y.text) l.push(`${y.name}: ${y.text}, vorher ${x.text}.`);
+      else if (x.wer !== y.wer) l.push(`${y.name}: andere ${y.text.includes("Flotte") ? "Flotten" : "Geschwader"}.`);
+    }
+  }
+  for (const [n, x] of Object.entries(alt.einsaetze)) if (!neu.einsaetze[Number(n)]) l.push(`Ohne ${x.name}.`);
   return l;
 }
 

@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Die Phasen 0 bis 12 sind gebaut.** Freigegeben ist noch Phase 13. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
+**Die Phasen 0 bis 13 sind gebaut.** Freigegeben ist noch Phase 14. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -19,7 +19,31 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 10. Schwächen beheben | Bergkarabach, Ausbruch mit Entsatz, Kriegsenden, Rechenzeit bei 50 Staaten, Aussicht neu geeicht | Die offenen Punkte aus Phase 7 bis 9 sind behoben oder stehen begründet im Bericht | gebaut |
 | 11. Einstieg und Führung | Spielbare Einführung, Vorschläge des Stabs, Lagebericht, Erklärungen | Wer das Spiel nicht kennt, führt nach zehn Minuten einen Angriff und schließt Frieden | gebaut, noch von keinem neuen Spieler ausprobiert |
 | 12. Große Operationen | Operation in Phasen, Zeitleiste, Planspiel, gemeinsam mit Verbündeten | Mehrere Armeegruppen lassen sich als Ganzes planen, vorher durchspielen und führen | gebaut |
-| 13. Luft und See im selben Plan | Luftunterstützung, Fernschläge und Landungen als eigene Zeilen der Zeitleiste | Eine Operation führt Heer, Luft und See gemeinsam | freigegeben, als Nächstes |
+| 13. Luft und See im selben Plan | Luftunterstützung, Fernschläge und Landungen als eigene Zeilen der Zeitleiste | Eine Operation führt Heer, Luft und See gemeinsam | gebaut |
+| 14. Gefechte führen | Verlauf je Gefecht, Feuer auf eine Stelle zusammenziehen, Vorgaben für Ablösung und Verluste je Armeegruppe | Man sieht, wann und warum ein Gefecht kippte, und kann es rechtzeitig beeinflussen | freigegeben, als Nächstes |
+
+## Phase 13: Ergebnis
+
+- [x] **Einsätze in einer Phase:** Geschwader, Fernschläge und Flotten, je Phase höchstens acht. Sie beginnen mit der Phase oder Stunden später. Unterstützung folgt auf Wunsch einer Armee und wechselt mit ihr die Luftzone
+- [x] **Fernschläge** mit der Stunde des Einschlags, der Start wird zurückgerechnet. Was eingeplant ist, verschießt der Stab nicht. Fehlt etwas, fliegt der Rest, und eine Meldung nennt die Lücke
+- [x] **Landungen** zeigen Sammeln, Übersetzen und Kampf am Strand. Auf Wunsch schifft die Armee erst ein, wenn wir die See beherrschen
+- [x] **Zeitleiste und Karte:** eigene Zeile je Einsatz, verschieben durch Ziehen oder mit genauem Wert, Nummer der Phase auf der Karte, Warnungen vor dem Start, Bilanz am Ende
+- [x] **Planspiel** spielt die Einsätze mit und nennt beim Vergleich den geänderten
+- [x] **Vorschlag des Stabs** für Operationen ohne Luftunterstützung
+- [x] Sichtrechte: Gegner und nicht eingeladene Verbündete sehen nie einen geplanten Einsatz, Test vorhanden
+- [x] `SCHEMA` 15, Spielstände von `SCHEMA` 14 laufen weiter, Test vorhanden
+
+**Das Planspiel hat die Bedingung erfüllt.** Gemessen an 162 Operationen mit 429 Einsätzen: Fehler (Brier) 0,073 gegen 0,103 bei der bisherigen Aussicht. Schwach ist es bei mittleren Werten, siehe `REALISMUS.md`. Flotten kamen in der Messung nicht vor.
+
+**Klickregel:** Wer Einsätze ständig umplant, gewinnt höchstens doppelt so viel wie jemand, der einmal plant. Test vorhanden.
+
+**KI ohne Spieler unverändert:** drei Partien über je 120 Tage enden Bit für Bit wie in Phase 12. Dauertest, Eichung und Szenarien wurden deshalb nicht wiederholt.
+
+**Rechenzeit:** im Wechsel mit dem Stand davor 7,1 und 6,4 ms je Tick gegen 6,5 und 6,1 ms, 99 % unter 14 ms.
+
+**Offen aus Phase 13:** Das Planspiel mit Flotten ist nicht gemessen. Auf echten Handys, in Safari und in Firefox ist nichts davon ausprobiert.
+
+**Tests:** 265 für Regeln und Karte, 21 für den Server, 54 Browserschritte bei 360 und 1280 px.
 
 ## Phase 12: Ergebnis
 
@@ -375,4 +399,5 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **25.12.2026:** Phase 9 gebaut: Wenn-dann-Befehle, Verteidigungsarten, Generäle, Auswertung.
 - **25.12.2026:** Phase 10 gebaut: Bergkarabach, Ausbruch mit Entsatz, Kriegsenden, Rechenzeit.
 - **25.12.2026:** Phase 11 gebaut: spielbare Einführung, Vorschläge des Stabs, Lagebericht, Erklärungen.
+- **26.12.2026:** Phase 13 gebaut: Luft, Fernschläge und Flotten in Operationen, Vorschlag des Stabs dazu.
 - **26.12.2026:** Phase 12 gebaut: Operationen in Phasen, Zeitleiste, Planspiel, gemeinsame Operationen.

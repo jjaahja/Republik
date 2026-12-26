@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { spiel } from "../../spiel.config.ts";
 import { baueNach, spielConfig, spieleDurch } from "../../src/probe/planspiel.ts";
-import { P_BEFEHL, P_STUNDEN } from "../../src/shared/operationen.ts";
+import { E_LUFT, E_SCHLAG, LAEUFT, P_BEFEHL, P_STUNDEN, VORBEI } from "../../src/shared/operationen.ts";
 import type { Zustand } from "../../src/sim/index.ts";
+import { zoneVon } from "../../src/sim/einsatz.ts";
+import { Lage } from "../../src/sim/lage.ts";
+import { reicht } from "../../src/sim/luft.ts";
+import { UNTERSTUETZUNG, Z_DEPOT } from "../../src/sim/zustand.ts";
 import { fasse, type Lauf, planbild, schattierung, unterschiede } from "../../src/web/planspiel.ts";
-import { armeen, haupt, kopie, partie, R, sim, tu, U } from "./hilfe.ts";
+import { armeen, haupt, karte, kopie, partie, R, sim, tu, U } from "./hilfe.ts";
 
 const kurz = spielConfig({ ...spiel, planspiel: { ...spiel.planspiel, tage: 3 } });
 function plan() {
@@ -71,6 +75,30 @@ describe("Planspiel: Nachbau", () => {
   });
 });
 
+describe("Planspiel: Einsätze", () => {
+  it("spielt Geschwader und Fernschläge mit, ein anderer Plan gibt ein anderes Ergebnis", () => {
+    const { z, r, n, da } = plan();
+    const ohne = laufe(sim.viewFor(z, r), n);
+    const { wer: jets, zone } = (() => {
+      const l = new Lage(sim.rahmen, z);
+      const x = zoneVon(l, z.armeen.find((a) => a.id === da[0]) as Zustand["armeen"][number]);
+      return { zone: x, wer: z.geschwader.filter((g) => g.staat === R && reicht(l, g, x)).map((g) => g.id) };
+    })();
+    const leer = { typ: "operation.einsatz", operation: n, phase: 0, einsatz: 0, ziel: -1, zone: -1, folgt: 0 } as const;
+    tu(z, r, { ...leer, art: E_LUFT, auftrag: UNTERSTUETZUNG, zone, folgt: da[0], wer: jets.slice(0, 5), n: [0, 0, 0], nach: 0 });
+    tu(z, r, { ...leer, art: E_SCHLAG, auftrag: Z_DEPOT, ziel: haupt("UKR"), wer: [], n: [200, 40, 10], nach: 12 });
+    const a = sim.viewFor(z, r);
+    expect(laufe(a, n)).not.toEqual(ohne);
+    const y = baueNach(sim, kurz, a, 1);
+    const o = y.operationen.find((x) => x.id === n) as Zustand["operationen"][number];
+    o.seit = y.stunde;
+    for (let i = 0; i < 24; i++) sim.tick(y);
+    expect(o.phasen[0]?.einsaetze.map((e) => e.stand)).toEqual([LAEUFT, VORBEI]);
+    expect(o.phasen[0]?.einsaetze[1]?.bilanz[0]).toBe(250);
+    expect(y.geschwader.filter((g) => g.hand === 2).length).toBe(Math.min(5, jets.length));
+  });
+});
+
 describe("Planspiel: Ergebnis", () => {
   const l = (stand: number, tag: number, verluste: number, zellen: [number, number][], offen: [number, number][] = []): Lauf => ({
     gewonnen: zellen,
@@ -118,7 +146,7 @@ describe("Planspiel: Ergebnis", () => {
     const { z, r, n, da } = plan();
     const bild = () => {
       const a = sim.viewFor(z, r);
-      return planbild(a.operationen[n] as (typeof a.operationen)[string], a);
+      return planbild(karte, a.operationen[n] as (typeof a.operationen)[string], a);
     };
     const alt = bild();
     expect(unterschiede(alt, bild())).toEqual([]);
@@ -129,5 +157,18 @@ describe("Planspiel: Ergebnis", () => {
     expect(text).toContain("24 Stunden Vorbereitungsfeuer, vorher 0");
     expect(text).toContain("Haltung entschlossen, vorher normal");
     expect(text).not.toContain("andere Ziele");
+    const schlag = { typ: "operation.einsatz", operation: n, phase: 0, einsatz: 0, nach: 24, art: E_SCHLAG, auftrag: Z_DEPOT } as const;
+    const menge = { ziel: haupt("UKR"), wer: [], zone: -1, folgt: 0, n: [20, 0, 0] as [number, number, number] };
+    const ohne = bild();
+    tu(z, r, { ...schlag, ...menge });
+    const mit = bild();
+    expect(unterschiede(ohne, mit)).toEqual(["Mit Fernschlag auf Kiew in Phase 1, vorher ohne."]);
+    expect(unterschiede(mit, ohne)).toEqual(["Ohne Fernschlag auf Kiew."]);
+    const einsatz = Number(Object.keys(mit.einsaetze)[0]);
+    tu(z, r, { ...schlag, ...menge, einsatz, nach: 30, n: [30, 0, 0] });
+    expect(unterschiede(mit, bild())).toEqual([
+      "Fernschlag auf Kiew: Einschlag 30 Stunden nach dem Beginn von Phase 1, vorher nach 24 Stunden.",
+      "Fernschlag auf Kiew: Depot: 30 Angriffsdrohnen, vorher Depot: 20 Angriffsdrohnen.",
+    ]);
   });
 });

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { spiel } from "../../spiel.config.ts";
 import { E_LUFT, E_SCHLAG, E_SEE, type Einsatz, LAEUFT, P_START, P_ZIELE, VORBEI, WARTET } from "../../src/shared/operationen.ts";
 import { schlagdauer, zoneVon } from "../../src/sim/einsatz.ts";
@@ -21,8 +21,6 @@ import { seitenVon } from "../../src/web/lage.ts";
 import { type Verschiebung, zeitleiste } from "../../src/web/zeitleiste.ts";
 import { front, haupt, karte, lauf, nr, partie, R, sim, tu } from "./hilfe.ts";
 
-// Die Zeichen der Karte entstehen beim Laden, Node kennt keine Pfade
-vi.hoisted(() => vi.stubGlobal("Path2D", class {}));
 const kiew = haupt("UKR");
 const NICHTS = { wer: [] as number[], zone: -1, ziel: -1, folgt: 0, n: [0, 0, 0] as [number, number, number] };
 function plan() {

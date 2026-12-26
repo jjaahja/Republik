@@ -615,6 +615,7 @@ const schema = v.strictObject({
     lueckeZellen: g(1, 50),
     lueckeFeindKm: z(0, 2000),
     entsatzKm: z(0, 2000),
+    luftGeschwader: g(0, 20),
     ausblendenTage: z(0, 1000),
   }),
   einfuehrung: v.strictObject({

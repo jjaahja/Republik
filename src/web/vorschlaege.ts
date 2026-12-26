@@ -6,9 +6,12 @@ import { spiel } from "../../spiel.config.ts";
 import { naechste, stuecke } from "../shared/abschnitt.ts";
 import type { Aktion } from "../shared/aktionen.ts";
 import { KEIN_NACHBAR, type Karte } from "../shared/karte.ts";
+import { E_LUFT, offen } from "../shared/operationen.ts";
 import type { Ansicht, ArmeeSicht } from "../sim/index.ts";
 import { baueGebiet } from "../sim/netz.ts";
 import { T } from "../sim/sichtfelder.ts";
+import { UNTERSTUETZUNG } from "../sim/zustand.ts";
+import { geschwaderFuer, leererEinsatz, luftzoneVon } from "./einsatzlage.ts";
 import { hatPlan } from "./plan.ts";
 import { aussichtVon } from "./aussicht.ts";
 import { type EigeneFront, eigeneFronten, waehleFront } from "./frontlage.ts";
@@ -31,7 +34,7 @@ import type { Modus, Tafel } from "./steuerung.ts";
 export interface Vorschlag {
   /** Bleibt gleich, solange der Anlass derselbe ist */
   id: string;
-  art: "einladung" | "kessel" | "luecke" | "untaetig" | "fertig" | "operation" | "plan";
+  art: "einladung" | "kessel" | "luecke" | "untaetig" | "fertig" | "operation" | "luft" | "plan";
   titel: string;
   text: string;
   /** Darum geht es auf der Karte */
@@ -74,6 +77,7 @@ export function vorschlaege(s: Bild, aus: ReadonlySet<string> = new Set()): Vors
     ausLuecken(s, armeen, fronten, vergeben),
     ausReserven(s, armeen, fronten, vergeben),
     ausEinzelplaenen(s, armeen),
+    ausOperationen(s),
     ausPlaenen(s, armeen),
   ];
   return l.flatMap((x) => x.filter((v) => !aus.has(v.id)).slice(0, jeAnlass)).slice(0, hoechstens);
@@ -299,6 +303,51 @@ function ausEinzelplaenen({ k, a }: Bild, armeen: readonly Truppe[]): Vorschlag[
         sieh: { tafel: { art: "plan" as const, armeen: l.map((y) => y.id) } },
       };
     });
+}
+/** Eine Operation, der niemand aus der Luft hilft, obwohl freie Geschwader hinreichen */
+function ausOperationen(s: Bild): Vorschlag[] {
+  const { k, a } = s;
+  const { luftGeschwader } = spiel.vorschlaege;
+  const ich = staatNr(k, a.ich.staat);
+  return Object.entries(a.operationen).flatMap(([n, o]) => {
+    if (!luftGeschwader || !offen(o) || !(o.staat === ich || o.gaeste.some((g) => g[0] === ich && g[1]))) return [];
+    if (o.phasen.some((p) => p.einsaetze.some((e) => e.staat === ich && e.art === E_LUFT))) return [];
+    // Die Phase, die gerade läuft, sonst die nächste
+    const phase = o.phasen.findIndex((p) => p.fertig < 0);
+    const p = o.phasen[phase];
+    const armee = p?.armeen.find((x) => a.armeen[x] && hatPlan(a.armeen[x]) && (a.armeen[x]?.fertig ?? 0) < 0);
+    const x = armee === undefined ? undefined : a.armeen[armee];
+    if (!p || armee === undefined || !x || p.einsaetze.length >= spiel.grenzen.einsaetzeJePhase) return [];
+    const zone = luftzoneVon(s, armee);
+    // Wen du selbst führst oder wer schon in einer Operation fliegt, bleibt außen vor
+    const vergeben = new Set(Object.values(a.operationen).flatMap((q) => q.phasen.flatMap((y) => y.einsaetze.flatMap((e) => e.wer))));
+    const wer = geschwaderFuer(s, UNTERSTUETZUNG, zone, vergeben)
+      .filter(([m, g]) => !g.hand && !vergeben.has(m) && g.zahl > 0)
+      .slice(0, luftGeschwader);
+    if (!wer.length) return [];
+    const operation = Number(n);
+    const e = leererEinsatz({ art: E_LUFT, auftrag: UNTERSTUETZUNG, zone, folgt: armee, wer: wer.map(([m]) => m) });
+    return {
+      id: `luft/${n}`,
+      art: "luft" as const,
+      titel: `Operation ${o.name} hat keine Luftunterstützung`,
+      text: `${aufzaehlung(wer.map(([, g]) => g.name))} ${wer.length === 1 ? "ist" : "sind"} frei und in Reichweite. Sie fliegen mit Phase ${phase + 1} los und folgen ${x.name}.`,
+      zelle: x.anker,
+      knopf: "Einplanen",
+      aktionen: [
+        {
+          typ: "operation.einsatz" as const,
+          operation,
+          phase,
+          einsatz: 0,
+          ...e,
+          wer: [...e.wer],
+          n: [0, 0, 0] as [number, number, number],
+        },
+      ],
+      sieh: { tafel: { art: "einsatz" as const, operation, phase, einsatz: 0, entwurf: e } },
+    };
+  });
 }
 const aufzaehlung = (l: readonly string[]) => (l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} und ${l.at(-1)}`);
 

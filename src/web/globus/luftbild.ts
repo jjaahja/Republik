@@ -1,5 +1,5 @@
 /** Zeichen für den Krieg in der Luft: Flugplätze, Schutzkreise, Flugbahnen, Einschläge, Lufthoheit je Zone. */
-import { GRUND, rahmen, TINTE } from "./marken.ts";
+import { GRUND, pfad, rahmen, TINTE } from "./marken.ts";
 import { FEIND, FREUND, ICH, punkt, type Rgb } from "./netz.ts";
 
 export interface Platz {
@@ -78,9 +78,9 @@ export function stelle(l: readonly Platz[], ort: (p: Rgb) => { x: number; y: num
   return da;
 }
 /** Kampfflugzeug von oben, Nase nach oben, in einem Feld von 16 Punkten */
-const JETFORM = new Path2D("M8 1 9.2 5.6 15 10.4V12L9.3 10.6 9 13 11 14.6V15.4L8 14.7 5 15.4V14.6L7 13 6.7 10.6 1 12V10.4L6.8 5.6Z");
+const JETFORM = pfad("M8 1 9.2 5.6 15 10.4V12L9.3 10.6 9 13 11 14.6V15.4L8 14.7 5 15.4V14.6L7 13 6.7 10.6 1 12V10.4L6.8 5.6Z");
 /** Rotor und Rumpf eines Hubschraubers */
-const HUBFORM = new Path2D("M7 4.6H9V9L8.7 15H7.3L7 9ZM1.6 1.6 2.6.8 14.4 11.2 13.4 12.2ZM14.4 1.6 13.4.8 1.6 11.2 2.6 12.2Z");
+const HUBFORM = pfad("M7 4.6H9V9L8.7 15H7.3L7 9ZM1.6 1.6 2.6.8 14.4 11.2 13.4 12.2ZM14.4 1.6 13.4.8 1.6 11.2 2.6 12.2Z");
 export function zeichnePlatz(s: CanvasRenderingContext2D, x: PlatzDa) {
   const feind = x.seite === FEIND;
   s.save();
@@ -95,7 +95,7 @@ export function zeichnePlatz(s: CanvasRenderingContext2D, x: PlatzDa) {
   s.fillStyle = TINTE;
   s.save();
   s.translate(links, 3);
-  s.fill(x.jets ? JETFORM : HUBFORM);
+  s.fill((x.jets ? JETFORM : HUBFORM)());
   s.restore();
   s.font = '700 13px "Archivo Variable", sans-serif';
   s.textAlign = "left";

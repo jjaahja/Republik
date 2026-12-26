@@ -35,7 +35,10 @@ export const aenderbar = (e: Pick<Einsatz, "art" | "stand">) => e.stand === WART
 export const auftragText = (e: Pick<Einsatz, "art" | "auftrag">) =>
   (e.art === E_LUFT ? AUFTRAEGE : SEEAUFTRAEGE).find((x) => x[0] === e.auftrag)?.[1] ?? "";
 /** „Fernschlag auf Donezk“, „Unterstützung für 2. Armee“, „Blockade, Schwarzes Meer“ */
-export function einsatzName({ k, a }: Pick<S, "k" | "a">, e: Pick<Einsatz, "art" | "auftrag" | "zone" | "ziel" | "folgt">): string {
+export function einsatzName(
+  { k, a }: { k: S["k"]; a: Pick<Ansicht, "armeen" | "partner"> },
+  e: Pick<Einsatz, "art" | "auftrag" | "zone" | "ziel" | "folgt">,
+): string {
   if (e.art === E_SCHLAG) return `Fernschlag auf ${wo(k, e.ziel)}`;
   if (e.art === E_SEE) return `${auftragText(e)}, ${seename(k, e.zone)}`;
   const armee = e.folgt ? (a.armeen[e.folgt] ?? a.partner[e.folgt])?.name : undefined;

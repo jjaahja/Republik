@@ -208,6 +208,11 @@ function ruecke(l: Marke[], d: number) {
 // ---------- Zeichnung ----------
 
 export const TINTE = "#0b2a39";
+/** Umriss, der erst beim ersten Zeichnen entsteht. So lässt sich die Rechnung daneben auch ohne Leinwand laden. */
+export const pfad = (d: string): (() => Path2D) => {
+  let p: Path2D | undefined;
+  return () => (p ??= new Path2D(d));
+};
 export const GRUND = { [NEUTRAL]: "#f3ead0", [ICH]: "#c4ebff", [FREUND]: "#cdf0ea", [FEIND]: "#ffb09c" } as Record<number, string>;
 export const HOCH = 24;
 const SINNBILD = 27;

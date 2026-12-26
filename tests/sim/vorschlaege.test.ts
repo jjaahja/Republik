@@ -3,7 +3,7 @@ import { spiel } from "../../spiel.config.ts";
 import type { Ansicht, Zustand } from "../../src/sim/index.ts";
 import { seitenVon } from "../../src/web/lage.ts";
 import { vorschlaege } from "../../src/web/vorschlaege.ts";
-import { armeen, front, heer, karte, kopie, lauf, nachbarn, nr, partie, R, sim, tu, U } from "./hilfe.ts";
+import { armeen, front, haupt, heer, karte, kopie, lauf, nachbarn, nr, partie, R, sim, tu, U } from "./hilfe.ts";
 
 const aus = (z: Zustand, id: string | undefined, weg: ReadonlySet<string> = new Set()) => {
   const a = JSON.parse(JSON.stringify(sim.viewFor(z, id as string))) as Ansicht;
@@ -54,6 +54,29 @@ describe("Vorschläge des Stabs", () => {
     expect(aus(z, ids[0]).length).toBeGreaterThan(0);
     tu(z, ids[0], { typ: "vertretung", an: true });
     expect(aus(z, ids[0])).toEqual([]);
+  });
+
+  it("nennt freie Geschwader für eine Operation ohne Luftunterstützung und plant sie auf Wunsch ein", () => {
+    const { z, r, id } = front();
+    tu(z, r, { typ: "angriff.stopp", armeen: id });
+    tu(z, r, { typ: "plan.setzen", armeen: [id[0], id[1]], ziele: [haupt("UKR")], haltung: 0, art: 0 });
+    tu(z, r, { typ: "operation.neu", name: "Nordwind", phasen: [[id[0]], [id[1]]] });
+    const rat = () => aus(z, r).find((v) => v.art === "luft");
+    const v = rat();
+    expect(v?.titel).toBe("Operation Nordwind hat keine Luftunterstützung");
+    const [x] = v?.aktionen ?? [];
+    if (x?.typ !== "operation.einsatz") throw new Error("Kein Einsatz");
+    expect([x.folgt, x.phase, x.wer.length]).toEqual([id[0], 0, spiel.vorschlaege.luftGeschwader]);
+    // Selbst geführte Geschwader rührt er nicht an
+    for (const g of z.geschwader) if (g.staat === R) g.hand = 1;
+    expect(rat()).toBeUndefined();
+    for (const g of z.geschwader) if (g.staat === R) g.hand = 0;
+    tu(z, r, x);
+    expect(rat()).toBeUndefined();
+    const o = z.operationen.at(-1) as Zustand["operationen"][number];
+    tu(z, r, { typ: "operation.start", operation: o.id, in: 0 });
+    lauf(z, 1);
+    expect(z.geschwader.filter((g) => g.hand === 2).map((g) => g.id)).toEqual([...x.wer].sort((p, q) => p - q));
   });
 
   it("Ausgeblendetes bleibt weg", () => {

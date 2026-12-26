@@ -20,7 +20,10 @@ export function useRat(k: Karte | null, a: Ansicht, seiten: Uint8Array | null): 
     .map(([n, x]) => `${n},${x.ausbruch}`)
     .join(";");
   const einsaetze = Object.entries(a.operationen)
-    .map(([n, x]) => `${n}:${x.bis}:${[...x.gaeste, ...x.phasen.map((p) => p.armeen)].map((l) => l.join()).join("/")}`)
+    .map(
+      ([n, x]) =>
+        `${n}:${x.bis}:${[...x.gaeste, ...x.phasen.flatMap((p) => [p.armeen, p.einsaetze.map((e) => e.id)])].map((l) => l.join()).join("/")}`,
+    )
     .join(";");
   // biome-ignore lint/correctness/useExhaustiveDependencies: Truppen und Gelände ändern sich stündlich, einmal am Tag genügt
   const rat = useMemo(

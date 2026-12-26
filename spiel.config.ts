@@ -698,6 +698,7 @@ export const spiel = {
     lueckeZellen: 2, //                 ab so vielen unbesetzten Frontzellen nebeneinander gilt es als Lücke, erlaubt 1 bis 50 [sofort]
     lueckeFeindKm: 100, //              und nur, wenn so nah ein Gegner gesichtet ist, erlaubt 0 bis 2000 [sofort]
     entsatzKm: 200, //                  so nah am Kessel muss die Armee für einen Entsatz stehen, erlaubt 0 bis 2000 [sofort]
+    luftGeschwader: 2, //               so viele freie Geschwader schlägt er einer Phase ohne Luftunterstützung vor, 0 heißt nie, erlaubt 0 bis 20 [sofort]
     ausblendenTage: 5, //               so lange bleibt ein ausgeblendeter Vorschlag weg, in Spieltagen, erlaubt 0 bis 1000 [sofort]
   },
   /** Spielbare Einführung: eine kleine Partie gegen die KI, nur im Speicher des Geräts */

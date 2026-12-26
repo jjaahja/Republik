@@ -184,7 +184,7 @@ function linien(vielfaches: number, tage: number, basis = 0) {
  * Dasselbe als Operation in Phasen. Einmal geplant heißt: zwei Phasen mit je drei Etappen, danach kein Befehl mehr.
  * Eifrig heißt: ständig neue Ziele, andere Phasen und Phasen, die von Hand beginnen.
  */
-function phasen(vielfaches: number, tage: number, basis = 0) {
+function phasen(vielfaches: number, tage: number, basis = 0, mitLuft = false) {
   const { z, ids } = partie(["TUR", "SYR"]);
   const [wir, sie] = [nr("TUR"), nr("SYR")];
   let befehle = 0;
@@ -211,6 +211,20 @@ function phasen(vielfaches: number, tage: number, basis = 0) {
   befiehl({ typ: "operation.neu", name: "Einmal", phasen: gruppen });
   const op = z.operationen.at(-1)?.id as number;
   befiehl({ typ: "operation.beginn", operation: op, phase: 1, beginn: [1, 24] });
+  // Dazu Luftunterstützung und ein Schlag auf das Depot je Phase. Eifrig heißt: ständig andere Geschwader, Ziele und Stunden.
+  const jets = z.geschwader.filter((g) => g.staat === wir).map((g) => g.id);
+  const einsatz = (nr: number, r: number) => {
+    const a = vorn.find((x) => x.id === gruppen[nr]?.[r % (gruppen[nr]?.length ?? 1)]) as (typeof vorn)[number];
+    const da = z.operationen.find((o) => o.id === op)?.phasen[nr]?.einsaetze.filter((e) => e.stand < 2) ?? [];
+    const leer = { typ: "operation.einsatz", operation: op, phase: nr, ziel: -1, zone: -1, folgt: 0, wer: [], n: [0, 0, 0] } as const;
+    const wer = jets.filter((_, i) => (i + r) % 2 === nr);
+    const zone = karte.zone[a.anker] as number;
+    const [flug, schlag] = [0, 1].map((art) => da.find((e) => e.art === art)?.id ?? 0) as [number, number];
+    befiehl({ ...leer, einsatz: flug, art: 0, auftrag: 2, zone, folgt: a.id, wer, nach: r % 12, n: [0, 0, 0] });
+    const ziel = ziele(a.anker)[r % 2];
+    if (ziel !== undefined) befiehl({ ...leer, einsatz: schlag, art: 1, auftrag: 0, ziel, wer: [], nach: 12 + (r % 12), n: [30, 5, 2] });
+  };
+  if (mitLuft) for (const nr of [0, 1]) einsatz(nr, 0);
   befiehl({ typ: "operation.start", operation: op, in: 0 });
   const verlauf: number[] = [];
   for (let t = 0; t < tage; t++) {
@@ -220,6 +234,7 @@ function phasen(vielfaches: number, tage: number, basis = 0) {
       if (ziel !== undefined) befiehl({ typ: "plan.setzen", armeen: [a.id], ziele: [ziel], art: r % 3, haltung: 2 });
       befiehl({ typ: "operation.zuteilen", operation: op, armeen: [a.id], phase: r % 2 });
       befiehl({ typ: "operation.phase", operation: op, phase: r % 2, los: true });
+      if (mitLuft) einsatz(r % 2, r);
     }
     lauf(z, 24);
     if (z.staaten[sie]?.kapituliert) break;
@@ -233,6 +248,15 @@ function phasen(vielfaches: number, tage: number, basis = 0) {
 it("eine Operation einmal planen und laufen lassen bringt mindestens halb so viel wie ständiges Nachsteuern", () => {
   const ruhig = phasen(1, 16);
   const eifrig = phasen(10, 16, ruhig.befehle);
+  expect(ruhig.verlauf.at(-1)).toBeGreaterThan(5);
+  expect(eifrig.befehle / eifrig.verlauf.length).toBeGreaterThanOrEqual((ruhig.befehle / ruhig.verlauf.length) * 7);
+  expect(eifrig.verlauf.length).toBeGreaterThanOrEqual(ruhig.verlauf.length / 2);
+  for (const [t, n] of eifrig.verlauf.entries()) if (t >= 3) expect(n).toBeLessThanOrEqual((ruhig.verlauf[t] ?? 100) * 2);
+}, 60_000);
+
+it("auch mit Luftwaffe und Fernschlägen im Plan bringt ständiges Umplanen höchstens doppelten Erfolg", () => {
+  const ruhig = phasen(1, 16, 0, true);
+  const eifrig = phasen(10, 16, ruhig.befehle, true);
   expect(ruhig.verlauf.at(-1)).toBeGreaterThan(5);
   expect(eifrig.befehle / eifrig.verlauf.length).toBeGreaterThanOrEqual((ruhig.befehle / ruhig.verlauf.length) * 7);
   expect(eifrig.verlauf.length).toBeGreaterThanOrEqual(ruhig.verlauf.length / 2);

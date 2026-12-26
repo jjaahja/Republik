@@ -223,3 +223,12 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W111 | Im Planspiel beginnt eine Phase, die auf Befehl wartet, einen Tag nach der vorigen | Ein Durchlauf kann nicht nachfragen |
 | W112 | Die Spanne der Verluste im Planspiel ist um den Faktor 2 weiter als die der Durchläufe | Ohne ihn lag der wahre Wert nur in 35 % der Fälle darin, mit ihm in 80 % (gemessen an Startwerten, die beim Einstellen nicht dabei waren) |
 | W113 | Der Stab fasst einzelne Pläne gegen denselben Gegner zu einer Operation zusammen. Wer nur fesselt, kommt in Phase 1 | Der Gegner soll gebunden sein, wenn der Durchbruch beginnt |
+| W114 | Einsätze von Luftwaffe, Fernwaffen und Flotte gehören zu einer Phase und sind freiwillig. Höchstens acht je Phase | Wer nur das Heer führen will, sieht davon nichts |
+| W115 | Beim Fernschlag plant man die Stunde des Einschlags, den Start rechnet das Spiel zurück. Reicht die Zeit nicht, schlägt es später ein, und die Zeitleiste zeigt das vorher | Es zählt, wann es trifft, nicht wann es startet |
+| W116 | Was eingeplant ist, verschießt der Stab nicht. Fehlt am Ende etwas, fliegt der Rest, und eine Meldung nennt die Lücke | Ein Plan soll nicht am eigenen Stab scheitern |
+| W117 | Hand vor Operation vor Stab: Ein Befehl von Hand nimmt Geschwader und Flotten aus der Operation. Nach der Phase gehen sie an den zurück, der sie vorher führte | Es muss immer klar sein, wer führt |
+| W118 | Eingeplant werden darf auch gegen Staaten, mit denen noch kein Krieg herrscht. Geschossen wird erst im Krieg, sonst fällt der Einsatz aus | Wer einen Angriff vorbereitet, plant vorher |
+| W119 | Atomwaffen lassen sich nicht einplanen | Dafür bleibt die Eskalationsleiter |
+| W120 | „Erst einschiffen, wenn wir die See beherrschen“ ist ein Schalter an der Landung und steht zuerst auf Aus | Sonst wartet eine Landung, ohne dass jemand weiß, warum |
+| W121 | Warnungen halten niemanden auf. Sie stehen oben in der Operation und bei der Phase, jede mit Grund | Die Entscheidung bleibt beim Spieler |
+| W122 | Der Stab schlägt für eine Operation ohne Luftunterstützung zwei freie Geschwader vor. Selbst geführte rührt er nicht an | Die häufigste Lücke in einem Plan, mit einem Tipp geschlossen |

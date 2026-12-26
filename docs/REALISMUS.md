@@ -438,3 +438,14 @@ Das Planspiel ist keine Bandbreite, sondern eine Vorhersage. Geprüft wird, ob s
 | Vorhersage im untersten Bereich | | 4 % angezeigt, 5 % eingetreten |
 
 Von den schattierten Zellen wurden 67 % wirklich genommen, von den genommenen waren 61 % schattiert. Nachmessen: `node scripts/planspiel.ts 30 34 roh.jsonl`, danach `node scripts/planspiel.ts werte roh.jsonl`.
+
+**Mit Luftwaffe und Fernschlägen im Plan (Phase 13):** 162 Operationen mit 429 Einsätzen und 364 Armeen auf zwölf neuen Startwerten (201 bis 212), 15 % der Armeen erreichten ihr Ziel. Flotten kamen darin nicht vor.
+
+| | Aussicht | Planspiel |
+| --- | --- | --- |
+| Brier | 0,103 | 0,073 |
+| AUC | 0,86 | 0,89 |
+| Vorhersage im obersten Bereich | | 95 % angezeigt, 82 % eingetreten |
+| Vorhersage im untersten Bereich | | 4 % angezeigt, 5 % eingetreten |
+
+Dazwischen ist es unsicher: Von 14 Armeen mit 51 bis 72 % kamen nur 2 an. Das sind wenige Fälle, aber mittlere Werte sind mit Vorsicht zu lesen. Nachmessen: `node scripts/planspiel.ts 201 212 roh.jsonl einsatz`.
