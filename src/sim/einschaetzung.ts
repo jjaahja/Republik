@@ -33,6 +33,16 @@ export function aussichtPlan(l: Lage, a: Armee): Aussicht | undefined {
     ...(linie ? { linie } : { linie: [] }),
   });
 }
+/** Schnellster Landweg vom eigenen Abschnitt zu einem Ziel beim Gegner, die eigene Frontzelle zuerst. Leer, wenn keiner hinführt. */
+export function angriffsweg(l: Lage, a: Armee, ziel: number): number[] {
+  const { c, netz } = l.r;
+  const f = l.front(a.staat, a.gegner).filter((i) => netz.km(i, a.anker) < c.armee.kmVonFrontAnker);
+  if (!f.length) return [];
+  netz.feld([ziel], l.gebiet(a.staat, "angriff"), { bis: (i) => f.includes(i), hoechstens: 4000 });
+  let von = -1;
+  for (const i of f) if (netz.dauer(i) >= 0 && (von < 0 || netz.dauer(i) < netz.dauer(von))) von = i;
+  return von < 0 ? [] : [von, ...netz.zurueck(von)];
+}
 function aussichtAuf(
   l: Lage,
   a: Armee,
@@ -45,13 +55,8 @@ function aussichtAuf(
   const br = truppe(l, a);
   if (!br.length) return undefined;
   const km = (x: number, y: number) => netz.km(x, y);
-  const f = l.front(a.staat, a.gegner).filter((i) => km(i, a.anker) < c.armee.kmVonFrontAnker);
-  if (!f.length) return undefined;
-  netz.feld([ziel], l.gebiet(a.staat, "angriff"), { bis: (i) => f.includes(i), hoechstens: 4000 });
-  let von = -1;
-  for (const i of f) if (netz.dauer(i) >= 0 && (von < 0 || netz.dauer(i) < netz.dauer(von))) von = i;
-  if (von < 0) return undefined;
-  const weg = [von, ...netz.zurueck(von)];
+  const weg = angriffsweg(l, a, ziel);
+  if (!weg.length) return undefined;
   for (const z of ziele.slice(1)) {
     const ab = weg.at(-1) as number;
     netz.feld([z], l.gebiet(a.staat, "angriff"), { ziele: [ab], hoechstens: 6000 });

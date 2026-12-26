@@ -67,8 +67,14 @@ export function luecke() {
   }
   throw new Error("keine Lücke");
 }
+/** Macht aus einem gepackten Spielstand einen von vor den Alarmen der KI */
+export function ohneAlarme(o: Record<string, unknown>) {
+  o.version = 16;
+  for (const s of o.staaten as Record<string, unknown>[]) for (const f of ["alarme", "ruhe"]) delete s[f];
+}
 /** Macht aus einem gepackten Spielstand einen von vor Verlauf, Feuerbefehl und Vorgaben */
 export function ohneVerlauf(o: Record<string, unknown>) {
+  ohneAlarme(o);
   o.version = 15;
   delete o.verlaeufe;
   for (const g of (o.gefechte ?? []) as Record<string, unknown>[]) delete g.buch;

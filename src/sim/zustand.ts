@@ -6,7 +6,7 @@ import type { Wende } from "../shared/gefecht.ts";
 import { ohneVorgabe, type Vorgabe } from "../shared/vorgaben.ts";
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 16;
+export const SCHEMA = 17;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -326,7 +326,7 @@ export interface Armee {
   feuerende: number;
   /** Eigene Vorgabe, wo sie von der Gruppe abweicht */
   vorgabe: Vorgabe;
-  /** Soldaten zu Beginn des laufenden Anlaufs und Verluste seitdem, nur bei Menschen */
+  /** Soldaten zu Beginn des laufenden Anlaufs und Verluste seitdem, bei der KI nur mit Verlustgrenze */
   anlauf: [number, number];
   /** Nach zu hohen Verlusten geht es frühestens in dieser Spielstunde weiter, sonst -1 */
   ruhtBis: number;
@@ -611,6 +611,10 @@ export interface StaatLage {
   anfangstruppe: number;
   /** Alte Sichtungen fremder Truppen: Zelle zu Stunde, Staat, geschätzte Brigaden, geschätzte Soldaten */
   sichtungen: Record<string, Sichtung>;
+  /** Wo die KI mit einem Angriff rechnet: Zelle, Spielstunde des letzten Zeichens, Art des Zeichens */
+  alarme: [number, number, number][];
+  /** Gewohnte Stärke des Gegners vor jeder Armee der KI, über Wochen geglättet, und deren Ankerpunkt */
+  ruhe: Record<string, [number, number]>;
   meldungen: Meldung[];
   kapituliert: boolean;
   /** Rückhalt im Land, 0 bis 100 */
@@ -886,6 +890,8 @@ export function entpacke(
       ...{ feuerort: -1, feuerziel: -1, feuerende: -1, vorgabe: ohneVorgabe(), anlauf: [0, 0] as [number, number], ruhtBis: -1 },
     }));
   }
+  // Seit Version 17 merkt sich die KI, wo sie mit einem Angriff rechnet
+  if (fertig.version < 17) fertig.staaten = fertig.staaten.map((s) => ({ ...s, alarme: [], ruhe: {} }));
   fertig.version = SCHEMA;
   return fertig;
 }

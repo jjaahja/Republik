@@ -22,14 +22,14 @@ export function rueckhalt(l: Lage, a: Armee | undefined, b: Brigade, sonst = 0):
 }
 export const ueberReserve = (l: Lage, a: Armee | undefined, b: Brigade, sonst = 0) => b.mat[GRA] > rueckhalt(l, a, b, sonst);
 
-/** Zählt mit, was der laufende Angriff kostet, und hält ihn an der Verlustgrenze an. Stündlich, nur für Staaten, die ein Mensch führt. */
+/** Zählt mit, was der laufende Angriff kostet, und hält ihn an der Verlustgrenze an. Stündlich, für die KI nur mit Grenze. */
 export function haushalte(l: Lage, a: Armee) {
   if (!a.los) {
     if (!a.pause && a.anlauf[0]) a.anlauf = [0, 0];
     return;
   }
   if (!a.anlauf[0]) {
-    if (!vonHand(l, a.staat)) return;
+    if (gilt(l, a).verluste <= 0 && !vonHand(l, a.staat)) return;
     let n = 0;
     for (const b of l.jeArmee.get(a.id) ?? []) if (b.lage !== AUF_SEE) n += b.menschen;
     a.anlauf = [n, 0];

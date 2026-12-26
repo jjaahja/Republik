@@ -19,6 +19,7 @@ import { verlangeGueltigeConfig } from "./config-pruefung.ts";
 import { fristen, kapitulationen } from "./diplomatie.ts";
 import { ordne } from "./front.ts";
 import { fuehreAusbrueche, kesseltag } from "./kessel.ts";
+import { lenkeFeuer } from "./kifeuer.ts";
 import { denke } from "./ki.ts";
 import { baueRahmen, Lage, OFFEN } from "./lage.ts";
 import { baueStellungen, bewegeUndKaempfe } from "./kampf.ts";
@@ -110,6 +111,7 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
         versorge(l, s);
         if (l.imKrieg[s] || vonHand(l, s) || z.ultimaten.length) merke(l, s);
       }
+      if (l.imKrieg[s] && (t + (r.takt[s] as number)) % c.ki.feuerAlleStunden === 0) lenkeFeuer(l, s);
       if ((t + (r.takt[s] as number)) % 24 === 0) {
         rueckhaltstag(l, s);
         drohkosten(l, s);

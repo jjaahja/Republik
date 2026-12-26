@@ -70,6 +70,8 @@ export function uebernimm(l: Lage, s: Spieler, staat: string | null) {
       throw new Spielfehler(`${l.name(n)} ist schon vergeben, an ${andere.map((x) => x.name).join(" und ")}.`);
     if (l.staat(n).kapituliert) throw new Spielfehler(`${l.name(n)} hat kapituliert. Wähle einen anderen Staat.`);
     l.staat(n).vertretung = false;
+    // Grenzen, die sich die KI gesetzt hat, gelten für niemanden, der hier neu ist
+    if (!andere.length && s.staat !== staat) for (const a of z.armeen) if (a.staat === n) a.vorgabe = ohneVorgabe();
   }
   s.staat = staat;
 }

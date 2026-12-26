@@ -191,8 +191,8 @@ describe("KI und Frieden", () => {
 describe("KI vor dem Untergang", () => {
   const [D, A] = [nr("DEU"), nr("AUT")];
   /** Deutschland überfällt Österreich und nimmt auf einen Schlag diesen Teil der Einwohner. Die Truppen stehen danach still. */
-  const ueberfall = (anteil: number) => {
-    const { z, ids } = partie(["DEU"]);
+  const ueberfall = (anteil: number, seed = 7) => {
+    const { z, ids } = partie(["DEU"], "dauerwelt", seed);
     tu(z, ids[0], { typ: "krieg.erklaeren", an: A });
     for (let t = 0; t < 24 * 10 && !z.kriege.some((w) => w.angreifer === D); t++) lauf(z, 1);
     for (const b of z.brigaden)
@@ -211,13 +211,18 @@ describe("KI vor dem Untergang", () => {
   const angebot = (z: Zustand) => z.angebote.find((g) => g.art === "frieden" && g.von === A && g.an === D);
 
   it("sieht den Untergang kommen und bietet lange vor der üblichen Frist einen Vertrag an", () => {
-    const { z, seit } = ueberfall(0.35);
-    expect(seit).toBeGreaterThanOrEqual(0);
-    const l = new Lage(sim.rahmen, z);
-    expect(untergang(l, A, D)).toBeGreaterThan(0.5);
-    expect(untergang(l, D, A)).toBe(0);
-    while (!angebot(z) && z.stunde < seit + 24 * (spiel.ki.friedenAbTagen - 5)) lauf(z, 1);
-    expect(angebot(z)?.vertrag).toBeDefined();
+    // An welchem Tag sie sich durchringt, würfelt sie. Eine einzelne Partie sagt darum wenig.
+    let frueh = 0;
+    for (const seed of [1, 2, 3, 4]) {
+      const { z, seit } = ueberfall(0.35, seed);
+      expect(seit).toBeGreaterThanOrEqual(0);
+      const l = new Lage(sim.rahmen, z);
+      expect(untergang(l, A, D)).toBeGreaterThan(0.5);
+      expect(untergang(l, D, A)).toBe(0);
+      while (!angebot(z) && z.stunde < seit + 24 * (spiel.ki.friedenAbTagen - 5)) lauf(z, 1);
+      if (angebot(z)?.vertrag) frueh++;
+    }
+    expect(frueh).toBeGreaterThanOrEqual(3);
   });
 
   it("ohne Verluste wartet sie wie bisher", () => {

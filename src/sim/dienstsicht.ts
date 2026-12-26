@@ -42,6 +42,10 @@ export interface DienstSicht {
   sprengkoepfe: number;
 }
 
+/** Angriffspläne, die ein starkes Netz verrät: Ziel und ob der Angriff schon läuft */
+export const verratenePlaene = (l: Lage, x: Netz): [number, number][] =>
+  l.z.armeen.filter((a) => a.staat === x.in && a.ziel >= 0).map((a) => [a.ziel, a.los ? 1 : 0]);
+
 const p = (x: number) => Math.round(x * 100);
 const runde = (x: number, auf: number) => Math.round(x / auf) * auf;
 
@@ -63,7 +67,7 @@ function bericht(l: Lage, x: Netz): Bericht | null {
     soldaten: runde(soldaten * f, 1000),
     ruestung: x.staerke < land ? -1 : Math.round(ruestungProTag(l, x.in) * f),
     rueckhalt: x.staerke < land ? -1 : runde(l.staat(x.in).rueckhalt, 5),
-    plaene: x.staerke < plan ? null : z.armeen.filter((a) => a.staat === x.in && a.ziel >= 0).map((a) => [a.ziel, a.los ? 1 : 0]),
+    plaene: x.staerke < plan ? null : verratenePlaene(l, x),
   };
 }
 

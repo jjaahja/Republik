@@ -188,6 +188,8 @@ export function fuehreReserve(l: Lage, a: Armee, br: Brigade[]): boolean {
     const w = 1 + g.stand - km / eingreifKm;
     if (w > wert) [ort, wert, verloren] = [g.zelle, w, false];
   }
+  // Erwartet die KI hier einen Angriff, steht die Reserve schon vorher in der Stellung
+  if (ort < 0 && l.staat(a.staat).alarme.some((x) => netz.km(x[0], a.anker) < c.ki.alarmKm / 2)) ort = a.anker;
   if (ort < 0) return warte(l, a, br);
   // Gegenstoß in den Einbruch, sonst dorthin, wo es eng wird
   ordne(l, {

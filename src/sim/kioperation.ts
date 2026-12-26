@@ -1,12 +1,13 @@
 /** Wie die KI Kräfte bündelt: Schwerpunkt, Eingreifreserve, Zange, Kessel. Bündelung und Reserve gehören zusammen, sonst reißt die eigene Front. */
 import { ohneVorgabe } from "../shared/vorgaben.ts";
 import { ANGRIFF } from "../shared/generaele.ts";
-import { offen, type Operation } from "../shared/operationen.ts";
+import { offen, type Operation, type Phase } from "../shared/operationen.ts";
 import { gewarnt } from "./abschreckung.ts";
 import { Spielfehler } from "./basis.ts";
 import { aussichtFuer, gemeldet } from "./einschaetzung.ts";
 import { tausche } from "./generaele.ts";
 import { entsetze, kesselOrt, kmZurFront, raeume, starteAusbruch } from "./kessel.ts";
+import { bedroht, eingreifreserve } from "./kilage.ts";
 import { FEIND, type Lage } from "./lage.ts";
 import { mittlereOrga, stoppe, streiche } from "./operation.ts";
 import { entbehrlich } from "./schwerpunkt.ts";
@@ -124,7 +125,7 @@ export function stelleReserve(
 ): Armee[] {
   const { ki, armee } = l.r.c;
   const { netz } = l.r;
-  let reserve = l.z.armeen.find((a) => a.staat === s && a.auftrag === "eingreif" && (l.jeArmee.get(a.id)?.length ?? 0) > 0);
+  let reserve = eingreifreserve(l, s);
   if (!ki.haeltReserve || an.length + (reserve ? 1 : 0) < ki.reserveAbArmeen) {
     if (reserve && !ki.haeltReserve) reserve.auftrag = "front";
     return an;
@@ -138,8 +139,14 @@ export function stelleReserve(
     Object.assign(reserve, { auftrag: "eingreif", gegner: -1 });
     for (const b of l.jeArmee.get(reserve.id) ?? []) b.posten = -1;
   }
+  // Rechnet sie irgendwo mit einem Angriff, steht die Reserve dahinter
+  const droht = bedroht(l, s, front, an.length > 1 ? an.filter((a) => a !== reserve) : an, reserve.anker);
+  if (droht >= 0) reserve.anker = droht;
   // Wo steht dem Gegner am wenigsten gegenüber? Nur wöchentlich umstellen, sonst ist die Reserve dauernd unterwegs
-  if ((Math.floor(l.z.stunde / 24) + s) % 7 === 0 || !front.some((i) => netz.km(i, (reserve as Armee).anker) < armee.kmVonFrontAnker)) {
+  else if (
+    (Math.floor(l.z.stunde / 24) + s) % 7 === 0 ||
+    !front.some((i) => netz.km(i, (reserve as Armee).anker) < armee.kmVonFrontAnker)
+  ) {
     let best = -1;
     let not = -1;
     for (const a of an) {
@@ -154,6 +161,40 @@ export function stelleReserve(
     if (best >= 0) reserve.anker = best;
   }
   return an.filter((a) => a !== reserve);
+}
+
+/** Die lohnendste Stadt in Reichweite, Hauptstädte zählen mehrfach. Unter den besten entscheidet, was auch zu nehmen ist. -1, wenn es keine gibt. */
+export function waehleZiel(l: Lage, a: Armee, ohne: readonly number[] = []): number {
+  const { c, netz, k } = l.r;
+  const orte: [number, number][] = [];
+  for (const d of netz.depots) {
+    if (l.darf(a.staat, d) !== FEIND || ohne.includes(d)) continue;
+    const km = netz.km(d, a.anker);
+    if (km > 900) continue;
+    const herr = l.z.besitz[d] as number;
+    orte.push([((k.bev[d] as number) * (k.staaten[herr]?.haupt === d ? 4 : 1) + 2e5) / (80 + km) ** 1.5, d]);
+  }
+  orte.sort((x, y) => y[0] - x[0] || x[1] - y[1]);
+  let best = orte[0]?.[1] ?? -1;
+  if (c.ki.zieleProbe > 1 && orte.length > 1) {
+    const feind = gemeldet(l, a.staat);
+    let wert = 0;
+    for (const [w, d] of orte.slice(0, c.ki.zieleProbe)) {
+      const x = aussichtFuer(l, a, d, feind);
+      if (x && w * x.mitte > wert) {
+        wert = w * x.mitte;
+        best = d;
+      }
+    }
+  }
+  if (best < 0)
+    best =
+      l.z.kriege
+        .flatMap((w) => [...w.a, ...w.b])
+        .filter((x) => l.verfeindet(a.staat, x))
+        .map((x) => k.staaten[x]?.haupt ?? -1)
+        .find((h) => h >= 0 && l.darf(a.staat, h) === FEIND) ?? -1;
+  return best;
 }
 
 /** Zweite Armee für eine Zange: steht weit genug daneben, ist selbst stark genug und erreicht dasselbe Ziel */
@@ -249,14 +290,16 @@ export function fuehreGemeinsame(l: Lage, s: number): Set<number> {
       );
       continue;
     }
-    for (const { p, a } of meine) {
-      const orga = mittlereOrga(l.jeArmee.get(a.id) ?? []);
-      if (a.los && orga < ki.pausenOrga) stoppe(l, a);
-      else if (p.ab >= 0 && o.halt < 0 && !a.los && a.ab < 0 && a.fertig < 0 && orga >= 0.8) schlageLos(l, [a], l.z.stunde, true);
-    }
+    for (const { p, a } of meine) schone(l, o, p, a);
   }
   for (const id of imEinsatz(l)) if (l.armeen.get(id)?.staat === s) da.add(id);
   return da;
+}
+/** Wer erschöpft ist, macht Pause und greift danach wieder an */
+export function schone(l: Lage, o: Operation, p: Phase, a: Armee) {
+  const orga = mittlereOrga(l.jeArmee.get(a.id) ?? []);
+  if (a.los && orga < l.r.c.ki.pausenOrga) stoppe(l, a);
+  else if (p.ab >= 0 && o.halt < 0 && !a.los && a.ab < 0 && a.fertig < 0 && orga >= 0.8) schlageLos(l, [a], l.z.stunde, true);
 }
 function absage(l: Lage, s: number, o: Operation, grund: string) {
   entlasse(l, o, s);

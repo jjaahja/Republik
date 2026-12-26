@@ -5,6 +5,7 @@ import type { Vorgabe } from "../shared/vorgaben.ts";
 import { type DienstSicht, dienstsicht } from "./dienstsicht.ts";
 import { fernbild } from "./dienste.ts";
 import { artVon, sichtfeld, sichtungen } from "./aufklaerung.ts";
+import { gezeigterStand } from "./kifeuer.ts";
 import { aussichtPlan, gueteBekannt } from "./einschaetzung.ts";
 import { einblick } from "./unternehmen.ts";
 import { bekannteZellen } from "./kessel.ts";
@@ -256,13 +257,12 @@ const runde = (x: number, auf: number) => Math.round(x / auf) * auf;
 /** Unser Bild von einem Gefecht. Der Gegner erscheint geschätzt, seine Vorbereitung und Versorgung gar nicht. */
 function kampf(l: Lage, ich: number, g: Gefecht, angriff: boolean): Kampf {
   const f = 1 + (streu(g.zelle, ich, g.seit) - 0.5) * 2 * l.r.c.aufklaerung.fehlerNah;
-  const stand = angriff ? g.stand : 1 - g.stand;
   const weg = angriff ? g.stand - g.mittel : g.mittel - g.stand;
   return [
     g.von,
     angriff ? 1 : 0,
     (angriff ? g.d : g.a)[0] as number,
-    runde(p(stand), 5),
+    gezeigterStand(g, angriff),
     weg > 0.03 ? 1 : weg < -0.03 ? -1 : 0,
     g.seit,
     angriff ? g.brA : g.brD,
