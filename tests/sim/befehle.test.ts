@@ -1,4 +1,6 @@
+import * as v from "valibot";
 import { describe, expect, it } from "vitest";
+import { aktionSchema } from "../../src/shared/aktionen.ts";
 import { armeen, heer, karte, lauf, nr, partie, sim, tu } from "./hilfe.ts";
 
 const haupt = (id: string) => karte.staaten[nr(id)]?.haupt ?? -1;
@@ -27,6 +29,16 @@ describe("Befehle", () => {
     ];
     for (const [a, grund] of nein) expect(() => tu(z, f, a), JSON.stringify(a)).toThrow(grund);
     expect(sim.packe(z)).toBe(vorher);
+  });
+  it("Wer die Verteilung des Stabs übernimmt und eine Linie ändert, wird nicht abgelehnt", () => {
+    const { z, ids } = partie(["FRA"]);
+    const [f] = ids as [string];
+    const linien = new Array(25).fill(0).map((_, i) => (i < 4 ? 12.3 : 0));
+    const a = { typ: "ruestung.linien", linien: linien.map((x, i) => (i === 4 ? 40 : x)) } as const;
+    expect(v.safeParse(aktionSchema, a).success).toBe(true);
+    tu(z, f, a);
+    expect(z.staaten[nr("FRA")]?.linien).toEqual(a.linien);
+    for (const x of [-1, 101, Number.NaN]) expect(v.safeParse(aktionSchema, { ...a, linien: [x, ...linien.slice(1)] }).success).toBe(false);
   });
   it("Brigaden marschieren von Hand und lassen sich dem General zurückgeben", () => {
     const { z, ids } = partie(["DEU"]);

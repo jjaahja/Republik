@@ -9,6 +9,7 @@ import { bedingungen } from "./Frieden.tsx";
 import { Handel } from "./Industrie.tsx";
 import { leererVertrag, besitzVon, FEIND, FREUND, nameVon, rechtVon, staatNr } from "./lage.ts";
 import { spieldatum } from "./spieldatum.ts";
+import { gefechtBei } from "./verlaufslage.ts";
 import type { Steuerung } from "./steuerung.ts";
 import { Auswahlfeld, Balken, Bestaetigen, Knopf, Kopf, Wahl, Wert, Zeichen } from "./teile.tsx";
 import { welt } from "./welt.ts";
@@ -737,6 +738,8 @@ export function Meldungsliste({ s, l }: { s: Steuerung; l: readonly Meldung[] })
       {l.map((m) => {
         const d = spieldatum(a.zeit.start, m.stunde);
         const zeit = `${datumKurz(d)}, ${d.getUTCHours()} Uhr`;
+        const bericht = m.bericht && a.berichte[m.bericht] ? m.bericht : 0;
+        const gefecht = !bericht && m.art === "kampf" && m.zelle >= 0 ? gefechtBei(a, m.zelle, m.stunde) : 0;
         return (
           <li key={m.id} className={m.art}>
             {m.zelle >= 0 ? (
@@ -744,12 +747,14 @@ export function Meldungsliste({ s, l }: { s: Steuerung; l: readonly Meldung[] })
                 type="button"
                 onClick={() => {
                   s.zeige(m.zelle);
-                  if (m.bericht && a.berichte[m.bericht]) s.oeffne({ art: "auswertung", id: m.bericht });
+                  if (bericht) s.oeffne({ art: "auswertung", id: bericht });
+                  else if (gefecht) s.oeffne({ art: "gefecht", zelle: m.zelle, id: gefecht });
                 }}
               >
                 <time>{zeit}</time>
                 {m.text}
-                {m.bericht && a.berichte[m.bericht] && <u>Auswertung ansehen</u>}
+                {bericht > 0 && <u>Auswertung ansehen</u>}
+                {gefecht > 0 && <u>Gefecht ansehen</u>}
               </button>
             ) : (
               <p>

@@ -657,7 +657,7 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   text-align: right;
   font-weight: 600;
 }
-:is(.armeen, .operationen) button {
+:is(.armeen, .operationen, .gefechtsliste) button {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 2px 12px;
@@ -669,7 +669,7 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   background: none;
   text-align: left;
 }
-:is(.armeen, .operationen) em,
+:is(.armeen, .operationen, .gefechtsliste) em,
 .brigaden em {
   grid-column: 1 / -1;
   color: var(--tinte2);
@@ -677,16 +677,16 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   font-size: 0.88rem;
   line-height: 1.35;
 }
-:is(.armeen, .operationen) span {
+:is(.armeen, .operationen, .gefechtsliste) span {
   color: var(--tinte2);
   font-size: 0.88rem;
 }
-:is(.armeen, .operationen) meter {
+:is(.armeen, .operationen, .gefechtsliste) meter {
   grid-column: 1 / -1;
   margin-top: 4px;
   height: 5px;
 }
-:is(.armeen, .operationen) .himmel {
+:is(.armeen, .operationen, .gefechtsliste) .himmel {
   align-self: center;
 }
 .himmel {
@@ -2696,4 +2696,104 @@ form.auswahl > .zuteilung {
 }
 .tippzahl input::-webkit-inner-spin-button {
   display: none;
+}
+
+/* ---------- Verlauf eines Gefechts ---------- */
+.verlauf {
+  display: grid;
+  gap: 4px;
+}
+.verlaufwert {
+  font-weight: 600;
+}
+.verlauf svg {
+  display: block;
+  width: 100%;
+}
+.kurvenfeld {
+  border-radius: 8px;
+  background: #0a2532;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.kurvenfeld:focus-visible {
+  outline: 3px solid var(--fokus);
+  outline-offset: 2px;
+}
+.verlauf path.gut {
+  fill: #17794b;
+}
+.verlauf path.schlecht {
+  fill: #b3261e;
+}
+.verlauf .kurve {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.verlauf .mitte {
+  stroke: var(--rahmen);
+  stroke-dasharray: 3 4;
+}
+.verlauf circle {
+  stroke: #0a2532;
+  stroke-width: 1.5;
+}
+.verlauf circle.gut {
+  fill: #54d999;
+}
+.verlauf circle.schlecht {
+  fill: #ff8f7d;
+}
+.verlauf line.zeiger {
+  stroke: #ffffff;
+  stroke-width: 1;
+  opacity: 0.55;
+}
+.verlauf circle.zeiger {
+  fill: #ffffff;
+}
+.kurvenachse {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+.wendepunkte {
+  max-height: 15.5rem;
+  overflow-y: auto;
+}
+.wendepunkte button {
+  display: grid;
+  grid-template-columns: 0.7rem 6.6rem 1fr;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--linie);
+  background: none;
+  text-align: left;
+  line-height: 1.35;
+}
+.wendepunkte button::before {
+  content: "−";
+  color: #ff8f7d;
+  font-weight: 700;
+}
+.wendepunkte .gut button::before {
+  content: "+";
+  color: #54d999;
+}
+.wendepunkte button[aria-pressed="true"] {
+  background: rgb(102 205 245 / 0.14);
+}
+.wendepunkte time {
+  color: var(--tinte2);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+.wendepunkte .kippt {
+  font-weight: 650;
 }

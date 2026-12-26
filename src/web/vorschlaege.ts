@@ -9,11 +9,12 @@ import { KEIN_NACHBAR, type Karte } from "../shared/karte.ts";
 import { E_LUFT, offen } from "../shared/operationen.ts";
 import type { Ansicht, ArmeeSicht } from "../sim/index.ts";
 import { baueGebiet } from "../sim/netz.ts";
-import { T } from "../sim/sichtfelder.ts";
+import { G, T } from "../sim/sichtfelder.ts";
 import { UNTERSTUETZUNG } from "../sim/zustand.ts";
 import { geschwaderFuer, leererEinsatz, luftzoneVon } from "./einsatzlage.ts";
 import { hatPlan } from "./plan.ts";
 import { aussichtVon } from "./aussicht.ts";
+import { batterienUm, beschiessbar } from "./feuerlage.ts";
 import { type EigeneFront, eigeneFronten, waehleFront } from "./frontlage.ts";
 import {
   type ArmeeWerte,
@@ -34,7 +35,7 @@ import type { Modus, Tafel } from "./steuerung.ts";
 export interface Vorschlag {
   /** Bleibt gleich, solange der Anlass derselbe ist */
   id: string;
-  art: "einladung" | "kessel" | "luecke" | "untaetig" | "fertig" | "operation" | "luft" | "plan";
+  art: "einladung" | "kessel" | "gefecht" | "luecke" | "untaetig" | "fertig" | "operation" | "luft" | "plan";
   titel: string;
   text: string;
   /** Darum geht es auf der Karte */
@@ -74,6 +75,7 @@ export function vorschlaege(s: Bild, aus: ReadonlySet<string> = new Set()): Vors
   const l = [
     ausEinladungen(s),
     ausKesseln(s, armeen),
+    ausGefechten(s),
     ausLuecken(s, armeen, fronten, vergeben),
     ausReserven(s, armeen, fronten, vergeben),
     ausEinzelplaenen(s, armeen),
@@ -138,6 +140,41 @@ function ausKesseln(s: Bild, armeen: readonly Truppe[]): Vorschlag[] {
     });
   }
   return l;
+}
+
+/** Gefechte auf der Kippe, die freie Artillerie in Reichweite entscheiden kann */
+function ausGefechten(s: Bild): Vorschlag[] {
+  const { k, a } = s;
+  const { feuerSpanne, feuerJeStunde } = spiel.vorschlaege;
+  const stunden = Math.min(spiel.vorschlaege.feuerStunden, spiel.feuer.hoechstensStunden);
+  if (!feuerJeStunde) return [];
+  // Jede Armee hilft nur an einer Stelle, und wer schon feuert, bleibt dabei
+  const vergeben = new Set(Object.entries(a.armeen).flatMap(([n, x]) => (x.feuerziel >= 0 ? [Number(n)] : [])));
+  const unterFeuer = new Set(Object.values(a.armeen).map((x) => x.feuerziel));
+  const [von, bis] = feuerSpanne as [number, number];
+  const mitte = (von + bis) / 2;
+  return Object.entries(a.gefechte)
+    .map(([n, g]) => ({ zelle: Number(n), stand: g[G.stand] as number, angriff: g[G.angriff] === 1, wir: g[G.wir] as number }))
+    .filter((g) => g.wir > 0 && g.stand >= von && g.stand <= bis && !unterFeuer.has(g.zelle) && beschiessbar(s, g.zelle))
+    .sort((x, y) => Math.abs(x.stand - mitte) - Math.abs(y.stand - mitte) || x.zelle - y.zelle)
+    .flatMap(({ zelle, stand, angriff }) => {
+      // Für die halbe Zeit müssen die Granaten sicher reichen, der Rest kommt mit dem Nachschub
+      const y = batterienUm(s, zelle).find(
+        (x) => !vergeben.has(x.id) && x.jeStunde >= feuerJeStunde && x.frei >= (x.jeStunde * stunden) / 2,
+      );
+      if (!y) return [];
+      vergeben.add(y.id);
+      return {
+        id: `gefecht/${zelle}`,
+        art: "gefecht" as const,
+        titel: `Das Gefecht bei ${wo(k, zelle)} steht auf der Kippe`,
+        text: `${angriff ? "Unser Angriff" : "Unsere Abwehr"} steht bei ${stand} %. ${y.name} hat ${Math.round(y.rohre)} freie Geschütze in Reichweite. Ihre übrige Front bekommt so lange kein Feuer.`,
+        zelle,
+        knopf: `${stunden} Stunden Feuer`,
+        aktionen: [{ typ: "armee.feuer" as const, armeen: [y.id], ziel: zelle, stunden }],
+        sieh: { tafel: { art: "gefecht" as const, zelle } },
+      };
+    });
 }
 
 /** Marschzeit in Stunden von jedem Ort zur Front, über eigenes und verbündetes Gebiet. -1, wenn kein Weg hinführt. */

@@ -4,7 +4,9 @@ import { baueNach, spielConfig, spieleDurch } from "../../src/probe/planspiel.ts
 import { E_LUFT, E_SCHLAG, LAEUFT, P_BEFEHL, P_STUNDEN, VORBEI } from "../../src/shared/operationen.ts";
 import type { Zustand } from "../../src/sim/index.ts";
 import { zoneVon } from "../../src/sim/einsatz.ts";
-import { Lage } from "../../src/sim/lage.ts";
+import { ENDE } from "../../src/shared/vorgaben.ts";
+import { umkreis } from "../../src/sim/feuer.ts";
+import { FEIND, Lage } from "../../src/sim/lage.ts";
 import { reicht } from "../../src/sim/luft.ts";
 import { UNTERSTUETZUNG, Z_DEPOT } from "../../src/sim/zustand.ts";
 import { fasse, type Lauf, planbild, schattierung, unterschiede } from "../../src/web/planspiel.ts";
@@ -99,6 +101,34 @@ describe("Planspiel: Einsätze", () => {
   });
 });
 
+describe("Planspiel: Feuer und Vorgaben", () => {
+  it("spielt Feuerbefehl, Vorbereitungsfeuer auf eine Stelle und Vorgaben mit", () => {
+    const { z, r, n, da } = plan();
+    const l = new Lage(sim.rahmen, z);
+    // Irgendeine feindliche Zelle in Reichweite der ersten Armee
+    const weit = (l.jeArmee.get(da[0]) ?? []).flatMap((b) => [...umkreis(l, b.ort).keys()]);
+    const ort = weit.find((i) => l.darf(R, i) === FEIND);
+    expect(ort).toBeDefined();
+    tu(z, r, { typ: "armee.vorgabe", armeen: [da[0]], vorgabe: { abloesen: 60, verluste: 5, dann: ENDE, granaten: 10 } });
+    tu(z, r, { typ: "armee.feuer", armeen: [da[0]], ziel: ort as number, stunden: 24 });
+    tu(z, r, { typ: "plan.setzen", armeen: [da[1]], feuer: 24, feuerort: ort as number });
+    const y = baueNach(sim, kurz, sim.viewFor(z, r), 1);
+    for (const id of da) {
+      const [echt, bau] = [z, y].map((q) => q.armeen.find((a) => a.id === id)) as [Zustand["armeen"][number], Zustand["armeen"][number]];
+      for (const f of ["feuer", "feuerort", "feuerziel", "feuerende", "feuerBis", "vorgabe", "ruhtBis"] as const)
+        expect(bau[f]).toEqual(echt[f]);
+    }
+    // Das Feuer läuft im Nachbau wirklich und endet von selbst
+    const granaten = () => y.brigaden.filter((b) => b.armee === da[0]).reduce((s, b) => s + (b.mat[4] as number), 0);
+    const vorher = granaten();
+    for (let i = 0; i < 6; i++) sim.tick(y);
+    expect(granaten()).toBeLessThan(vorher);
+    for (let i = 0; i < 24; i++) sim.tick(y);
+    expect(y.armeen.find((a) => a.id === da[0])?.feuerziel).toBe(-1);
+    expect(laufe(sim.viewFor(z, r), n).phasen).toHaveLength(2);
+  });
+});
+
 describe("Planspiel: Ergebnis", () => {
   const l = (stand: number, tag: number, verluste: number, zellen: [number, number][], offen: [number, number][] = []): Lauf => ({
     gewonnen: zellen,
@@ -157,6 +187,15 @@ describe("Planspiel: Ergebnis", () => {
     expect(text).toContain("24 Stunden Vorbereitungsfeuer, vorher 0");
     expect(text).toContain("Haltung entschlossen, vorher normal");
     expect(text).not.toContain("andere Ziele");
+    // Vorgaben der Gruppe und der Armee, Vorbereitungsfeuer auf eine Stelle
+    const davor = bild();
+    tu(z, r, { typ: "armee.vorgabe", armeen: [da[1]], vorgabe: { abloesen: -1, verluste: 10, dann: ENDE, granaten: 30 } });
+    tu(z, r, { typ: "plan.setzen", armeen: [da[0]], feuerort: haupt("UKR") });
+    const saetze = unterschiede(davor, bild()).join(" ");
+    expect(saetze).toContain("Vorbereitungsfeuer auf Kiew, vorher auf die ganze Front");
+    expect(saetze).toContain("Verlustgrenze 10 %, vorher wie üblich");
+    expect(saetze).toContain("an der Verlustgrenze Angriff beenden, vorher Pause machen");
+    expect(saetze).toContain("Granatenreserve 30 %, vorher wie üblich");
     const schlag = { typ: "operation.einsatz", operation: n, phase: 0, einsatz: 0, nach: 24, art: E_SCHLAG, auftrag: Z_DEPOT } as const;
     const menge = { ziel: haupt("UKR"), wer: [], zone: -1, folgt: 0, n: [20, 0, 0] as [number, number, number] };
     const ohne = bild();

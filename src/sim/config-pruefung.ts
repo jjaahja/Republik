@@ -640,6 +640,9 @@ const schema = v.strictObject({
     lueckeFeindKm: z(0, 2000),
     entsatzKm: z(0, 2000),
     luftGeschwader: g(0, 20),
+    feuerSpanne: l(2, z(0, 100)),
+    feuerJeStunde: z(0, 100000),
+    feuerStunden: g(1, 1000),
     ausblendenTage: z(0, 1000),
   }),
   einfuehrung: v.strictObject({

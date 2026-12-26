@@ -295,6 +295,7 @@ Stand Phase 10 bei Bergkarabach, Kesselschlacht, Ausbruch mit Entsatz und den Kr
 | Wie Kriege enden | 450 beendete Kriege der KI aus 16 unbenutzten Startwerten: 33 % durch Kapitulation, 67 % durch Vertrag oder Waffenruhe | im Band |
 | Kesselschlacht | Zehn Startwerte: Beim Ausbruch ohne Hilfe entkommen 39 bis 73 % der Leute, fast nie ein ganzer Verband. Ohne Ausbruch fällt der Kessel nach 11 bis 18 Tagen | **einmal 39 statt 40 %** |
 | Ausbruch mit Entsatz | Zehn Startwerte: Mit Hilfe von außen kommen alle zehn Brigaden als Verband durch, mit 75 bis 76 % der Leute und rund 18 % des schweren Geräts. Dieselbe Lage ohne Hilfe: keine Brigade, 48 bis 54 % der Leute | im Band |
+| Zusammengezogenes Feuer (Phase 14) | Drei Startwerte: 0,61 bis 0,65 % Verluste, 17 bis 19 Punkte weniger Kampffähigkeit, 4.120 bis 4.391 Granaten, 1,0 bis 1,4 % der Geschütze durch Gegenfeuer verloren. Doppelt so viele Rohre wirken 1,5- bis 1,7-fach, keine Zelle wechselt den Besitzer | im Band |
 | Einbruch | 9 km am Tag ohne Reserve. Mit Eingreifreserve geht im Mittel 54 bis 65 % des Geländes verloren, das ohne sie fällt | im Band, auf anderen Startwerten **teils darüber** |
 | Geheimdienste | Netze bleiben im Median 89 Tage unentdeckt. Nach 142 Tagen trägt ein Netz einen Cyberangriff, 73 von 200 werden so alt | im Band
 | Cyber | Strom 1,5 Tage gestört, Aufklärung 5 Tage | im Band (Dauer ist gesetzt)

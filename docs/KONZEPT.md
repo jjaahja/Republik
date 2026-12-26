@@ -54,6 +54,8 @@ Drei Ebenen: Zellen (H3-Sechsecke) für Bewegung und Fronten, Regionen für Indu
 
 **Große Operationen:** Mehrere Armeen und Armeegruppen kommen in bis zu vier Phasen unter einen Namen. Eine Phase beginnt mit der Operation, einige Stunden nach der vorigen, nach einem Teil ihrer Ziele oder auf Befehl. Eine Zeitleiste zeigt jede Armee mit frühestem und spätestem Ende, im Lauf Plan und Wirklichkeit übereinander. Verbündete lassen sich einladen und stellen eigene Armeen. Vor dem Start spielt das Planspiel die Operation zwölfmal über 14 Tage durch und färbt auf der Karte, wie oft jede Zelle genommen wurde.
 
+**Gefechte führen:** Jedes Gefecht mit Spielerbeteiligung hat einen Verlauf: eine Kurve, wie es stand, und Wendepunkte mit dem gemessenen Grund. Er bleibt nach dem Ende mit Ergebnis und Verlusten nachlesbar. Artillerie lässt sich auf eine Stelle zusammenziehen, beim Gegner oder in ein Gefecht um eigenes Gebiet, auch als Vorbereitungsfeuer im Plan. Armeegruppen und einzelne Armeen bekommen Vorgaben: ab welcher Kampffähigkeit abgelöst wird, was ein Angriff kosten darf und wie viele Granaten für die Abwehr bleiben.
+
 **Neu für die Gegenwart:**
 
 - **Aufklärung entscheidet.** Drohnen, Satelliten und Radar ergeben je Zelle eine Lagequalität. Man sieht Schätzungen mit Alter, nicht die Wahrheit.
@@ -232,3 +234,11 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W120 | „Erst einschiffen, wenn wir die See beherrschen“ ist ein Schalter an der Landung und steht zuerst auf Aus | Sonst wartet eine Landung, ohne dass jemand weiß, warum |
 | W121 | Warnungen halten niemanden auf. Sie stehen oben in der Operation und bei der Phase, jede mit Grund | Die Entscheidung bleibt beim Spieler |
 | W122 | Der Stab schlägt für eine Operation ohne Luftunterstützung zwei freie Geschwader vor. Selbst geführte rührt er nicht an | Die häufigste Lücke in einem Plan, mit einem Tipp geschlossen |
+| W123 | Den Verlauf eines Gefechts zeichnet der Server nur auf, wenn ein Mensch beteiligt ist, mit fester Obergrenze für Punkte, Wendepunkte und aufgehobene Gefechte | Kriege der KI liest niemand nach, und der Spielstand bleibt klein |
+| W124 | Ein Wendepunkt nennt nur einen gemessenen Grund. Was der Gegner tut, steht dort gerundet oder ohne Zahl, sein Vorrat, seine Granaten und seine Vorbereitung gar nicht | Sonst verriete die Kurve, was die Aufklärung nicht weiß |
+| W125 | Zusammengezogenes Feuer bindet die Artillerie der ganzen Armee, warnt den Gegner und zieht Gegenfeuer an. Die Wirkung flacht ab, Feuer allein nimmt kein Gelände | Ein Befehl mit Preis, kein Knopf, den man immer drückt |
+| W126 | Auf eigenes Gebiet geht Feuer nur in ein laufendes Gefecht und trifft dort nur die Angreifer | Eigene Truppen zu treffen wäre für den Spieler nicht vorhersehbar |
+| W127 | Ohne Vorgabe gilt alles wie bisher. Eine Vorgabe der Armee geht vor, sonst gilt die der Gruppe, sonst die übliche | Die neuen Felder sind freiwillig, wer sie nicht kennt, verliert nichts |
+| W128 | Ist die Verlustgrenze erreicht, macht die Armee eine Pause oder beendet den Angriff, je nach Wahl. Üblich ist die Pause | Ein Angriff soll nicht still verschwinden |
+| W129 | Der Stab schlägt Feuer nur vor, wenn ein eigenes Gefecht zwischen 35 und 60 % steht und eine Armee genug freie Rohre und Granaten in Reichweite hat | Bei klaren Gefechten ändert Feuer wenig |
+| W130 | Die KI nutzt Feuerbefehle und Vorgaben noch nicht | So blieb ihr Verhalten in Phase 14 Bit für Bit gleich. Phase 15 holt es nach |

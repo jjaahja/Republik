@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { reihe } from "../../src/shared/abschnitt.ts";
-import { type Aktion, Spielfehler } from "../../src/sim/index.ts";
+import { type Aktion, G, Spielfehler } from "../../src/sim/index.ts";
 import { HUB } from "../../src/sim/zustand.ts";
 import { seitenVon } from "../../src/web/lage.ts";
 import { vorschlaege } from "../../src/web/vorschlaege.ts";
@@ -353,6 +353,80 @@ it("mit „weiter vorrücken“ genügt ein einziger Plan", () => {
   expect(eifrig.verlauf.length).toBeGreaterThanOrEqual(ruhig.verlauf.length / 2);
   for (const [t, n] of eifrig.verlauf.entries()) if (t >= 3) expect(n).toBeLessThanOrEqual((ruhig.verlauf[t] ?? 100) * 2);
 }, 90_000);
+
+/**
+ * Ein Plan je Armee, dazu einmal Vorgaben und ein Feuerbefehl. Eifrig heißt: ständig neues Feuer auf das Gefecht, das gerade auf der
+ * Kippe steht, und ständig andere Vorgaben. Die Pläne bleiben gleich, gemessen wird also nur das neue Werkzeug.
+ */
+function feuer(tage: number, basis = 0) {
+  const { z, ids } = partie(["TUR", "SYR"]);
+  const [wir, sie] = [nr("TUR"), nr("SYR")];
+  let befehle = 0;
+  let angekommen = 0;
+  const befiehl = (a: Aktion) => {
+    befehle++;
+    try {
+      tu(z, ids[0], a);
+      if (a.typ === "armee.feuer") angekommen++;
+    } catch (e) {
+      if (!(e instanceof Spielfehler)) throw e;
+    }
+  };
+  tu(z, ids[1], { typ: "vertretung", an: true });
+  tu(z, ids[0], { typ: "krieg.erklaeren", an: sie });
+  const alle = armeen(z, "TUR").map((a) => a.id);
+  tu(z, ids[0], { typ: "front.setzen", armeen: alle, punkte: [grenze(z, wir, sie)], gegner: sie, dazu: false });
+  lauf(z, 120);
+  const vorher = z.besitz.slice();
+  const { netz } = sim.rahmen;
+  const vorn = armeen(z, "TUR").filter((a) => a.auftrag === "front");
+  for (const a of vorn) {
+    const ziel = netz.depots.filter((d) => z.besitz[d] === sie).sort((x, y) => netz.km(x, a.anker) - netz.km(y, a.anker))[0] as number;
+    befiehl({ typ: "plan.setzen", armeen: [a.id], ziele: [ziel], haltung: 2, danach: 2 });
+  }
+  befiehl({ typ: "armee.vorgabe", armeen: alle, vorgabe: { abloesen: 40, verluste: 30, dann: 0, granaten: 20 } });
+  befiehl({ typ: "angriff.start", armeen: vorn.map((a) => a.id), in: 0 });
+  /** Das Gefecht, das am ehesten kippt */
+  const knapp = () => {
+    const g = Object.entries(sim.viewFor(z, ids[0] as string).gefechte).filter(([, x]) => (x[G.wir] as number) > 0);
+    return Number(g.sort((x, y) => Math.abs((x[1][G.stand] as number) - 50) - Math.abs((y[1][G.stand] as number) - 50))[0]?.[0] ?? -1);
+  };
+  const ziele = (r: number) => {
+    const m = knapp();
+    if (m >= 0) befiehl({ typ: "armee.feuer", armeen: alle, ziel: m, stunden: 24 + 12 * (r % 4) });
+  };
+  const verlauf: number[] = [];
+  for (let t = 0; t < tage * 24; t++) {
+    if (!basis && t === 6) ziele(0);
+    if (basis && t % 3 === 0)
+      for (let r = t / 3; befehle < basis + (basis * 9 * (t + 3)) / (tage * 24); r++) {
+        const danach = befehle;
+        if (r % 3 < 2) ziele(r);
+        if (r % 3 === 2 || befehle === danach) {
+          const a = vorn[r % vorn.length] as (typeof vorn)[number];
+          const vorgabe = { abloesen: 20 + 10 * (r % 5), verluste: 10 * (r % 5), dann: 0, granaten: 10 * (r % 4) };
+          befiehl({ typ: "armee.vorgabe", armeen: [a.id], vorgabe });
+        }
+      }
+    sim.tick(z);
+    if (z.staaten[sie]?.kapituliert) break;
+    if (t % 24 < 23) continue;
+    let gewonnen = 0;
+    for (let i = 0; i < z.besitz.length; i++) if (z.besitz[i] === wir && vorher[i] !== wir) gewonnen++;
+    verlauf.push(gewonnen);
+  }
+  return { befehle, angekommen, verlauf };
+}
+
+it("ständig neue Feuerbefehle und Vorgaben bringen höchstens doppelten Erfolg", () => {
+  const ruhig = feuer(16);
+  const eifrig = feuer(16, ruhig.befehle);
+  expect(ruhig.verlauf.at(-1)).toBeGreaterThan(5);
+  expect(eifrig.angekommen).toBeGreaterThan(10);
+  expect(eifrig.befehle / eifrig.verlauf.length).toBeGreaterThanOrEqual((ruhig.befehle / ruhig.verlauf.length) * 7);
+  expect(eifrig.verlauf.length).toBeGreaterThanOrEqual(ruhig.verlauf.length / 2);
+  for (const [t, n] of eifrig.verlauf.entries()) if (t >= 3) expect(n).toBeLessThanOrEqual((ruhig.verlauf[t] ?? 100) * 2);
+}, 60_000);
 
 /** Der Stab schlägt vor, jemand nimmt alles an und sieht alle so viele Stunden nach */
 function rat(alleStunden: number, tage: number) {

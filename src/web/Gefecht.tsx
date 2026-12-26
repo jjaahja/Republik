@@ -1,14 +1,18 @@
 /** Ein laufendes Gefecht: wie es steht, warum, und was man daran ändern kann. */
-import { GELAENDE } from "../shared/karte.ts";
 import { spiel } from "../../spiel.config.ts";
-import type { Kampf } from "../sim/index.ts";
+import { GELAENDE } from "../shared/karte.ts";
+import type { Kampf, Verlaufsicht } from "../sim/index.ts";
 import { G, T } from "../sim/sichtfelder.ts";
-import { zahl } from "./format.ts";
+import { batterienUm, laufendesFeuer } from "./feuerlage.ts";
+import { datumKurz, zahl } from "./format.ts";
 import { kmZwischen, nameVon, wo } from "./lage.ts";
 import { useBegriff } from "./begriffe.tsx";
+import { spieldatum } from "./spieldatum.ts";
 import type { Steuerung } from "./steuerung.ts";
-import { Knopf, Kopf } from "./teile.tsx";
+import { Knopf, Kopf, Wert, Zeile } from "./teile.tsx";
 import { brigaden } from "./Verband.tsx";
+import { Verlaufsbild } from "./Verlauf.tsx";
+import { ausgang, kurveVon, gefechtBei } from "./verlaufslage.ts";
 import { welt } from "./welt.ts";
 
 const w = (g: Kampf, f: number) => g[f] as number;
@@ -31,7 +35,82 @@ export function Stand({ g }: { g: Kampf }) {
   );
 }
 
-export function Gefecht({ s, zelle }: { s: Steuerung; zelle: number }) {
+const dauerText = (h: number) => (h < 2 ? "einer Stunde" : h < 48 ? `${h} Stunden` : `${Math.floor(h / 24)} Tagen`);
+
+export function Gefecht({ s, zelle, id }: { s: Steuerung; zelle: number; id?: number | undefined }) {
+  const { a } = s;
+  const nr = id && a.verlaeufe[id] ? id : gefechtBei(a, zelle);
+  const x = a.verlaeufe[nr];
+  // Ein beendetes Gefecht bleibt nachlesbar, auch wenn an derselben Stelle schon wieder gekämpft wird
+  if (x && x.bis >= 0 && (id || !a.gefechte[zelle])) return <Beendet s={s} id={nr} x={x} />;
+  return <Laufend s={s} zelle={zelle} verlauf={nr} />;
+}
+const farbe = (gut: boolean | null) => (gut === null ? "" : gut ? "gut" : "schlecht");
+/** Ergebnis, Verluste und Verlauf eines beendeten Gefechts */
+function Beendet({ s, id, x }: { s: Steuerung; id: number; x: Verlaufsicht }) {
+  const { k, a } = s;
+  const [text, , gut] = ausgang(x, kurveVon(a, id).at(-1)?.[1] ?? 50);
+  const am = (h: number) => datumKurz(spieldatum(a.zeit.start, h));
+  const armeen = x.armeen.filter((n) => a.armeen[n]);
+  return (
+    <>
+      <Kopf titel={`Gefecht bei ${wo(k, x.zelle)}`} zu={() => s.oeffne(null)} />
+      <section className="befehle">
+        <p className={`lagesatz punktstand ${farbe(gut)}`}>{text}.</p>
+        <p className="leise">
+          Gegen {nameVon(k, x.gegner)}, {am(x.seit) === am(x.bis) ? "" : `${am(x.seit)} bis `}
+          {am(x.bis)}, nach {dauerText(x.bis - x.seit)}.
+        </p>
+      </section>
+      <section>
+        <h3>Verlauf</h3>
+        <Verlaufsbild key={id} s={s} id={id} x={x} />
+      </section>
+      <section>
+        <dl className="werte">
+          <Wert n="Eigene Verluste">{zahl(x.wir)}</Wert>
+          <Wert n="Verluste des Gegners">etwa {zahl(x.sie)}</Wert>
+          {armeen.length > 0 && <Wert n="Dabei">{armeen.map((n) => a.armeen[n]?.name).join(", ")}</Wert>}
+        </dl>
+        <div className="reihe">
+          <Knopf tu={() => s.oeffne({ art: "ort", zelle: x.zelle })}>Ort ansehen</Knopf>
+          {armeen.length === 1 && (
+            <Knopf tu={() => s.oeffne({ art: "armee", id: armeen[0] as number })}>{a.armeen[armeen[0] as number]?.name}</Knopf>
+          )}
+          {a.gefechte[x.zelle] && <Knopf tu={() => s.oeffne({ art: "gefecht", zelle: x.zelle })}>Neues Gefecht hier</Knopf>}
+        </div>
+      </section>
+    </>
+  );
+}
+/** Beendete Gefechte, die jüngsten zuerst */
+export function Gefechtsliste({ s, l, titel }: { s: Steuerung; l: readonly (readonly [number, Verlaufsicht])[]; titel: string }) {
+  if (!l.length) return null;
+  return (
+    <section>
+      <h3>{titel}</h3>
+      <ul className="gefechtsliste">
+        {l.map(([n, x]) => {
+          const [, wort, gut] = ausgang(x, kurveVon(s.a, n).at(-1)?.[1] ?? 50);
+          return (
+            <Zeile
+              key={n}
+              tu={() => {
+                s.oeffne({ art: "gefecht", zelle: x.zelle, id: n });
+                s.zeige(x.zelle);
+              }}
+              titel={wo(s.k, x.zelle)}
+              neben={<b className={`punktstand ${farbe(gut)}`}>{wort}</b>}
+              text={`${datumKurz(spieldatum(s.a.zeit.start, x.bis))}, ${zahl(x.wir)} eigene Verluste`}
+            />
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function Laufend({ s, zelle, verlauf }: { s: Steuerung; zelle: number; verlauf: number }) {
   const { a, k } = s;
   const g = a.gefechte[zelle];
   const [vorn, vornText] = useBegriff("Frontbreite", "davon vorn");
@@ -65,6 +144,9 @@ export function Gefecht({ s, zelle }: { s: Steuerung; zelle: number }) {
     if (r.ok && angriff) await welt.tu({ typ: "brigade.marsch", brigaden: ids, ziel: zelle, dann: true }, "Verstärkung ist unterwegs.");
   };
   const punkte = umstaende(s, g, zelle, angriff);
+  const x = a.verlaeufe[verlauf];
+  const schuetzen = batterienUm(s, zelle).filter((y) => y.rohre >= 1);
+  const feuer = laufendesFeuer(a).get(zelle);
   const [q, plan] = [w(g, G.wirkung) / 100, w(g, G.plan)];
   return (
     <>
@@ -73,11 +155,16 @@ export function Gefecht({ s, zelle }: { s: Steuerung; zelle: number }) {
         <p className="lagesatz">{urteil(g)}</p>
         <Stand g={g} />
         <p className="leise">
-          {angriff ? "Wir greifen an" : "Wir verteidigen"} gegen {nameVon(k, w(g, G.gegner))}, seit{" "}
-          {dauer < 2 ? "einer Stunde" : dauer < 48 ? `${dauer} Stunden` : `${Math.floor(dauer / 24)} Tagen`}. Die Zahl zeigt, wer länger
-          durchhält, wenn es so weitergeht.
+          {angriff ? "Wir greifen an" : "Wir verteidigen"} gegen {nameVon(k, w(g, G.gegner))}, seit {dauerText(dauer)}. Die Zahl zeigt, wer
+          länger durchhält, wenn es so weitergeht.
         </p>
       </section>
+      {x && (
+        <section>
+          <h3>Verlauf</h3>
+          <Verlaufsbild key={verlauf} s={s} id={verlauf} x={x} />
+        </section>
+      )}
       <div className="tabelle">
         <table>
           <thead>
@@ -131,6 +218,11 @@ export function Gefecht({ s, zelle }: { s: Steuerung; zelle: number }) {
           {frei.length > 0 && (
             <Knopf art="haupt" tu={verstaerke}>
               {brigaden(frei.length)} zur Verstärkung
+            </Knopf>
+          )}
+          {(schuetzen.length > 0 || feuer) && (
+            <Knopf tu={() => s.oeffne({ art: "feuer", zelle, armeen: [] })}>
+              {feuer ? `Feuer läuft, noch ${Math.max(1, feuer.bis - a.zeit.stunde)} Std.` : "Feuer hierher"}
             </Knopf>
           )}
           {unsere.length > 0 && (

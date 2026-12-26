@@ -50,7 +50,7 @@ export const leererVertrag = (): Vertrag => ({
   handel: true,
   ruhe: Math.max(spiel.frieden.ruheMindestens, Math.min(730, spiel.frieden.ruheHoechstens)),
 });
-export const besitzVon = (k: Karte, a: Ansicht, zelle: number) => a.besitz[zelle] ?? (k.kontrolle[zelle] as number);
+export const besitzVon = (k: Karte, a: Pick<Ansicht, "besitz">, zelle: number) => a.besitz[zelle] ?? (k.kontrolle[zelle] as number);
 
 /** Je Staat: 0 neutral, 1 ich, 2 Freund, 3 Feind. Dieselbe Regel wie in der Simulation. */
 export function seitenVon(k: Karte, a: Pick<Ansicht, "ich" | "welt">): Uint8Array {

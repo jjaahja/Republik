@@ -5,9 +5,11 @@
 import { useSyncExternalStore } from "react";
 import { spiel } from "../../spiel.config.ts";
 import type { Karte } from "../shared/karte.ts";
+import { ENDE, geltend, type Vorgabe } from "../shared/vorgaben.ts";
 import { AUSGEFALLEN, E_SCHLAG, P_BEFEHL, P_STUNDEN, P_ZIELE } from "../shared/operationen.ts";
 import type { Ansicht, ArmeeSicht, Operationssicht, Partnersicht } from "../sim/index.ts";
 import { einsatzName, einsatzText } from "./einsatzlage.ts";
+import { wo } from "./lage.ts";
 
 export interface Lauf {
   /** Zellen, die die Seite wechseln, dazu als Bits die Tage, an denen das so ist */
@@ -29,7 +31,22 @@ export interface Auftrag {
 /** Stand eines Plans, um zwei Fassungen zu vergleichen */
 interface Planbild {
   phasen: { beginn: [number, number]; armeen: number[] }[];
-  armeen: Record<number, { name: string; feuer: number; haltung: number; art: number; ziele: number[]; linien: string }>;
+  armeen: Record<
+    number,
+    {
+      name: string;
+      feuer: number;
+      /** Wohin das Vorbereitungsfeuer und ein laufender Feuerbefehl gehen, leer: keine feste Stelle */
+      feuerort: string;
+      befehl: string;
+      haltung: number;
+      art: number;
+      ziele: number[];
+      linien: string;
+      /** Was für das Gefecht gilt, eigene Vorgabe oder die der Gruppe */
+      vorgabe: Vorgabe | null;
+    }
+  >;
   /** Einsätze von Luftwaffe, Fernwaffen und Flotte nach ihrer Nummer */
   einsaetze: Record<number, { name: string; phase: number; nach: number; text: string; wer: string; schlag: boolean }>;
 }
@@ -65,7 +82,8 @@ export const usePlanspiel = () => useSyncExternalStore(melde, () => ablage);
 export const zeigeAufKarte = (karte: Ablage["karte"]) => setze({ karte });
 
 const einheit = (a: Pick<Ansicht, "armeen" | "partner">, n: number): ArmeeSicht | Partnersicht | undefined => a.armeen[n] ?? a.partner[n];
-export function planbild(k: Karte, o: Operationssicht, a: Pick<Ansicht, "armeen" | "partner" | "linien">): Planbild {
+export type Planlage = Pick<Ansicht, "armeen" | "partner" | "linien" | "fuehrung" | "gruppen">;
+export function planbild(k: Karte, o: Operationssicht, a: Planlage): Planbild {
   const armeen: Planbild["armeen"] = {};
   const einsaetze: Planbild["einsaetze"] = {};
   o.phasen.forEach((p, phase) => {
@@ -79,9 +97,15 @@ export function planbild(k: Karte, o: Operationssicht, a: Pick<Ansicht, "armeen"
     const x = einheit(a, n);
     if (!x) continue;
     const linien = a.linien[n]?.linien ?? (a.partner[n]?.linien || {});
+    const eigen = a.armeen[n];
+    const gruppe = a.gruppen.find((g) => g.id === eigen?.gruppe)?.vorgabe;
+    const vorgabe = a.fuehrung[n]?.vorgabe;
     armeen[n] = {
       name: x.name,
       feuer: x.feuer,
+      feuerort: eigen && x.feuer > 0 && eigen.feuerort >= 0 ? wo(k, eigen.feuerort) : "",
+      befehl: eigen && eigen.feuerziel >= 0 ? wo(k, eigen.feuerziel) : "",
+      vorgabe: vorgabe ? geltend(vorgabe, gruppe) : null,
       haltung: "haltung" in x ? x.haltung : 1,
       art: x.art,
       ziele: x.ziel < 0 ? [] : [x.ziel, ...x.etappen],
@@ -182,6 +206,14 @@ const beginn = ([art, wert]: readonly [number, number]) =>
       : `${wert} Stunden ${art === P_STUNDEN ? "nach der vorigen" : "nach dem Start"}`;
 const stunde = (e: { schlag: boolean; phase: number; nach: number }) =>
   `${e.schlag ? "Einschlag" : "Beginn"} ${e.nach} Stunden nach dem Beginn von Phase ${e.phase + 1}`;
+const VORGABEN = [
+  ["abloesen", "Ablösen unter"],
+  ["verluste", "Verlustgrenze"],
+  ["dann", "an der Verlustgrenze"],
+  ["granaten", "Granatenreserve"],
+] as const;
+const stufe = (f: keyof Vorgabe, x: number) =>
+  f === "dann" ? (x === ENDE ? "Angriff beenden" : "Pause machen") : x < 0 ? "wie üblich" : f === "verluste" && !x ? "keine" : `${x} %`;
 /** Was sich zwischen zwei Fassungen eines Plans geändert hat, in kurzen Sätzen */
 export function unterschiede(alt: Planbild, neu: Planbild): string[] {
   const l: string[] = [];
@@ -200,6 +232,14 @@ export function unterschiede(alt: Planbild, neu: Planbild): string[] {
     }
     if (vor !== jetzt) l.push(`${y.name} greift in Phase ${jetzt} an, vorher in Phase ${vor}.`);
     if (x.feuer !== y.feuer) l.push(`${y.name}: ${y.feuer} Stunden Vorbereitungsfeuer, vorher ${x.feuer}.`);
+    if (x.feuerort !== y.feuerort)
+      l.push(`${y.name}: Vorbereitungsfeuer auf ${y.feuerort || "die ganze Front"}, vorher auf ${x.feuerort || "die ganze Front"}.`);
+    if (x.befehl !== y.befehl) l.push(y.befehl ? `${y.name}: Feuer auf ${y.befehl}.` : `${y.name}: kein Feuer mehr auf ${x.befehl}.`);
+    if (x.vorgabe && y.vorgabe)
+      for (const [f, name] of VORGABEN) {
+        const [vorher, nun] = [x.vorgabe[f], y.vorgabe[f]];
+        if (vorher !== nun) l.push(`${y.name}: ${name} ${stufe(f, nun)}, vorher ${stufe(f, vorher)}.`);
+      }
     if (x.haltung !== y.haltung) l.push(`${y.name}: Haltung ${HALTUNG[y.haltung]}, vorher ${HALTUNG[x.haltung]}.`);
     if (x.art !== y.art) l.push(`${y.name}: Angriffsart ${ART[y.art]}, vorher ${ART[x.art]}.`);
     if (x.ziele.join() !== y.ziele.join() || x.linien !== y.linien) l.push(`${y.name} hat andere Ziele.`);

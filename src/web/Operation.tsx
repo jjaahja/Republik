@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { spiel } from "../../spiel.config.ts";
 import type { Aussicht } from "../shared/aussicht.ts";
+import { ENDE, geltend, PAUSE, type Vorgabe } from "../shared/vorgaben.ts";
 import type { ArmeeSicht } from "../sim/index.ts";
 import { T } from "../sim/sichtfelder.ts";
 import { aussichtVon } from "./aussicht.ts";
@@ -114,6 +115,90 @@ export function Schwerpunkt({ s, id }: { s: Steuerung; id: number }) {
         <p className="leise">Ohne Schwerpunkt behält jede Armee ihre Brigaden.</p>
       )}
     </section>
+  );
+}
+
+// ---------- Vorgaben fürs Gefecht ----------
+
+const PROZENTE = [5, 10, 15, 20, 30, 40, 50];
+type Feld = keyof Vorgabe;
+/** Was eine Armee oder Gruppe tut, ohne dass man danebensteht: ablösen, Verluste begrenzen, Granaten zurückhalten */
+export function Vorgaben({ s, gruppe, armee, knapp }: { s: Steuerung; gruppe?: number; armee?: number; knapp?: boolean }) {
+  const { a } = s;
+  const x = armee === undefined ? undefined : a.armeen[armee];
+  const g = a.gruppen.find((y) => y.id === (gruppe ?? x?.gruppe));
+  const eigen = armee === undefined ? g?.vorgabe : a.fuehrung[armee]?.vorgabe;
+  if (!eigen || (x && x.auftrag !== "front" && x.auftrag !== "linie" && x.auftrag !== "staffel")) return null;
+  const vonGruppe = armee === undefined ? undefined : g?.vorgabe;
+  const wirkt = geltend(eigen, vonGruppe);
+  const setze = (y: Partial<Vorgabe>) => {
+    const vorgabe = { ...eigen, ...y };
+    return welt.tu(
+      armee === undefined
+        ? { typ: "gruppe.vorgabe", gruppe: gruppe as number, vorgabe }
+        : { typ: "armee.vorgabe", armeen: [armee], vorgabe },
+    );
+  };
+  const text = (f: Feld, w: number) =>
+    f === "dann" ? (w === ENDE ? "Angriff beenden" : "Pause machen") : f === "verluste" && w <= 0 ? "ohne Grenze" : `${w} %`;
+  /** Ohne eigene Vorgabe gilt die der Gruppe, ohne beide der übliche Wert */
+  const feld = (name: string, f: Feld, werte: readonly number[], ueblich: number) => {
+    const ohne = vonGruppe && vonGruppe[f] >= 0 ? `Gruppe: ${text(f, vonGruppe[f])}` : `üblich: ${text(f, ueblich)}`;
+    const da = eigen[f] >= 0 && !werte.includes(eigen[f]) ? [...werte, eigen[f]].sort((p, q) => p - q) : werte;
+    return (
+      <Auswahlfeld
+        name={name}
+        wert={eigen[f]}
+        werte={[[-1, ohne], ...da.map((w) => [w, text(f, w)] as const)]}
+        setze={(w) => setze({ [f]: w })}
+      />
+    );
+  };
+  const kosten = (
+    <>
+      {feld("Verlustgrenze", "verluste", vonGruppe && vonGruppe.verluste > 0 ? [0, ...PROZENTE] : PROZENTE, 0)}
+      {wirkt.verluste > 0 && feld("Ist sie erreicht", "dann", [PAUSE, ENDE], PAUSE)}
+      {wirkt.verluste > 0 && (
+        <p className="leise">
+          Hat ein Angriff {wirkt.verluste} % der Soldaten gekostet,{" "}
+          {wirkt.dann === ENDE ? "endet er" : `ruht die Armee ${Math.round(spiel.angriff.verlustPause / 24)} Tage`}.
+        </p>
+      )}
+    </>
+  );
+  if (knapp) return kosten;
+  return (
+    <section>
+      <h3>Vorgaben fürs Gefecht</h3>
+      {feld("Ablösen unter", "abloesen", [20, 30, 40, 50, 60, 70], prozent(spiel.armee.abloesenUnter))}
+      {kosten}
+      {feld("Granatenreserve", "granaten", [0, 10, 20, 30, 40, 50, 70], 0)}
+      <p className="leise">
+        {armee === undefined
+          ? "Gilt für alle Armeen der Gruppe, auch für neue. Eine einzelne Armee darf abweichen."
+          : "Hoch ablösen schont die Truppe, niedrig hält den Druck. Die Granatenreserve bleibt für die Abwehr liegen."}
+      </p>
+    </section>
+  );
+}
+/** Wie nah ein laufender Angriff an seiner Verlustgrenze ist */
+export function Verluststand({ s, id }: { s: Steuerung; id: number }) {
+  const { a } = s;
+  const x = a.armeen[id];
+  const v = a.fuehrung[id]?.vorgabe;
+  if (!x || !v || !x.anlauf[0] || !(x.los || x.pause)) return null;
+  const { verluste } = geltend(v, a.gruppen.find((g) => g.id === x.gruppe)?.vorgabe);
+  if (verluste <= 0) return null;
+  const weg = (x.anlauf[1] / x.anlauf[0]) * 100;
+  return (
+    <>
+      <Balken n="Bis zur Verlustgrenze" wert={1 - weg / verluste} gut={0.5} text={`${Math.max(0, verluste - Math.floor(weg))} %`} />
+      <p className="leise">
+        {x.ruhtBis > a.zeit.stunde
+          ? `Die Grenze von ${verluste} % ist erreicht. Weiter geht es frühestens in ${Math.ceil((x.ruhtBis - a.zeit.stunde) / 24)} Tagen.`
+          : `Dieser Angriff hat bisher rund ${Math.floor(weg)} % der Soldaten gekostet, erlaubt sind ${verluste} %.`}
+      </p>
+    </>
   );
 }
 

@@ -22,7 +22,8 @@ const brigaden = v.pipe(v.array(nr), v.minLength(1), v.maxLength(2000));
 const staffeln = v.pipe(v.array(nr), v.minLength(1), v.maxLength(200));
 const armeen = v.pipe(v.array(nr), v.minLength(1), v.maxLength(200));
 const punkte = v.pipe(v.array(zelle), v.maxLength(400));
-const prozent = zahl(0, 100);
+/** Anteil einer Produktionslinie. Der Stab verteilt auf Zehntel, und wer eine Linie ändert, schickt die übrigen mit. */
+const anteil = v.pipe(v.number(), v.finite(), v.minValue(0), v.maxValue(100));
 const bat = zahl(0, 20);
 const stueck = zahl(0, 20000);
 const vorgabe = v.strictObject({ abloesen: zahl(-1, 95), verluste: zahl(-1, 90), dann: zahl(-1, 1), granaten: zahl(-1, 95) });
@@ -207,7 +208,7 @@ export const aktionSchema = v.variant("typ", [
   v.strictObject({ typ: typ("vorlage.loeschen"), id: nr }),
 
   v.strictObject({ typ: typ("ruestung.stab"), an: v.boolean() }),
-  v.strictObject({ typ: typ("ruestung.linien"), linien: v.pipe(v.array(prozent), v.length(25)) }),
+  v.strictObject({ typ: typ("ruestung.linien"), linien: v.pipe(v.array(anteil), v.length(25)) }),
   v.strictObject({ typ: typ("ruestung.aushebung"), stufe: zahl(0, 3) }),
   /** Mobilmachung: 0 Frieden, 1 Vorrang für Rüstung, 2 Kriegswirtschaft, 3 alles für den Krieg */
   v.strictObject({ typ: typ("industrie.mobil"), stufe: zahl(0, 3) }),

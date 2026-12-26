@@ -731,6 +731,9 @@ export const spiel = {
     lueckeFeindKm: 100, //              und nur, wenn so nah ein Gegner gesichtet ist, erlaubt 0 bis 2000 [sofort]
     entsatzKm: 200, //                  so nah am Kessel muss die Armee für einen Entsatz stehen, erlaubt 0 bis 2000 [sofort]
     luftGeschwader: 2, //               so viele freie Geschwader schlägt er einer Phase ohne Luftunterstützung vor, 0 heißt nie, erlaubt 0 bis 20 [sofort]
+    feuerSpanne: [35, 60], //           zwischen diesen Ständen in Prozent steht ein Gefecht auf der Kippe und Feuer lohnt, erlaubt 0 bis 100 [sofort]
+    feuerJeStunde: 40, //               ab so vielen Schuss je Stunde in Reichweite schlägt er Feuer vor, 0 heißt nie, erlaubt 0 bis 100000 [sofort]
+    feuerStunden: 24, //                so lange soll es dauern, erlaubt 1 bis 1000 [sofort]
     ausblendenTage: 5, //               so lange bleibt ein ausgeblendeter Vorschlag weg, in Spieltagen, erlaubt 0 bis 1000 [sofort]
   },
   /** Spielbare Einführung: eine kleine Partie gegen die KI, nur im Speicher des Geräts */

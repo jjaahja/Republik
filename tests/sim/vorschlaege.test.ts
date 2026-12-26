@@ -79,6 +79,28 @@ describe("Vorschläge des Stabs", () => {
     expect(z.geschwader.filter((g) => g.hand === 2).map((g) => g.id)).toEqual([...x.wer].sort((p, q) => p - q));
   });
 
+  it("nennt ein Gefecht auf der Kippe, wenn Artillerie hinreicht, und gibt auf Wunsch den Feuerbefehl", () => {
+    const { z, r, id } = front();
+    tu(z, r, { typ: "angriff.stopp", armeen: armeen(z, "RUS").map((x) => x.id) });
+    tu(z, r, { typ: "plan.setzen", armeen: [...id], ziele: [haupt("UKR")], haltung: 1, art: 0 });
+    tu(z, r, { typ: "angriff.start", armeen: [...id], in: 0 });
+    const rat = () => aus(z, r).filter((v) => v.art === "gefecht");
+    let t = 0;
+    while (!rat().length && t++ < 240) lauf(z, 1);
+    const v = rat()[0];
+    expect(v?.titel).toMatch(/^Das Gefecht bei .+ steht auf der Kippe$/);
+    const [x] = v?.aktionen ?? [];
+    if (x?.typ !== "armee.feuer") throw new Error("Kein Feuerbefehl");
+    const zelle = x.ziel;
+    // Der Rat steht in der Spanne, die Armee hat freie Artillerie, und danach ist er erledigt
+    expect(v?.zelle).toBe(zelle);
+    expect(sim.viewFor(z, r).gefechte[zelle]).toBeDefined();
+    tu(z, r, x);
+    expect(z.armeen.find((q) => q.id === x.armeen[0])?.feuerziel).toBe(zelle);
+    expect(rat().map((q) => q.zelle)).not.toContain(zelle);
+    expect(rat().flatMap((q) => q.aktionen.flatMap((y) => ("armeen" in y ? y.armeen : [])))).not.toContain(x.armeen[0]);
+  });
+
   it("Ausgeblendetes bleibt weg", () => {
     const { z, ids } = partie(["TUR"]);
     tu(z, ids[0], { typ: "krieg.erklaeren", an: nr("SYR") });

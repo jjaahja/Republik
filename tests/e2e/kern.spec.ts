@@ -448,6 +448,8 @@ test("Operation in Phasen planen, verschieben, starten und eine Phase anhalten",
   await knopf(anna, "2 Brigaden selbst führen").click();
   await knopf(anna, "Neue Armee daraus").click();
   await knopf(anna, "Armee bilden").click();
+  // Danach öffnet sich das Heer von selbst
+  await expect(anna.locator(".armeen button")).toHaveCount(3);
   await tafel(anna, "Heer");
   await knopf(anna, "Operation planen").click();
   await anna.getByLabel("Name der Operation").fill("Pruth");
@@ -567,6 +569,76 @@ test("Operation in Phasen planen, verschieben, starten und eine Phase anhalten",
   await bild(anna, "10-op-bilanz");
   await knopf(anna, "Aus der Liste nehmen").click();
   await expect(knopf(anna, "Operation planen")).toBeVisible();
+  await knopf(anna, "Schließen").click();
+});
+
+test("Gefecht führen: Feuer hierher, Vorgaben setzen, Verlauf nachlesen", async () => {
+  await tafel(anna, "Heer");
+  await anna.locator(".gruppenkopf").first().click();
+  const gruppe = anna.getByRole("complementary", { name: "Armeegruppe" });
+  // Vorgaben gelten für die Gruppe, eine Armee darf abweichen
+  await gruppe.getByLabel("Verlustgrenze").selectOption({ label: "30 %" });
+  await gruppe.getByLabel("Ist sie erreicht").selectOption({ label: "Angriff beenden" });
+  await expect(gruppe).toContainText("Hat ein Angriff 30 % der Soldaten gekostet, endet er");
+  await gruppe.getByLabel("Granatenreserve").selectOption({ label: "10 %" });
+  await gruppe.getByRole("heading", { name: "Vorgaben fürs Gefecht" }).scrollIntoViewIfNeeded();
+  await passt(anna);
+  await bild(anna, "10-vorgaben");
+  await gruppe.locator(".armeen button").first().click();
+  const armee = anna.getByRole("complementary", { name: "Armee" });
+  await expect(armee.getByLabel("Verlustgrenze").locator("option:checked")).toHaveText("Gruppe: 30 %");
+  await armee.getByLabel("Verlustgrenze").selectOption({ label: "50 %" });
+  await expect(armee).toContainText("Hat ein Angriff 50 %");
+  await knopf(anna, "Zurück").click();
+  // Die ganze Gruppe legt ihr Feuer auf eine Stelle, danach wieder vor die eigene Front
+  await knopf(anna, "Feuer zusammenziehen").click();
+  await expect(anna.getByRole("status").filter({ hasText: "Tippe auf den Gegner" })).toBeVisible();
+  await suche(anna, "chișinău");
+  const feuer = anna.getByRole("complementary", { name: "Feuer" });
+  await expect(feuer).toContainText(/\d+ Geschütze frei/);
+  await feuer.getByRole("radio", { name: "12 Std." }).click();
+  await passt(anna);
+  await bild(anna, "10-feuer");
+  await knopf(anna, "Feuer eröffnen").click();
+  await expect(feuer).toContainText("hier noch 12 Stunden");
+  await knopf(anna, "Feuer einstellen").click();
+  await expect(knopf(anna, "Feuer eröffnen")).toBeVisible();
+  // Angreifen und ein laufendes Gefecht öffnen. Manche sind schon vorbei, bis die Partie steht, dann zählt das nächste.
+  await tafel(anna, "Heer");
+  await anna.locator(".gruppenkopf").first().click();
+  await knopf(anna, /^Plan ausführen/).click();
+  await tafel(anna, "Heer");
+  const kampf = anna.locator(".treffer button").filter({ hasText: /Angriff|Abwehr/ });
+  await expect(async () => {
+    await tempo(anna, 4);
+    await expect.poll(() => kampf.count(), { timeout: 30_000, intervals: [50] }).toBeGreaterThan(0);
+    await tempo(anna, 0);
+    expect(await kampf.count()).toBeGreaterThan(0);
+  }).toPass({ timeout: 90_000 });
+  await kampf.first().click();
+  const gefecht = anna.getByRole("complementary", { name: "Gefecht" });
+  await expect(gefecht.getByRole("heading", { name: "Verlauf" })).toBeVisible();
+  await passt(anna);
+  await bild(anna, "10-gefecht");
+  // Danach bleibt das Gefecht mit Ergebnis, Verlusten und Kurve nachlesbar
+  await tafel(anna, "Heer");
+  const entschieden = anna.locator("section").filter({ has: anna.getByRole("heading", { name: "Zuletzt entschieden" }) });
+  await tempo(anna, 4);
+  await expect(entschieden.getByRole("button").first()).toBeVisible({ timeout: 60_000 });
+  await tempo(anna, 0);
+  await entschieden.getByRole("button").first().click();
+  await expect(gefecht).toContainText(/genommen|gehalten|kam nicht durch|als wir vorn lagen/);
+  await expect(gefecht).toContainText("Eigene Verluste");
+  const kurve = gefecht.getByRole("slider", { name: "Verlauf des Gefechts" });
+  await expect(kurve).toHaveAttribute("aria-valuetext", /% für uns$/);
+  await kurve.press("Home");
+  await expect(kurve).toHaveAttribute("aria-valuenow", "0");
+  await passt(anna);
+  await bild(anna, "10-gefecht-ende");
+  await tafel(anna, "Heer");
+  await anna.locator(".gruppenkopf").first().click();
+  const halt = knopf(anna, /^(Angriff|Alle \d+ Angriffe) anhalten$/);
+  if (await halt.count()) await halt.click();
   await knopf(anna, "Schließen").click();
 });
 

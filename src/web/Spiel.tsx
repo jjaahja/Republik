@@ -18,6 +18,8 @@ import { Frieden, schalteRegion } from "./Frieden.tsx";
 import { Einstellungen, Leute, Suche, type Ziel } from "./Fenster.tsx";
 import { datum, datumKurz, uhrzeit } from "./format.ts";
 import { planVon, verschiebeEnde, waehleFront } from "./frontlage.ts";
+import { Feuertafel } from "./Feuer.tsx";
+import { batterienUm, beschiessbar, feuerzeichen } from "./feuerlage.ts";
 import { Gefecht } from "./Gefecht.tsx";
 import type { Ebene, Globus, Tipp } from "./globus/globus.ts";
 import { DICHTE, GELAENDEFARBE, punkt, SEITENFARBE, VERSORGUNG } from "./globus/netz.ts";
@@ -54,6 +56,7 @@ import { useRat } from "./Stab.tsx";
 import { Tempo } from "./Tempo.tsx";
 import { PROBE, Zeichen } from "./teile.tsx";
 import { Auswahl } from "./Verband.tsx";
+import { gefechtBei } from "./verlaufslage.ts";
 import { type Lage, useLage, useTakt, welt } from "./welt.ts";
 
 const GlobusBild = lazy(() => import("./GlobusBild.tsx"));
@@ -108,6 +111,8 @@ function frageText(m: Modus): string {
       return m.vorschau === null ? "Tippe auf das Angriffsziel" : "Übernehmen oder ein anderes Ziel antippen";
     case "eingreif":
       return "Tippe auf den Abschnitt der Front, hinter dem sie bereitstehen soll";
+    case "feuer":
+      return m.plan ? "Tippe auf die Stelle für das Vorbereitungsfeuer" : "Tippe auf den Gegner oder auf ein Gefecht";
     case "zange":
       return "Tippe auf den Treffpunkt hinter dem Gegner";
     case "marsch":
@@ -144,6 +149,7 @@ const TITEL: Record<string, string> = {
   gruppe: "Armeegruppe",
   auswahl: "Auswahl",
   gefecht: "Gefecht",
+  feuer: "Feuer",
   kessel: "Kessel",
   zone: "Luftzone",
   geschwader: "Geschwader",
@@ -463,7 +469,12 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
             { k, a: { besitz, armeen, fronten, linien, operationen, partner, bewegt, zeit, welt: politik }, seiten },
             new Set(armeenIm(tafel, modus, { armeen, operationen, partner })),
             modus,
-            planzeichen({ k, a: { operationen } }, tafel, ebene),
+            [
+              ...planzeichen({ k, a: { operationen } }, tafel, ebene),
+              ...(ebene === "luft" || ebene === "see"
+                ? []
+                : feuerzeichen(k, { armeen, zeit }, new Set(armeenIm(tafel, modus, { armeen, operationen, partner })), tafel)),
+            ],
           )
         : null,
     [k, seiten, besitz, armeen, fronten, linien, operationen, partner, bewegt, zeit, politik, tafel, modus, ebene],
@@ -624,6 +635,14 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
       case "eingreif":
         ok = (await welt.tu({ typ: "armee.eingreif", armee: modus.armeen[0] as number, anker: zelle })).ok;
         break;
+      case "feuer":
+        if (modus.plan) ok = (await welt.tu({ typ: "plan.setzen", armeen: modus.armeen, feuerort: zelle })).ok;
+        else if (!beschiessbar({ k, a, seiten }, zelle))
+          welt.hinweis("Feuer geht nur auf den Gegner oder auf ein Gefecht um eigenes Gebiet.", false);
+        else if (!batterienUm({ k, a, seiten }, zelle).some((x) => modus.armeen.includes(x.id)))
+          welt.hinweis("Keine Artillerie dieser Armeen reicht so weit.", false);
+        else oeffne({ art: "feuer", zelle, armeen: modus.armeen });
+        break;
       case "zange":
         ok = (await welt.tu({ typ: "plan.zange", armeen: modus.armeen, treff: zelle })).ok;
         if (ok) oeffne({ art: "plan", armeen: modus.armeen });
@@ -716,7 +735,7 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     if (modus) {
       // Zeichen stehen auf kleinem Maßstab neben ihrer Zelle: Gemeint ist, was sie zeigen
       const ziel =
-        "armeen" in modus && modus.art !== "ziel"
+        "armeen" in modus && modus.art !== "ziel" && modus.art !== "feuer"
           ? zelle
           : (gefecht ?? marke?.zelle ?? platz?.zelle ?? (schiffe && schiffe.hafen >= 0 ? schiffe.hafen : zelle));
       if (ziel !== null) void antworte(ziel);
@@ -745,6 +764,8 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     else if (gefecht !== null) oeffne({ art: "gefecht", zelle: gefecht });
     else if (unsere.length) oeffne({ art: "auswahl", ids: unsere });
     else if (marke) oeffne({ art: "ort", zelle: marke.zelle });
+    // Zeichen für gewonnenes oder verlorenes Gelände führen zum Gefecht, das es entschied
+    else if (zelle !== null && bewegt[zelle] && gefechtBei(a, zelle)) oeffne({ art: "gefecht", zelle });
     else oeffne(zelle === null ? null : { art: "ort", zelle });
   };
   const rechts = ({ zelle, marke, gefecht, dazu }: Tipp) => {
@@ -852,7 +873,9 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
       case "auswahl":
         return <Auswahl s={x} ids={t.ids} />;
       case "gefecht":
-        return <Gefecht key={t.zelle} s={x} zelle={t.zelle} />;
+        return <Gefecht key={`${t.zelle}/${t.id ?? 0}`} s={x} zelle={t.zelle} id={t.id} />;
+      case "feuer":
+        return <Feuertafel key={`${t.zelle}/${t.armeen.join()}`} s={x} zelle={t.zelle} armeen={t.armeen} />;
       case "kessel":
         return <KesselTafel key={t.id} s={x} id={t.id} />;
       case "operation":
@@ -901,7 +924,7 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
       <Suspense fallback={<div className="globus" />}>
         <GlobusBild
           ebene={ebene}
-          zelle={tafel?.art === "ort" || tafel?.art === "schlag" ? tafel.zelle : null}
+          zelle={tafel?.art === "ort" || tafel?.art === "schlag" || tafel?.art === "feuer" ? tafel.zelle : null}
           fuehrung={fuehrung}
           seiten={seiten}
           besitz={vorschau?.besitz ?? besitz}

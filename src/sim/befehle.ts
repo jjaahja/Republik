@@ -616,8 +616,8 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
       st.stab = a.an;
       return;
     case "ruestung.linien":
-      if (!a.linien.some((x) => x > 0)) throw new Spielfehler("Mindestens eine Linie muss laufen.");
-      setzeLinien(l, ich, [...a.linien] as Vorrat);
+      if (!a.linien.some((x) => x >= 0.1)) throw new Spielfehler("Mindestens eine Linie muss laufen.");
+      setzeLinien(l, ich, a.linien.map((x) => Math.round(x * 10) / 10) as Vorrat);
       st.stab = false;
       return;
     case "ruestung.aushebung":

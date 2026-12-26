@@ -2,6 +2,7 @@
 import { ERREICHT, FAKTOREN, LAEUFT } from "../shared/regeln.ts";
 import type { Berichtsicht } from "../sim/sicht.ts";
 import { datumKurz, zahl } from "./format.ts";
+import { Gefechtsliste } from "./Gefecht.tsx";
 import { wo } from "./lage.ts";
 import { spieldatum } from "./spieldatum.ts";
 import type { Steuerung } from "./steuerung.ts";
@@ -81,6 +82,11 @@ export function Auswertung({ s, id }: { s: Steuerung; id: number }) {
     .filter(([, f]) => Math.abs(f) >= 0.03)
     .sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]));
   const [von, hoch, frueh, spaet] = x.aussicht;
+  const gefechte = Object.entries(a.verlaeufe)
+    .flatMap(([n, y]) =>
+      y.bis >= 0 && y.angriff && y.armeen.includes(x.armee) && y.bis >= x.seit && y.seit <= bis ? [[Number(n), y] as const] : [],
+    )
+    .sort((p, q) => q[1].bis - p[1].bis);
   const am = (h: number) => datumKurz(spieldatum(a.zeit.start, h));
   return (
     <>
@@ -135,6 +141,7 @@ export function Auswertung({ s, id }: { s: Steuerung; id: number }) {
           </>
         )}
       </section>
+      <Gefechtsliste s={s} l={gefechte.slice(0, 8)} titel="Gefechte dieses Angriffs" />
     </>
   );
 }

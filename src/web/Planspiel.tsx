@@ -48,8 +48,11 @@ export function PlanspielTeil({ s, id, o }: { s: Steuerung; id: number; o: Opera
     },
     [],
   );
-  const { armeen, partner, linien } = a;
-  const fuer = useMemo(() => JSON.stringify(planbild(k, o, { armeen, partner, linien })), [k, o, armeen, partner, linien]);
+  const { armeen, partner, linien, fuehrung, gruppen } = a;
+  const fuer = useMemo(
+    () => JSON.stringify(planbild(k, o, { armeen, partner, linien, fuehrung, gruppen })),
+    [k, o, armeen, partner, linien, fuehrung, gruppen],
+  );
   const ort = useMemo(() => {
     const m = new Map<number, string>();
     return (z: number) => {

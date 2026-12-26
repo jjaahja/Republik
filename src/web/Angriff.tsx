@@ -8,7 +8,7 @@ import { armeeWerte, besitzVon, FEIND, FREUND, ICH, kmZwischen, lohnendeZiele, n
 import { zahl } from "./format.ts";
 import { etappenVon, laengeVon } from "./frontlage.ts";
 import { fahrzeit, landeziele, landungsbild, seename, seeText } from "./seelage.ts";
-import { Aussichtsbild, spanne, useAussicht, Zangenplan } from "./Operation.tsx";
+import { Aussichtsbild, spanne, useAussicht, Vorgaben, Zangenplan } from "./Operation.tsx";
 import type { Steuerung } from "./steuerung.ts";
 import { Auswahlfeld, Balken, Knopf, Kopf, Schalter, Wahl, Zaehler, Zeichen } from "./teile.tsx";
 import { AUSGEWOGEN, BREIT, DURCHBRUCH, FESSELN, hatPlan, LANDUNG, landet } from "./plan.ts";
@@ -69,6 +69,7 @@ export function auftrag({ k, a, seiten }: Steuerung, x: ArmeeSicht): string {
         : wo(k, x.ziel);
   const gesamt = x.erreicht + zieleVon(x).length;
   const etappe = gesamt > 1 ? `, Etappe ${x.erreicht + 1} von ${gesamt}` : "";
+  if (x.pause && x.ruhtBis > jetzt) return `Pause wegen hoher Verluste, weiter in ${std(x.ruhtBis - jetzt)}: ${ziel}${etappe}`;
   if (x.pause) return `Sammelt sich, dann weiter: ${ziel}${etappe}`;
   if (x.los) return `Greift an: ${ziel}${etappe}`;
   const nr = Number(Object.keys(a.armeen).find((n) => a.armeen[n] === x));
@@ -284,6 +285,8 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
     .map(([n, x]) => [Number(n), x.name] as const)
     .filter(([n]) => !ids.includes(n) && !andere.some((x) => x[0] === n));
   const partner = [...andere, ...sonst];
+  // -2: Die Armeen haben verschiedene Stellen gewählt
+  const ort = l.every(([, x]) => x.feuerort === erste.feuerort) ? erste.feuerort : -2;
   const vonSee = l.every(([, x]) => landet(x));
   // Fürs Fesseln und für Landungen ist die Rechnung nicht geeicht, für Linien nur je Armee und bis zur nächsten
   const rechnet = !vonSee && (!streifen.size || ids.length === 1) && l.every(([, x]) => x.art <= BREIT);
@@ -484,6 +487,20 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
         <p className="leise">
           Artillerie zerschlägt vorher Stellungen und ermüdet die Verteidiger. Das kostet Granaten und verrät den Angriff.
         </p>
+        {l.some(([, x]) => x.feuer > 0) && !vonSee && (
+          <>
+            <p className="regler">
+              <span>Feuer auf</span>
+              <strong>{ort === -1 ? "die ganze Front" : ort < -1 ? "verschiedene Stellen" : wo(k, ort)}</strong>
+            </p>
+            <div className="reihe">
+              <Knopf tu={() => s.frage({ art: "feuer", armeen: ids, plan: true })}>
+                {ort >= 0 ? "Andere Stelle wählen" : "Auf eine Stelle zusammenziehen"}
+              </Knopf>
+              {ort !== -1 && <Knopf tu={() => setze({ feuerort: -1 })}>Auf die ganze Front</Knopf>}
+            </div>
+          </>
+        )}
       </section>
       <section>
         <h3>Während des Angriffs</h3>
@@ -527,6 +544,7 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
             {danach >= 0 && <p className="leise">{DANACHTEXT[danach]}</p>}
           </>
         )}
+        {l.length === 1 && <Vorgaben s={s} armee={ids[0] as number} knapp />}
         {l.length === 1 && hatPlan(erste) && <Balken n={erste.los ? "Schwung" : "Vorbereitung"} wert={erste.plan} gut={0.5} />}
       </section>
     </>

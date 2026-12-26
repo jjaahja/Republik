@@ -15,7 +15,10 @@ export type Tafel =
   | { art: "gruppe"; id: number }
   /** Einzelne Brigaden, von Hand geführt */
   | { art: "auswahl"; ids: number[] }
-  | { art: "gefecht"; zelle: number }
+  /** Laufendes Gefecht um diese Zelle, sonst das jüngste dort. id: ein bestimmtes, auch beendetes */
+  | { art: "gefecht"; zelle: number; id?: number }
+  /** Artillerie auf eine Stelle zusammenziehen, diese Armeen sind vorausgewählt */
+  | { art: "feuer"; zelle: number; armeen: number[] }
   | { art: "plan"; armeen: number[] }
   | { art: "heer" }
   /** Operation in Phasen, eine davon aufgeklappt */
@@ -62,6 +65,8 @@ export type Modus =
   | { art: "ziel"; armeen: number[]; vorschau: number | null; see?: boolean }
   /** Abschnitt, hinter dem die Eingreifreserve wartet */
   | { art: "eingreif"; armeen: number[] }
+  /** Stelle für zusammengezogenes Feuer, plan: nur für das Vorbereitungsfeuer */
+  | { art: "feuer"; armeen: number[]; plan?: boolean }
   /** Treffpunkt zweier Armeen hinter dem Gegner */
   | { art: "zange"; armeen: [number, number] }
   | { art: "marsch"; brigaden: number[]; dann: boolean }
@@ -113,7 +118,7 @@ export function armeenIm(tafel: Tafel | null, modus: Modus | null, a: Pick<Ansic
   if (modus && "armeen" in modus) return modus.armeen;
   if (modus || !tafel) return [];
   if (tafel.art === "armee") return tafel.id ? [tafel.id] : [];
-  if (tafel.art === "plan") return tafel.armeen;
+  if (tafel.art === "plan" || tafel.art === "feuer") return tafel.armeen;
   if (tafel.art === "operation" || tafel.art === "einsatz")
     return (a.operationen[tafel.art === "einsatz" ? tafel.operation : tafel.id]?.phasen ?? [])
       .filter((_, nr) => tafel.phase === undefined || tafel.phase === nr)

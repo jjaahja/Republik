@@ -10,7 +10,9 @@ import { zahl } from "./format.ts";
 import { type ArmeeWerte, armeeWerte, bilanzVon, FEIND, wo } from "./lage.ts";
 import { Angriffe } from "./Auswertung.tsx";
 import { General, Regeln, Verteidigung } from "./Fuehrung.tsx";
-import { Bereitschaft, Kesselliste, Schwerpunkt } from "./Operation.tsx";
+import { Artillerie } from "./Feuer.tsx";
+import { Gefechtsliste } from "./Gefecht.tsx";
+import { Bereitschaft, Kesselliste, Schwerpunkt, Verluststand, Vorgaben } from "./Operation.tsx";
 import { Schlachtplan } from "./Schlachtplan.tsx";
 import { einsatzVon, Operationsliste } from "./Unternehmen.tsx";
 import { Vorschlagsliste } from "./Stab.tsx";
@@ -77,6 +79,7 @@ export function Heer({ s }: { s: Steuerung }) {
       </section>
       <Operationsliste s={s} />
       <Angriffe s={s} />
+      <Gefechtsliste s={s} l={beendete(a).slice(0, 4)} titel="Zuletzt entschieden" />
       <Aufstellen s={s} imAufbau={imAufbau} />
       <Vorlagen s={s} />
     </>
@@ -105,6 +108,10 @@ function Armeen({ s, l }: { s: Steuerung; l: ArmeeZeile[] }) {
     </ul>
   );
 }
+const beendete = (a: Steuerung["a"]) =>
+  Object.entries(a.verlaeufe)
+    .flatMap(([n, x]) => (x.bis >= 0 ? [[Number(n), x] as const] : []))
+    .sort((x, y) => y[1].bis - x[1].bis || y[0] - x[0]);
 /** Wie der Krieg gerade läuft: Gelände der letzten Tage und die Gefechte, die am schlechtesten stehen */
 function Front({ s, armeen }: { s: Steuerung; armeen: number[] }) {
   const { a, k } = s;
@@ -252,6 +259,8 @@ export function Gruppe({ s, id }: { s: Steuerung; id: number }) {
         <Balken n="Eingegraben" wert={mittel(T.grab)} />
       </section>
       <Schwerpunkt s={s} id={id} />
+      <Artillerie s={s} armeen={ids} />
+      <Vorgaben s={s} gruppe={id} />
       <Verteidigung s={s} armeen={ids} />
       <section>
         <h3>Armeen</h3>
@@ -465,6 +474,8 @@ export function Armee({ s, id }: { s: Steuerung; id: number }) {
           )}
           <Schlachtplan s={s} armeen={[id]} />
           <Befehle s={s} id={id} x={x} />
+          <Artillerie s={s} armeen={[id]} />
+          <Vorgaben s={s} armee={id} />
           <Regeln s={s} id={id} x={x} />
           <Verteidigung s={s} armeen={[id]} />
         </>
@@ -550,6 +561,7 @@ function Befehle({ s, id, x }: { s: Steuerung; id: number; x: ArmeeSicht }) {
           <p className="leise">Der Vorteil aus der Vorbereitung schwindet mit jeder Stunde Angriff.</p>
         </>
       )}
+      <Verluststand s={s} id={id} />
       <div className="reihe">
         {x.auftrag === "front" ? (
           <Knopf tu={() => s.oeffne({ art: "plan", armeen: [id] })}>Einzelne Ziele, Zeitplan, Art</Knopf>

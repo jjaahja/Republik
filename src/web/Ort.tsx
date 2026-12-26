@@ -9,6 +9,7 @@ import { dollar, menschen, zahl } from "./format.ts";
 import { besitzVon, FEIND, FREUND, gemeldet, nameVon, rechtVon, wo } from "./lage.ts";
 import { batterien, maschinen, ZIELARTEN, zielartenVon } from "./luftlage.ts";
 import { eigeneFlotten, klassenText, schiffe, summe } from "./seelage.ts";
+import { ausgang, kurveVon, gefechtBei } from "./verlaufslage.ts";
 import type { Steuerung } from "./steuerung.ts";
 import { Knopf, Kopf, Wert } from "./teile.tsx";
 import { welt } from "./welt.ts";
@@ -46,6 +47,8 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
   const fremdeSchiffe = Object.values(a.fremdeFlotten).filter((x) => x[1] === i);
   const schaden = (a.schaeden[i] ?? []).flatMap((x, art) => (x > 0 ? [`${ZIELARTEN[art]} ${x} %`] : []));
   const angreifbar = zielartenVon(s, i).length > 0;
+  const gefecht = gefechtBei(a, i);
+  const verlauf = a.verlaeufe[gefecht];
   const armeen = [...new Set(hier.map(([, t]) => t[T.armee] as number))];
   return (
     <>
@@ -201,6 +204,13 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
               );
             })}
           </ul>
+        )}
+        {verlauf && (
+          <Knopf tu={() => s.oeffne({ art: "gefecht", zelle: i, id: gefecht })}>
+            {verlauf.bis < 0
+              ? "Laufendes Gefecht ansehen"
+              : `Letztes Gefecht: ${ausgang(verlauf, kurveVon(a, gefecht).at(-1)?.[1] ?? 50)[0]}`}
+          </Knopf>
         )}
         <dl className="werte">
           <Wert n="Ort">{wo(k, i)}</Wert>
