@@ -270,7 +270,7 @@ Festgelegt am 26.12.2026, bevor der Feuerbefehl gemessen war. Eine Armee mit run
 
 ## Ergebnis
 
-Stand Phase 10 bei Bergkarabach, Kesselschlacht, Ausbruch mit Entsatz und den Kriegsenden, sonst Phase 7. In Phase 10 liefen alle 20 Szenarien erneut: Außer den unten genannten Werten blieb alles im Band. Je Szenario drei Startwerte, sofern nicht anders angegeben. Nachmessen: `npm run realismus -- 3`.
+Stand Phase 10 bei Bergkarabach, Kesselschlacht, Ausbruch mit Entsatz und den Kriegsenden, sonst Phase 7. In Phase 10 liefen alle 20 Szenarien erneut: Außer den unten genannten Werten blieb alles im Band. In Phase 15 liefen alle 21 Szenarien erneut, mit drei Startwerten, vier davon mit zwölf: Neben dem Band lagen nur schon bekannte Werte. Das sind Falkland (68 statt 60 Tage), der Ausbruch aus dem Kessel (einmal 39,6 statt 40 %), der Einbruch mit Reserve (3 von 12 Läufen, vorher 1 von 12) und Bergkarabach (im Mittel 187 statt 200 schwere Geräte, 11 von 12 Läufen darunter, vorher 199 und 6 von 12). Je Szenario drei Startwerte, sofern nicht anders angegeben. Nachmessen: `npm run realismus -- 3`.
 
 | Szenario | Messung | Urteil |
 |---|---|---|
@@ -303,6 +303,8 @@ Stand Phase 10 bei Bergkarabach, Kesselschlacht, Ausbruch mit Entsatz und den Kr
 | Untergang einer Atommacht | In zehn von zehn Läufen steigt Pakistan ab Tag 9 oder 10 einzeln durch die Stufen bis zur letzten Warnung. Indien stellt den Krieg ein, die Leiter sinkt wieder auf null. Kein Schlag | erfüllt
 | Dauertest | 40 Partien der KI über je ein Jahr: 24 bis 54 Kriege je Partie, **kein Atomschlag** | erfüllt |
 
+**Wiederholt in Phase 15:** 40 Partien und acht mit erzwungenen Kriegen zwischen Atommächten, je ein Jahr. Kein Atomschlag, keine Drohung.
+
 **Zum Dauertest:** In den 40 Partien wurde auch kein einziges Mal gedroht, denn keine Atommacht geriet in Gefahr. Zehn weitere Partien in Phase 6 mit einem erzwungenen Krieg je Partie (Indien und Pakistan, Russland und Polen, China und Indien, Nord- und Südkorea, Israel und Ägypten) blieben ebenfalls ohne Schlag und ohne Drohung. In acht einzeln verfolgten Kriegen dieser Art endeten sieben nach 64 bis 86 Tagen, keine Seite verlor mehr als 2 % ihrer Einwohner. Die Leiter selbst prüft deshalb nur das Szenario „Untergang einer Atommacht“ und die Regeltests. Dass die KI beim vollständigen Untergang zuschlagen kann, ist gewollt.
 
 **Zur Aussicht:** 1.963 Angriffe auf 60 Startwerten, die beim Einstellen nicht dabei waren, 22 % davon gelungen. Nachmessen: `node scripts/aussicht.ts 101 160`.
@@ -324,6 +326,14 @@ Die Spanne enthielt in jeder Gruppe die tatsächliche Quote. Hohe Werte sind ung
 | Gelungen | 1 % | 8 % | 32 % | 48 % (66 Fälle) | 81 % |
 
 Alle Angriffe auf Orte mit 50 bis 70 % Aussicht: im Mittel 60 % angezeigt, 59 % gelungen. **Die alten Gewichte bleiben:** Neue, auf 60 Startwerten eingestellt, waren auf den übrigen 40 nicht messbar besser und hätten das Verhalten der KI verändert. Bei Linien ist die Anzeige um 60 % etwas zu günstig, auch dort half neues Einstellen in der Fünferprobe nicht. Die Fallzahl ist dort klein.
+
+**Nachgeprüft in Phase 15**, seit die KI in der Abwehr Feuer zusammenzieht: 1.427 Angriffe auf Orte und 1.249 auf Linien, 44 neue Startwerte (401 bis 444).
+
+| Angezeigt, Orte | 5 % | 14 % | 25 % | 35 % | 45 % | 55 % | 64 % | 75 % | 86 % |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Gelungen | 4 % | 10 % | 27 % | 30 % | 41 % | 49 % | 62 % | 74 % | 80 % |
+
+Bei 50 bis 70 % Aussicht: Orte 59 % angezeigt und 54 ± 9 % gelungen (112 Fälle), also im Band. Linien 59 % angezeigt und 46 ± 16 % gelungen, bei nur 41 Fällen. Die Anzeige bleibt dort wie schon in Phase 10 eher zu günstig. Die Gewichte wurden nicht geändert.
 
 **Zur Kesselschlacht in Phase 7:** Zehn ukrainische Brigaden in einem geschlossenen Ring. Zwei Dinge entstanden erst nach dem ersten Lauf: Wer sich zu Fuß durchschlägt, zählt als entkommen (vorher zählten nur ganze Brigaden, das ergab null), und der Anteil `sickernAnteil` stieg von 0,5 auf 0,6. **Als Verband kam keine Brigade durch**, alle Entkommenen sind Leute ohne Gerät. Auf acht unbenutzten Startwerten lagen zwei Kessel mit 9 und 10 Tagen unter dem Band und ein Ausbruch mit 34 %.
 
@@ -444,6 +454,20 @@ Die Abweichung aus Phase 1, dass beide Seiten in der Ukraine gleich viel verlier
 
 Ausgewertet wurden Zusammenfassungen der Suchmaschine, nicht jeder Artikel im Volltext.
 
+## Fähigkeiten der KI (Phase 15)
+
+Auch das ist keine Bandbreite, sondern ein Vergleich: Derselbe Spielstand läuft einmal mit und einmal ohne die Fähigkeit weiter. Angaben mit doppeltem Standardfehler. Festgelegt vor der Messung: Was messbar nichts bringt oder schadet, bleibt aus. Eingestellt wurde auf den Startwerten 1 bis 32, entschieden auf 33 bis 96.
+
+| Fähigkeit | Messung auf unbenutzten Startwerten | Entscheidung |
+| --- | --- | --- |
+| Feuer zusammenziehen, Abwehr und Angriff | 275 Angriffe je Art: Angreifer verlieren 230 ± 150 (angekündigt) und 160 ± 70 Leute mehr (überraschend), rund 7 %. Beim Gelände kein Unterschied. Ukrainische Verluste im Stellungskrieg in vier von zwölf Läufen über dem Band | nur Abwehr |
+| Feuer nur in der Abwehr | 286 Angriffe je Art: Bei überraschenden verliert der Verteidiger 140 ± 120 Leute weniger, rund 2 %, und der Angreifer 70 ± 70 mehr, rund 3 %. Bei angekündigten kein gesicherter Unterschied. Stellungskrieg in zwölf von zwölf Läufen im Band | **an**, der Nutzen ist klein |
+| Vorbereitungen deuten | 275 angekündigte Angriffe: 0,05 ± 0,18 Zellen weniger verloren, das Ziel fiel gleich oft | aus |
+| Operationen in Phasen | 80 Kriege mit Operation: 1,9 ± 2,3 Zellen weniger Gewinn, beide Seiten verlieren rund 9 % weniger Leute. Zwei weitere Bauarten auf 65 bis 96 ebenfalls ohne Vorteil | aus |
+| Verlustgrenze | 192 Kriege: bei 10 % 0,15 ± 0,36 und bei 5 % 0,32 ± 0,49 Zellen weniger, keine gesparten Verluste. Nur auf den Startwerten 1 bis 16 gemessen | aus |
+
+Warum Deuten wenig hilft, ist nicht gemessen. Vermutung: Die Reserve umfasst meist 10 bis 15 Brigaden, kleine Fronten haben keine, und der Generalstab verschiebt schon ohne Warnung Kräfte zu bedrohten Stellen. Nachmessen: `node scripts/gegner.ts 33 64 deutet roh.jsonl`, für Angriffe der KI mit `angriff` am Ende.
+
 ## Planspiel (Phase 12)
 
 Das Planspiel ist keine Bandbreite, sondern eine Vorhersage. Geprüft wird, ob sie stimmt: Simulierte Operationen werden erst aus der eigenen Ansicht durchgespielt, danach laufen sie wirklich. 234 Operationen auf 15 Startwerten, die beim Bauen nicht dabei waren (10 bis 14, 20 bis 24, 30 bis 34), 16 % der Armeen erreichten ihr Ziel.
@@ -478,3 +502,5 @@ Dazwischen ist es unsicher: Von 14 Armeen mit 51 bis 72 % kamen nur 2 an. Das si
 | Vorhersage im untersten Bereich | | 4 % angezeigt, 4 % eingetreten |
 
 Mittlere Werte sagen weiter wenig: Von 19 Armeen mit 32 bis 70 % kamen 8 an, ohne erkennbare Ordnung. Nachmessen: `node scripts/planspiel.ts 301 312 roh.jsonl feuer`.
+
+**Stichprobe in Phase 15,** seit die KI in der Abwehr Feuer zusammenzieht: 55 Operationen mit 122 Armeen (Startwerte 401 bis 404), 10 % am Ziel. Brier 0,096 bei der Aussicht und 0,047 beim Planspiel, AUC 0,86 und 0,85. Hohe Werte der Aussicht waren hier deutlich zu günstig (84 % angezeigt, eine von fünf Armeen kam an), bei sehr wenigen Fällen.

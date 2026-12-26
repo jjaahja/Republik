@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Die Phasen 0 bis 14 sind gebaut.** Freigegeben ist noch Phase 15. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
+**Die Phasen 0 bis 15 sind gebaut.** Eine weitere ist nicht freigegeben. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -21,7 +21,27 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 12. Große Operationen | Operation in Phasen, Zeitleiste, Planspiel, gemeinsam mit Verbündeten | Mehrere Armeegruppen lassen sich als Ganzes planen, vorher durchspielen und führen | gebaut |
 | 13. Luft und See im selben Plan | Luftunterstützung, Fernschläge und Landungen als eigene Zeilen der Zeitleiste | Eine Operation führt Heer, Luft und See gemeinsam | gebaut |
 | 14. Gefechte führen | Verlauf je Gefecht, Feuer auf eine Stelle zusammenziehen, Vorgaben für Ablösung und Verluste je Armeegruppe | Man sieht, wann und warum ein Gefecht kippte, und kann es rechtzeitig beeinflussen | gebaut |
-| 15. Ein Gegner, der mitdenkt | Die KI plant Operationen in Phasen mit Luft und Fernschlägen, zieht Feuer zusammen, achtet auf Verluste und deutet Vorbereitungen | Wer vor einer KI aufmarschiert, trifft auf Reserven, und sie greift selbst mit Plan an | freigegeben, als Nächstes |
+| 15. Ein Gegner, der mitdenkt | Die KI zieht Feuer zusammen, deutet Vorbereitungen, plant Operationen in Phasen und achtet auf Verluste | Wer vor einer KI aufmarschiert, trifft auf Reserven, und sie greift selbst mit Plan an | **nur teilweise erreicht:** Abwehrfeuer ist an, der Rest gebaut, aber ohne messbaren Nutzen und deshalb aus |
+
+## Phase 15: Ergebnis
+
+**Das Ziel ist nur zum kleinen Teil erreicht.** Vorher war festgelegt: Was der KI messbar nichts bringt, bleibt aus. Drei von vier Fähigkeiten fielen durch.
+
+- [x] **Abwehrfeuer, an:** Steht ein Abwehrgefecht nach ihrer eigenen Schätzung auf der Kippe, zieht die KI freie Artillerie zusammen, mit derselben Granatenreserve und denselben Grenzen wie ein Mensch. Der Nutzen ist klein: Bei überraschenden Angriffen verliert der Angreifer rund 3 % mehr und der Verteidiger rund 2 % weniger Leute, beim Gelände ändert sich nichts Messbares
+- [x] **Vorbereitungen deuten, aus:** Die KI erkennt gemeldeten Aufmarsch, Artilleriefeuer und verratene Pläne und verlegt ihre Reserve. Regeln und Tests stimmen, sie hält damit aber nicht mehr Gelände
+- [x] **Operationen in Phasen, aus:** Fesseln, Hauptstoß und Ausweiten mit Luft und Fernschlägen. Beide Seiten verlieren weniger, Gelände gewinnt sie keines dazu. Sechs Bauarten gemessen
+- [x] **Verlustgrenze, aus:** Sie spart nichts
+- [x] Jede Fähigkeit ist in `spiel.config.ts` unter `ki` einzeln schaltbar, neues Messskript `scripts/gegner.ts`, alle Zahlen in `REALISMUS.md`
+- [x] `SCHEMA` 17, Spielstände von `SCHEMA` 16 laufen weiter, Test vorhanden
+- [x] Alles aus: drei Partien über je 120 Tage enden Bit für Bit wie in Phase 14
+
+**Prüfungen:** Dauertest über 48 Partien ohne Atomschlag. Bei 50 bis 70 % Aussicht gelingen 54 von 100 Angriffen auf Orte (angezeigt 59). Alle 21 Szenarien erneut gelaufen, daneben liegen nur schon bekannte Werte, Bergkarabach allerdings öfter als vorher (`REALISMUS.md`). Planspiel an 55 Operationen nachgemessen: Fehler (Brier) 0,047 gegen 0,096 bei der Aussicht. Rechenzeit je Tick unverändert (5,3 und 5,5 ms gegen 5,4 und 5,4 ms).
+
+**Dabei gefunden:** Der Test „KI vor dem Untergang“ hing an einem einzigen Zufallswurf. Das frühe Angebot kommt mit und ohne Abwehrfeuer in 12 von 16 Partien. Der Test prüft die Regel jetzt ohne Zufall.
+
+**Tests:** 312 für Regeln und Karte, 21 für den Server, 56 Browserschritte bei 360 und 1280 px.
+
+**Offen aus Phase 15:** Ein Gegner, der einen Aufmarsch wirklich beantwortet und in Phasen besser angreift, fehlt weiterhin. Ob sich die KI klug anfühlt, zeigt erst eine Runde mit Menschen.
 
 ## Phase 14: Ergebnis
 
@@ -401,7 +421,7 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die beim Ziehen der Karte die Bildrate anzeigt.
 - **Rechenzeit auf Cloudflare** ist nicht gemessen. Das geht erst mit einem Deploy.
 - **Langer Krieg:** Der späte Einbruch der ukrainischen Front aus Phase 6 trat in Phase 7 mit acht Startwerten nicht mehr auf (1 bis 3 Zellen in einem Jahr). Ob er ganz verschwunden ist, lässt sich aus acht Läufen nicht sagen.
-- **Werte knapp neben dem Band:** je einmal in drei Läufen russische Schiffe (16 statt höchstens 15) und armenische Gerätverluste (199 statt mindestens 200). Kessel, Eingreifreserve und Kriegsenden streuen auf unbenutzten Startwerten ebenfalls über den Rand (`REALISMUS.md`).
+- **Werte neben dem Band:** Armenische Gerätverluste liegen im Mittel bei 187 statt mindestens 200, in 11 von 12 Läufen darunter. Falkland, Kessel und Eingreifreserve streuen über den Rand (`REALISMUS.md`).
 - **Schluss einer Partie durch Atomkrieg** ist mit gestellten Spielständen und in Regeltests geprüft, nicht in einer Runde mit echten Menschen.
 - **Sehr große Weltkriege:** Mit 20 kriegführenden Staaten liegen die langsamsten Ticks an der Grenze von 25 ms, mit 50 je nach Tagesform der Maschine mit 26 bis 36 ms darüber.
 - **Apps** liefen noch auf keinem echten Handy, keinem Windows- und keinem Mac-Rechner.
@@ -429,3 +449,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **26.12.2026:** Phase 14 gebaut: Verlauf je Gefecht, zusammengezogenes Feuer, Vorgaben je Armeegruppe.
 - **26.12.2026:** Phase 13 gebaut: Luft, Fernschläge und Flotten in Operationen, Vorschlag des Stabs dazu.
 - **26.12.2026:** Phase 12 gebaut: Operationen in Phasen, Zeitleiste, Planspiel, gemeinsame Operationen.
+- **26.12.2026:** Phase 15 gebaut: Die KI zieht in der Abwehr Feuer zusammen. Deuten, Operationen in Phasen und Verlustgrenze sind fertig, aber ohne messbaren Nutzen und deshalb aus.

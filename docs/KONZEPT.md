@@ -241,4 +241,7 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W127 | Ohne Vorgabe gilt alles wie bisher. Eine Vorgabe der Armee geht vor, sonst gilt die der Gruppe, sonst die übliche | Die neuen Felder sind freiwillig, wer sie nicht kennt, verliert nichts |
 | W128 | Ist die Verlustgrenze erreicht, macht die Armee eine Pause oder beendet den Angriff, je nach Wahl. Üblich ist die Pause | Ein Angriff soll nicht still verschwinden |
 | W129 | Der Stab schlägt Feuer nur vor, wenn ein eigenes Gefecht zwischen 35 und 60 % steht und eine Armee genug freie Rohre und Granaten in Reichweite hat | Bei klaren Gefechten ändert Feuer wenig |
-| W130 | Die KI nutzt Feuerbefehle und Vorgaben noch nicht | So blieb ihr Verhalten in Phase 14 Bit für Bit gleich. Phase 15 holt es nach |
+| W130 | Die KI zieht Feuer zusammen, aber nur in der Abwehr, auf Gefechte zwischen 35 und 60 % ihrer eigenen Schätzung | Angriffsfeuer trieb die Verluste im Stellungskrieg in vier von zwölf Läufen über das Band, ohne ihr Gelände zu bringen |
+| W131 | Vorbereitungen deuten, Operationen in Phasen und Verlustgrenze kann die KI, sie sind aber ab Werk aus (`ki.deutet`, `ki.plantOperationen`, `ki.verlustgrenze`) | Vorher festgelegte Regel: Was messbar nichts bringt, bleibt aus. Keines der drei half ihr auf unbenutzten Startwerten |
+| W132 | Die KI deutet nur, was ein Mensch auch sähe: gemeldete Truppen, Artilleriefeuer mit Warnung und Pläne, die ein eigenes Netz verrät. Wächst der Gegner überall gleich, zählt das nicht | Sonst gäbe es zu Kriegsbeginn überall Alarm |
+| W133 | Übernimmt ein Mensch einen Staat der KI, fallen deren Vorgaben für seine Armeen weg | Niemand soll Grenzen erben, die er nicht gesetzt hat |
