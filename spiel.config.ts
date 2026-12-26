@@ -110,9 +110,41 @@ export const spiel = {
     feuerOrgaRest: 0.35, //             tiefer drückt Feuer allein die Kampffähigkeit nicht, erlaubt 0 bis 1 [sofort]
     feuerStellung: 0.0004, //           Teil der Stellung, den ein Schuss der getroffenen Brigade nimmt, erlaubt 0 bis 0.1 [sofort]
     feuerBau: 0.008, //                 Punkte von 100, die ein Schuss vom Ausbau der Zelle nimmt, erlaubt 0 bis 1 [sofort]
+    verlustPause: 72, //                so viele Stunden ruht ein Angriff, der seine Verlustgrenze erreicht hat, erlaubt 1 bis 1000 [sofort]
     haltenOrga: 0.02, //                „Halten um jeden Preis“ weicht erst hier statt bei rueckzugOrga, erlaubt 0 bis 0.9 [sofort]
     gefechtEnde: 3, //                  so viele Stunden ohne Angriff, dann gilt ein Gefecht als beendet, erlaubt 1 bis 100 [sofort]
     gelaendeStunden: 72, //             so lange zeigt die Karte Geländegewinne und -verluste, erlaubt 0 bis 1000 [sofort]
+  },
+
+  /** Feuer zusammenziehen: Die Artillerie einer Armee schießt auf eine gewählte Stelle, mit den Werten feuer… aus „angriff“ */
+  feuer: {
+    reichweite: 2, //                   in Zellen von rund 45 km, erlaubt 1 bis 4 [sofort]
+    anteilFern: 0.3, //                 über mehr als eine Zelle schießt nur dieser Teil, das ist die Raketenartillerie, erlaubt 0 bis 1 [sofort]
+    verlustJeGranate: 0.12, //          Verluste je wirksamem Schuss, erlaubt 0 bis 1 [sofort]
+    wirkung: 2.4, //                    so viel stärker zermürbt er als Vorbereitungsfeuer auf breiter Front, erlaubt 0 bis 50 [sofort]
+    saettigung: 100, //                 bei so vielen Schuss je Stunde auf eine Stelle bringt jeder nur noch halb so viel, erlaubt 1 bis 100000 [sofort]
+    angreiferOffen: 1.6, //             wer angreift, liegt ohne Deckung im Feuer, erlaubt 0.1 bis 10 [sofort]
+    reserve: 0.2, //                    ohne eigene Vorgabe endet ein Feuerbefehl bei diesem Teil des Granatenvorrats, erlaubt 0 bis 1 [sofort]
+    hoechstensStunden: 72, //           so lange gilt ein Feuerbefehl höchstens, erlaubt 1 bis 1000 [sofort]
+    gegenGranaten: 0.3, //              Schuss je Geschütz und Stunde, mit denen der Gegner die gebündelten Batterien bekämpft, erlaubt 0 bis 50 [sofort]
+    gegenVerlust: 0.004, //             Geschütze, die ein solcher Schuss kostet, erlaubt 0 bis 1 [sofort]
+    bedienung: 4, //                    Verluste je zerstörtem Geschütz, erlaubt 0 bis 50 [sofort]
+    warnpause: 24, //                   so lange gilt eine Warnung des Gegners vor derselben Stelle, erlaubt 0 bis 1000 [sofort]
+  },
+
+  /** Verlauf je Gefecht: Kurve und Wendepunkte, nur wenn ein Mensch beteiligt ist */
+  verlauf: {
+    punkte: 48, //                      so viele Punkte hat eine Kurve höchstens, danach wird sie gröber, erlaubt 8 bis 500 [sofort]
+    alleStunden: 3, //                  so oft wird nach Gründen gesucht, erlaubt 1 bis 100 [sofort]
+    wendepunkte: 24, //                 so viele bleiben je Gefecht stehen, erlaubt 1 bis 200 [sofort]
+    abStunden: 6, //                    kürzere Gefechte ohne Ergebnis bleiben nicht nachlesbar, erlaubt 0 bis 1000 [sofort]
+    kippt: 0.08, //                     so weit über der Mitte liegt eine Seite klar vorn, erlaubt 0 bis 0.45 [sofort]
+    kipptGrund: 0.08, //                so stark muss sich ein Grund dafür bewegt haben, erlaubt 0 bis 5 [sofort]
+    /**
+     * Änderung der Kampfkraft, ab der ein Grund als Wendepunkt gilt (0.1 = rund 10 %): Vorbereitung, Stellungen, Himmel, Aufklärung,
+     * Frontdrohnen, danach je Angreifer und Verteidiger Granaten, Vorrat, Brigaden, Kampffähigkeit, zusammengezogenes Feuer
+     */
+    schwelle: [0.12, 0.2, 0.12, 0.08, 0.15, 0.2, 0.2, 0.25, 0.25, 0.25, 0.25, 0.7, 0.7, 0.5, 0.5], // erlaubt 0.01 bis 10 [sofort]
   },
 
   bewegung: {
@@ -741,6 +773,7 @@ export const spiel = {
     etappenJeArmee: 6, //               Ziele nacheinander in einem Angriffsplan, erlaubt 1 bis 20 [sofort]
     regelnJeArmee: 4, //                Wenn-dann-Befehle, erlaubt 0 bis 20 [sofort]
     berichteJeStaat: 12, //             so viele abgeschlossene Operationen bleiben nachlesbar, erlaubt 0 bis 200 [sofort]
+    gefechteJeStaat: 24, //             so viele beendete Gefechte bleiben nachlesbar, erlaubt 0 bis 200 [sofort]
     armeenJeStaat: 40, //               erlaubt 1 bis 200 [sofort]
     vorlagenJeStaat: 12, //             erlaubt 3 bis 50 [sofort]
     meldungenJeStaat: 60, //            erlaubt 5 bis 500 [sofort]

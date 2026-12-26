@@ -1,4 +1,5 @@
 /** Wie die KI Kräfte bündelt: Schwerpunkt, Eingreifreserve, Zange, Kessel. Bündelung und Reserve gehören zusammen, sonst reißt die eigene Front. */
+import { ohneVorgabe } from "../shared/vorgaben.ts";
 import { ANGRIFF } from "../shared/generaele.ts";
 import { offen, type Operation } from "../shared/operationen.ts";
 import { gewarnt } from "./abschreckung.ts";
@@ -92,7 +93,7 @@ export function waehleSchwerpunkt(l: Lage, s: number, an: readonly Armee[]): Arm
   }
   if (!g) {
     if (l.z.gruppen.filter((x) => x.staat === s).length >= l.r.c.grenzen.gruppenJeStaat) return undefined;
-    g = { id: ++l.z.zaehler, staat: s, name: NAME, schwer: 0, stufe: 0 };
+    g = { id: ++l.z.zaehler, staat: s, name: NAME, schwer: 0, stufe: 0, vorgabe: ohneVorgabe() };
     l.z.gruppen.push(g);
   }
   if (ki.tauschtGeneraele && g.schwer !== best.id) holeAngreifer(l, best);

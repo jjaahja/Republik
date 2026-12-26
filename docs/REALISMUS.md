@@ -255,6 +255,19 @@ Eine Sammlung von 752 Gefechten auf Divisionsebene von 1904 bis 1991 [61]:
 
 **Band:** Nach einem Durchbruch 4 bis 20 km am Tag. Steht eine Reserve bereit, bleibt der Einbruch deutlich flacher als ohne.
 
+## 27. Zusammengezogenes Feuer
+
+Festgelegt am 26.12.2026, bevor der Feuerbefehl gemessen war. Eine Armee mit rund 300 Rohren in Reichweite schießt 24 Stunden lang auf eine einzige Zelle mit drei bis fünf eingegrabenen Brigaden.
+
+| Größe | Vorbild | Zielband |
+|---|---|---|
+| Verluste der Getroffenen | US-Vorschriften sprechen ab 3 % von niedergehalten und ab 10 % von ausgeschaltet, das Dupuy Institute zweifelt die 10 % an [70]. Eine Zelle ist mit 1.770 km² weit größer als eine Stellung | 0,3 bis 5 % |
+| Kampffähigkeit der Getroffenen | Trommelfeuer wirkte 1944/45 vor allem auf den Mut, kaum durch Verluste, und das nur kurze Zeit [71] | 5 bis 35 Punkte weniger |
+| Granaten | Russland verschoss an der ganzen Front im Schnitt rund 10.000, in Spitzen 36.000 am Tag [72] | 2.000 bis 10.000 |
+| Verlorene Geschütze durch Gegenfeuer | Mit Radar und Drohnen kommt die Antwort nach drei bis fünf Minuten [73]. Verlustquoten dazu sind nicht bekannt, das Band ist geschätzt | 0,2 bis 4 % |
+| Doppelt so viele Rohre | Weiteres Feuer auf dieselbe Stelle bringt immer weniger (Annahme) | höchstens 1,8-fache Wirkung |
+| Feuer allein | nimmt kein Gelände (Logik) | keine Zelle wechselt den Besitzer |
+
 ## Ergebnis
 
 Stand Phase 10 bei Bergkarabach, Kesselschlacht, Ausbruch mit Entsatz und den Kriegsenden, sonst Phase 7. In Phase 10 liefen alle 20 Szenarien erneut: Außer den unten genannten Werten blieb alles im Band. Je Szenario drei Startwerte, sofern nicht anders angegeben. Nachmessen: `npm run realismus -- 3`.
@@ -423,6 +436,10 @@ Die Abweichung aus Phase 1, dass beide Seiten in der Ukraine gleich viel verlier
 67. [Turan, aserbaidschanische Sicht](https://www.turan.az/ext/news/2020/10/free/analytics/en/129102.htm)
 68. [Wikipedia zum Feldzug im Aras-Tal](https://en.wikipedia.org/wiki/Aras_Valley_campaign) und [zum Krieg 2020](https://en.wikipedia.org/wiki/Second_Nagorno-Karabakh_War)
 69. [Abschlussarbeit der Karls-Universität Prag](https://dspace.cuni.cz/bitstream/handle/20.500.11956/206497/130449128.pdf?sequence=1&isAllowed=y)
+70. [Dupuy Institute zum Niederhalten durch Feuer](https://dupuyinstitute.org/2018/10/11/human-factors-in-warfare-suppression/)
+71. [Tactical Notebook zur moralischen Wirkung von Artilleriefeuer](https://tacticalnotebook.substack.com/p/the-moral-effects-of-artillery-fire)
+72. [TIME zum Munitionsverbrauch](https://time.com/6694885/ukraine-russia-ammunition/)
+73. [RUSI zur russischen Artillerie](https://rusi.org/explore-our-research/publications/commentary/russias-artillery-war-ukraine-challenges-and-innovations)
 
 Ausgewertet wurden Zusammenfassungen der Suchmaschine, nicht jeder Artikel im Volltext.
 

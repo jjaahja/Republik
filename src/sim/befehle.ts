@@ -20,6 +20,8 @@ import {
   verkuende,
 } from "./diplomatie.ts";
 import { pruefeVertrag } from "./frieden.ts";
+import { ohneVorgabe } from "../shared/vorgaben.ts";
+import { befiehlFeuer, pruefeFeuerziel } from "./feuer.ts";
 import { heimat, marschrecht, setzeWeg, verschiffe } from "./front.ts";
 import { frontbefehl } from "./frontlinie.ts";
 import { FEIND, type Lage, OFFEN } from "./lage.ts";
@@ -269,6 +271,7 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
       const alle = mehrere(l, ich, a.armeen);
       if (a.ziele && a.ziele.length > c.grenzen.etappenJeArmee)
         throw new Spielfehler(`Mehr als ${c.grenzen.etappenJeArmee} Etappen sind nicht möglich.`);
+      if (a.feuerort !== undefined && a.feuerort >= 0) pruefeFeuerziel(l, ich, a.feuerort, true);
       const haefen = new Map<Armee, number>();
       for (const x of alle) {
         const landet = (a.art ?? x.art) === LANDUNG;
@@ -325,6 +328,7 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
         if (a.haltung !== undefined) x.haltung = a.haltung;
         if (a.start) x.start = [...a.start];
         if (a.feuer !== undefined) x.feuer = a.feuer;
+        if (a.feuerort !== undefined) x.feuerort = a.feuerort;
         if (a.sammeln !== undefined) x.sammeln = a.sammeln;
         if (a.luft !== undefined) x.luft = a.luft;
         if (a.erstSee !== undefined) x.erstSee = a.erstSee;
@@ -346,6 +350,22 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
       const platz = landungsplatz(l, ich);
       return `${text} ${platz ? `Je Welle setzen bis zu ${platz} Brigaden über.` : "Die Landung wartet, bis genug Landungsschiffe einsatzbereit sind."}`;
     }
+    case "armee.feuer": {
+      const alle = mehrere(l, ich, a.armeen);
+      if (a.ziel < 0) {
+        for (const x of alle) Object.assign(x, { feuerziel: -1, feuerende: -1 });
+        return;
+      }
+      if (a.stunden > c.feuer.hoechstensStunden)
+        throw new Spielfehler(`Länger als ${c.feuer.hoechstensStunden} Stunden gilt kein Feuerbefehl.`);
+      return befiehlFeuer(l, ich, alle, a.ziel, a.stunden);
+    }
+    case "armee.vorgabe":
+      for (const x of mehrere(l, ich, a.armeen)) x.vorgabe = { ...a.vorgabe };
+      return;
+    case "gruppe.vorgabe":
+      gruppe(l, ich, a.gruppe).vorgabe = { ...a.vorgabe };
+      return;
     case "angriff.stopp":
       for (const x of mehrere(l, ich, a.armeen)) stoppe(l, x);
       return;
@@ -383,7 +403,7 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
         throw new Spielfehler(`Mehr als ${c.grenzen.gruppenJeStaat} Armeegruppen sind nicht möglich.`);
       const alle = mehrere(l, ich, a.armeen);
       const id = ++z.zaehler;
-      z.gruppen.push({ id, staat: ich, name: a.name, schwer: 0, stufe: 1 });
+      z.gruppen.push({ id, staat: ich, name: a.name, schwer: 0, stufe: 1, vorgabe: ohneVorgabe() });
       for (const x of alle) x.gruppe = id;
       loeseLeereGruppen(l);
       return;

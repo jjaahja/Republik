@@ -2,9 +2,11 @@
 import type { Operation } from "../shared/operationen.ts";
 import type { Bericht, Regel } from "../shared/regeln.ts";
 import type { Vertrag } from "../shared/vertrag.ts";
+import type { Wende } from "../shared/gefecht.ts";
+import { ohneVorgabe, type Vorgabe } from "../shared/vorgaben.ts";
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 15;
+export const SCHEMA = 16;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -317,6 +319,17 @@ export interface Armee {
   feuer: number;
   /** Spielstunde, in der das laufende Vorbereitungsfeuer endet, sonst -1 */
   feuerBis: number;
+  /** Vorbereitungsfeuer nur auf diese Zelle, -1 = auf die ganze Front vor der Armee */
+  feuerort: number;
+  /** Feuerbefehl: Die Artillerie in Reichweite schießt auf diese Zelle, -1 = keiner. Dazu die Spielstunde, in der er endet. */
+  feuerziel: number;
+  feuerende: number;
+  /** Eigene Vorgabe, wo sie von der Gruppe abweicht */
+  vorgabe: Vorgabe;
+  /** Soldaten zu Beginn des laufenden Anlaufs und Verluste seitdem, nur bei Menschen */
+  anlauf: [number, number];
+  /** Nach zu hohen Verlusten geht es frühestens in dieser Spielstunde weiter, sonst -1 */
+  ruhtBis: number;
   /** An jeder Etappe Kräfte sammeln */
   sammeln: boolean;
   /** Unter dieser mittleren Kampffähigkeit in Prozent hält der Angriff an, 0 = nie */
@@ -379,6 +392,9 @@ export const ohneAngriff = () => ({
   plan: 0,
   ab: -1,
   feuerBis: -1,
+  feuerort: -1,
+  anlauf: [0, 0] as [number, number],
+  ruhtBis: -1,
   pause: false,
   zange: 0,
   raeumt: 0,
@@ -394,6 +410,9 @@ export const armeeVorgaben = () => ({
   art: AUSGEWOGEN,
   start: [SOFORT, 0, 0] as [number, number, number],
   feuer: 0,
+  feuerziel: -1,
+  feuerende: -1,
+  vorgabe: ohneVorgabe(),
   sammeln: false,
   abbruch: 0,
   abschnitt: 2,
@@ -433,6 +452,7 @@ export interface Gruppe {
   schwer: number;
   /** Wie stark gebündelt wird, 0 bis 2 */
   stufe: number;
+  vorgabe: Vorgabe;
 }
 /** Eingeschlossene Truppen eines Staats. Wird täglich neu gesucht. */
 export interface Kessel {
@@ -478,6 +498,36 @@ export interface Gefecht {
   vorratA: number;
   vorratD: number;
   richtungen: number;
+  /** Mitschrift, wenn ein Mensch beteiligt ist */
+  buch: Gefechtsbuch | null;
+}
+/** Laufende Mitschrift eines Gefechts, siehe `gefechtsbuch.ts` */
+export interface Gefechtsbuch {
+  id: number;
+  /** Abstand der Punkte in Stunden, verdoppelt sich mit der Dauer */
+  raster: number;
+  /** Spielstunde und Aussicht des Angreifers in Prozent */
+  punkte: [number, number][];
+  /** Messwerte beim letzten Wendepunkt je Grund und beim letzten Umschwung */
+  merk: number[];
+  anfang: number[];
+  /** Wer zuletzt klar vorn lag: 1 Angreifer, -1 Verteidiger, 0 noch niemand */
+  seite: number;
+  wende: Wende[];
+  /** Spielstunde, in der zuletzt zusammengezogenes Feuer half: dem Angreifer, dem Verteidiger */
+  feuer: [number, number];
+  /** Beteiligte Armeen beider Seiten */
+  armeen: number[];
+}
+/** Verlauf eines beendeten Gefechts */
+export interface Verlauf extends Pick<Gefecht, "zelle" | "von" | "seit" | "a" | "d" | "verlustA" | "verlustD"> {
+  id: number;
+  bis: number;
+  /** Der Angreifer nahm die Zelle */
+  genommen: boolean;
+  punkte: [number, number][];
+  wende: Wende[];
+  armeen: number[];
 }
 export interface Bilanz {
   anfang: Vorrat;
@@ -671,6 +721,8 @@ export interface Zustand {
   fronten: Front[];
   kessel: Kessel[];
   gefechte: Gefecht[];
+  /** Beendete Gefechte mit menschlicher Beteiligung, die ältesten zuerst */
+  verlaeufe: Verlauf[];
   /** Jüngste Gebietswechsel: Zelle, Spielstunde, vorheriger Besitzer, Armee, die sie nahm */
   bewegt: [number, number, number, number][];
   kriege: Krieg[];
@@ -823,6 +875,16 @@ export function entpacke(
   if (fertig.version < 15) {
     for (const o of fertig.operationen) for (const p of o.phasen) Object.assign(p, { einsaetze: [], halt: -1 });
     fertig.armeen = fertig.armeen.map((a) => ({ ...a, erstSee: false }));
+  }
+  // Seit Version 16 gibt es Verläufe, Feuerbefehle und Vorgaben
+  if (fertig.version < 16) {
+    fertig.verlaeufe = [];
+    fertig.gefechte = fertig.gefechte.map((g) => ({ ...g, buch: null }));
+    fertig.gruppen = fertig.gruppen.map((g) => ({ ...g, vorgabe: ohneVorgabe() }));
+    fertig.armeen = fertig.armeen.map((a) => ({
+      ...a,
+      ...{ feuerort: -1, feuerziel: -1, feuerende: -1, vorgabe: ohneVorgabe(), anlauf: [0, 0] as [number, number], ruhtBis: -1 },
+    }));
   }
   fertig.version = SCHEMA;
   return fertig;

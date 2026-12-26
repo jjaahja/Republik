@@ -25,6 +25,7 @@ const punkte = v.pipe(v.array(zelle), v.maxLength(400));
 const prozent = zahl(0, 100);
 const bat = zahl(0, 20);
 const stueck = zahl(0, 20000);
+const vorgabe = v.strictObject({ abloesen: zahl(-1, 95), verluste: zahl(-1, 90), dann: zahl(-1, 1), granaten: zahl(-1, 95) });
 const typ = <T extends string>(t: T) => v.literal(t);
 
 export const aktionSchema = v.variant("typ", [
@@ -85,6 +86,8 @@ export const aktionSchema = v.variant("typ", [
     /** Art (0 sofort, 1 nach Stunden, 2 ab Vorbereitung in Prozent, 3 wenn eine Armee so viele Etappen erreicht hat), Wert, Armee */
     start: v.optional(v.strictTuple([zahl(0, 3), zahl(0, 1000), zahl(0, 1e12)])),
     feuer: v.optional(zahl(0, 96)),
+    /** Vorbereitungsfeuer nur auf diese Zelle, -1 = auf die ganze Front vor der Armee */
+    feuerort: v.optional(zahl(-1, 1e6)),
     sammeln: v.optional(v.boolean()),
     abbruch: v.optional(zahl(0, 90)),
     abschnitt: v.optional(zahl(0, 2)),
@@ -96,6 +99,11 @@ export const aktionSchema = v.variant("typ", [
     /** Landung: erst einschiffen, wenn wir die Seezone vor der Küste beherrschen */
     erstSee: v.optional(v.boolean()),
   }),
+  /** Alle Artillerie der Armeen in Reichweite schießt so lange auf diese Zelle, -1 beendet den Befehl */
+  v.strictObject({ typ: typ("armee.feuer"), armeen, ziel: zahl(-1, 1e6), stunden: zahl(1, 1000) }),
+  /** Vorgaben für das Gefecht, siehe `src/shared/vorgaben.ts`. Bei Armeen heißt -1: wie die Gruppe. */
+  v.strictObject({ typ: typ("armee.vorgabe"), armeen, vorgabe }),
+  v.strictObject({ typ: typ("gruppe.vorgabe"), gruppe: nr, vorgabe }),
   /** Operation beginnen: Jede Armee schlägt los, sobald ihre Startbedingung erfüllt ist, frühestens in so vielen Stunden */
   v.strictObject({ typ: typ("angriff.start"), armeen, in: zahl(0, 720) }),
   v.strictObject({ typ: typ("angriff.stopp"), armeen }),

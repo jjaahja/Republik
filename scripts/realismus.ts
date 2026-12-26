@@ -1,10 +1,11 @@
-/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 20] */
+/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 21] */
 import { spiel as grund } from "../spiel.config.ts";
 import heere from "../src/shared/streitkraefte.json" with { type: "json" };
 import { breite, KEIN_NACHBAR, laenge } from "../src/shared/karte.ts";
 import type { Streitkraft } from "../src/shared/streitkraefte.ts";
 import { diensttag, satellitenblick } from "../src/sim/dienste.ts";
 import { starte, startplatz } from "../src/sim/fernwaffen.ts";
+import { batterien, umkreis as reichweite } from "../src/sim/feuer.ts";
 import { ordne } from "../src/sim/front.ts";
 import { fest, raffinerieausfall, stromausfall, strommangel } from "../src/sim/industrie.ts";
 import { erstelleSim } from "../src/sim/index.ts";
@@ -840,6 +841,75 @@ for (const seed of dran(20) ? saaten : []) {
     zeige("Mit Entsatz entkommen", heraus, 40, 80, " %");
     zeige("Dabei verlorenes schweres Gerät", 100 * (1 - geraet() / anfang[1]), 50, 100, " %");
   }
+}
+
+// 21. Zusammengezogenes Feuer auf eine Zelle, einmal eine Armee, einmal zwei
+for (const seed of dran(21) ? saaten : []) {
+  const sim = erstelleSim(spiel, k, basis);
+  const z = sim.neueWelt({ seed });
+  const r = sim.applySystem(z, { typ: "beitreten", name: "Russland" }) as string;
+  const u = sim.applySystem(z, { typ: "beitreten", name: "Ukraine" }) as string;
+  sim.applyAction(z, r, { typ: "staat", staat: "RUS" });
+  sim.applyAction(z, u, { typ: "staat", staat: "UKR" });
+  for (let t = 0; t < 48; t++) sim.tick(z);
+  const l = new Lage(sim.rahmen, z);
+  const eigene = z.armeen.filter((a) => a.staat === R);
+  const rohre = (alle: typeof eigene, i: number) => {
+    const um = reichweite(l, i);
+    return alle.reduce(
+      (n, a) => n + batterien(l, a, um).reduce((m, b) => m + b.mat[3] * (um.get(b.ort) === 2 ? spiel.feuer.anteilFern : 1), 0),
+      0,
+    );
+  };
+  const ziel = [...z.besitz.keys()]
+    .filter((i) => z.besitz[i] === U && z.brigaden.filter((b) => b.ort === i && b.staat === U).length >= 3)
+    .reduce((p, q) => (rohre(eigene, q) > rohre(eigene, p) ? q : p));
+  const reihe = eigene.filter((a) => rohre([a], ziel)).sort((p, q) => rohre([q], ziel) - rohre([p], ziel));
+  const einmal = (n: number, wurf: number) => {
+    const x = sim.entpacke(sim.packe(z));
+    x.zufall = (x.zufall + wurf * 7919) >>> 0;
+    const dran = reihe.slice(0, n);
+    if (n) sim.applyAction(x, r, { typ: "armee.feuer", armeen: dran.map((a) => a.id), ziel, stunden: 24 });
+    const da = new Map(x.brigaden.filter((b) => b.ort === ziel).map((b) => [b, b.menschen]));
+    const anfang = [...da.values()].reduce((p, q) => p + q, 0);
+    const st = x.staaten[R] as (typeof x.staaten)[number];
+    const vor = [st.bilanz.verbraucht[4], st.bilanz.verloren[3]] as [number, number];
+    let weg = 0;
+    for (let t = 0; t < 24; t++) {
+      sim.tick(x);
+      for (const [b, m] of da) {
+        weg += Math.max(0, m - b.menschen);
+        da.set(b, b.menschen);
+      }
+    }
+    const br = [...da.keys()];
+    return {
+      verluste: (100 * weg) / anfang,
+      orga: (100 * br.reduce((p, b) => p + b.orga, 0)) / br.length,
+      granaten: (st.bilanz.verbraucht[4] as number) - vor[0],
+      geschuetze: (st.bilanz.verloren[3] as number) - vor[1],
+      rohre: rohre(dran, ziel),
+      haelt: x.besitz[ziel] === U ? 1 : 0,
+    };
+  };
+  // Verluste an Geschützen sind selten: Mittel aus zwölf Würfen
+  const spieleDurch = (n: number) => {
+    const l = Array.from({ length: 12 }, (_, w) => einmal(n, w));
+    const m = (f: (x: (typeof l)[number]) => number) => l.reduce((s, x) => s + f(x), 0) / l.length;
+    return {
+      ...{ verluste: m((x) => x.verluste), orga: m((x) => x.orga), granaten: m((x) => x.granaten) },
+      ...{ geschuetze: m((x) => x.geschuetze), rohre: m((x) => x.rohre), haelt: m((x) => x.haelt) },
+    };
+  };
+  const [ohne, eine, zwei] = [spieleDurch(0), spieleDurch(1), spieleDurch(2)];
+  const je = (x: typeof ohne) => (ohne.orga - x.orga) / x.rohre;
+  console.log(`\n21. Feuer auf eine Zelle, Startwert ${seed}: ${Math.round(eine.rohre)} Rohre, dann ${Math.round(zwei.rohre)}`);
+  zeige("Verluste der Getroffenen", zwei.verluste - ohne.verluste, 0.3, 5, " %");
+  zeige("Kampffähigkeit weniger", ohne.orga - zwei.orga, 5, 35, " Punkte");
+  zeige("Granaten zusätzlich", zwei.granaten - ohne.granaten, 2000, 10000);
+  zeige("Verlorene Geschütze zusätzlich", (100 * (zwei.geschuetze - ohne.geschuetze)) / zwei.rohre, 0.2, 4, " %");
+  zeige("Wirkung doppelt so vieler Rohre", (2 * je(zwei)) / je(eine), 0.5, 1.8, "-fach");
+  zeige("Zelle hält", zwei.haelt, 1, 1);
 }
 
 console.log(daneben ? `\n${daneben} Werte liegen außerhalb der Bänder.` : "\nAlle Werte liegen in den Bändern.");

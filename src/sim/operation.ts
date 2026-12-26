@@ -7,6 +7,7 @@ import { schlageVor } from "./fernwaffen.ts";
 import { entsetzeWeiter, raeumeWeiter } from "./kessel.ts";
 import { etappenstand, rueckeZielNach, verteileNeu } from "./frontlinie.ts";
 import { eigenschaft } from "./generaele.ts";
+import { ausgeruht, haushalte } from "./vorgaben.ts";
 import { FEIND, type Lage, OFFEN } from "./lage.ts";
 import { type Armee, AUF_SEE, type Brigade, FESSELN, LANDUNG, NACH_ARMEE, NACH_VORBEREITUNG, ohneAngriff } from "./zustand.ts";
 
@@ -59,11 +60,12 @@ export function plane(l: Lage, a: Armee) {
   if (a.ziel >= 0 && genommen(l, a, a.ziel) && !erreiche(l, a)) return;
   if (a.ziel >= 0) rueckeZielNach(l, a);
   if (a.ab >= 0) warte(l, a);
+  haushalte(l, a);
   if (a.los && a.abbruch > 0 && mittlereOrga(l.jeArmee.get(a.id) ?? []) * 100 < a.abbruch) {
     halteAn(l, a);
     a.pause = true;
     l.melde(a.staat, "kampf", `${a.name}: Angriff angehalten, die Truppe ist erschöpft.`, a.anker);
-  } else if (a.pause && mittlereOrga(l.jeArmee.get(a.id) ?? []) >= c.angriff.weiterAbOrga) {
+  } else if (a.pause && mittlereOrga(l.jeArmee.get(a.id) ?? []) >= c.angriff.weiterAbOrga && ausgeruht(l, a)) {
     a.pause = false;
     a.los = true;
     l.melde(a.staat, "kampf", `${a.name}: Der Angriff geht weiter${a.ziel >= 0 ? `, Richtung ${netz.ortsname(a.ziel)}` : ""}.`, a.anker);
@@ -136,7 +138,8 @@ function warte(l: Lage, a: Armee) {
     if (a.feuer > 0) {
       a.feuerBis = z.stunde + a.feuer;
       l.melde(a.staat, "kampf", `${a.name} eröffnet das Vorbereitungsfeuer, ${a.feuer} Stunden.`, a.anker);
-      warne(l, a);
+      if (a.feuerort >= 0) warneVor(l, a.feuerort);
+      else warne(l, a);
       return;
     }
   }
@@ -156,6 +159,14 @@ function warne(l: Lage, a: Armee) {
   }
   for (const s of wer)
     l.melde(s, "kampf", `Schweres Artilleriefeuer bei ${l.r.netz.ortsname(a.anker)}. Dort steht ein Angriff bevor.`, a.anker);
+}
+
+/** Dasselbe für Feuer auf eine gewählte Stelle. Wer dort schon gewarnt ist, bekommt nicht jedes Mal eine neue Meldung. */
+export function warneVor(l: Lage, m: number) {
+  const s = l.z.besitz[m] as number;
+  const seit = l.z.stunde - l.r.c.feuer.warnpause;
+  if (l.staat(s).meldungen.some((x) => x.zelle === m && x.stunde > seit && x.text.startsWith("Schweres Artilleriefeuer"))) return;
+  l.melde(s, "kampf", `Schweres Artilleriefeuer bei ${l.r.netz.ortsname(m)}. Dort steht ein Angriff bevor.`, m);
 }
 
 /** Wirkung des Vorbereitungsfeuers auf Truppe und Stellung */

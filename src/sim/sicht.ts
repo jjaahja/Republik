@@ -1,6 +1,7 @@
 /** Einziger Weg, auf dem Spieldaten den Server verlassen. Was hier nicht steht, sieht niemand. */
 import { offen, type Operation } from "../shared/operationen.ts";
 import type { Bericht } from "../shared/regeln.ts";
+import type { Vorgabe } from "../shared/vorgaben.ts";
 import { type DienstSicht, dienstsicht } from "./dienstsicht.ts";
 import { fernbild } from "./dienste.ts";
 import { artVon, sichtfeld, sichtungen } from "./aufklaerung.ts";
@@ -17,6 +18,7 @@ import { gruende, type Gruende } from "./rueckhalt.ts";
 import { produktion, rekruten, ruestungProTag } from "./ruestung.ts";
 import { type FlotteSicht, type FremdeFlotte, type SeeSicht, seesicht } from "./seesicht.ts";
 import type { Kampf, Truppe } from "./sichtfelder.ts";
+import { trageVerlaeufeEin, type Verlaufsicht } from "./verlaufsicht.ts";
 import { type Stand, werte } from "./wertung.ts";
 import {
   AUF_SEE,
@@ -123,9 +125,9 @@ export interface KesselSicht {
   sammeln: number;
 }
 /** Gezeichnete Linien stehen getrennt in `linien`: Die Vorbereitung ändert sich stündlich, die Linien selten */
-export type ArmeeSicht = Omit<Armee, "staat" | "id" | "linien" | "rueckfall" | "regeln" | "general" | "lauf">;
+export type ArmeeSicht = Omit<Armee, "staat" | "id" | "linien" | "rueckfall" | "regeln" | "general" | "vorgabe" | "lauf">;
 /** Wer eine Armee führt und was sie von selbst tut. Ändert sich selten, deshalb getrennt. */
-export type Fuehrungssicht = Pick<Armee, "regeln" | "general">;
+export type Fuehrungssicht = Pick<Armee, "regeln" | "general" | "vorgabe">;
 export type Operationssicht = Omit<Operation, "id">;
 /** Armee eines Verbündeten in einer gemeinsamen Operation: ihr Plan und wie weit sie ist, nicht mehr */
 export type Partnersicht = Pick<
@@ -181,12 +183,16 @@ export interface Ansicht {
   /** Fremde Armeen in diesen Operationen */
   partner: Record<string, Partnersicht>;
   /** schwer: Armee im Schwerpunkt oder 0, stufe: wie stark die anderen abgeben */
-  gruppen: { id: number; name: string; schwer: number; stufe: number }[];
+  gruppen: { id: number; name: string; schwer: number; stufe: number; vorgabe: Vorgabe }[];
   kessel: Record<string, KesselSicht>;
   /** Güte der eigenen Truppe und grob die der Gegner, 0 bis 100 */
   guete: Record<string, number>;
   /** Laufende Gefechte mit eigener oder verbündeter Beteiligung, je Zelle */
   gefechte: Record<string, Kampf>;
+  /** Verlauf laufender und beendeter Gefechte, ohne die Kurve */
+  verlaeufe: Record<string, Verlaufsicht>;
+  /** Kurven in Stücken, Schlüssel „Verlauf.Stück“: abwechselnd Stunde seit Beginn und unsere Aussicht in Prozent */
+  kurven: Record<string, number[]>;
   /** Jüngste Gebietswechsel in unseren Kriegen: Spielstunde, vorheriger Besitzer, eigene Armee oder 0 */
   bewegt: Record<string, [number, number, number]>;
   heer: HeerSicht | null;
@@ -364,6 +370,8 @@ export function sicht(l: Lage, id: string): Ansicht {
     kessel: {},
     guete: {},
     gefechte: {},
+    verlaeufe: {},
+    kurven: {},
     bewegt: {},
     heer: null,
     industrie: null,
@@ -422,16 +430,19 @@ export function sicht(l: Lage, id: string): Ansicht {
   for (const m of st.meldungen) a.meldungen[m.id] = m;
   for (const x of z.armeen)
     if (x.staat === ich) {
-      const { staat: _s, id: nummer, linien, rueckfall, regeln, general, lauf, ...rest } = x;
-      a.fuehrung[nummer] = { regeln, general: { ...general, erf: Math.round(general.erf * 100) / 100 } };
+      const { staat: _s, id: nummer, linien, rueckfall, regeln, general, vorgabe, lauf, ...rest } = x;
+      a.fuehrung[nummer] = { regeln, general: { ...general, erf: Math.round(general.erf * 100) / 100 }, vorgabe };
       if (lauf) a.berichte[lauf.id] = berichtsicht(lauf);
       if (rueckfall.length || Object.keys(linien).length) a.linien[nummer] = { linien, rueckfall };
-      a.armeen[nummer] = { ...rest, plan: Math.round(rest.plan * 50) / 50 };
+      // Nur in ganzen Prozent, sonst ginge jede Armee im Angriff mit jeder Sendung neu hinaus
+      const [anfang, weg] = rest.anlauf;
+      const anlauf: [number, number] = [anfang, Math.round((Math.floor((weg * 100) / Math.max(1, anfang)) * anfang) / 100)];
+      a.armeen[nummer] = { ...rest, anlauf, plan: Math.round(rest.plan * 50) / 50 };
     }
   for (const x of z.berichte) if (x.staat === ich) a.berichte[x.id] = berichtsicht(x);
   for (const { id: nummer, staat, gegner, armeen, zellen, wer, fest } of z.fronten)
     if (staat === ich) a.fronten[nummer] = { gegner, armeen, zellen, wer, fest };
-  a.gruppen = z.gruppen.filter((g) => g.staat === ich).map(({ id, name, schwer, stufe }) => ({ id, name, schwer, stufe }));
+  a.gruppen = z.gruppen.filter((g) => g.staat === ich).map(({ staat: _s, ...g }) => g);
   for (const o of z.operationen) {
     const x = einblick(l, o, ich);
     if (!x) continue;
@@ -456,6 +467,7 @@ export function sicht(l: Lage, id: string): Ansicht {
     const angriff = g.a.some(freund);
     if (angriff || g.d.some(freund)) a.gefechte[g.zelle] = kampf(l, ich, g, angriff);
   }
+  trageVerlaeufeEin(l, ich, a);
   const eigene = new Set(z.armeen.filter((x) => x.staat === ich).map((x) => x.id));
   for (const [i, stunde, vorher, armee] of z.bewegt) {
     if (freund(vorher) || freund(z.besitz[i] as number)) a.bewegt[i] = [stunde, vorher, eigene.has(armee) ? armee : 0];

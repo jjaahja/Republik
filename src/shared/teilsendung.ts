@@ -19,6 +19,8 @@ export const VERZEICHNISSE = [
   "partner",
   "kessel",
   "gefechte",
+  "verlaeufe",
+  "kurven",
   "meldungen",
   "geschwader",
   "stellungen",

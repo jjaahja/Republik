@@ -101,6 +101,7 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
     fronten: [],
     kessel: [],
     gefechte: [],
+    verlaeufe: [],
     bewegt: [],
     berichte: [],
     kriege: [],

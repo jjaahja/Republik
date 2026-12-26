@@ -53,6 +53,7 @@ export type { Ansicht, ArmeeSicht, Fremde, HeerSicht, Operationssicht, Partnersi
 export { G, type Kampf, T, type Truppe } from "./sichtfelder.ts";
 export type { DienstSicht, NetzSicht } from "./dienstsicht.ts";
 export type { Stand } from "./wertung.ts";
+export type { Verlaufsicht } from "./verlaufsicht.ts";
 export type {
   Angebot,
   Bataillone,

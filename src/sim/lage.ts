@@ -626,6 +626,8 @@ export class Lage {
     for (let i = 0; i < 5; i++) s.bilanz.verloren[i] = (s.bilanz.verloren[i] as number) + (b.mat[i] as number);
     s.gefallen += b.menschen;
     if (gefangen) s.gefangen += b.menschen;
+    const armee = this.armeen.get(b.armee);
+    if (armee?.anlauf[0]) armee.anlauf[1] += b.menschen;
     if (b.lage !== AUF_SEE) this.nimm(nr);
     b.mat = leer();
     b.menschen = 0;

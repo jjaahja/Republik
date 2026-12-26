@@ -8,6 +8,7 @@ import { ordneLandung } from "./landung.ts";
 import type { Gebiet } from "./netz.ts";
 import { fuehreReserve, fuehreStaffel } from "./schwerpunkt.ts";
 import { staffele } from "./verteidigung.ts";
+import { abloesenAb } from "./vorgaben.ts";
 import { type Route, schiffeEin, seeroute } from "./seewege.ts";
 import { type Armee, AUF_SEE, AUSBRUCH, type Brigade, BREIT, DURCHBRUCH, FESSELN, LANDEN, LANDUNG, RUECKZUG, STUETZEN } from "./zustand.ts";
 
@@ -258,7 +259,8 @@ export function ordne(l: Lage, a: Armee, nur?: readonly Brigade[]) {
   else if (a.auftrag === "front" && a.ausbau && a.rueckfall.length && !a.los) br = vorn = baueAus(l, a, br);
   if (a.auftrag !== "reserve" && a.auftrag !== "eingreif") {
     const zellen = frontabschnitt(l, a, br.length);
-    const frisch = br.filter((b) => b.lage !== RUECKZUG && b.orga >= c.armee.abloesenUnter);
+    const muedeAb = abloesenAb(l, a);
+    const frisch = br.filter((b) => b.lage !== RUECKZUG && b.orga >= muedeAb);
     if (zellen.length && frisch.length < br.length && frisch.length >= zellen.length) {
       vorn = frisch;
       muede = br.filter((b) => !frisch.includes(b));

@@ -67,8 +67,18 @@ export function luecke() {
   }
   throw new Error("keine Lücke");
 }
+/** Macht aus einem gepackten Spielstand einen von vor Verlauf, Feuerbefehl und Vorgaben */
+export function ohneVerlauf(o: Record<string, unknown>) {
+  o.version = 15;
+  delete o.verlaeufe;
+  for (const g of (o.gefechte ?? []) as Record<string, unknown>[]) delete g.buch;
+  for (const g of (o.gruppen ?? []) as Record<string, unknown>[]) delete g.vorgabe;
+  for (const a of o.armeen as Record<string, unknown>[])
+    for (const f of ["feuerort", "feuerziel", "feuerende", "vorgabe", "anlauf", "ruhtBis"]) delete a[f];
+}
 /** Macht aus einem gepackten Spielstand einen von vor den Einsätzen von Luft und See in Operationen */
 export function ohneEinsaetze(o: Record<string, unknown>) {
+  ohneVerlauf(o);
   o.version = 14;
   for (const a of o.armeen as Record<string, unknown>[]) delete a.erstSee;
   for (const x of o.operationen as { phasen: Record<string, unknown>[] }[])
