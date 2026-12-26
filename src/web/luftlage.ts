@@ -93,9 +93,17 @@ export function naechster(k: Karte, zelle: number, orte: Iterable<number>, km = 
   }
   return best;
 }
+/** Geplant wird auch gegen Staaten, mit denen der Krieg erst bevorsteht, nie gegen eigenes oder verbündetes Land */
+const ziel =
+  ({ k, a, seiten }: S, geplant: boolean) =>
+  (i: number) => {
+    const x = seiten[besitzVon(k, a, i)];
+    return geplant ? x !== ICH && x !== FREUND : x === FEIND;
+  };
 /** Feindliche Städte, Flughäfen, Häfen und entdeckte Stellungen */
-export function* zielorte({ k, a, seiten }: S): Generator<number> {
-  const feind = (i: number) => seiten[besitzVon(k, a, i)] === FEIND;
+export function* zielorte(s: S, geplant = false): Generator<number> {
+  const { k, a } = s;
+  const feind = ziel(s, geplant);
   for (const i of depotsVon(k)) if (feind(i)) yield i;
   for (let i = 0; i < k.n; i++) if ((k.anlagen[i] as number) & 3 && feind(i)) yield i;
   for (const x of Object.values(a.fremdeLuft)) if (x[4] + x[5] > 0 && feind(x[0])) yield x[0];
@@ -118,8 +126,10 @@ export function startplatz(s: S, ziel: number): { von: number; km: number } {
   return { von, km };
 }
 /** Was es an diesem feindlichen Ort zu treffen gibt, soweit wir es wissen */
-export function zielartenVon({ k, a, seiten }: S, zelle: number): number[] {
-  if (seiten[besitzVon(k, a, zelle)] !== FEIND) return [];
+export function zielartenVon(s: S, zelle: number, geplant = false): number[] {
+  const { k, a } = s;
+  const gilt = ziel(s, geplant);
+  if (!gilt(zelle)) return [];
   const depot = depotsVon(k).includes(zelle);
   const l: number[] = [];
   if (depot) l.push(Z_DEPOT);
@@ -128,7 +138,7 @@ export function zielartenVon({ k, a, seiten }: S, zelle: number): number[] {
   if (depot) l.push(Z_RUESTUNG, Z_STROM);
   if (a.welt.raffinerien.includes(zelle)) l.push(Z_RAFFINERIE);
   if ((k.anlagen[zelle] as number) & 1) l.push(Z_HAFEN);
-  if (Object.values(a.fremdeLuft).some((x) => x[0] === zelle && x[4] + x[5] > 0 && seiten[x[1]] === FEIND)) l.push(Z_ABWEHR);
+  if (Object.values(a.fremdeLuft).some((x) => x[0] === zelle && x[4] + x[5] > 0 && (geplant || s.seiten[x[1]] === FEIND))) l.push(Z_ABWEHR);
   return l;
 }
 /** Bekannte feindliche Batterien, die diesen Ort schützen */

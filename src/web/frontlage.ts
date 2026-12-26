@@ -5,7 +5,7 @@ import { phaseVon } from "../shared/operationen.ts";
 import { spiel } from "../../spiel.config.ts";
 import type { Ansicht } from "../sim/index.ts";
 import { PARTNERFARBE, punkt, type Rgb } from "./globus/netz.ts";
-import type { Eingabe, Linieneingabe } from "./globus/planbild.ts";
+import type { Eingabe, Linieneingabe, Planzeichen } from "./globus/planbild.ts";
 import { FEIND, FREUND, ICH, netzVon, zieleVon } from "./lage.ts";
 import type { Modus } from "./steuerung.ts";
 
@@ -241,9 +241,9 @@ export function grenzeZwischen(s: Lagebild, x: number, y: number): number {
 }
 
 /** Alles, was vom Schlachtplan auf der Karte steht */
-export function planVon(s: Lagebild, gewaehlt: ReadonlySet<number>, modus: Modus | null): Eingabe {
+export function planVon(s: Lagebild, gewaehlt: ReadonlySet<number>, modus: Modus | null, zeichen: Planzeichen[] = []): Eingabe {
   const { a } = s;
-  const e: Eingabe = { streifen: [], linien: [], griffe: [], fronten: [] };
+  const e: Eingabe = { streifen: [], linien: [], griffe: [], fronten: [], zeichen };
   const phase = (id: number) => phaseVon(a.operationen ?? {}, id);
   for (const f of Object.values(a.fronten))
     for (const id of f.armeen) {

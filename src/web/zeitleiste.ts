@@ -1,6 +1,19 @@
 /** Zeitleiste einer Operation: Wann beginnt welche Phase, wie lange braucht welche Armee, was ist schon geschehen? Reine Rechnung. */
 import { spiel } from "../../spiel.config.ts";
-import { type Operation, P_BEFEHL, P_START, P_STUNDEN, P_ZIELE } from "../shared/operationen.ts";
+import {
+  AUSGEFALLEN,
+  beginntUm,
+  E_SCHLAG,
+  type Einsatz,
+  LAEUFT as IM_EINSATZ,
+  type Operation,
+  P_BEFEHL,
+  P_START,
+  P_STUNDEN,
+  P_ZIELE,
+  VORBEI,
+  WARTET,
+} from "../shared/operationen.ts";
 import { ERREICHT, LAEUFT } from "../shared/regeln.ts";
 import type { ArmeeSicht, Partnersicht } from "../sim/index.ts";
 
@@ -36,6 +49,20 @@ export interface Zeile {
   hinten: number;
   /** Stunden nach dem Beginn der Phase, wenn die Armee nach der Uhr beginnt, sonst null */
   versatz: number | null;
+  /** Landung: Ende des Sammelns im Hafen und Ankunft am Strand. Ist sie schon auf See, spätestens. */
+  strand: { see: number; land: number; aufSee: boolean } | null;
+}
+/** Einsatz von Luftwaffe, Fernwaffen oder Flotte unter den Armeen einer Phase */
+export interface Einsatzzeile {
+  phase: number;
+  e: Einsatz;
+  /** Beginn des Auftrags, beim Fernschlag der Startbefehl */
+  von: number;
+  /** Wirkt ab hier: Einschlag, Ankunft der Flotte, sonst wie von */
+  da: number;
+  bis: number;
+  /** So viele Stunden schlägt es später ein als geplant, weil Vorbereitung und Flug nicht eher reichen */
+  spaeter: number;
 }
 export interface Phasenband {
   von: number;
@@ -50,9 +77,16 @@ export interface Zeitleiste {
   start: number;
   phasen: Phasenband[];
   zeilen: Zeile[];
+  einsaetze: Einsatzzeile[];
 }
 /** Beim Ziehen: So sähe es mit diesen Stunden aus */
-export type Verschiebung = { phase: number; stunden: number } | { armee: number; stunden: number };
+export type Verschiebung = { phase: number; stunden: number } | { armee: number; stunden: number } | { einsatz: number; stunden: number };
+/** Was nur die Karte weiß: Vorlauf eines Fernschlags oder Anfahrt einer Flotte, und wie lange eine Landung braucht */
+export interface Wege {
+  vorlauf: (e: Einsatz) => number;
+  strand: (armee: number) => { sammeln: number; uebersetzen: number; aufSee: boolean } | null;
+}
+const OHNE_WEGE: Wege = { vorlauf: () => 0, strand: () => null };
 
 const [SOFORT, NACH_STUNDEN, NACH_VORBEREITUNG, NACH_ARMEE] = [0, 1, 2, 3];
 const FESSELN = 3;
@@ -72,11 +106,12 @@ export function anteilVon(a: Pick<Bild, "armeen">, id: number, linie = 0): numbe
  * linie: Teil der laufenden Etappe, der schon genommen ist.
  */
 export function zeitleiste(
-  o: Pick<Operation, "phasen" | "seit" | "bis">,
+  o: Pick<Operation, "phasen" | "seit" | "bis" | "steckt">,
   a: Bild,
   dauer: (armee: number) => readonly [number, number] | null,
   linie: (armee: number) => number = () => 0,
   neu?: Verschiebung,
+  wege: Wege = OHNE_WEGE,
 ): Zeitleiste {
   const jetzt = o.bis >= 0 ? o.bis : a.zeit.stunde;
   const start = o.seit >= 0 ? o.seit : jetzt;
@@ -104,7 +139,7 @@ export function zeitleiste(
       const versatz = verschoben ?? (x.start[0] === SOFORT ? 0 : x.start[0] === NACH_STUNDEN ? x.start[1] : null);
       const bericht = p.ab >= 0 ? berichte.findLast((b) => b.armee === id && (b.ende === LAEUFT || b.seit >= p.ab)) : undefined;
       const fertig = x.fertig >= 0 && p.ab >= 0;
-      const zeile = { armee: id, phase: nr, versatz, hinten: 0, echt: null };
+      const zeile = { armee: id, phase: nr, versatz, hinten: 0, echt: null, strand: null };
       if (!bericht && !fertig && !plant(x)) return [{ ...zeile, art: "ohne", feuer: von, von, frueh: von, spaet: von }];
       let beginn = von + (versatz ?? 0);
       if (versatz === null && x.start[0] === NACH_VORBEREITUNG)
@@ -132,7 +167,10 @@ export function zeitleiste(
               fertig: fertig || bericht?.ende === ERREICHT,
             }
           : null;
-      const spaet = tage ? beginn + tage[1] * 24 : (echt?.bis ?? beginn);
+      const w = tage || fertig ? null : wege.strand(id);
+      const see = w && Math.max(echt ? jetzt : beginn, beginn) + (w.aufSee ? 0 : w.sammeln);
+      const strand = w && see !== null ? { see, land: see + w.uebersetzen, aufSee: w.aufSee } : null;
+      const spaet = tage ? beginn + tage[1] * 24 : (strand?.land ?? echt?.bis ?? beginn);
       return [
         {
           ...zeile,
@@ -142,12 +180,15 @@ export function zeitleiste(
           frueh: tage ? beginn + tage[0] * 24 : spaet,
           spaet,
           echt,
+          strand,
           hinten: echt && !echt.fertig && tage ? Math.max(0, jetzt - spaet) : 0,
         },
       ];
     });
-    const mit = l.filter((z) => z.art === "angriff");
-    const ende = (f: (z: Zeile) => number) => (mit.length ? Math.max(...mit.map(f)) : von + 24);
+    const mit = l.filter((z) => z.art === "angriff" || z.strand);
+    // Ohne Armeen mit Ziel zählt der letzte Fernschlag
+    const schlaege = p.einsaetze.filter((e) => e.art === E_SCHLAG && e.stand !== AUSGEFALLEN).map((e) => von + e.nach);
+    const ende = (f: (z: Zeile) => number) => (mit.length ? Math.max(...mit.map(f)) : Math.max(von + 24, ...schlaege));
     const nochOffen = mit.some((z) => !z.echt?.fertig);
     phasen.push({
       von,
@@ -163,11 +204,50 @@ export function zeitleiste(
     });
     zeilen.push(...l);
   });
-  const von = Math.min(start, ...zeilen.map((z) => z.feuer), ...phasen.map((p) => p.von));
-  const letztes = Math.max(jetzt, von + 72, ...zeilen.map((z) => z.spaet), ...phasen.map((p) => p.spaet));
+  const einsaetze = o.phasen.flatMap((p, nr) =>
+    p.einsaetze.map((e) => einsatzzeile(o, nr, e, phasen[nr] as Phasenband, start, jetzt, wege, neu)),
+  );
+  const von = Math.min(start, ...zeilen.map((z) => z.feuer), ...phasen.map((p) => p.von), ...einsaetze.map((z) => z.von));
+  const letztes = Math.max(jetzt, von + 72, ...[...zeilen, ...phasen].map((z) => z.spaet), ...einsaetze.map((z) => z.da));
+  // Ohne Ziele in ihrer Phase bleiben auch Geschwader und Flotten bis zum Schluss
+  for (const z of einsaetze) {
+    const endet = zeilen.some((x) => x.phase === z.phase && x.art === "angriff");
+    if (z.bis < 0) z.bis = Math.max(z.da, endet ? (phasen[z.phase]?.spaet ?? 0) : letztes);
+  }
   // Gefesselt wird, bis alles vorbei ist
   for (const z of zeilen) if (z.art === "fesselt") z.frueh = z.spaet = z.echt?.fertig ? z.spaet : Math.max(letztes, z.von);
-  return { von, bis: letztes + (letztes - von) * 0.03, start, phasen, zeilen };
+  return { von, bis: letztes + (letztes - von) * 0.03, start, phasen, zeilen, einsaetze };
+}
+/** bis ist -1, solange das Ende von der Phase abhängt */
+function einsatzzeile(
+  o: Pick<Operation, "phasen" | "seit" | "steckt">,
+  nr: number,
+  e: Einsatz,
+  band: Phasenband,
+  start: number,
+  jetzt: number,
+  wege: Wege,
+  neu?: Verschiebung,
+): Einsatzzeile {
+  const p = o.phasen[nr] as Operation["phasen"][number];
+  const zeile = { phase: nr, e, spaeter: 0 };
+  const nach = neu && "einsatz" in neu && neu.einsatz === e.id ? neu.stunden : e.nach;
+  const vorlauf = e.stand === WARTET || e.stand === IM_EINSATZ ? wege.vorlauf(e) : 0;
+  if (e.stand === AUSGEFALLEN) {
+    const um = e.ab >= 0 ? e.ab : band.von + nach;
+    return { ...zeile, von: um, da: um, bis: um };
+  }
+  if (e.art === E_SCHLAG) {
+    if (e.stand !== WARTET) return { ...zeile, von: e.stand === IM_EINSATZ ? Math.min(jetzt, e.ab - vorlauf) : e.ab, da: e.ab, bis: e.ab };
+    // Steht der Beginn der Phase nicht fest, starten die Waffen erst mit ihr
+    const fest = beginntUm({ phasen: o.phasen, steckt: o.steckt, seit: o.seit < 0 ? start : o.seit }, nr) >= 0;
+    const da = Math.max(band.von + nach, (fest ? jetzt : band.von) + vorlauf);
+    return { ...zeile, von: da - vorlauf, da, bis: da, spaeter: da - band.von - nach };
+  }
+  if (e.stand === VORBEI) return { ...zeile, von: e.ab, da: e.ab, bis: Math.max(e.ab, p.fertig >= 0 ? p.fertig : jetzt) };
+  if (e.stand === IM_EINSATZ) return { ...zeile, von: e.ab, da: vorlauf ? jetzt + vorlauf : e.ab, bis: -1 };
+  const von = Math.max(band.von + nach, p.ab >= 0 ? jetzt : 0);
+  return { ...zeile, von, da: von + vorlauf, bis: -1 };
 }
 /** Teilstriche: höchstens so viele, in ganzen Tagen */
 export function striche(z: Pick<Zeitleiste, "von" | "bis">, hoechstens: number): number[] {

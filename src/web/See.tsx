@@ -1,8 +1,11 @@
 /** Tafeln für den Krieg auf See: Überblick mit Seehandel, Seezone, Flotten. */
 import { type ReactNode, useState } from "react";
 import { spiel } from "../../spiel.config.ts";
+import { E_SEE } from "../shared/operationen.ts";
 import { T } from "../sim/sichtfelder.ts";
-import { BLOCKADE, BORDRAKETE, IM_HAFEN, SEEDROHNE, SEERAKETE, UJAGD } from "../sim/zustand.ts";
+import { BLOCKADE, BORDRAKETE, HERRSCHAFT, IM_HAFEN, SEEDROHNE, SEERAKETE, UJAGD } from "../sim/zustand.ts";
+import { Einplanen } from "./Einsatz.tsx";
+import { gefuehrt, gefuehrtKurz, leererEinsatz } from "./einsatzlage.ts";
 import { zahl } from "./format.ts";
 import { besitzVon, FEIND, FREUND, ICH, nameVon, wo } from "./lage.ts";
 import {
@@ -138,7 +141,7 @@ export function See({ s }: { s: Steuerung }) {
                 }}
                 titel={f.name}
                 neben={schiffe(summe(f.schiffe) + summe(f.dock))}
-                text={`${flottenlage(k, f)}${f.hand ? ". Von dir geführt" : ""}`}
+                text={`${flottenlage(k, f)}${gefuehrtKurz(a, E_SEE, n, f.hand)}`}
               />
             ))}
         />
@@ -393,6 +396,7 @@ export function SeezoneTafel({ s, zone }: { s: Steuerung; zone: number }) {
           {kann.length ? (
             <>
               <Flottenwahl
+                a={a}
                 l={kann}
                 gewaehlt={gewaehlt}
                 setze={setze}
@@ -416,7 +420,8 @@ export function SeezoneTafel({ s, zone }: { s: Steuerung; zone: number }) {
     </>
   );
 }
-function Flottenwahl(p: {
+export function Flottenwahl(p: {
+  a: Steuerung["a"];
   l: readonly (readonly [number, Flotte])[];
   gewaehlt: ReadonlySet<number>;
   setze: (x: ReadonlySet<number>) => void;
@@ -441,7 +446,7 @@ function Flottenwahl(p: {
               <strong>{f.name}</strong>
               <em>
                 {klassenText(f.schiffe) || "Alle Schiffe in der Werft"}. {p.text(f)}
-                {f.hand ? ". Von dir geführt" : ""}
+                {gefuehrtKurz(p.a, E_SEE, n, f.hand)}
               </em>
             </span>
             <meter
@@ -499,11 +504,11 @@ export function FlottenTafel({ s, ids: alle }: { s: Steuerung; ids: number[] }) 
               ) : null;
             })}
             <Wert n="Heimathafen">{wo(k, f.hafen)}</Wert>
-            <Wert n="Geführt">{f.hand ? "von dir" : "vom Stab"}</Wert>
+            <Wert n="Geführt">{gefuehrt(a, E_SEE, eins?.[0] ?? 0, f.hand)}</Wert>
           </dl>
         </>
       )}
-      {!f && <Flottenwahl l={da} gewaehlt={gewaehlt} setze={setze} text={(x) => flottenlage(k, x)} />}
+      {!f && <Flottenwahl a={a} l={da} gewaehlt={gewaehlt} setze={setze} text={(x) => flottenlage(k, x)} />}
       <section>
         <h3>{wahl.length ? `Auftrag für ${flottenText(wahl.length)}` : f ? "Auftrag" : "Auftrag für alle"}</h3>
         {bereit ? (
@@ -542,6 +547,13 @@ export function FlottenTafel({ s, ids: alle }: { s: Steuerung; ids: number[] }) 
           Bordabwehr füllt sich im Hafen schnell, auf See kaum. Beschädigte Schiffe kehren von selbst in die Werft zurück.
         </p>
       </section>
+      {bereit && (
+        <Einplanen
+          s={s}
+          entwurf={leererEinsatz({ art: E_SEE, auftrag: HERRSCHAFT, wer: ids })}
+          text="Dann läuft sie mit einer Phase aus und geht danach an den zurück, der sie jetzt führt."
+        />
+      )}
       {eins && (
         <>
           <Teilen s={s} id={eins[0]} f={eins[1]} />

@@ -1,10 +1,12 @@
 /** Gemeinsame Typen der Tafeln: was offen ist, was gerade auf der Karte gewählt wird, was Tafeln auslösen dürfen. */
 import type { Karte } from "../shared/karte.ts";
+import { E_SEE } from "../shared/operationen.ts";
 import type { Vertrag } from "../shared/vertrag.ts";
 import type { Ansicht } from "../sim/index.ts";
 import type { Frontwahl } from "./frontlage.ts";
 import { T } from "../sim/sichtfelder.ts";
 import type { Besuch } from "./besuch.ts";
+import type { Entwurf } from "./einsatzlage.ts";
 import type { Vorschlag } from "./vorschlaege.ts";
 
 export type Tafel =
@@ -18,6 +20,8 @@ export type Tafel =
   | { art: "heer" }
   /** Operation in Phasen, eine davon aufgeklappt */
   | { art: "operation"; id: number; phase?: number }
+  /** Einsatz von Luftwaffe, Fernwaffen oder Flotte in einer Phase. einsatz 0: noch nicht eingeplant */
+  | Einsatztafel
   /** Auswertung eines Angriffs */
   | { art: "auswertung"; id: number }
   | { art: "kessel"; id: number }
@@ -38,6 +42,13 @@ export type Tafel =
   | { art: "meldungen" }
   /** Was seit dem letzten Besuch geschah */
   | { art: "lage" };
+export interface Einsatztafel {
+  art: "einsatz";
+  operation: number;
+  phase: number;
+  einsatz: number;
+  entwurf: Entwurf;
+}
 /** Der nächste Fingertipp auf die Karte beantwortet diese Frage. Danach erscheint wieder die offene Tafel. */
 export type Modus =
   | { art: "reserve"; armeen: number[] }
@@ -62,6 +73,8 @@ export type Modus =
   /** Batterien verlegen (stellung) oder aus dem Lager aufstellen (typ: 0 mittel, 1 weit) */
   | { art: "abwehr"; stellung: number; typ: number; zahl: number }
   | { art: "schlagziel" }
+  /** Zone oder Ziel für den Einsatz in der offenen Tafel */
+  | { art: "einsatz"; tafel: Einsatztafel }
   /** Regionen für den offenen Friedensvertrag */
   | { art: "regionen" }
   /** Seezone für diese Flotten */
@@ -72,7 +85,9 @@ const LUFT = ["luftzone", "flugplatz", "abwehr", "schlagziel", "luft", "zone", "
 const SEE = ["seezone", "hafen", "see", "flotte"];
 /** Tafeln und Fragen zum Luft- und Seekrieg bringen ihre Ebene mit. Eine Frage auf der Karte geht vor. */
 export function ebeneVon(tafel: Tafel | null, modus: Modus | null): "luft" | "see" | null {
-  const art = (modus ?? tafel)?.art ?? "";
+  const da = modus ?? tafel;
+  if (da?.art === "einsatz") return ("tafel" in da ? da.tafel : da).entwurf.art === E_SEE ? "see" : "luft";
+  const art = da?.art ?? "";
   return LUFT.includes(art) ? "luft" : SEE.includes(art) ? "see" : null;
 }
 
@@ -99,8 +114,8 @@ export function armeenIm(tafel: Tafel | null, modus: Modus | null, a: Pick<Ansic
   if (modus || !tafel) return [];
   if (tafel.art === "armee") return tafel.id ? [tafel.id] : [];
   if (tafel.art === "plan") return tafel.armeen;
-  if (tafel.art === "operation")
-    return (a.operationen[tafel.id]?.phasen ?? [])
+  if (tafel.art === "operation" || tafel.art === "einsatz")
+    return (a.operationen[tafel.art === "einsatz" ? tafel.operation : tafel.id]?.phasen ?? [])
       .filter((_, nr) => tafel.phase === undefined || tafel.phase === nr)
       .flatMap((p) => p.armeen)
       .filter((n) => a.armeen[n] || a.partner[n]);

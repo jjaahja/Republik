@@ -30,6 +30,15 @@ export interface Fronteingabe {
   krieg: boolean;
   gewaehlt: boolean;
 }
+/** Geplanter Einsatz von Luftwaffe, Fernwaffen oder Flotte */
+export interface Planzeichen {
+  ort: readonly [number, number];
+  /** Fernschlag: Fadenkreuz am Ziel, sonst nur das Schild */
+  ziel: boolean;
+  farbe: string;
+  text: string;
+  gewaehlt: boolean;
+}
 export interface Eingabe {
   streifen: Streifeneingabe[];
   linien: Linieneingabe[];
@@ -37,6 +46,7 @@ export interface Eingabe {
   griffe: number[];
   /** Wählbare Fronten, solange man eine sucht */
   fronten: Fronteingabe[];
+  zeichen: Planzeichen[];
 }
 type Kante = readonly [Rgb, Rgb, number];
 type Punkt = { x: number; y: number };
@@ -45,8 +55,9 @@ export interface Planform {
   linien: { e: Linieneingabe; punkte: Rgb[]; bruch: boolean[]; mitte: Rgb }[];
   griffe: Rgb[];
   fronten: { e: Fronteingabe; kanten: Kante[] }[];
+  zeichen: { e: Planzeichen; p: Rgb }[];
 }
-export const LEERER_PLAN: Eingabe = { streifen: [], linien: [], griffe: [], fronten: [] };
+export const LEERER_PLAN: Eingabe = { streifen: [], linien: [], griffe: [], fronten: [], zeichen: [] };
 const TINTE = "#0b2a39";
 const SCHRIFT = '"Archivo Variable", sans-serif';
 export const SCHILDHOCH = 20;
@@ -127,6 +138,7 @@ export function formePlan(k: Karte, ecken: ArrayLike<number>, e: Eingabe): Planf
       .sort((x, y) => Number(x.e.gewaehlt) - Number(y.e.gewaehlt)),
     griffe: e.griffe.map(auf),
     fronten,
+    zeichen: e.zeichen.map((x) => ({ e: x, p: punkt(...x.ort) })),
   };
 }
 
@@ -260,6 +272,26 @@ export function zeichneLinie(s: CanvasRenderingContext2D, f: Planform["linien"][
     s.stroke();
     s.fill();
   }
+}
+/** Fadenkreuz am Ziel eines geplanten Fernschlags */
+export function zeichneFadenkreuz(s: CanvasRenderingContext2D, x: number, y: number, r: number, farbe: string, gewaehlt: boolean) {
+  s.beginPath();
+  s.arc(x, y, r, 0, 7);
+  for (const [dx, dy] of [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ] as const) {
+    s.moveTo(x + dx * r * 0.45, y + dy * r * 0.45);
+    s.lineTo(x + dx * r * 1.5, y + dy * r * 1.5);
+  }
+  s.strokeStyle = TINTE;
+  s.lineWidth = gewaehlt ? 6 : 4.5;
+  s.stroke();
+  s.strokeStyle = gewaehlt ? "#ffffff" : farbe;
+  s.lineWidth = gewaehlt ? 3 : 2;
+  s.stroke();
 }
 /** Schild mit Farbfeld: Name einer Armee oder Fortschritt einer Linie */
 export function schildbreite(s: CanvasRenderingContext2D, text: string): number {

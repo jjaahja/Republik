@@ -94,6 +94,7 @@ import {
   type Planform,
   SCHILDHOCH,
   schildbreite,
+  zeichneFadenkreuz,
   zeichneFront,
   zeichneGriff,
   zeichneLinie,
@@ -205,6 +206,8 @@ function liesSeezonen(bild: ImageBitmap) {
   return { b: bild.width, h: bild.height, zone };
 }
 
+/** Links, oben, rechts, unten in Bildpunkten */
+type Rechteck = [number, number, number, number];
 interface Blick {
   b: number;
   l: number;
@@ -253,7 +256,7 @@ export class Globus {
   zeichenModus = false;
   private spur: { orte: Rgb[]; zellen: number[] } | null = null;
   private griff: { nr: number; zelle: number } | null = null;
-  private plan: Planform = { streifen: [], linien: [], griffe: [], fronten: [] };
+  private plan: Planform = { streifen: [], linien: [], griffe: [], fronten: [], zeichen: [] };
   private recht: Record<string, number> = {};
   private rechtsAb: { x: number; y: number; weit: number } | null = null;
   private pfeile: Pfeil[] = [];
@@ -1277,14 +1280,17 @@ export class Globus {
     for (const z of this.schiffeDa) belegt.push([z.x - z.b / 2 - 2, z.y - SCHIFFHOCH / 2 - 2, z.x + z.b / 2 + 2, z.y + SCHIFFHOCH / 2 + 2]);
     if (this.ebene === "see") {
       this.zeichneSee(km, belegt, frei);
+      this.zeichneEinsaetze(km, belegt);
       return;
     }
     const inLuft = this.ebene === "luft";
-    if (inLuft) this.zeichneLuft(km);
+    const zahlen: Rechteck[] = [];
+    if (inLuft) this.zeichneLuft(km, zahlen);
     if (km >= 0.09) this.beschrifteOrte(km, belegt, frei);
     if (inLuft) {
       this.zeichneSchlaege(km);
       for (const z of this.plaetzeDa) zeichnePlatz(s, z);
+      this.zeichneEinsaetze(km, zahlen);
       return;
     }
     for (const f of this.kessel) if (this.aufsicht(f.mitte) > 0.05) zeichneKesselflaeche(s, f, this.sicher);
@@ -1323,6 +1329,7 @@ export class Globus {
       if (von && nach && Math.hypot(nach.x - von.x, nach.y - von.y) > 44)
         zeichnePhase(s, (von.x + nach.x) / 2, (von.y + nach.y) / 2, p.phase, p.gewaehlt);
     }
+    this.zeichneEinsaetze(km, null);
     if (km > 0.1) this.beschildere();
     if (this.spur && this.zug.weit > 6) zeichneSpur(s, this.spur.orte.map(this.sicher));
     plan.griffe.forEach((p, nr) => {
@@ -1338,25 +1345,44 @@ export class Globus {
       s.strokeRect(r.x0, r.y0, r.x - r.x0, r.y - r.y0);
     }
   }
+  /** Geplante Einsätze: Fadenkreuz am Ziel und ein Schild mit der Phase. Ohne `voll` setzt beschildere() die Schilder. */
+  private zeichneEinsaetze(km: number, voll: Rechteck[] | null) {
+    if (km < 0.03) return;
+    const { zeichen } = this.plan;
+    for (const f of zeichen) {
+      const o = f.e.ziel && this.aufsicht(f.p) > 0.12 && this.aufBild(f.p);
+      if (o) zeichneFadenkreuz(this.schrift, o.x, o.y, km > 0.35 ? 11 : km > 0.12 ? 9 : 6, f.e.farbe, f.e.gewaehlt);
+    }
+    if (!voll || km < 0.07) return;
+    for (const z of [...this.plaetzeDa, ...this.schiffeDa]) voll.push([z.x - z.b / 2, z.y - HOCH / 2, z.x + z.b / 2, z.y + HOCH / 2]);
+    this.setzeSchilder(this.einsatzschilder(), voll);
+  }
+  private einsatzschilder = () =>
+    this.plan.zeichen.map((f) => ({ p: f.p, text: f.e.text, farbe: f.e.farbe, wahl: f.e.gewaehlt, frei: f.e.ziel }));
   /** Namen der Armeen an ihrem Streifen und der Stand ihrer Linien, wo neben Truppen und Gefechten Platz ist */
   private beschildere() {
-    const s = this.schrift;
-    const voll: [number, number, number, number][] = [
+    const voll: Rechteck[] = [
       ...this.aufBildschirm.map((z) => [z.x - z.b / 2, z.y - HOCH / 2, z.x + z.b / 2, z.y + HOCH / 2] as [number, number, number, number]),
       ...this.gefechteDa.map(
         ({ g, x, y }) => [x - radius(g), y - radius(g), x + radius(g), y + radius(g)] as [number, number, number, number],
       ),
     ];
     const schilder = [
+      ...this.einsatzschilder(),
       ...this.plan.linien.filter((f) => f.e.text).map((f) => ({ p: f.mitte, text: f.e.text, farbe: f.e.farbe, wahl: f.e.gewaehlt })),
       ...this.plan.streifen.map((f) => ({ p: f.mitte, text: f.e.name, farbe: f.e.farbe, wahl: f.e.gewaehlt })),
-    ].sort((x, y) => Number(y.wahl) - Number(x.wahl));
-    for (const { p, text, farbe, wahl } of schilder) {
+    ];
+    this.setzeSchilder(schilder, voll);
+  }
+  /** Schilder dort, wo Platz ist, gewählte zuerst. frei: Der Punkt selbst bleibt sichtbar */
+  private setzeSchilder(schilder: { p: Rgb; text: string; farbe: string; wahl: boolean; frei?: boolean }[], voll: Rechteck[]) {
+    const s = this.schrift;
+    for (const { p, text, farbe, wahl, frei } of schilder.sort((x, y) => Number(y.wahl) - Number(x.wahl))) {
       const o = this.aufsicht(p) > 0.12 && this.aufBild(p);
       if (!o) continue;
       const b = schildbreite(s, text);
-      for (const dy of [0, -26, 26, -44, 44]) {
-        const r: [number, number, number, number] = [o.x - b / 2, o.y + dy - SCHILDHOCH / 2, o.x + b / 2, o.y + dy + SCHILDHOCH / 2];
+      for (const dy of frei ? [-27, 27, -44, 44] : [0, -26, 26, -44, 44]) {
+        const r: Rechteck = [o.x - b / 2, o.y + dy - SCHILDHOCH / 2, o.x + b / 2, o.y + dy + SCHILDHOCH / 2];
         if (voll.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) {
           if (dy !== 44 || !wahl) continue;
         }
@@ -1368,7 +1394,7 @@ export class Globus {
   }
   private sicher = (p: Rgb) => (this.aufsicht(p) > 0.05 ? this.projiziere(p) : null);
   /** Schutzkreise, Reichweiten und der Stand je Zone */
-  private zeichneLuft(km: number) {
+  private zeichneLuft(km: number, zahlen: Rechteck[]) {
     const s = this.schrift;
     const k = this.karte;
     const l = this.luft;
@@ -1382,7 +1408,9 @@ export class Globus {
       if (!o) return;
       // Steht ein Flugplatz in der Mitte der Zone, rückt die Zahl darunter
       const eng = this.plaetzeDa.some((p) => Math.abs(p.x - o.x) < p.b / 2 + 24 && Math.abs(p.y - o.y) < 23);
-      zeichneHimmel(s, o.x, o.y + (eng ? 27 : 0), wert, i === l.zone);
+      const y = o.y + (eng ? 27 : 0);
+      zeichneHimmel(s, o.x, y, wert, i === l.zone);
+      zahlen.push([o.x - 22, y - 12, o.x + 22, y + 12]);
     });
   }
   private zeichneSee(km: number, belegt: [number, number, number, number][], frei: (r: [number, number, number, number]) => boolean) {

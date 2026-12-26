@@ -2361,6 +2361,12 @@ input::placeholder {
 .zeitzeile p > span {
   margin-left: auto;
 }
+.zeitzeile.einsatz p > span {
+  flex: none;
+}
+.phasenband .zeitzeile.einsatz .textknopf {
+  margin: -4px 0;
+}
 .phasenband .zeitzeile .textknopf {
   /* Tippfläche größer als die Schrift, der Grund deckt nur die Schrift */
   background: linear-gradient(var(--blatt) 0 0) center / 100% 1.35em no-repeat;
@@ -2586,4 +2592,103 @@ form.auswahl > .zuteilung {
   margin: 0;
   padding-left: 18px;
   line-height: 1.4;
+}
+
+/* Einsätze von Luftwaffe, Fernwaffen und Flotte */
+.achtung {
+  display: grid;
+  gap: 6px;
+}
+.einsaetze strong svg,
+.anteile strong svg {
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+.anteile li > span {
+  flex: none;
+  text-align: right;
+}
+.armeen .warnt {
+  color: #ffe3ad;
+}
+.zeitzeile.einsatz p > svg {
+  flex: none;
+  color: var(--tinte2);
+}
+.spur .anfahrt,
+.zeitlegende .anfahrt {
+  background: repeating-linear-gradient(90deg, var(--tinte2) 0 4px, transparent 4px 8px);
+}
+.spur .anfahrt {
+  height: 2px;
+  margin-top: 6px;
+  border-radius: 0;
+}
+.zeitlegende .anfahrt {
+  height: 2px;
+}
+.spur .auftrag,
+.zeitlegende .auftrag {
+  background: rgb(185 178 255 / 0.62);
+}
+.spur .echt.schmal {
+  height: 3px;
+  margin-top: 5.5px;
+  background: var(--tinte);
+}
+.spur .einschlag,
+.zeitlegende .einschlag {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--tinte);
+  border-radius: 50%;
+  background: var(--warnung);
+}
+.spur .einschlag {
+  position: absolute;
+  top: 1px;
+  margin-left: -6px;
+}
+.spur.frei .einschlag {
+  top: 8px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+}
+.spur .einschlag.fertig {
+  background: var(--tinte);
+}
+.spur .einschlag.aus {
+  background: none;
+  border-style: dashed;
+  border-color: var(--tinte2);
+}
+.spur .sammeln,
+.zeitlegende .sammeln {
+  background: rgb(102 205 245 / 0.28);
+}
+.spur .uebersetzen,
+.zeitlegende .uebersetzen {
+  background: rgb(127 156 255 / 0.8);
+}
+.zeitlegende .ungewiss {
+  background: linear-gradient(90deg, rgb(102 205 245 / 0.6), transparent);
+}
+.tippzahl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.tippzahl input {
+  width: 3.6rem;
+  height: 44px;
+  border: 1.5px solid var(--rahmen);
+  border-radius: 7px;
+  background: #0a2532;
+  text-align: center;
+  appearance: textfield;
+}
+.tippzahl input::-webkit-inner-spin-button {
+  display: none;
 }

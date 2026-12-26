@@ -21,6 +21,7 @@ const PFADE = {
   meldungen: "M4 5h16v11H11l-4 4v-4H4ZM8 9h8M8 12h5",
   ebenen: "M12 4 3 9l9 5 9-5ZM3.5 13.5 12 18.3l8.5-4.8",
   pause: "M8.5 6v12M15.5 6v12",
+  rakete: "M12 3c2.6 2.2 3.6 5.2 3.6 8.4v4.1H8.4v-4.1C8.4 8.2 9.4 5.2 12 3ZM8.4 12 5.5 15v3.5l2.9-1.6M15.6 12l2.9 3v3.5l-2.9-1.6M12 18v3",
   zurueck: "M14.5 5.5 8 12l6.5 6.5",
   hoch: "M5.5 14.5 12 8l6.5 6.5",
   haken: "M5 12.5 10 17.5 19.5 7",
@@ -208,6 +209,8 @@ export function Zaehler(p: {
   schritt?: number;
   /** Steht statt der Zahl da, solange der Wert unter `min` liegt */
   unklar?: string;
+  /** Die Zahl lässt sich auch eintippen, dann gilt der Schritt nur für die Knöpfe */
+  tippbar?: boolean;
 }) {
   const schritt = p.schritt ?? 1;
   return (
@@ -224,7 +227,28 @@ export function Zaehler(p: {
         >
           <Zeichen n="minus" />
         </button>
-        <output className="ziffern">{p.wert < p.min && p.unklar ? p.unklar : `${p.wert}${p.einheit ? ` ${p.einheit}` : ""}`}</output>
+        {p.tippbar ? (
+          <span className="tippzahl ziffern">
+            <input
+              key={p.wert}
+              type="number"
+              inputMode="numeric"
+              aria-label={`${p.name}, Zahl eingeben`}
+              min={p.min}
+              max={p.max}
+              defaultValue={p.wert}
+              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+              onBlur={(e) => {
+                const n = Math.round(Number(e.currentTarget.value));
+                if (e.currentTarget.value === "" || !Number.isFinite(n)) e.currentTarget.value = String(p.wert);
+                else if (n !== p.wert) p.setze(Math.min(p.max, Math.max(p.min, n)));
+              }}
+            />
+            {p.einheit}
+          </span>
+        ) : (
+          <output className="ziffern">{p.wert < p.min && p.unklar ? p.unklar : `${p.wert}${p.einheit ? ` ${p.einheit}` : ""}`}</output>
+        )}
         <button
           type="button"
           className="rund"

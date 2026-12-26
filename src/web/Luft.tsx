@@ -1,6 +1,7 @@
 /** Tafeln für den Krieg in der Luft: Überblick, Luftzone, Geschwader, Batterien, Fernschlag. */
 import { useMemo, useState } from "react";
 import { spiel } from "../../spiel.config.ts";
+import { E_LUFT, E_SCHLAG } from "../shared/operationen.ts";
 import {
   AB_MITTEL,
   AB_NAH,
@@ -19,6 +20,8 @@ import {
   Z_RAFFINERIE,
 } from "../sim/zustand.ts";
 import { prozent, zahl } from "./format.ts";
+import { Einplanen } from "./Einsatz.tsx";
+import { gefuehrt, gefuehrtKurz, leererEinsatz, waffe } from "./einsatzlage.ts";
 import { besitzVon, FEIND, nameVon, wo } from "./lage.ts";
 import {
   AUFTRAEGE,
@@ -304,7 +307,7 @@ function Fernwaffen({ s, krieg }: { s: Steuerung; krieg: boolean }) {
               tu={() => s.zeige(x.ziel, 0.5)}
               titel={wo(k, x.ziel)}
               neben={`in ${stunden(x.an - a.zeit.stunde)}`}
-              text={`${ZIELARTEN[x.art]}. ${x.n.flatMap((n, i) => (n ? [`${n} ${WAFFEN[i]}`] : [])).join(", ")}`}
+              text={`${ZIELARTEN[x.art]}. ${x.n.flatMap((n, i) => (n ? [`${n} ${waffe(i)}`] : [])).join(", ")}`}
             />
           ))}
         </ul>
@@ -464,6 +467,49 @@ export function Zone({ s, zone }: { s: Steuerung; zone: number }) {
     </>
   );
 }
+export function Geschwaderwahl(p: {
+  s: Steuerung;
+  l: readonly (readonly [number, Geschwader])[];
+  gewaehlt: ReadonlySet<number>;
+  setze: (x: ReadonlySet<number>) => void;
+}) {
+  return (
+    <ul className="brigaden">
+      {p.l.map(([n, g]) => (
+        <li key={n}>
+          <label>
+            <input
+              type="checkbox"
+              checked={p.gewaehlt.has(n)}
+              onChange={(e) => {
+                const x = new Set(p.gewaehlt);
+                if (e.target.checked) x.add(n);
+                else x.delete(n);
+                p.setze(x);
+              }}
+            />
+            <span>
+              <strong>{g.name}</strong>
+              <em>
+                {lage(p.s, g)}. {zustandText(g)}
+                {gefuehrtKurz(p.s.a, E_LUFT, n, g.hand)}
+              </em>
+            </span>
+            <meter
+              min={0}
+              max={1}
+              low={0.4}
+              high={0.7}
+              optimum={1}
+              value={g.zahl / Math.max(1, g.zahl + g.kaputt)}
+              aria-label="Einsatzbereit"
+            />
+          </label>
+        </li>
+      ))}
+    </ul>
+  );
+}
 /** Ein oder mehrere Geschwader selbst führen */
 export function GeschwaderTafel({ s, ids: alle }: { s: Steuerung; ids: number[] }) {
   const { a, k } = s;
@@ -495,46 +541,11 @@ export function GeschwaderTafel({ s, ids: alle }: { s: Steuerung; ids: number[] 
             </Wert>
             <Wert n="Flugplatz">{wo(k, eins.ort)}</Wert>
             <Wert n="Einsatzradius">{zahl(radius(eins.art))} km</Wert>
-            <Wert n="Geführt">{eins.hand ? "von dir" : "vom Stab"}</Wert>
+            <Wert n="Geführt">{gefuehrt(a, E_LUFT, da[0]?.[0] ?? 0, eins.hand)}</Wert>
           </dl>
         </>
       )}
-      {!eins && (
-        <ul className="brigaden">
-          {da.map(([n, g]) => (
-            <li key={n}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={gewaehlt.has(n)}
-                  onChange={(e) => {
-                    const x = new Set(gewaehlt);
-                    if (e.target.checked) x.add(n);
-                    else x.delete(n);
-                    setze(x);
-                  }}
-                />
-                <span>
-                  <strong>{g.name}</strong>
-                  <em>
-                    {lage(s, g)}. {zustandText(g)}
-                    {g.hand ? ". Von dir geführt" : ""}
-                  </em>
-                </span>
-                <meter
-                  min={0}
-                  max={1}
-                  low={0.4}
-                  high={0.7}
-                  optimum={1}
-                  value={g.zahl / Math.max(1, g.zahl + g.kaputt)}
-                  aria-label="Einsatzbereit"
-                />
-              </label>
-            </li>
-          ))}
-        </ul>
-      )}
+      {!eins && <Geschwaderwahl s={s} l={da} gewaehlt={gewaehlt} setze={setze} />}
       <section>
         <h3>{wahl.length ? `Auftrag für ${geschwaderText(wahl.length)}` : eins ? "Auftrag" : "Auftrag für alle"}</h3>
         <div className="reihe">
@@ -559,6 +570,11 @@ export function GeschwaderTafel({ s, ids: alle }: { s: Steuerung; ids: number[] 
           Ein Umzug dauert {spiel.luft.verlegenStunden} Stunden. {eins && radiusSatz(eins)}
         </p>
       </section>
+      <Einplanen
+        s={s}
+        entwurf={leererEinsatz({ art: E_LUFT, auftrag: nurHub ? UNTERSTUETZUNG : UEBERLEGENHEIT, wer: ids })}
+        text="Dann fliegen sie mit einer Phase los und gehen danach an den zurück, der sie jetzt führt."
+      />
     </>
   );
 }
@@ -621,6 +637,54 @@ export function Batterie({ s, id }: { s: Steuerung; id: number }) {
   );
 }
 
+/** Menge je Waffe und was davon nach bisheriger Erfahrung ankommt */
+export function Waffenwahl(p: {
+  s: Steuerung;
+  art: number;
+  menge: readonly [number, number, number];
+  grenzen: readonly number[];
+  setze: (n: [number, number, number]) => void;
+  /** Warum eine Waffe nicht zur Wahl steht */
+  fehlt: (i: number) => string;
+}) {
+  const c = spiel.fern;
+  const { menge, art } = p;
+  const q = quoten(p.s.a.luft?.fern ?? []);
+  const wirkung = art === Z_RAFFINERIE ? c.wirkungRaffinerie : c.wirkung;
+  const punkte = (f: (i: number) => number) => menge.reduce((x, y, i) => x + y * f(i) * (wirkung[i] as number), 0);
+  const erfahren = menge.every((x, i) => !x || q[i] !== null);
+  const wirkt = (n: number) =>
+    art === Z_ABWEHR ? `rund ${batterien(Math.round(n / c.punkteJeBatterie))}` : `rund ${Math.round(Math.min(100, n))} Punkte Schaden`;
+  return (
+    <>
+      {WAFFEN.map((w, i) => {
+        const max = p.grenzen[i] as number;
+        return max ? (
+          <Zaehler
+            key={w}
+            name={w}
+            wert={menge[i] as number}
+            min={0}
+            max={max}
+            schritt={i ? 2 : 10}
+            setze={(x) => p.setze(menge.map((y, j) => (j === i ? x : y)) as [number, number, number])}
+          />
+        ) : (
+          <p key={w} className="leise">
+            {w}: {p.fehlt(i)}
+          </p>
+        );
+      })}
+      {menge.some((x) => x > 0) && (
+        <p className={erfahren ? "" : "hinweiszeile"}>
+          {erfahren
+            ? `Kommt so viel durch wie bisher (${menge.flatMap((x, i) => (x ? [`${waffe(i)} ${prozent(q[i] ?? 0)}`] : [])).join(", ")}), sind das ${wirkt(punkte((i) => q[i] ?? 0))}.`
+            : `Ohne jede Abwehr wären das ${wirkt(punkte(() => 1))}. Wie viel wirklich durchkommt, wisst ihr erst nach dem ersten Schlag.`}
+        </p>
+      )}
+    </>
+  );
+}
 /** Fernschlag auf einen Ort: Ziel, Waffen, Erwartung */
 export function Schlagplan({ s, zelle }: { s: Steuerung; zelle: number }) {
   const { a, k, seiten } = s;
@@ -639,13 +703,7 @@ export function Schlagplan({ s, zelle }: { s: Steuerung; zelle: number }) {
     km > (c.reichweite[i] as number) ? 0 : Math.min(lager[DROHNE + i] as number, c.hoechstensJeSchlag[i] as number),
   );
   const menge = n.map((x, i) => Math.min(x, grenzen[i] as number)) as [number, number, number];
-  const q = quoten(a.luft.fern);
   const alle = menge.reduce((x, y) => x + y, 0);
-  const erfahren = menge.every((x, i) => !x || q[i] !== null);
-  const wirkung = art === Z_RAFFINERIE ? c.wirkungRaffinerie : c.wirkung;
-  const punkte = (f: (i: number) => number) => menge.reduce((x, y, i) => x + y * f(i) * (wirkung[i] as number), 0);
-  const voll = punkte(() => 1);
-  const erwartet = punkte((i) => q[i] ?? 0);
   const schaden = art >= 0 && art !== Z_ABWEHR ? (a.schaeden[zelle]?.[art] ?? 0) : 0;
   const schutz = schutzUm(s, zelle);
   const zone = k.zone[zelle] as number;
@@ -653,8 +711,6 @@ export function Schlagplan({ s, zelle }: { s: Steuerung; zelle: number }) {
     .filter(([, g]) => g.art === JET && g.ziel !== zelle && reicht(k, g, zone))
     .sort(([, x], [, y]) => Number(x.auftrag > 0) - Number(y.auftrag > 0) || y.zahl - x.zahl);
   const m = Math.min(flieger, jets.length);
-  const wirkt = (p: number) =>
-    art === Z_ABWEHR ? `rund ${batterien(Math.round(p / c.punkteJeBatterie))}` : `rund ${Math.round(Math.min(100, p))} Punkte Schaden`;
   return (
     <>
       <Kopf titel={wo(k, zelle)} zu={() => s.oeffne(null)} zurueck={zurLuft(s)} />
@@ -683,31 +739,14 @@ export function Schlagplan({ s, zelle }: { s: Steuerung; zelle: number }) {
           </section>
           <section>
             <h3>Drohnen und Raketen</h3>
-            {WAFFEN.map((w, i) => {
-              const max = grenzen[i] as number;
-              return max ? (
-                <Zaehler
-                  key={w}
-                  name={w}
-                  wert={menge[i] as number}
-                  min={0}
-                  max={max}
-                  schritt={i ? 2 : 10}
-                  setze={(x) => setzeN(menge.map((y, j) => (j === i ? x : y)) as [number, number, number])}
-                />
-              ) : (
-                <p key={w} className="leise">
-                  {w}: {lager[DROHNE + i] ? `zu weit, Reichweite ${zahl(c.reichweite[i] as number)} km` : "keine im Lager"}
-                </p>
-              );
-            })}
-            {alle > 0 && (
-              <p className={erfahren ? "" : "hinweiszeile"}>
-                {erfahren
-                  ? `Kommt so viel durch wie bisher (${menge.flatMap((x, i) => (x ? [`${WAFFEN[i]} ${prozent(q[i] ?? 0)}`] : [])).join(", ")}), sind das ${wirkt(erwartet)}.`
-                  : `Ohne jede Abwehr wären das ${wirkt(voll)}. Wie viel wirklich durchkommt, wisst ihr erst nach dem ersten Schlag.`}
-              </p>
-            )}
+            <Waffenwahl
+              s={s}
+              art={art}
+              menge={menge}
+              grenzen={grenzen}
+              setze={setzeN}
+              fehlt={(i) => (lager[DROHNE + i] ? `zu weit, Reichweite ${zahl(c.reichweite[i] as number)} km` : "keine im Lager")}
+            />
             <Knopf
               art="haupt"
               aus={!alle}
@@ -721,6 +760,11 @@ export function Schlagplan({ s, zelle }: { s: Steuerung; zelle: number }) {
               Start nach {stunden(c.vorbereitungStunden)}. Viele billige Drohnen zugleich binden die Abwehr, dann kommen mehr Raketen durch.
             </p>
           </section>
+          <Einplanen
+            s={s}
+            entwurf={leererEinsatz({ art: E_SCHLAG, auftrag: art, ziel: zelle, n: menge })}
+            text="Der Schlag beginnt dann mit einer Phase und trifft zur geplanten Stunde."
+          />
           {jets.length > 0 && (
             <section>
               <h3>Mit Flugzeugen</h3>

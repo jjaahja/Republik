@@ -2,12 +2,17 @@
  * Prüft das Planspiel: Simulierte Operationen werden erst aus der eigenen Ansicht durchgespielt, danach laufen sie wirklich.
  * Verglichen wird mit der Aussicht, die es ohne Planspiel gibt.
  * Aufruf: node scripts/planspiel.ts <Startwert von> <bis> <Datei> rechnet, node scripts/planspiel.ts werte <Dateien> wertet aus.
+ * Mit „einsatz“ dahinter bekommt jede Operation Geschwader und Fernschläge, wer keine hat, fällt heraus.
  */
 import { appendFileSync, readFileSync } from "node:fs";
 import { spiel } from "../spiel.config.ts";
 import { baueNach, spielConfig } from "../src/probe/planspiel.ts";
 import { FEIND as DARF_NICHT, Lage } from "../src/sim/lage.ts";
-import { erstelleSim, type Zustand } from "../src/sim/index.ts";
+import { E_LUFT, E_SCHLAG } from "../src/shared/operationen.ts";
+import { zoneVon } from "../src/sim/einsatz.ts";
+import { erstelleSim, type Sim, type Zustand } from "../src/sim/index.ts";
+import { reicht } from "../src/sim/luft.ts";
+import { DROHNE, HUB, UEBERLEGENHEIT, UNTERSTUETZUNG, Z_DEPOT } from "../src/sim/zustand.ts";
 import heere from "../src/shared/streitkraefte.json" with { type: "json" };
 import { aussichtVon } from "../src/web/aussicht.ts";
 import { seitenVon } from "../src/web/lage.ts";
@@ -40,6 +45,7 @@ interface Opzeile {
   treffer: number;
   zellen: number;
   ms: number;
+  einsaetze?: number;
 }
 
 /** Normalverteilung bis x */
@@ -50,7 +56,63 @@ function phi(x: number): number {
   return x > 0 ? 1 - q : q;
 }
 
-function rechne(von: number, bis: number, datei: string) {
+/** Plant Geschwader und Fernschläge für jede Phase, wie es ein Spieler tun könnte. Gibt zurück, wie viele es wurden. */
+function plane(sim: Sim, z: Zustand, l: Lage, s: number, id: string, op: number, phasen: number[][], wuerfel: () => number): number {
+  let n = 0;
+  const frei = new Set(z.geschwader.filter((g) => g.staat === s && g.zahl > 0));
+  const { netz } = sim.rahmen;
+  const lager = z.staaten[s]?.lager ?? [];
+  phasen.forEach((armeen, phase) => {
+    const a = z.armeen.find((x) => x.id === armeen[0]);
+    if (!a) return;
+    const leer = {
+      typ: "operation.einsatz",
+      operation: op,
+      phase,
+      einsatz: 0,
+      wer: [],
+      zone: -1,
+      ziel: -1,
+      folgt: 0,
+      n: [0, 0, 0],
+    } as const;
+    const zone = zoneVon(l, a);
+    const auftrag = wuerfel() < 0.7 ? UNTERSTUETZUNG : UEBERLEGENHEIT;
+    const wer = [...frei]
+      .filter((g) => (g.art !== HUB || auftrag === UNTERSTUETZUNG) && reicht(l, g, zone))
+      .slice(0, 1 + Math.floor(wuerfel() * 3));
+    for (const g of wer) frei.delete(g);
+    const nach = Math.floor(wuerfel() * 5) * 6;
+    if (wer.length) {
+      const folgt = auftrag === UNTERSTUETZUNG ? a.id : 0;
+      sim.applyAction(z, id, { ...leer, art: E_LUFT, auftrag, zone, folgt, nach, wer: wer.map((g) => g.id), n: [0, 0, 0] });
+      n++;
+    }
+    const menge = spiel.fern.hoechstensJeSchlag.map((x, i) =>
+      Math.min(x, Math.floor(((lager[DROHNE + i] ?? 0) * (0.3 + wuerfel() * 0.7)) / phasen.length)),
+    );
+    const depots = netz.depots.filter((i) => l.darf(s, i) === DARF_NICHT).sort((p, q) => netz.km(p, a.ziel) - netz.km(q, a.ziel));
+    const ziel = depots[0];
+    if (ziel === undefined || !menge.some((x) => x)) return;
+    try {
+      sim.applyAction(z, id, {
+        ...leer,
+        art: E_SCHLAG,
+        auftrag: Z_DEPOT,
+        ziel,
+        wer: [],
+        nach: 6 + nach,
+        n: menge as [number, number, number],
+      });
+      n++;
+    } catch {
+      // Kein Startplatz in Reichweite
+    }
+  });
+  return n;
+}
+
+function rechne(von: number, bis: number, datei: string, mitEinsatz: boolean) {
   const k = leseKarte();
   const nr = (id: string) => k.staaten.findIndex((s) => s.id === id);
   const PAARE = [
@@ -105,6 +167,7 @@ function rechne(von: number, bis: number, datei: string) {
       ziele: Map<number, number>;
       aussicht: Map<number, [number, number, number]>;
       vor: Uint8Array;
+      einsaetze: number;
     }[] = [];
     for (const [s, id] of ich) {
       if (l.staat(s).kapituliert || !l.imKrieg[s]) continue;
@@ -151,6 +214,11 @@ function rechne(von: number, bis: number, datei: string) {
       beginn.forEach((h, i) => {
         if (i) sim.applyAction(z, id, { typ: "operation.beginn", operation: op, phase: i, beginn: [0, h] });
       });
+      const einsaetze = mitEinsatz ? plane(sim, z, l, s, id, op, da, wuerfel) : 0;
+      if (mitEinsatz && !einsaetze) {
+        sim.applyAction(z, id, { typ: "operation.ende", operation: op });
+        continue;
+      }
       sim.applyAction(z, id, { typ: "operation.start", operation: op, in: 0 });
       const a = sim.viewFor(z, id);
       const seiten = seitenVon(k, a);
@@ -167,7 +235,7 @@ function rechne(von: number, bis: number, datei: string) {
           aussicht.set(m, [w.mitte, Math.min(w.mitte, (w.mitte * f(rest)) / Math.max(0.05, f(30))), i]);
         }
       });
-      ops.push({ s, id, op, ziele, aussicht, vor: z.besitz.slice() });
+      ops.push({ s, id, op, ziele, aussicht, vor: z.besitz.slice(), einsaetze });
     }
     // Vorhersage: nur aus der Ansicht
     const zeilen: Zeile[] = [];
@@ -206,7 +274,7 @@ function rechne(von: number, bis: number, datei: string) {
       vorhersage.set(o.op, oft);
       opzeilen.push({
         ...{ seed, staat: k.staaten[o.s]?.id as string, op: o.op, gewinn, verluste, echtGewinn: [], echtVerluste: -verlust(z, o.s) },
-        ...{ treffer: 0, zellen: 0, ms: (performance.now() - ab) / n },
+        ...{ treffer: 0, zellen: 0, ms: (performance.now() - ab) / n, einsaetze: o.einsaetze },
       });
       for (const [m, x] of zahl) {
         const w = o.aussicht.get(m);
@@ -250,7 +318,10 @@ function werte(dateien: string[]) {
   const p = (x: Zeile, j: number) => ((x.spiel[j] as number) * n + 0.5) / (n + 1);
   const brier = (f: (x: Zeile) => number, m = l) => m.reduce((s, x) => s + (f(x) - (x.echt[2] as number)) ** 2, 0) / m.length;
   const quote = l.reduce((s, x) => s + (x.echt[2] as number), 0) / l.length;
-  console.log(`${ops.length} Operationen, ${l.length} Armeen, davon am Ziel nach 14 Tagen: ${(quote * 100).toFixed(1)} %`);
+  const einsaetze = ops.reduce((s, x) => s + (x.einsaetze ?? 0), 0);
+  console.log(
+    `${ops.length} Operationen mit ${einsaetze} Einsätzen, ${l.length} Armeen, davon am Ziel nach 14 Tagen: ${(quote * 100).toFixed(1)} %`,
+  );
   console.log(`Fehler (Brier, kleiner ist besser): immer die Quote ${brier(() => quote).toFixed(4)}`);
   console.log(
     `  Aussicht ${brier((x) => x.aussicht).toFixed(4)}, Planspiel ${brier((x) => p(x, 2)).toFixed(4)}, Mittel aus beiden ${brier((x) => (p(x, 2) + x.aussicht) / 2).toFixed(4)}`,
@@ -318,4 +389,5 @@ function werte(dateien: string[]) {
   );
 }
 if (process.argv[2] === "werte") werte(process.argv.slice(3));
-else rechne(Number(process.argv[2] ?? 1), Number(process.argv[3] ?? 1), process.argv[4] ?? "planspiel.jsonl");
+else
+  rechne(Number(process.argv[2] ?? 1), Number(process.argv[3] ?? 1), process.argv[4] ?? "planspiel.jsonl", process.argv[5] === "einsatz");

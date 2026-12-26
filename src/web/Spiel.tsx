@@ -2,6 +2,7 @@
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Karte } from "../shared/karte.ts";
 import { breite, GELAENDE, KEINE_SEE, laenge } from "../shared/karte.ts";
+import { E_LUFT, E_SCHLAG, E_SEE } from "../shared/operationen.ts";
 import type { Ansicht } from "../sim/index.ts";
 import { T } from "../sim/sichtfelder.ts";
 import { Plan, Zielkarte } from "./Angriff.tsx";
@@ -10,6 +11,8 @@ import { Aussen, Meldungen } from "./Aussen.tsx";
 import { KesselTafel } from "./Operation.tsx";
 import { OperationsTafel } from "./Unternehmen.tsx";
 import { sende } from "./api.ts";
+import { EinsatzTafel, mitOrt } from "./Einsatz.tsx";
+import { planzeichen } from "./einsatzlage.ts";
 import { drohungenGegen, Schlussbild, Warnband } from "./Dienste.tsx";
 import { Frieden, schalteRegion } from "./Frieden.tsx";
 import { Einstellungen, Leute, Suche, type Ziel } from "./Fenster.tsx";
@@ -21,7 +24,7 @@ import { DICHTE, GELAENDEFARBE, punkt, SEITENFARBE, VERSORGUNG } from "./globus/
 import { GUT, SCHLECHT } from "./globus/zeichen.ts";
 import { Armee, Gruppe, Heer } from "./Heer.tsx";
 import { Batterie, GeschwaderTafel, Luft, Schlagplan, Zone } from "./Luft.tsx";
-import { flugplaetzeVon, luftbildVon, naechster, radius, zielorte } from "./luftlage.ts";
+import { flugplaetzeVon, luftbildVon, naechster, radius, zielartenVon, zielorte } from "./luftlage.ts";
 import { FlottenTafel, See, SeezoneTafel } from "./See.tsx";
 import { haefenVon, seebildVon } from "./seelage.ts";
 import {
@@ -119,6 +122,12 @@ function frageText(m: Modus): string {
       return `Tippe auf den Ort, den ${m.zahl === 1 ? "die Batterie" : `die ${m.zahl} Batterien`} schützen ${m.zahl === 1 ? "soll" : "sollen"}`;
     case "schlagziel":
       return "Tippe auf ein Ziel im Feindesland. Städte und Flughäfen lohnen sich.";
+    case "einsatz":
+      return m.tafel.entwurf.art === E_SCHLAG
+        ? "Tippe auf das Ziel des Fernschlags. Städte und Flughäfen lohnen sich."
+        : m.tafel.entwurf.art === E_SEE
+          ? "Tippe auf das Meer, in dem sie den Auftrag ausführen sollen"
+          : "Tippe auf die Luftzone. Der Kreis zeigt, wie weit sie fliegen.";
     case "regionen":
       return "Tippe auf Regionen: einmal für uns, zweimal für die Gegenseite, dreimal zurück";
     case "seezone":
@@ -144,6 +153,7 @@ const TITEL: Record<string, string> = {
   flotte: "Flotte",
   plan: "Angriffsplan",
   operation: "Operation",
+  einsatz: "Einsatz",
   auswertung: "Auswertung",
   frieden: "Friedensvertrag",
   lage: "Lagebericht",
@@ -453,9 +463,10 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
             { k, a: { besitz, armeen, fronten, linien, operationen, partner, bewegt, zeit, welt: politik }, seiten },
             new Set(armeenIm(tafel, modus, { armeen, operationen, partner })),
             modus,
+            planzeichen({ k, a: { operationen } }, tafel, ebene),
           )
         : null,
-    [k, seiten, besitz, armeen, fronten, linien, operationen, partner, bewegt, zeit, politik, tafel, modus],
+    [k, seiten, besitz, armeen, fronten, linien, operationen, partner, bewegt, zeit, politik, tafel, modus, ebene],
   );
   const versorgung = useMemo(
     () => (k && seiten && ebene === "nachschub" ? versorgungVon(k, { besitz, durchmarsch }, seiten) : null),
@@ -475,8 +486,23 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
   const luft = useMemo(() => {
     if (!k || !seiten) return null;
     const ids =
-      modus?.art === "luftzone" || modus?.art === "flugplatz" ? modus.ids : !modus && tafel?.art === "geschwader" ? tafel.ids : [];
-    const zone = modus ? -1 : tafel?.art === "zone" ? tafel.zone : ids.length === 1 ? (geschwader[ids[0] as number]?.zone ?? -1) : -1;
+      modus?.art === "luftzone" || modus?.art === "flugplatz"
+        ? modus.ids
+        : tafel?.art === "einsatz" && tafel.entwurf.art === E_LUFT
+          ? tafel.entwurf.wer
+          : !modus && tafel?.art === "geschwader"
+            ? tafel.ids
+            : [];
+    const zone =
+      tafel?.art === "einsatz" && tafel.entwurf.art === E_LUFT
+        ? tafel.entwurf.zone
+        : modus
+          ? -1
+          : tafel?.art === "zone"
+            ? tafel.zone
+            : ids.length === 1
+              ? (geschwader[ids[0] as number]?.zone ?? -1)
+              : -1;
     const g = geschwader[ids[0] as number];
     const kreis = g && ids.every((n) => geschwader[n]?.ort === g.ort) ? { ort: g.ort, km: radius(g.art) } : null;
     return luftbildVon(k, { geschwader, stellungen, fremdeLuft, schlaege, himmel, einschlaege, zeit }, seiten, zone, kreis);
@@ -486,7 +512,16 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
   const see = useMemo(() => {
     if (!k || !seiten || !seelage) return null;
     const ids = modus?.art === "seezone" || modus?.art === "hafen" ? modus.ids : !modus && tafel?.art === "flotte" ? tafel.ids : [];
-    const zone = modus ? -1 : tafel?.art === "seezone" ? tafel.zone : ids.length === 1 ? (flotten[ids[0] as number]?.zone ?? -1) : -1;
+    const zone =
+      tafel?.art === "einsatz" && tafel.entwurf.art === E_SEE
+        ? tafel.entwurf.zone
+        : modus
+          ? -1
+          : tafel?.art === "seezone"
+            ? tafel.zone
+            : ids.length === 1
+              ? (flotten[ids[0] as number]?.zone ?? -1)
+              : -1;
     return seebildVon(k, { see: seelage, flotten, fremdeFlotten, meer, versenkungen, zeit }, seiten, zone, ids);
   }, [k, seiten, tafel, modus, seelage, flotten, fremdeFlotten, meer, versenkungen, zeit]);
 
@@ -555,6 +590,16 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     if (zone < 0) welt.hinweis("Tippe auf das Meer oder auf einen Ort an der Küste.", false);
     else if ((await welt.tu({ typ: "see.auftrag", flotten: ids.slice(0, 200), auftrag, zone })).ok) setzeModus(null);
   };
+  /** Zone oder Ziel für den Einsatz, der gerade geplant wird */
+  const waehleOrt = (ort: number) => {
+    if (modus?.art !== "einsatz" || !k || !s) return;
+    if (ort < 0) return welt.hinweis("Tippe auf das Meer oder auf einen Ort an der Küste.", false);
+    const schlag = modus.tafel.entwurf.art === E_SCHLAG;
+    const ziel = schlag ? naechster(k, ort, zielorte(s, true), 40) : ort;
+    if (schlag && !zielartenVon(s, ziel, true).length)
+      return welt.hinweis("Dort ist kein lohnendes Ziel bekannt. Wähle eine Stadt, einen Flughafen oder eine Bahnlinie.", false);
+    oeffne(mitOrt(s, modus.tafel, ziel));
+  };
   const antworte = async (zelle: number) => {
     if (!modus || !k || !seiten) return;
     let ok = false;
@@ -621,6 +666,12 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
         ok = (await welt.tu({ typ: "see.verlegen", flotten: modus.ids.slice(0, 200), hafen })).ok;
         break;
       }
+      case "einsatz": {
+        const { art } = modus.tafel.entwurf;
+        const see = k.seezone[zelle] as number;
+        waehleOrt(art === E_LUFT ? (k.zone[zelle] as number) : art === E_SEE ? (see === KEINE_SEE ? -1 : see) : zelle);
+        return;
+      }
       case "schlagziel":
         // Bahnlinien trifft man genau, Städte und Flughäfen dürfen etwas daneben liegen
         oeffne({ art: "schlag", zelle: naechster(k, zelle, zielorte({ k, a, seiten }), 40) });
@@ -656,6 +707,10 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     }
     if (modus?.art === "seezone") {
       void schickeFlotten(modus.ids, modus.auftrag, schiffe?.zone ?? seezone);
+      return;
+    }
+    if (modus?.art === "einsatz" && modus.tafel.entwurf.art === E_SEE) {
+      waehleOrt(schiffe?.zone ?? seezone);
       return;
     }
     if (modus) {
@@ -734,6 +789,7 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     if (z.art === "see") {
       zeigeSee(z.nr);
       if (modus?.art === "seezone") void schickeFlotten(modus.ids, modus.auftrag, z.nr);
+      else if (modus?.art === "einsatz" && modus.tafel.entwurf.art === E_SEE) waehleOrt(z.nr);
       else if (modus) welt.hinweis("Gesucht ist ein Ort an Land.", false);
       else if (mein) oeffne({ art: "seezone", zone: z.nr });
       return;
@@ -801,6 +857,8 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
         return <KesselTafel key={t.id} s={x} id={t.id} />;
       case "operation":
         return <OperationsTafel key={t.id} s={x} id={t.id} phase={t.phase} />;
+      case "einsatz":
+        return <EinsatzTafel key={`${t.operation}/${t.einsatz}`} s={x} t={t} />;
       case "auswertung":
         return <Auswertung key={t.id} s={x} id={t.id} />;
       case "plan":

@@ -403,6 +403,11 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
               Landung vom Meer. Die erste Etappe ist der Strand oder Hafen, von dort geht es an Land weiter. Flotten mit dem Auftrag
               „Landung decken“ und die Seeherrschaft davor entscheiden, wie viel die Truppe durchbringt.
             </p>
+            <Schalter
+              an={l.every(([, x]) => x.erstSee)}
+              setze={(erstSee) => setze({ erstSee })}
+              text="Erst einschiffen, wenn wir die See davor beherrschen"
+            />
             <Knopf tu={() => setzeZiele(l, () => [])}>Landung streichen</Knopf>
           </>
         ) : (

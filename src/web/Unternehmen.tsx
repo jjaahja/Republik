@@ -1,21 +1,54 @@
 /** Operation in Phasen: anlegen, auf der Zeitleiste planen, führen und auswerten. */
 import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { spiel } from "../../spiel.config.ts";
-import { offen, P_BEFEHL, P_START, P_STUNDEN, P_ZIELE, S_ANHALTEN, S_TROTZDEM, S_WARTEN, wartet } from "../shared/operationen.ts";
+import {
+  AUSGEFALLEN,
+  E_LUFT,
+  E_SCHLAG,
+  E_SEE,
+  type Einsatz,
+  LAEUFT,
+  offen,
+  P_BEFEHL,
+  P_START,
+  P_STUNDEN,
+  P_ZIELE,
+  S_ANHALTEN,
+  S_TROTZDEM,
+  S_WARTEN,
+  VORBEI,
+  WARTET,
+  wartet,
+} from "../shared/operationen.ts";
 import type { Ansicht, Operationssicht } from "../sim/index.ts";
 import { auftrag, laeuft } from "./Angriff.tsx";
 import { hatPlan } from "./plan.ts";
 import { aussichtVon } from "./aussicht.ts";
-import { datumKurz, zahl } from "./format.ts";
+import { arten, planeEinsatz } from "./Einsatz.tsx";
+import {
+  aenderbar,
+  anfahrt,
+  auftragText,
+  einsatzName,
+  einsatzText,
+  einsatzWarnungen,
+  ergebnis,
+  landungsWarnungen,
+  leererEinsatz,
+  schlagzeit,
+  strandzeit,
+  warnungen,
+} from "./einsatzlage.ts";
+import { datumKurz, uhrzeit, zahl } from "./format.ts";
 import { etappenVon, farbeVonArmee } from "./frontlage.ts";
 import { armeeWerte, mitkaempfer, nameVon, staatNr, wo, zieleVon } from "./lage.ts";
 import { FREUND, ICH, PARTNERFARBE } from "./globus/netz.ts";
 import { spieldatum } from "./spieldatum.ts";
 import { PlanspielTeil } from "./Planspiel.tsx";
 import type { Steuerung } from "./steuerung.ts";
-import { Auswahlfeld, Bestaetigen, Knopf, Kopf, Umbenennen, Wahl, Wert, Zaehler, Zeile } from "./teile.tsx";
+import { Auswahlfeld, Bestaetigen, Knopf, Kopf, Umbenennen, Wahl, Wert, Zaehler, Zeichen, Zeile } from "./teile.tsx";
 import { welt } from "./welt.ts";
-import { striche, type Verschiebung, type Zeile as Zeitzeile, zeitleiste } from "./zeitleiste.ts";
+import { type Einsatzzeile, striche, type Verschiebung, type Zeile as Zeitzeile, zeitleiste } from "./zeitleiste.ts";
 
 const LANDUNG = 4;
 /** Operation, in der eine Armee gerade steht, und ihre Phase ab 0 */
@@ -32,6 +65,25 @@ const armeen = (n: number) => (n === 1 ? "1 Armee" : `${n} Armeen`);
 function rolle(s: Steuerung, o: Operationssicht): "fuehrt" | "eingeladen" | "dabei" {
   const ich = staatNr(s.k, s.a.ich.staat);
   return o.staat === ich ? "fuehrt" : o.gaeste.some((g) => g[0] === ich && g[1]) ? "dabei" : "eingeladen";
+}
+const einsatzbild = (art: number) => (art === E_LUFT ? "luft" : art === E_SCHLAG ? "rakete" : "see");
+/** Öffnet einen eigenen Einsatz zum Ändern. Was sich nicht mehr ändern lässt, zeigt die Karte. */
+function oeffneEinsatz(s: Steuerung, operation: number, phase: number, e: Einsatz) {
+  if (e.staat === staatNr(s.k, s.a.ich.staat) && aenderbar(e)) {
+    const { art, nach, wer, auftrag, zone, ziel, folgt, n } = e;
+    s.oeffne({
+      art: "einsatz",
+      operation,
+      phase,
+      einsatz: e.id,
+      entwurf: leererEinsatz({ art, nach, wer, auftrag, zone, ziel, folgt, n }),
+    });
+  }
+  if (e.ziel >= 0) s.zeige(e.ziel);
+  else if (e.art === E_LUFT) {
+    const m = s.k.zonen[e.zone]?.mitte;
+    if (m !== undefined) s.zeige(m, 0.3);
+  } else s.zeigeSee(e.zone);
 }
 /** Eigene Armee oder die eines Verbündeten */
 const einheit = (a: Ansicht, n: number) => a.armeen[n] ?? a.partner[n];
@@ -195,6 +247,7 @@ export function OperationsTafel({ s, id, phase }: { s: Steuerung; id: number; ph
   const wer = rolle(s, o);
   const fuehrt = wer === "fuehrt";
   const phasen = spiel.grenzen.phasenJeOperation;
+  const achtung = begonnen ? [] : warnungen(s, o, staatNr(s.k, a.ich.staat));
   const ohne = o.phasen.flatMap((p) => p.armeen).filter((n) => a.armeen[n] && !hatPlan(a.armeen[n]) && (a.armeen[n]?.fertig ?? -1) < 0);
   return (
     <>
@@ -206,6 +259,14 @@ export function OperationsTafel({ s, id, phase }: { s: Steuerung; id: number; ph
             {ohne.length === 1 ? `${a.armeen[ohne[0] as number]?.name} hat` : `${armeen(ohne.length)} haben`} noch keinen Angriffsplan.
             Öffne die Phase und gib ihr ein Ziel.
           </p>
+        )}
+        {achtung.length > 0 && (
+          <ul className="hinweiszeile achtung">
+            {achtung.slice(0, 3).map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+            {achtung.length > 3 && <li>{achtung.length - 3} weitere Hinweise stehen bei den Phasen.</li>}
+          </ul>
         )}
         {fuehrt ? <Steuern id={id} o={o} begonnen={begonnen} /> : <Einladung s={s} id={id} o={o} dabei={wer === "dabei"} />}
       </section>
@@ -387,6 +448,12 @@ function Phasenteil(p: { s: Steuerung; id: number; o: Operationssicht; nr: numbe
   const [art, wert] = x.beginn;
   const da = x.armeen.flatMap((n) => einheit(a, n) ?? []);
   const eigene = x.armeen.filter((n) => a.armeen[n]);
+  // Zurück vom Einsatz oder aus dem Heer: gleich bei der gewählten Phase, ohne weiche Bewegung
+  const ref = useRef<HTMLElement>(null);
+  const zuerst = useRef(auf);
+  useEffect(() => {
+    if (zuerst.current) ref.current?.scrollIntoView({ block: "start" });
+  }, []);
   const los = da.some(laeuft);
   const kann = da.some((y) => hatPlan(y) && !laeuft(y));
   const setze = (beginn: [number, number]) => welt.tu({ typ: "operation.beginn", operation: id, phase: nr, beginn });
@@ -399,7 +466,7 @@ function Phasenteil(p: { s: Steuerung; id: number; o: Operationssicht; nr: numbe
           ? "Kommt nicht voran"
           : `${los ? "Greift an" : "Steht"}${x.stand >= 0 ? `, ${x.stand} % der Ziele` : ""}`;
   return (
-    <section className="phase">
+    <section className="phase" ref={ref}>
       <button
         type="button"
         className="phasenkopf"
@@ -482,6 +549,7 @@ function Phasenteil(p: { s: Steuerung; id: number; o: Operationssicht; nr: numbe
               );
             })}
           </ul>
+          <Einsatzliste s={s} id={id} o={o} nr={nr} />
           <div className="reihe">
             {eigene.length > 0 && <Knopf tu={() => s.oeffne({ art: "plan", armeen: eigene })}>Ziele und Art festlegen</Knopf>}
             {fuehrt && begonnen && o.halt < 0 && kann && (
@@ -496,6 +564,60 @@ function Phasenteil(p: { s: Steuerung; id: number; o: Operationssicht; nr: numbe
         </>
       )}
     </section>
+  );
+}
+
+/** Einsätze einer Phase. Ohne Einsätze steht hier nur der Knopf dafür. */
+function Einsatzliste({ s, id, o, nr }: { s: Steuerung; id: number; o: Operationssicht; nr: number }) {
+  const { a, k } = s;
+  const p = o.phasen[nr] as Operationssicht["phasen"][number];
+  const ich = staatNr(k, a.ich.staat);
+  const kann =
+    rolle(s, o) !== "eingeladen" &&
+    p.fertig < 0 &&
+    arten(s).length > 0 &&
+    p.einsaetze.filter((e) => e.staat === ich).length < spiel.grenzen.einsaetzeJePhase;
+  return (
+    <>
+      {landungsWarnungen(s, o, nr).map((x) => (
+        <p key={x.armee} className="hinweiszeile">
+          {x.text}
+        </p>
+      ))}
+      {p.einsaetze.length > 0 && (
+        <ul className="armeen einsaetze">
+          {p.einsaetze.map((e) => {
+            const achtung = e.staat === ich && e.stand === WARTET ? einsatzWarnungen(s, o, nr, e, e.id, ich) : [];
+            return (
+              <li key={e.id}>
+                <button type="button" onClick={() => oeffneEinsatz(s, id, nr, e)}>
+                  <strong>
+                    <Zeichen n={einsatzbild(e.art)} g={18} />
+                    {einsatzName(s, e)}
+                  </strong>
+                  <span>{ergebnis(e) || (e.stand === LAEUFT ? "läuft" : e.nach ? `nach ${e.nach} Std.` : "mit der Phase")}</span>
+                  <em>
+                    {e.staat !== ich && `${nameVon(k, e.staat)}, `}
+                    {einsatzText(e)}
+                  </em>
+                  {achtung.map((x) => (
+                    <em key={x} className="warnt">
+                      {x}
+                    </em>
+                  ))}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {kann && (
+        <div className="reihe">
+          <Knopf tu={() => planeEinsatz(s, id, nr)}>Einsatz hinzufügen</Knopf>
+        </div>
+      )}
+      {kann && !p.einsaetze.length && <p className="leise">Luftwaffe, Fernschläge oder Flotte, die zur richtigen Stunde helfen.</p>}
+    </>
   );
 }
 
@@ -527,7 +649,24 @@ function Leiste({ s, id, o }: { s: Steuerung; id: number; o: Operationssicht }) 
     [k, seiten, a.besitz, alle.join(), ziele, arten, Math.floor(a.zeit.stunde / 24)],
   );
   const fuehrt = rolle(s, o) === "fuehrt";
+  const ich = staatNr(k, a.ich.staat);
   const partner = Object.entries(a.partner);
+  // Wege und Flugzeiten einmal je Spielstunde, nicht bei jeder Fingerbewegung
+  const { armeen: heere, flotten, operationen, truppen, besitz, see } = a;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: nur was die Wege ändert
+  const wege = useMemo(() => {
+    const vorlauf = new Map<number, number>();
+    const strand = new Map<number, ReturnType<typeof strandzeit>>();
+    for (const p of o.phasen) {
+      for (const e of p.einsaetze)
+        vorlauf.set(
+          e.id,
+          e.art === E_SCHLAG ? schlagzeit(s, e.ziel, e.n).stunden : e.art === E_LUFT || e.staat !== ich ? 0 : anfahrt(s, e),
+        );
+      for (const n of p.armeen) strand.set(n, strandzeit(s, n));
+    }
+    return { vorlauf: (e: Einsatz) => vorlauf.get(e.id) ?? 0, strand: (n: number) => strand.get(n) ?? null };
+  }, [k, seiten, heere, flotten, operationen, truppen, besitz, see]);
   const z = zeitleiste(
     o,
     {
@@ -553,10 +692,12 @@ function Leiste({ s, id, o }: { s: Steuerung; id: number; o: Operationssicht }) 
       return x ? 0 : (etappenVon({ k, a, seiten }, n)[0]?.genommen ?? 0);
     },
     neu ?? undefined,
+    wege,
   );
   const x = (h: number) => `${(100 * (h - z.von)) / (z.bis - z.von)}%`;
   const jetzt = a.zeit.stunde;
   const am = (h: number) => datumKurz(spieldatum(a.zeit.start, h)).replace(/ \d{4}$/, "");
+  const uhr = (h: number) => `${am(h)}, ${uhrzeit(spieldatum(a.zeit.start, h))}`;
   const spanne = (y: { von: number; frueh: number; spaet: number }) => `${am(y.von)} bis ${am(y.spaet)}`;
   return (
     <section className="zeitleiste" aria-label="Zeitleiste">
@@ -647,11 +788,47 @@ function Leiste({ s, id, o }: { s: Steuerung; id: number; o: Operationssicht }) 
                     </div>
                   );
                 })}
+              {z.einsaetze
+                .filter((y) => y.phase === nr)
+                .map((y) => {
+                  const { e } = y;
+                  const frei = e.staat === ich && e.stand === WARTET;
+                  const name = einsatzName(s, e);
+                  return (
+                    <div key={e.id} className="zeitzeile einsatz">
+                      <p>
+                        <Zeichen n={einsatzbild(e.art)} g={16} />
+                        <button type="button" className="textknopf" onClick={() => oeffneEinsatz(s, id, nr, e)}>
+                          {e.art === E_SEE ? auftragText(e) : name}
+                          {e.staat !== ich && ` (${nameVon(k, e.staat)})`}
+                        </button>
+                        <span>{einsatzworte(y, am, uhr)}</span>
+                      </p>
+                      <Zug
+                        name={`Zeitpunkt: ${name}`}
+                        wert={e.nach}
+                        max={720}
+                        breite={z.bis - z.von}
+                        aus={!frei}
+                        text={(h) => (h ? `${h} Stunden nach dem Beginn der Phase` : "Mit dem Beginn der Phase")}
+                        zieht={(h) => setzeNeu({ einsatz: e.id, stunden: h })}
+                        fertig={async (h) => {
+                          const { art, wer, auftrag, zone, ziel, folgt, n } = e;
+                          const fest = { typ: "operation.einsatz", operation: id, phase: nr, einsatz: e.id } as const;
+                          if (h !== e.nach) await welt.tu({ ...fest, nach: h, art, wer, auftrag, zone, ziel, folgt, n });
+                          setzeNeu(null);
+                        }}
+                      >
+                        <Einsatzbild y={y} x={x} jetzt={jetzt} frei={frei} />
+                      </Zug>
+                    </div>
+                  );
+                })}
             </div>
           );
         })}
       </div>
-      <Legende zeilen={z.zeilen} />
+      <Legende zeilen={z.zeilen} einsaetze={z.einsaetze} />
     </section>
   );
 }
@@ -660,9 +837,40 @@ function worte(y: Zeitzeile, am: (h: number) => string, jetzt: number): string {
   if (y.echt?.fertig) return `am Ziel seit ${am(y.echt.bis)}`;
   if (y.hinten >= 24) return `${tage(y.hinten)} zurück`;
   if (y.art === "fesselt") return y.echt ? "fesselt" : `fesselt ab ${am(y.von)}`;
+  if (y.strand) return `${y.strand.aufSee ? "auf See, " : ""}am Strand ${y.strand.aufSee ? "bis" : "etwa"} ${am(y.strand.land)}`;
   if (y.art === "ungewiss") return `ab ${am(y.von)}, Dauer offen`;
   const uebrig = [y.frueh, y.spaet].map((h) => Math.max(1, Math.round((h - (y.echt ? jetzt : y.von)) / 24)));
   return `${y.echt ? "noch " : ""}${uebrig[0] === uebrig[1] ? "" : `${uebrig[0]} bis `}${uebrig[1] === 1 ? "1 Tag" : `${uebrig[1]} Tage`}`;
+}
+function einsatzworte(y: Einsatzzeile, am: (h: number) => string, uhr: (h: number) => string): string {
+  const { e } = y;
+  const aus = ergebnis(e);
+  if (e.stand >= VORBEI) return aus;
+  if (e.art === E_SCHLAG) return `${e.stand === LAEUFT ? "fliegt, " : ""}${uhr(y.da)}`;
+  const unterwegs = y.da > y.von;
+  if (e.stand === LAEUFT) return `${unterwegs ? `vor Ort ab ${am(y.da)}` : "läuft"}${aus ? `, ${aus}` : ""}`;
+  return unterwegs ? `vor Ort ab ${uhr(y.da)}` : `ab ${uhr(y.von)}`;
+}
+/** Fernschlag: dünne Flugbahn und ein Punkt beim Einschlag. Auftrag: Balken, davor die Anfahrt. */
+function Einsatzbild({ y, x, jetzt, frei }: { y: Einsatzzeile; x: (h: number) => string; jetzt: number; frei: boolean }) {
+  const { e } = y;
+  const von = (a: number, b: number) => ({ left: x(a), right: `calc(100% - ${x(b)})` });
+  const art = einsatzbild(e.art);
+  const aus = e.stand === AUSGEFALLEN;
+  return (
+    <>
+      {y.da > y.von && <span className="anfahrt" style={von(y.von, y.da)} />}
+      {e.art === E_SCHLAG || aus ? (
+        <i className={`einschlag${aus ? " aus" : e.stand === VORBEI ? " fertig" : ""}`} style={{ left: x(y.da) }} />
+      ) : (
+        <span className={`auftrag ${art}`} style={von(y.da, y.bis)} />
+      )}
+      {e.stand === LAEUFT && e.art !== E_SCHLAG && jetzt > e.ab && (
+        <span className="echt schmal" style={von(e.ab, Math.min(jetzt, y.bis))} />
+      )}
+      {frei && e.art !== E_SCHLAG && <i className="griff" style={{ left: x(y.von) }} />}
+    </>
+  );
 }
 function Balkenbild({ y, x, frei }: { y: Zeitzeile; x: (h: number) => string; frei: boolean }) {
   const von = (a: number, b: number) => ({ left: x(a), right: `calc(100% - ${x(b)})` });
@@ -670,7 +878,13 @@ function Balkenbild({ y, x, frei }: { y: Zeitzeile; x: (h: number) => string; fr
   return (
     <>
       {y.von > y.feuer && <span className="feuer" style={von(y.feuer, y.von)} />}
-      {y.art === "ungewiss" ? (
+      {y.strand ? (
+        <>
+          {!y.strand.aufSee && <span className="sammeln" style={von(y.von, y.strand.see)} />}
+          <span className="uebersetzen" style={von(y.strand.see, y.strand.land)} />
+          <span className="ungewiss" style={{ left: x(y.strand.land), right: 0 }} />
+        </>
+      ) : y.art === "ungewiss" ? (
         <span className="ungewiss" style={{ left: x(y.von), right: 0 }} />
       ) : (
         <>
@@ -687,12 +901,18 @@ function Balkenbild({ y, x, frei }: { y: Zeitzeile; x: (h: number) => string; fr
     </>
   );
 }
-function Legende({ zeilen }: { zeilen: readonly Zeitzeile[] }) {
+function Legende({ zeilen, einsaetze }: { zeilen: readonly Zeitzeile[]; einsaetze: readonly Einsatzzeile[] }) {
   const l: [string, string, boolean][] = [
     ["feuer", "Vorbereitungsfeuer", zeilen.some((y) => y.von > y.feuer)],
     ["frueh", "frühestens am Ziel", zeilen.some((y) => y.art === "angriff")],
     ["spaet", "spätestens", zeilen.some((y) => y.art === "angriff")],
     ["fesselt", "fesselt", zeilen.some((y) => y.art === "fesselt")],
+    ["sammeln", "sammeln im Hafen", zeilen.some((y) => y.strand && !y.strand.aufSee)],
+    ["uebersetzen", "laden und übersetzen", zeilen.some((y) => y.strand)],
+    ["ungewiss", "Kampf am Strand, Dauer offen", zeilen.some((y) => y.strand)],
+    ["einschlag", "Einschlag", einsaetze.some((y) => y.e.art === E_SCHLAG && y.e.stand < VORBEI)],
+    ["anfahrt", "Flug oder Anfahrt", einsaetze.some((y) => y.da > y.von)],
+    ["auftrag", "im Einsatz", einsaetze.some((y) => y.e.art !== E_SCHLAG && y.e.stand < AUSGEFALLEN)],
     ["echt", "bisher, grün: genommene Ziele", zeilen.some((y) => y.echt)],
   ];
   return (
@@ -779,7 +999,10 @@ function Bilanz({ s, id, o, kopf }: { s: Steuerung; id: number; o: Operationssic
   const ich = staatNr(s.k, s.a.ich.staat);
   const ziele = o.anteile.filter((x) => x.stand >= 0);
   const alle = ziele.length > 0 && ziele.every((x) => x.stand === 100);
-  const phasen = [...new Set(o.anteile.map((x) => x.phase))];
+  const phasen = o.phasen.flatMap((p, nr) => (p.einsaetze.length || o.anteile.some((x) => x.phase === nr) ? [nr] : []));
+  const schlaege = o.phasen.flatMap((p) => p.einsaetze).filter((e) => e.staat === ich && e.stand !== AUSGEFALLEN);
+  const summe = (art: number, i: 0 | 1) => schlaege.reduce((n, e) => n + (e.art === art ? e.bilanz[i] : 0), 0);
+  const [geflogen, durch, jets, schiffe] = [summe(E_SCHLAG, 0), summe(E_SCHLAG, 1), summe(E_LUFT, 0), summe(E_SEE, 0)];
   return (
     <>
       {kopf}
@@ -801,6 +1024,13 @@ function Bilanz({ s, id, o, kopf }: { s: Steuerung; id: number; o: Operationssic
           {minus > 0 && <Wert n="Verloren">{zahl(minus)} Zellen</Wert>}
           <Wert n="Eigene Verluste">{zahl(wir)}</Wert>
           <Wert n="Verluste des Gegners">{zahl(sie)}</Wert>
+          {geflogen > 0 && (
+            <Wert n="Drohnen und Raketen am Ziel">
+              {zahl(durch)} von {zahl(geflogen)}
+            </Wert>
+          )}
+          {jets > 0 && <Wert n="Verlorene Flugzeuge">{zahl(jets)}</Wert>}
+          {schiffe > 0 && <Wert n="Verlorene Schiffe">{zahl(schiffe)}</Wert>}
         </dl>
       </section>
       {phasen.map((nr) => (
@@ -820,6 +1050,15 @@ function Bilanz({ s, id, o, kopf }: { s: Steuerung; id: number; o: Operationssic
                   </span>
                 </li>
               ))}
+            {o.phasen[nr]?.einsaetze.map((e) => (
+              <li key={e.id}>
+                <strong>
+                  <Zeichen n={einsatzbild(e.art)} g={16} /> {einsatzName(s, e)}
+                  {e.staat !== ich && ` (${nameVon(s.k, e.staat)})`}
+                </strong>
+                <span className={e.stand === AUSGEFALLEN ? "punktstand schlecht" : "leise"}>{ergebnis(e)}</span>
+              </li>
+            ))}
           </ul>
         </section>
       ))}
