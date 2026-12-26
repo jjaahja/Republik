@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Die Phasen 0 bis 13 sind gebaut.** Freigegeben ist noch Phase 14. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
+**Die Phasen 0 bis 14 sind gebaut.** Freigegeben ist noch Phase 15. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -20,7 +20,34 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 11. Einstieg und Führung | Spielbare Einführung, Vorschläge des Stabs, Lagebericht, Erklärungen | Wer das Spiel nicht kennt, führt nach zehn Minuten einen Angriff und schließt Frieden | gebaut, noch von keinem neuen Spieler ausprobiert |
 | 12. Große Operationen | Operation in Phasen, Zeitleiste, Planspiel, gemeinsam mit Verbündeten | Mehrere Armeegruppen lassen sich als Ganzes planen, vorher durchspielen und führen | gebaut |
 | 13. Luft und See im selben Plan | Luftunterstützung, Fernschläge und Landungen als eigene Zeilen der Zeitleiste | Eine Operation führt Heer, Luft und See gemeinsam | gebaut |
-| 14. Gefechte führen | Verlauf je Gefecht, Feuer auf eine Stelle zusammenziehen, Vorgaben für Ablösung und Verluste je Armeegruppe | Man sieht, wann und warum ein Gefecht kippte, und kann es rechtzeitig beeinflussen | freigegeben, als Nächstes |
+| 14. Gefechte führen | Verlauf je Gefecht, Feuer auf eine Stelle zusammenziehen, Vorgaben für Ablösung und Verluste je Armeegruppe | Man sieht, wann und warum ein Gefecht kippte, und kann es rechtzeitig beeinflussen | gebaut |
+| 15. Ein Gegner, der mitdenkt | Die KI plant Operationen in Phasen mit Luft und Fernschlägen, zieht Feuer zusammen, achtet auf Verluste und deutet Vorbereitungen | Wer vor einer KI aufmarschiert, trifft auf Reserven, und sie greift selbst mit Plan an | freigegeben, als Nächstes |
+
+## Phase 14: Ergebnis
+
+- [x] **Verlauf je Gefecht:** Kurve seit Beginn, grün über und rot unter der Mitte, mit genauem Wert beim Antippen. Darunter die Wendepunkte mit Uhrzeit und gemessenem Grund, etwa Verstärkung, aufgebrauchte Vorbereitung, knappe Granaten oder verlorener Himmel
+- [x] **Nach dem Ende** bleiben Ergebnis, Verluste und Kurve nachlesbar, erreichbar über „Heer“, die Zeichen auf der Karte und die Auswertung
+- [x] **Feuer zusammenziehen:** Armee oder Armeegruppe wählen, Stelle antippen, Dauer festlegen, oder aus dem Gefecht „Feuer hierher“. Wirkt beim Gegner auf Truppe und Stellung, auf eigenem Gebiet auf die Angreifer. Kostet Granaten, warnt den Gegner und zieht Gegenfeuer auf sich. Endet von selbst und nennt den Grund
+- [x] **Vorbereitungsfeuer** eines Plans geht wahlweise auf eine feste Stelle
+- [x] **Vorgaben je Armeegruppe:** ablösen ab, Verlustgrenze mit Pause oder Ende, Granatenreserve. Eine Armee darf abweichen. Die Tafel zeigt, wie nah ein Angriff an seiner Grenze ist
+- [x] **Vorschlag des Stabs,** wenn ein Gefecht auf der Kippe steht und freie Artillerie hinreicht
+- [x] **Planspiel** spielt Feuer und Vorgaben mit und nennt beim Vergleich den Unterschied
+- [x] Sichtrechte: Vom Gegner steht nur Geschätztes im Verlauf, auch nach dem Ende. Test über `viewFor`
+- [x] `SCHEMA` 16, Spielstände von `SCHEMA` 15 laufen weiter, Test vorhanden
+
+**Das Planspiel hat die Bedingung erfüllt.** Gemessen an 163 Operationen mit 357 Feuerbefehlen und Vorgaben: Fehler (Brier) 0,060 gegen 0,090 bei der bisherigen Aussicht. Schwach bleibt es bei mittleren Werten, siehe `REALISMUS.md`.
+
+**Klickregel:** Ständig neue Feuerbefehle und Vorgaben bringen höchstens doppelten Erfolg. Test vorhanden.
+
+**KI ohne Spieler unverändert:** drei Partien über je 120 Tage enden Bit für Bit wie in Phase 13. Dauertest, Eichung und Szenarien aller Kriege wurden deshalb nicht wiederholt. Das Szenario für zusammengezogenes Feuer liegt mit drei Startwerten im Band.
+
+**Rechenzeit:** im Wechsel mit dem Stand davor 6,5 und 6,0 ms je Tick gegen 5,8 und 6,3 ms. Eine Sendung wächst von 16,1 auf 16,5 KB, ein Spielstand von 948 auf 1.000 KB.
+
+**Dabei gefunden und behoben:** Hatte der Stab die Produktion einmal verteilt, lehnte der Server jede Änderung von Hand ab, weil die Anteile Nachkommastellen haben. Der Fehler war älter als diese Phase. Test vorhanden.
+
+**Tests:** 299 für Regeln und Karte, 21 für den Server, 56 Browserschritte bei 360 und 1280 px.
+
+**Offen aus Phase 14:** Ob die vielen Angaben im Gefecht auf einem echten Handy übersichtlich bleiben, ist nicht ausprobiert.
 
 ## Phase 13: Ergebnis
 
@@ -399,5 +426,6 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **25.12.2026:** Phase 9 gebaut: Wenn-dann-Befehle, Verteidigungsarten, Generäle, Auswertung.
 - **25.12.2026:** Phase 10 gebaut: Bergkarabach, Ausbruch mit Entsatz, Kriegsenden, Rechenzeit.
 - **25.12.2026:** Phase 11 gebaut: spielbare Einführung, Vorschläge des Stabs, Lagebericht, Erklärungen.
+- **26.12.2026:** Phase 14 gebaut: Verlauf je Gefecht, zusammengezogenes Feuer, Vorgaben je Armeegruppe.
 - **26.12.2026:** Phase 13 gebaut: Luft, Fernschläge und Flotten in Operationen, Vorschlag des Stabs dazu.
 - **26.12.2026:** Phase 12 gebaut: Operationen in Phasen, Zeitleiste, Planspiel, gemeinsame Operationen.

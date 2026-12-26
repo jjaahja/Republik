@@ -467,3 +467,14 @@ Von den schattierten Zellen wurden 67 % wirklich genommen, von den genommenen wa
 | Vorhersage im untersten Bereich | | 4 % angezeigt, 5 % eingetreten |
 
 Dazwischen ist es unsicher: Von 14 Armeen mit 51 bis 72 % kamen nur 2 an. Das sind wenige Fälle, aber mittlere Werte sind mit Vorsicht zu lesen. Nachmessen: `node scripts/planspiel.ts 201 212 roh.jsonl einsatz`.
+
+**Mit Feuerbefehlen und Vorgaben (Phase 14):** 163 Operationen mit 357 Feuerbefehlen und 360 Armeen auf zwölf neuen Startwerten (301 bis 312), 18 % der Armeen erreichten ihr Ziel.
+
+| | Aussicht | Planspiel |
+| --- | --- | --- |
+| Brier | 0,090 | 0,060 |
+| AUC | 0,88 | 0,93 |
+| Vorhersage im obersten Bereich | | 93 % angezeigt, 88 % eingetreten |
+| Vorhersage im untersten Bereich | | 4 % angezeigt, 4 % eingetreten |
+
+Mittlere Werte sagen weiter wenig: Von 19 Armeen mit 32 bis 70 % kamen 8 an, ohne erkennbare Ordnung. Nachmessen: `node scripts/planspiel.ts 301 312 roh.jsonl feuer`.
