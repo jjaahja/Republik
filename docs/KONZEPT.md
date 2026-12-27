@@ -54,6 +54,8 @@ Drei Ebenen: Zellen (H3-Sechsecke) für Bewegung und Fronten, Regionen für Indu
 
 **Große Operationen:** Mehrere Armeen und Armeegruppen kommen in bis zu vier Phasen unter einen Namen. Eine Phase beginnt mit der Operation, einige Stunden nach der vorigen, nach einem Teil ihrer Ziele oder auf Befehl. Eine Zeitleiste zeigt jede Armee mit frühestem und spätestem Ende, im Lauf Plan und Wirklichkeit übereinander. Verbündete lassen sich einladen und stellen eigene Armeen. Vor dem Start spielt das Planspiel die Operation zwölfmal über 14 Tage durch und färbt auf der Karte, wie oft jede Zelle genommen wurde.
 
+**Truppen von Hand führen:** Brigaden lassen sich auf der Karte wählen, ziehen und als Kampfgruppe merken. Vor dem Befehl zeigt eine Vorschau Weg, Ankunft und Aussicht. Mehrere Brigaden greifen auf Wunsch gemeinsam an: Sie sammeln sich vor dem Ziel und schlagen zugleich los, sobald alle da sind oder zur festen Stunde.
+
 **Gefechte führen:** Jedes Gefecht mit Spielerbeteiligung hat einen Verlauf: eine Kurve, wie es stand, und Wendepunkte mit dem gemessenen Grund. Er bleibt nach dem Ende mit Ergebnis und Verlusten nachlesbar. Artillerie lässt sich auf eine Stelle zusammenziehen, beim Gegner oder in ein Gefecht um eigenes Gebiet, auch als Vorbereitungsfeuer im Plan. Armeegruppen und einzelne Armeen bekommen Vorgaben: ab welcher Kampffähigkeit abgelöst wird, was ein Angriff kosten darf und wie viele Granaten für die Abwehr bleiben.
 
 **Neu für die Gegenwart:**
@@ -261,3 +263,11 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W147 | Aussicht rechnet die Angriffsweise nicht ein | An 2.358 Angriffen mit zufälliger Angriffsweise lag jede Abweichung im Messfehler |
 | W148 | Der Rückblick auf der Karte reicht 1, 3 oder 7 Tage. Für Entscheidungen der KI zählen weiter 3 Tage | Löst W138 ab |
 | W149 | Je dünner die Linie, desto mehr zählt für den General auch der Vormarsch (`general.tempo`) | Vorher wählte er im Wald Stoßtrupps, wo kaum jemand stand, und kam langsamer voran als auf breiter Front (gemessen, siehe `REALISMUS.md`) |
+| W150 | Die Vorschau eines Befehls nennt bei Feinden die Aussicht, nie einen Zeitpunkt der Eroberung | Nur 19 % der Angriffe von Hand nahmen ihr Ziel in 7 Tagen, ein Datum hätte falsche Sicherheit gegeben |
+| W151 | Für Angriffe von Hand gibt es eine eigene Eichung (`aussicht.hand`) | Einzelne Brigaden schneiden schlechter ab als ein Plan des Generals |
+| W152 | Ziehen befiehlt nur vom Schild einer gewählten eigenen Truppe aus, sonst bewegt es die Karte | Am Handy ließe sich beides sonst nicht unterscheiden |
+| W153 | Kampfgruppen liegen nur im Browser | Sie ändern keine Regel und belasten weder Server noch Spielstand |
+| W154 | Kilometer einer Armee sind gewonnene minus verlorene Zellen, verteilt auf die Breite ihrer Front. Verlorene zählen für die nächste eigene Armee | Ein Durchbruch auf schmaler Front sieht so kleiner aus, als er ist. Die Orte stehen darum daneben |
+| W155 | Die Restdauer eines Gefechts wird nicht angezeigt | Gemessen, eine Schätzung taugt nicht (14 % der Schwankung erklärt) |
+| W156 | Während des Rückblicks sind Truppen und Pläne ausgeblendet | Ihre früheren Orte kennt der Browser nicht, heutige Zeichen auf alter Karte wären falsch |
+| W157 | Bestätigung holt die Entwicklung nur für neue Pläne ein. Online stellen, Geld ausgeben und Daten löschen bleiben davon ausgenommen | Vorgabe des Auftraggebers vom 27.12.2026 |

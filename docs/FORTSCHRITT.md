@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Die Phasen 0 bis 17 sind gebaut,** weitere sind nicht geplant. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
+**Die Phasen 0 bis 18 sind gebaut,** Phase 19 und 20 sind freigegeben und folgen. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -24,6 +24,39 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 15. Ein Gegner, der mitdenkt | Die KI zieht Feuer zusammen, deutet Vorbereitungen, plant Operationen in Phasen und achtet auf Verluste | Wer vor einer KI aufmarschiert, trifft auf Reserven, und sie greift selbst mit Plan an | **nur teilweise erreicht:** Abwehrfeuer ist an, der Rest gebaut, aber ohne messbaren Nutzen und deshalb aus |
 | 16. Führen auf der Karte | Leiste der Armeen mit Befehlen und Tasten, Front mit Farbe und Richtung, Geländegewinn, Gefechte auf der Front | Eine Armeegruppe greift mit höchstens halb so vielen Klicks an wie vorher, und man sieht ohne Menü, wo es gut oder schlecht läuft | gebaut |
 | 17. Das Gefecht vertiefen | Angriffsweise, Kampf um Städte in Abschnitten, Erfahrung der Brigaden | Jede Angriffsweise gewinnt mindestens eine Lage und verliert eine andere | gebaut |
+| 18. Front lesen und Truppen führen | Liste der Gefechte, Kilometer, Rückblick zum Abspielen, Vorschau, Ziehen, Kampfgruppen, gemeinsame Angriffe | Man sieht den Fortschritt der Front ohne Suchen und führt einzelne Brigaden, ohne eine Tafel zu öffnen | gebaut |
+| 19. Angriffe auf der Karte planen | Planungsansicht, lohnende Stellen, Pläne verschieben, Vorgabe je Ziel, zwei Varianten vergleichen | Ein zweiphasiger Angriff mit zwei Gruppen braucht höchstens halb so viele Klicks | als Nächstes |
+| 20. Bekannte Schwächen beheben | Bergkarabach, streuende Szenarien, 50 Staaten, KI, Absturz am Spielabend | Behoben oder mit Messwert begründet | geplant |
+
+## Phase 18: Ergebnis
+
+**Front lesen**
+
+- [x] **Liste aller laufenden Gefechte,** die schlechtesten zuerst, mit Aussicht, Trend, Dauer, Kräften und Armee. Zähler in der Leiste, Filter nach Armeegruppe, Klick fährt hin, Taste N springt reihum
+- [x] **Kilometer vor oder zurück** je Gegner und je Armee, dazu der Weg bis zum nächsten Ziel. Grob geschätzt aus gewonnenen Zellen und Breite der Front
+- [x] **Rückblick zum Abspielen** über 7 Tage, unter „Karte“. Er zeigt nur, was der Spieler ohnehin schon weiß
+- [x] **Freie Punkte:** Marken weichen aus. Weit weg gibt es einen Punkt je Armee, nah steht dabei, wer dort kämpft
+- [x] **Restdauer eines Gefechts: gemessen und weggelassen.** Auf 8.537 Messwerten erklärt eine Schätzung nur 14 % der Schwankung, kaum besser als der Durchschnitt
+
+**Truppen führen**
+
+- [x] **Vorschau vor dem Befehl** mit Weg, Ankunft und bei Feinden der Aussicht. Am Handy zeigt sie das erste Tippen, das zweite bestätigt
+- [x] **Ziehen** vom gewählten Schild zum Ziel, mit Maus und Finger
+- [x] **Befehlsleiste für Brigaden** mit Tasten, die Tafel öffnet sich nur auf Wunsch
+- [x] **Stapel auffächern** und **eigene Kampfgruppen** (Strg und Zahl merkt, Alt und Zahl ruft auf, nur im Browser gespeichert)
+- [x] **Gemeinsam angreifen:** Brigaden sammeln sich vor dem Ziel und greifen zugleich aus mehreren Richtungen an, auf Wunsch zu einer festen Stunde
+- [x] **Am Gefechtspunkt eingreifen:** verstärken, ablösen, Feuer, abbrechen
+- [x] `SCHEMA` 19, Spielstände von `SCHEMA` 18 laufen weiter. Ungenutzt enden drei Partien über je 120 Tage Bit für Bit wie in Phase 17
+
+**Handgriffe:** Gleichzeitig angreifen ließ sich vorher gar nicht befehlen. Jetzt sind es am PC drei Handgriffe (Rahmen, G, Klick aufs Ziel), am Handy mit gemerkter Kampfgruppe vier.
+
+**Messungen:** Die Aussicht der Vorschau stimmt auf 2.004 frischen Angriffen im Mittel (13,2 % angezeigt, 13,7 % eingetreten). Die Ankunft im eigenen Land liegt in 90 % der Fälle zwischen 24 % früher und 31 % später als angezeigt, im Mittel genau richtig. Zehnmal so viele Befehle mit gemeinsamen Angriffen bringen das 1,5-fache an Gelände.
+
+**Tests:** 372 für Regeln und Karte, 21 für den Server, 60 Browserschritte bei 360 und 1280 px. Ziehen mit dem Finger ist mit nachgestellten Berührungen geprüft, nicht auf einem echten Handy.
+
+**Beim Prüfen gefunden und behoben:** Am Handy war die Befehlsleiste breiter als der Bildschirm, dadurch rutschte die ganze Seite zur Seite.
+
+**Einschränkungen:** Die Aussicht der Vorschau unterscheidet nicht, ob gemeinsam oder einzeln angegriffen wird. Wechselte eine Zelle in 7 Tagen mehrmals den Besitzer, zeigt der Rückblick davor einen ungenauen Stand, denn der Server nennt nur den letzten Wechsel.
 
 ## Phase 17: Ergebnis
 
@@ -491,3 +524,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **26.12.2026:** Phase 15 gebaut: Die KI zieht in der Abwehr Feuer zusammen. Deuten, Operationen in Phasen und Verlustgrenze sind fertig, aber ohne messbaren Nutzen und deshalb aus.
 - **26.12.2026:** Phase 16 gebaut: Leiste der Armeen mit Befehlen und Tasten, Front mit Farbe und Richtung, Geländegewinn auf der Karte.
 - **27.12.2026:** Phase 17 gebaut: Angriffsweise, Kampf um Städte in Abschnitten, Erfahrung der Brigaden, Rückblick über 7 Tage.
+- **27.12.2026:** Phase 18 gebaut: Liste der Gefechte, Kilometer, Rückblick zum Abspielen, Vorschau, Ziehen, Kampfgruppen, gemeinsame Angriffe.

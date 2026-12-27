@@ -512,6 +512,19 @@ Warum Deuten wenig hilft, ist nicht gemessen. Vermutung: Die Reserve umfasst mei
 
 Der Rückstand der ersten Fassung kam ganz aus dem Krieg Chinas gegen Vietnam: Im Wald und Gebirge wählte der General Stoßtrupps, wo kaum jemand stand, und kam langsamer voran. Der Wert für das Tempo wurde auf 601 bis 616 gesucht. Der Nutzen ist klein, in den meisten Kriegen ändert sich nichts. Nachmessen: `node scripts/gegner.ts 681 712 general roh.jsonl`.
 
+## Angriffe von Hand: Vorschau (Phase 18)
+
+`node scripts/truppen.ts <von> <bis>` schickt Brigaden einzeln und gemeinsam los und vergleicht die Vorschau mit dem Ausgang.
+
+| Größe | Eichung | Frische Startwerte (201 bis 224) |
+| --- | --- | --- |
+| Angriffe | 5.874 | 2.004 |
+| Aussicht im Mittel, angezeigt / eingetreten | geeicht | 13,2 % / 13,7 % |
+| Brier-Wert, zum Vergleich immer der Durchschnitt | 0,070 | 0,072 gegen 0,118 |
+| Ankunft im eigenen Land, 567 Märsche | | im Mittel richtig, 90 % zwischen 24 % früher und 31 % später |
+
+**Restdauer eines Gefechts:** 8.537 Messwerte aus Kriegen von sechs Startwerten, drei zum Eichen und drei zum Prüfen. Stand, Trend, Dauer, Kräfte, Stellung und Kampffähigkeit erklären zusammen 14 % der Schwankung (logarithmisch). Bei der Hälfte der Messpunkte dauerte das Gefecht noch höchstens 12 Stunden, bei neun von zehn höchstens 24. Eine Anzeige lohnt nicht.
+
 ## Planspiel (Phase 12)
 
 Das Planspiel ist keine Bandbreite, sondern eine Vorhersage. Geprüft wird, ob sie stimmt: Simulierte Operationen werden erst aus der eigenen Ansicht durchgespielt, danach laufen sie wirklich. 234 Operationen auf 15 Startwerten, die beim Bauen nicht dabei waren (10 bis 14, 20 bis 24, 30 bis 34), 16 % der Armeen erreichten ihr Ziel.

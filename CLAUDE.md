@@ -39,7 +39,7 @@ Das Repository heißt noch „Republik“, nach dem Vorgängerprojekt. Dessen le
 - **Aussicht:** Nach Änderungen am Landkampf oder an der KI neu prüfen (`scripts/aussicht.ts`): Wo 60 % steht, müssen rund 60 % gelingen.
 - **Daten überleben Updates:** Jede Änderung am gespeicherten Zustand braucht eine versionierte Migration. Zellnummern sind Teil des Spielstands, sobald Verbände auf Zellen stehen: Danach darf ein neuer Kartenbau die Reihenfolge der Zellen nicht ändern.
 - **Sicherheit:** Spielertexte nur als Text ausgeben, nie als HTML. WebSocket-Herkunft prüfen. Sitzungsgeheimnisse nur als Hash speichern. Geheimnisse nur über `wrangler secret`, nie ins Repository.
-- **Erster Aufruf:** Die Oberfläche lädt aus `src/sim` nur kleine Dateien ohne Abhängigkeiten (`sichtfelder.ts`, `soll.ts`, `netz.ts`, `zustand.ts`). Nur die Einführung lädt die ganze Simulation, und die erst auf Wunsch.
+- **Erster Aufruf:** Die Oberfläche lädt aus `src/sim` nur kleine Dateien ohne Abhängigkeiten (`sichtfelder.ts`, `soll.ts`, `netz.ts`, `ansturm.ts`, `zustand.ts`). Nur die Einführung lädt die ganze Simulation, und die erst auf Wunsch.
 - **React:** Ein Effekt gibt nur Aufräumfunktionen zurück. `scrollTo` und `scrollIntoView` liefern in neuen Browsern ein Promise und bringen React sonst zum Absturz.
 
 ## Aufbau
@@ -51,6 +51,7 @@ src/sim/          reine Simulation: erstelleSim(config, staaten) mit tick, apply
                   frontlinie.ts Fronten, die mitwandern, Angriffs- und Rückfalllinien, frontstart.ts hebt alte Spielstände
                   regeln.ts Wenn-dann-Befehle und Weitervorrücken, verteidigung.ts Verteidigungsarten
                   generaele.ts Eigenschaften und Erfahrung, bericht.ts Auswertung von Operationen
+                  ansturm.ts wer von wo aus wann angreift, damit alle zugleich ankommen (Oberfläche und Simulation rechnen gleich)
                   schwerpunkt.ts Umverteilung, Staffel, Eingreifreserve, zange.ts, kessel.ts erkennen, ausbrechen, aufgeben
                   unternehmen.ts Operationen in Phasen, auch gemeinsam mit Verbündeten
                   feuer.ts Feuer auf eine Stelle, vorgaben.ts Ablösen, Verlustgrenze, Granatenreserve je Gruppe und Armee
@@ -73,6 +74,9 @@ src/shared/       Aktionsschema, Nachrichten, Deltas (teilsendung.ts), Kartenfor
                   Sprengköpfe, Satelliten und Stufen der Leiter (atommaechte.ts),
                   Staatenliste und Streitkräfte (erzeugt)
 src/web/          React-Oberfläche: Spiel.tsx (Karte und Kartenmodi), Heer, Angriff, Verband, Gefecht, Ruestung, Aussen.
+                  Truppenleiste.tsx mit truppenlage.ts für Brigaden: Vorschau, Ziehen, Auffächern, gemeinsam angreifen, eingriff.ts am Gefecht.
+                  Befehlszeile.tsx Befehle mit Tasten für beide Leisten, kampfgruppen.ts gemerkte Auswahlen im Browser.
+                  Gefechtsliste.tsx mit frontstand.ts für laufende Gefechte und Kilometer, Rueckblick.tsx spielt die Front ab.
                   Armeeleiste.tsx mit armeeleiste.ts für Auswahl, Befehle und Tasten am unteren Rand, Kurzinfo.tsx für Hinweise am Mauszeiger.
                   Schlachtplan.tsx mit frontlage.ts für Front wählen, Linien und Keile, globus/planbild.ts zeichnet sie.
                   Operation.tsx mit aussicht.ts für Schwerpunkt, Bereitschaft, Zange, Kessel und Aussicht.
@@ -98,6 +102,7 @@ scripts/belastung.ts  Rechenzeit der echten Simulation im Krieg
 scripts/dauertest.ts  spielt KI-Partien über ein Jahr und zählt Atomschläge (Ziel: 0)
 scripts/aussicht.ts   sammelt simulierte Angriffe, um die Aussicht zu eichen
 scripts/planspiel.ts  vergleicht Planspiel und Aussicht mit dem Ausgang simulierter Operationen
+scripts/truppen.ts    vergleicht die Vorschau für Brigaden mit dem Ausgang
 scripts/gegner.ts     misst Fähigkeiten der KI im Vergleich an und aus, auf denselben Spielständen
 scripts/realismus.ts  spielt Szenarien und vergleicht mit docs/REALISMUS.md
 tests/            sim (Regeln, Karte), worker (Durable Object), e2e (Playwright)
@@ -116,6 +121,7 @@ npm run belastung    Rechenzeit mit Kriegen, Grenze 25 ms pro Tick
 node scripts/aussicht.ts 1 15 roh.jsonl linie   Aussicht eichen, ohne „linie“ mit einzelnen Zielen, mit „weise“ mit zufälliger Angriffsweise
 node scripts/dauertest.ts 1 4   Atomschläge in KI-Partien, Startwerte 1 bis 4, „360 zwang“ für Kriege zwischen Atommächten
 node scripts/planspiel.ts 30 34 roh.jsonl       Planspiel an simulierten Operationen messen, dahinter „einsatz“ mit Luft und Fernschlägen oder „feuer“ mit Feuerbefehlen und Vorgaben
+node scripts/truppen.ts 201 224 roh.jsonl       Vorschau von Weg, Ankunft und Aussicht messen
 node scripts/gegner.ts 1 8 ziehtFeuerZusammen roh.jsonl   Fähigkeit der KI messen, dahinter „angriff“, wenn die KI angreift. „general“ misst die Wahl der Angriffsweise
 npm run realismus    Szenarien gegen die Bandbreiten, „-- 3“ für drei Startwerte
 npm run probe        Soloversion als statische Seite nach dist-probe/
