@@ -5,6 +5,7 @@
  * Auswerten: node scripts/gegner.ts werte a.jsonl b.jsonl …
  * Angekündigt: Schwerpunkt bilden, zehn Tage vorbereiten, einen Tag Artilleriefeuer. Überraschend: sofort, mit dem, was dort steht.
  * WERTE='{"alarmGewicht":3}' gilt nur für die Partien mit der Fähigkeit.
+ * Mit dem Schalter „weise“ wählt der General die Angriffsweise nach Lage, ohne ihn greifen alle auf breiter Front an.
  */
 import { appendFileSync, readFileSync } from "node:fs";
 import { spiel } from "../spiel.config.ts";
@@ -99,10 +100,14 @@ const mitKi = (an: boolean) =>
   erstelleSim(
     {
       ...spiel,
+      // Der Schalter liegt nicht unter „ki“, weil er auch für Armeen von Spielern gilt
+      angriffsweise: schalter.includes("weise")
+        ? { ...spiel.angriffsweise, general: { ...spiel.angriffsweise.general, waehlt: an } }
+        : spiel.angriffsweise,
       ki: {
         ...spiel.ki,
         friedenswille: 0,
-        ...Object.fromEntries(schalter.map((x) => [x, typeof ki[x] === "number" ? (an ? ki[x] : 0) : an])),
+        ...Object.fromEntries(schalter.filter((x) => x !== "weise").map((x) => [x, typeof ki[x] === "number" ? (an ? ki[x] : 0) : an])),
         ...(an ? JSON.parse(process.env.WERTE ?? "{}") : {}),
       },
     },

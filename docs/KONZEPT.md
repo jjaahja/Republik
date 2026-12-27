@@ -85,6 +85,12 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 
 **Vereinfacht in der Industrie:** Eine Bezahlung gibt es nicht, nur Mengen. Was nicht gebaut werden kann, weil Rohstoff fehlt, ist verloren und wird nicht umgeplant. Die Standorte der Raffinerien sind Spielgrößen in großen Städten, keine echten Anlagen. Kriegsschiffe fahren auch ohne Treibstoff. Die KI verschickt keine Waffen.
 
+**Gefecht:** Eine Armee greift auf eine von vier Arten an. *Breite Front* ist der Maßstab. *Stoßtrupps* sind stark gegen Stellungen, in Städten und im Gebirge, verlieren weniger Leute und kommen langsamer voran. Die *Feuerwalze* bricht dicht besetzte Stellungen, frisst Granaten, kündigt sich an und verpufft gegen einen Gegner, der ausweicht. Der *Panzerkeil* gewinnt in offenem Gelände gegen dünne Linien und stößt schneller nach, leidet aber unter Frontdrohnen. Ohne Vorgabe wählt der General nach Gelände, eigener Truppe und Zahl der Gegner. Gräben, Drohnen und Taktik des Gegners schätzt er nur, deshalb macht es besser, wer die Aufklärung liest.
+
+**Großstädte** fallen in zwei bis acht Abschnitten, je nach Einwohnern. Statt zu weichen, sammelt sich der Verteidiger im nächsten Abschnitt, solange er Vorrat hat. Einschließen verkürzt den Kampf. Ohne Kampf kommt alle drei Tage ein Abschnitt zurück.
+
+**Erfahrung:** Brigaden lernen im Gefecht und kämpfen damit bis zu 12 % besser. Neulinge kämpfen bis zu 12 % schlechter, und Ersatz verdünnt das Gelernte.
+
 **Politik:** Jede Zelle hat einen Besitzer und einen rechtmäßigen Staat. Eroberung ändert nur den Besitz, erst ein Vertrag ändert das Recht. Bis dahin nutzt besetztes Land nur zum Teil, und Widerstand kostet Truppen und Nachschub. Ein Krieg endet durch Kapitulation, Waffenruhe oder Friedensvertrag. Der Rückhalt im Land sinkt mit Dauer, Verlusten, Mangel und verlorenem Gebiet und bremst Rekruten, Rüstung und Kampfkraft. Allianzen verpflichten alle Mitglieder zum Beistand, über neue Mitglieder wird abgestimmt.
 
 **Vereinfacht in der Politik:** Der Rückhalt erzwingt nie einen Vertrag. Regierungswechsel, Wahlen, Bürgerkriege und Flucht gibt es nicht. Im Vertrag verhandeln nur die beiden Hauptgegner, ihre Verbündeten sind mitgebunden.
@@ -256,3 +262,6 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W142 | Der Stab nennt schwache Stellen beim Gegner, scheiternde Angriffe von Hand und Brigaden, die auf Befehle warten. „Angreifen“ prüft die Lage noch einmal und nimmt, wer jetzt da ist | Die guten Gelegenheiten waren da, aber auf der Karte schwer zu finden. Ohne Rückgabe an den General stünden von Hand geführte Brigaden für immer herum |
 | W143 | Schwache Stelle heißt dreifache Übermacht nach Meldung, Gelände und Ausbau. Höchstens zwei solche Angriffe laufen zugleich, nach einem Fehlschlag ruht die Stelle zehn Tage | Nur Vorschläge, die meist gelingen. Mit mehr Angriffen zugleich brachte Dauerklicken über das Doppelte |
 | W144 | Die Ansicht enthält den Ausbau der eigenen Zellen am Gegner, auf Zwanziger gerundet. Den des Gegners schätzt der Stab danach | Eigenes Wissen, das bisher fehlte. Ohne es riet er zu Angriffen auf ausgebaute Linien |
+| W145 | Der Rückblick auf der Karte reicht jetzt auch 7 Tage (ersetzt W138). Entscheidungen der KI zählen weiter nur 3 Tage | Beide Fristen sind getrennt einstellbar. Der gespeicherte Stand bleibt gleich aufgebaut, alte Partien füllen die Woche nach und nach |
+| W146 | Der General wählt die Angriffsweise nur nach dem, was er weiß, und weicht erst ab 10 % Vorteil von der breiten Front ab | Wer aufklärt und selbst wählt, soll besser sein als der General |
+| W147 | Das Band für den Sturm auf eine Großstadt bleibt, seine Quellen sind nachgetragen | Fünf Schlachten seit 2004 passen hinein. Die Reihenfolge war falsch herum und steht so in `REALISMUS.md` |

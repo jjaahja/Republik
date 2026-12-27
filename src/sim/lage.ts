@@ -634,13 +634,13 @@ export class Lage {
     b.weg = [];
     this.tot.add(b);
   }
-  /** Neue Brigade ohne Leute und Gerät. Ersatz füllt sie auf. */
   /** Gebietswechsel, die für Entscheidungen noch zählen. Die Karte zeigt sie länger. */
   frisch(): Zustand["bewegt"] {
     const { gelaendeStunden, rueckblickStunden } = this.r.c.angriff;
     if (rueckblickStunden <= gelaendeStunden) return this.z.bewegt;
     return this.z.bewegt.filter((x) => this.z.stunde - x[1] < gelaendeStunden);
   }
+  /** Neue Brigade ohne Leute und Gerät. Ersatz füllt sie auf. */
   gruende(staat: number, vorlage: number, armee: number, ort: number, bereit: number): Brigade {
     const b: Brigade = {
       id: ++this.z.zaehler,

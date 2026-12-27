@@ -71,8 +71,8 @@ const stunde = (x: ReturnType<typeof aufstellen>) => {
   return l;
 };
 /** Eine Stunde Gefecht mit dieser Angriffsweise */
-function eine(f: Feld, weise: number) {
-  const x = aufstellen(f);
+function eine(f: Feld, weise: number, s = sim) {
+  const x = aufstellen(f, s);
   x.an.weise = weise;
   stunde(x);
   const g = x.z.gefechte[0] as Gefecht;
@@ -122,15 +122,25 @@ describe("Angriffsweise", () => {
     const leer = beste({ ...DICHT, granaten: 40 }).q;
     expect(leer[2]).toBeLessThan(leer[0] as number);
   });
-  it("ohne Vorgabe wählt der General nach Gelände, Truppe und Zahl der Gegner, nicht nach dem, was er nicht weiß", () => {
-    expect(eine(OFFEN, 0).g.weise).toBe(PANZERKEIL);
-    expect(eine({ ...OFFEN, drohnen: true }, 0).g.weise).toBe(PANZERKEIL);
-    expect(eine(DICHT, 0).g.weise).toBe(FEUERWALZE);
-    expect(eine({ ...DICHT, beweglich: true }, 0).g.weise).toBe(FEUERWALZE);
-    expect(eine(GEBIRGE, 0).g.weise).toBe(STOSSTRUPPS);
+  it("ohne Vorgabe greifen alle auf breiter Front an, bis der General selbst wählen darf", () => {
+    for (const f of [OFFEN, DICHT, GEBIRGE]) expect(eine(f, 0).g.weise).toBe(BREITE_FRONT);
+  });
+  it("darf der General wählen, zählen Gelände, Truppe und Zahl der Gegner, nicht das, was er nicht weiß", () => {
+    const { angriffsweise } = spiel;
+    const frei = erstelleSim(
+      { ...spiel, angriffsweise: { ...angriffsweise, general: { ...angriffsweise.general, waehlt: true } } },
+      karte,
+      HEERE,
+    );
+    const eineFrei = (f: Feld) => eine(f, 0, frei);
+    expect(eineFrei(OFFEN).g.weise).toBe(PANZERKEIL);
+    expect(eineFrei({ ...OFFEN, drohnen: true }).g.weise).toBe(PANZERKEIL);
+    expect(eineFrei(DICHT).g.weise).toBe(FEUERWALZE);
+    expect(eineFrei({ ...DICHT, beweglich: true }).g.weise).toBe(FEUERWALZE);
+    expect(eineFrei(GEBIRGE).g.weise).toBe(STOSSTRUPPS);
     // Wer die Aufklärung liest, macht es besser
     const f = { ...DICHT, beweglich: true };
-    expect(eine(f, BREITE_FRONT).g.q).toBeGreaterThan(eine(f, 0).g.q);
+    expect(eine(f, BREITE_FRONT).g.q).toBeGreaterThan(eineFrei(f).g.q);
   });
   it("nach dem Gefecht stößt der Panzerkeil schneller nach als Stoßtrupps, später marschieren alle gleich", () => {
     const { z, b, m } = luecke();

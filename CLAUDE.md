@@ -56,6 +56,7 @@ src/sim/          reine Simulation: erstelleSim(config, staaten) mit tick, apply
                   unternehmen.ts Operationen in Phasen, auch gemeinsam mit Verbündeten
                   feuer.ts Feuer auf eine Stelle, vorgaben.ts Ablösen, Verlustgrenze, Granatenreserve je Gruppe und Armee
                   gefechtsbuch.ts Kurve und Wendepunkte je Gefecht, verlaufsicht.ts was ein Staat davon sieht
+                  kampfweise.ts Angriffsweise, Häuserkampf in Abschnitten, Erfahrung der Brigaden
                   einsatz.ts Luft, Fernschläge und Flotten in einer Phase, Vormerken und Rückgabe
                   kifeuer.ts Abwehrfeuer der KI. Ab Werk aus: kilage.ts deutet Vorbereitungen, kiplan.ts plant Operationen in Phasen
                   kioperation.ts dasselbe für die KI, einschaetzung.ts Aussicht aus Sicht eines Staats
@@ -68,6 +69,7 @@ src/worker/       Worker, Durable Objects „Partie“ und „Verzeichnis“ (Ko
 src/shared/       Aktionsschema, Nachrichten, Deltas (teilsendung.ts), Kartenformat, Frontabschnitte, Politik,
                   Rohstoffe und Sanktionen (rohstoffe.ts), Friedensverträge (vertrag.ts),
                   Wenn-dann-Befehle und Berichte (regeln.ts), Generäle (generaele.ts), Phasen (operationen.ts),
+                  Angriffsweisen (angriffsweise.ts, Oberfläche und Simulation rechnen gleich),
                   Aussicht eines Angriffs (aussicht.ts, Oberfläche und KI rechnen gleich),
                   Sprengköpfe, Satelliten und Stufen der Leiter (atommaechte.ts),
                   Staatenliste und Streitkräfte (erzeugt)
@@ -77,6 +79,7 @@ src/web/          React-Oberfläche: Spiel.tsx (Karte und Kartenmodi), Heer, Ang
                   Operation.tsx mit aussicht.ts für Schwerpunkt, Bereitschaft, Zange, Kessel und Aussicht.
                   Unternehmen.tsx mit zeitleiste.ts für Operationen in Phasen, Planspiel.tsx mit planspiel.ts zum Durchspielen.
                   Gefecht.tsx mit Verlauf.tsx und verlaufslage.ts zeigt Kurve und Wendepunkte, Feuer.tsx mit feuerlage.ts zieht Feuer zusammen.
+                  weisenlage.ts sagt, welche Angriffsweise in einer Lage was bringt.
                   Einsatz.tsx mit einsatzlage.ts plant Luft, Fernschläge und Flotten in einer Phase.
                   Fuehrung.tsx für General, Verteidigung und Wenn-dann-Befehle, Auswertung.tsx für Operationen.
                   Luft.tsx mit luftlage.ts für Geschwader, Abwehr und Fernschläge. huelle.ts verbindet App und Server.

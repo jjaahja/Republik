@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { spiel } from "../../spiel.config.ts";
 import { G, type Zustand } from "../../src/sim/index.ts";
+import { Lage } from "../../src/sim/lage.ts";
 import { armeen, front, haupt, heer, kopie, lauf, luecke, nachbarn, R, sim, tu, U } from "./hilfe.ts";
 
 describe("Einzelne Brigaden", () => {
@@ -133,6 +134,16 @@ describe("Gefechtsanzeige", () => {
     expect(x?.slice(1)).toEqual([U, b.armee]);
     // Welche Armee es war, erfährt der Gegner nicht
     expect(sim.viewFor(z, u).bewegt[m]?.slice(1)).toEqual([U, 0]);
+    // Die Karte blickt sieben Tage zurück, die KI entscheidet weiter nur nach den letzten drei
+    const { gelaendeStunden, rueckblickStunden } = spiel.angriff;
+    expect([gelaendeStunden, rueckblickStunden]).toEqual([72, 168]);
+    const spaeter = kopie(z);
+    spaeter.stunde = (x?.[0] ?? 0) + gelaendeStunden + 1;
+    const kennt = () => new Lage(sim.rahmen, spaeter).frisch().some((y) => y[0] === m);
+    expect(sim.viewFor(spaeter, r).bewegt[m]).toBeDefined();
+    expect(kennt()).toBe(false);
+    spaeter.stunde -= 2;
+    expect(kennt()).toBe(true);
     lauf(z, spiel.angriff.rueckblickStunden + 24);
     expect(Object.values(sim.viewFor(z, r).bewegt).every((y) => z.stunde - y[0] <= spiel.angriff.rueckblickStunden + 24)).toBe(true);
   });

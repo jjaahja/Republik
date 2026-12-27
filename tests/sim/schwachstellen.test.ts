@@ -58,6 +58,8 @@ describe("Schwache Stellen", () => {
     expect(new Set(x.vorn.map((n) => br.get(n)?.ort)).size).toBe(1);
     // Wohin schon jemand unterwegs ist, braucht keinen zweiten Vorschlag
     expect(finde(z, r, m)).toBeUndefined();
+    // Ohne Entsatz aus dem Hinterland fällt die Zelle
+    for (const b of heer(z, "UKR")) if (b.ort !== m) Object.assign(b, { hand: 1, weg: [] });
     lauf(z, 72);
     expect(z.besitz[m]).toBe(R);
   });

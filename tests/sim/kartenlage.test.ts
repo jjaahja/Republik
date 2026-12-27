@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FEUERWALZE } from "../../src/shared/angriffsweise.ts";
 import type { Ansicht } from "../../src/sim/index.ts";
 import { G } from "../../src/sim/sichtfelder.ts";
 import { bewegungVon } from "../../src/web/frontlage.ts";
@@ -42,8 +43,10 @@ describe("Bewegung an der Front", () => {
 const vormarsch = (() => {
   const { z, r, u, id } = front();
   tu(z, r, { typ: "plan.setzen", armeen: [...id], ziele: [haupt("UKR")], haltung: 2 });
+  // Gegen die ausgebaute Front kommt der Angriff mit der Feuerwalze am ehesten voran
+  tu(z, r, { typ: "armee.weise", armeen: [...id], weise: FEUERWALZE });
   tu(z, r, { typ: "angriff.start", armeen: [...id], in: 0 });
-  for (let t = 0; t < 40 && z.bewegt.filter(([i]) => z.besitz[i] === R).length < 5; t++) lauf(z, 12);
+  for (let t = 0; t < 60 && z.bewegt.filter(([i]) => z.besitz[i] === R).length < 5; t++) lauf(z, 12);
   const sicht = (wer: string) => {
     const a = sim.viewFor(z, wer) as Ansicht;
     return { k: karte, a, seiten: seitenVon(karte, a) };

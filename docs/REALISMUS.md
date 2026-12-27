@@ -268,6 +268,25 @@ Festgelegt am 26.12.2026, bevor der Feuerbefehl gemessen war. Eine Armee mit run
 | Doppelt so viele Rohre | Weiteres Feuer auf dieselbe Stelle bringt immer weniger (Annahme) | höchstens 1,8-fache Wirkung |
 | Feuer allein | nimmt kein Gelände (Logik) | keine Zelle wechselt den Besitzer |
 
+## 28. Sturm auf eine Großstadt
+
+**Zur Reihenfolge, ehrlich:** Das Band stand schon im Skript, als der Häuserkampf eingestellt wurde. Die Quellen sind erst am 27.12.2026 nachgetragen, das Band blieb dabei unverändert.
+
+| Schlacht | Dauer | Lage der Verteidiger |
+|---|---|---|
+| Mossul 2016/17 | 16. Oktober bis 20. Juli, rund 277 Tage [74] | mindestens 3.000 bis 12.000 Verteidiger, zwei Jahre Vorbereitung |
+| Bachmut 2022/23 | rund neun Monate [75] | bis zuletzt Zufahrten in ukrainischer Hand [76] |
+| Raqqa 2017 | 6. Juni bis 17. Oktober, 133 Tage, davon rund 110 nach der Einschließung [77] | eingeschlossen |
+| Mariupol 2022 | eingeschlossen am 2. März, Ende der Kämpfe am 16. Mai, rund 75 Tage [78] | eingeschlossen |
+| Falludscha 2004 | 7. November bis 23. Dezember, rund 46 Tage [79] | abgeriegelt, deutlich unterlegen |
+
+| Messgröße, vier Brigaden gegen 24 in einer Stadt mit ein bis vier Millionen Einwohnern | Band |
+| --- | --- |
+| Tage bei offenem Nachschub | 30 bis 280 |
+| Tage, wenn die Stadt eingeschlossen ist | 8 bis 160 |
+
+Die Bänder sind breit, weil Größe, Kräfte und Rücksicht auf Einwohner in jedem Fall anders waren. Wie stark Einschließen den Kampf verkürzt, belegt keine der gefundenen Quellen mit einer Zahl.
+
 ## Ergebnis
 
 Stand Phase 10 bei Bergkarabach, Kesselschlacht, Ausbruch mit Entsatz und den Kriegsenden, sonst Phase 7. In Phase 10 liefen alle 20 Szenarien erneut: Außer den unten genannten Werten blieb alles im Band. In Phase 15 liefen alle 21 Szenarien erneut, mit drei Startwerten, vier davon mit zwölf: Neben dem Band lagen nur schon bekannte Werte. Das sind Falkland (68 statt 60 Tage), der Ausbruch aus dem Kessel (einmal 39,6 statt 40 %), der Einbruch mit Reserve (3 von 12 Läufen, vorher 1 von 12) und Bergkarabach (im Mittel 187 statt 200 schwere Geräte, 11 von 12 Läufen darunter, vorher 199 und 6 von 12). Je Szenario drei Startwerte, sofern nicht anders angegeben. Nachmessen: `npm run realismus -- 3`.
@@ -451,6 +470,12 @@ Die Abweichung aus Phase 1, dass beide Seiten in der Ukraine gleich viel verlier
 71. [Tactical Notebook zur moralischen Wirkung von Artilleriefeuer](https://tacticalnotebook.substack.com/p/the-moral-effects-of-artillery-fire)
 72. [TIME zum Munitionsverbrauch](https://time.com/6694885/ukraine-russia-ammunition/)
 73. [RUSI zur russischen Artillerie](https://rusi.org/explore-our-research/publications/commentary/russias-artillery-war-ukraine-challenges-and-innovations)
+74. [Modern War Institute zu Mossul](https://mwi.westpoint.edu/urban-warfare-project-case-study-2-battle-of-mosul/)
+75. [PBS/AP zum Kampf um Bachmut](https://www.pbs.org/newshour/world/why-ukraine-is-waging-a-brutal-war-of-attrition-against-russia-over-bakhmut), Dauer nach einem AP-Bericht vom 21. Mai 2023
+76. [Irish Times zur Zufahrt nach Bachmut](https://www.irishtimes.com/world/europe/2023/04/30/ukraine-war-latest)
+77. [Wikipedia zur Schlacht um Raqqa](https://en.wikipedia.org/wiki/Battle_of_Raqqa_(2017))
+78. [Wikipedia zur Belagerung von Mariupol](https://en.wikipedia.org/wiki/Siege_of_Mariupol)
+79. [Modern War Institute zu Falludscha](https://mwi.westpoint.edu/urban-warfare-case-study-7-second-battle-of-fallujah/)
 
 Ausgewertet wurden Zusammenfassungen der Suchmaschine, nicht jeder Artikel im Volltext.
 

@@ -433,7 +433,7 @@ function werte(dateien: string[]) {
   );
   const vm = ops.map((x) => x.verluste.reduce((s, y) => s + y, 0) / x.verluste.length);
   console.log(
-    `Verluste: vorhergesagt ${Math.round(vm.reduce((s, x) => s + x, 0) / ops.length)}, wirklich ${Math.round(ops.reduce((s, x) => s + x.echtVerluste, 0) / ops.length)}, in der Spanne ${Math.round((100 * ops.filter((x) => x.echtVerluste >= viertel(x.verluste, 0.1) && x.echtVerluste <= viertel(x.verluste, 0.9)).length) / ops.length)} %`,
+    `Verluste: vorhergesagt ${Math.round(vm.reduce((s, x) => s + x, 0) / ops.length)}, wirklich ${Math.round(ops.reduce((s, x) => s + x.echtVerluste, 0) / ops.length)}, in der angezeigten Spanne ${Math.round((100 * ops.filter((x) => x.echtVerluste >= viertel(x.verluste, 0.1) / spiel.planspiel.verlustSpanne && x.echtVerluste <= viertel(x.verluste, 0.9) * spiel.planspiel.verlustSpanne).length) / ops.length)} %`,
   );
 }
 if (process.argv[2] === "werte") werte(process.argv.slice(3));

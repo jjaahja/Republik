@@ -142,7 +142,7 @@ const schema = v.strictObject({
       takt: z(0.1, 5),
       vormarsch: z(0.1, 5),
     }),
-    general: v.strictObject({ mehrAls: z(0, 1), grab: z(0, 1) }),
+    general: v.strictObject({ waehlt: v.boolean(), mehrAls: z(0, 1), grab: z(0, 1) }),
   }),
   haeuserkampf: v.strictObject({
     wirken: v.boolean(),

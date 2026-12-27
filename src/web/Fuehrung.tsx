@@ -1,7 +1,7 @@
 /** Wie eine Armee geführt wird: General, Angriffsweise, Art der Verteidigung und Wenn-dann-Befehle. */
 import { useState } from "react";
 import { spiel } from "../../spiel.config.ts";
-import { ANGRIFFSWEISEN, FEUERWALZE, PANZERKEIL, STOSSTRUPPS, WEISE_FREI } from "../shared/angriffsweise.ts";
+import { ANGRIFFSWEISEN, FEUERWALZE, ohneVorgabe, PANZERKEIL, STOSSTRUPPS, WEISE_FREI } from "../shared/angriffsweise.ts";
 import { EIGENSCHAFTEN, generalname } from "../shared/generaele.ts";
 import {
   D_ANGREIFEN,
@@ -94,8 +94,10 @@ export function Angriffsweise({ s, armeen }: { s: Steuerung; armeen: number[] })
   const { a } = s;
   const l = armeen.filter((n) => a.armeen[n]?.auftrag === "front");
   if (!l.length || !spiel.angriffsweise.wirken) return null;
-  const weise = a.armeen[l[0] as number]?.weise ?? WEISE_FREI;
-  const einig = l.every((n) => a.armeen[n]?.weise === weise);
+  const frei = ohneVorgabe(spiel);
+  const weiseVon = (n: number | undefined) => a.armeen[n as number]?.weise || frei;
+  const weise = weiseVon(l[0]);
+  const einig = l.every((n) => weiseVon(n) === weise);
   const ausnahmen = l.reduce((n, id) => n + Object.keys(a.armeen[id]?.weiseBei ?? {}).length, 0);
   return (
     <section>
@@ -103,7 +105,10 @@ export function Angriffsweise({ s, armeen }: { s: Steuerung; armeen: number[] })
       <Auswahlfeld
         name="So greift sie an"
         wert={einig ? weise : -1}
-        werte={[...(einig ? [] : [[-1, "Verschieden"] as const]), ...ANGRIFFSWEISEN.map((n, i) => [i, n] as const)]}
+        werte={[
+          ...(einig ? [] : [[-1, "Verschieden"] as const]),
+          ...ANGRIFFSWEISEN.map((n, i) => [i, n] as const).filter(([i]) => i >= frei),
+        ]}
         setze={(x) => x >= 0 && welt.tu({ typ: "armee.weise", armeen: l, weise: x })}
       />
       <p className="leise">

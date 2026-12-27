@@ -682,6 +682,18 @@ test("Gefecht führen: Feuer hierher, Vorgaben setzen, Verlauf nachlesen", async
   const halt = knopf(anna, /^(Angriff|Alle \d+ Angriffe) anhalten$/);
   if (await halt.count()) await halt.click();
   await knopf(anna, "Schließen").click();
+  // Der Rückblick auf der Karte reicht bis zu sieben Tage
+  await ebene(anna, "Gelände");
+  await ebene(anna, "Staaten");
+  const woche = anna.getByRole("radio", { name: "7 Tage" });
+  if (!(await woche.isVisible())) await knopf(anna, "Karte").click();
+  await expect(anna.getByRole("radio", { name: "3 Tage" })).toBeChecked();
+  await woche.check();
+  await expect(woche).toBeChecked();
+  await passt(anna);
+  await bild(anna, "10-rueckblick");
+  await anna.getByRole("radio", { name: "3 Tage" }).check();
+  await anna.keyboard.press("Escape");
 });
 
 test("Luftwaffe führen und einen Fernschlag planen", async () => {
