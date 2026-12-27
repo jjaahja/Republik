@@ -429,8 +429,8 @@ it("ständig neue Feuerbefehle und Vorgaben bringen höchstens doppelten Erfolg"
 }, 60_000);
 
 /** Der Stab schlägt vor, jemand nimmt alles an und sieht alle so viele Stunden nach */
-function rat(alleStunden: number, tage: number) {
-  const { z, ids } = partie(["TUR", "SYR"]);
+function rat(alleStunden: number, tage: number, seed: number) {
+  const { z, ids } = partie(["TUR", "SYR"], "dauerwelt", seed);
   const [wir, sie] = [nr("TUR"), nr("SYR")];
   tu(z, ids[1], { typ: "vertretung", an: true });
   tu(z, ids[0], { typ: "krieg.erklaeren", an: sie });
@@ -457,12 +457,17 @@ function rat(alleStunden: number, tage: number) {
 }
 
 it("wer jeden Vorschlag des Stabs sofort annimmt, hat höchstens doppelten Erfolg", () => {
-  const selten = rat(24, 16);
-  const oft = rat(3, 16);
-  expect(selten.verlauf.at(-1)).toBeGreaterThan(5);
-  expect(oft.verlauf.length).toBeGreaterThanOrEqual(selten.verlauf.length / 2);
+  // Anfangs geht es um ein Dutzend Zellen. Ein einzelner Verlauf entscheidet da nichts, deshalb zählen sechs zusammen.
+  const seeds = [7, 8, 9, 10, 11, 12];
+  const [selten, oft] = [24, 3].map((h) => seeds.map((seed) => rat(h, 16, seed).verlauf)) as [number[][], number[][]];
+  const summe = (l: number[][], t: number) => l.reduce((n, v) => n + (v[t] as number), 0);
+  for (const v of selten) expect(v.at(-1)).toBeGreaterThan(5);
+  for (const [i, v] of oft.entries()) expect(v.length).toBeGreaterThanOrEqual((selten[i]?.length ?? 0) / 2);
+  // Verglichen wird, solange der Gegner überall noch kämpft
+  const tage = Math.min(...[...selten, ...oft].map((v) => v.length));
+  expect(tage).toBeGreaterThan(8);
   // Die ersten Tage marschieren alle erst an, dort entscheidet der Zufall über einzelne Zellen
-  for (const [t, n] of oft.verlauf.entries()) if (t >= 7) expect(n).toBeLessThanOrEqual((selten.verlauf[t] ?? 100) * 2);
+  for (let t = 7; t < tage; t++) expect(summe(oft, t)).toBeLessThanOrEqual(summe(selten, t) * 2);
   // Und wer am selben Spieltag selbst einmal geplant hat, steht nicht schlechter da als mit dem Stab
-  expect(oft.verlauf[8]).toBeLessThanOrEqual(krieg(1, 6).gewonnen * 1.3);
-}, 60_000);
+  expect(oft[0]?.[8]).toBeLessThanOrEqual(krieg(1, 6).gewonnen * 1.3);
+}, 180_000);

@@ -1,7 +1,7 @@
 /** Wie angegriffen wird und was das in einer Lage bringt. Simulation und Oberfläche rechnen mit derselben Funktion, ohne Zufall. */
 import type { SpielConfig } from "../../spiel.config.ts";
 
-/** Ohne Vorgabe: Der General entscheidet, wenn er darf, sonst breite Front. */
+/** Ohne Vorgabe: breite Front, in Großstädten Stoßtrupps. Der General wählt nur, wenn die Konfiguration es erlaubt. */
 export const WEISE_FREI = 0;
 export const BREITE_FRONT = 1;
 export const STOSSTRUPPS = 2;
@@ -74,11 +74,10 @@ export function wirkung(c: SpielConfig, weise: number, x: Lagebild): Wirkung {
   return w;
 }
 
-/** Was ohne Vorgabe gilt, soweit es vor dem Gefecht feststeht */
-export const ohneVorgabe = (c: SpielConfig): number => (c.angriffsweise.general.waehlt ? WEISE_FREI : BREITE_FRONT);
 /** Der General kennt Gelände, eigene Truppe und die Zahl der Gegner. Gräben, Drohnen und Taktik des Gegners schätzt er nur. */
-export function wahlDesGenerals(c: SpielConfig, x: Lagebild): number {
+export function wahlDesGenerals(c: SpielConfig, x: Lagebild, stadt: boolean): number {
   const { general } = c.angriffsweise;
+  if (stadt && general.stadt) return STOSSTRUPPS;
   if (!general.waehlt) return BREITE_FRONT;
   const ahnung = { ...x, grab: general.grab, ausweicht: 0, drohnen: 0 };
   let best = BREITE_FRONT;

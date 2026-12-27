@@ -6,7 +6,6 @@ import {
   FEUERWALZE,
   type Lagebild,
   offenheit,
-  ohneVorgabe,
   PANZERKEIL,
   STOSSTRUPPS,
   type Wirkung,
@@ -48,7 +47,7 @@ export function weisenlage(k: Karte, a: Pick<Ansicht, "gefechte" | "truppen" | "
   const da = Object.values(a.truppen).filter((t) => t[T.naechste] === zelle && t[T.lage] === 0 && a.armeen[t[T.armee] as number]);
   const armeen = [...new Set(da.map((t) => t[T.armee] as number))].sort((x, y) => x - y);
   if (!armeen.length) return null;
-  const vorgaben = armeen.map((n) => (a.armeen[n]?.weiseBei[zelle] ?? a.armeen[n]?.weise) || ohneVorgabe(c));
+  const vorgaben = armeen.map((n) => a.armeen[n]?.weiseBei[zelle] ?? a.armeen[n]?.weise ?? 0);
   // Dieselbe Rechnung wie im Gefecht, nur mit gerundeten Zahlen und ohne das, was wir nicht wissen
   let [menschen, hart, granaten, brauch] = [0, 0, 0, 0];
   for (const t of da) {

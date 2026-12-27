@@ -122,8 +122,10 @@ describe("Angriffsweise", () => {
     const leer = beste({ ...DICHT, granaten: 40 }).q;
     expect(leer[2]).toBeLessThan(leer[0] as number);
   });
-  it("ohne Vorgabe greifen alle auf breiter Front an, bis der General selbst wählen darf", () => {
+  it("ohne Vorgabe greifen alle auf breiter Front an, in Großstädten mit Stoßtrupps, bis der General selbst wählen darf", () => {
     for (const f of [OFFEN, DICHT, GEBIRGE]) expect(eine(f, 0).g.weise).toBe(BREITE_FRONT);
+    // Nur in Großstädten nicht: Dort käme sonst niemand voran
+    expect(eine({ gelaende: 4, gegner: 2, grab: 0.5 }, 0).g.weise).toBe(STOSSTRUPPS);
   });
   it("darf der General wählen, zählen Gelände, Truppe und Zahl der Gegner, nicht das, was er nicht weiß", () => {
     const { angriffsweise } = spiel;

@@ -151,7 +151,8 @@ export const spiel = {
       vormarsch: 1.4, //                erlaubt 0.1 bis 5 [sofort]
     },
     general: {
-      waehlt: false, //                 true = ohne Vorgabe wählt der General nach Lage, sonst breite Front. Bringt gemessen kein Gelände [sofort]
+      waehlt: false, //                 true = ohne Vorgabe wählt der General überall nach Lage. Bringt gemessen kein Gelände [sofort]
+      stadt: true, //                   ohne Vorgabe greifen alle in Großstädten mit Stoßtrupps an, sonst fallen sie kaum [sofort]
       mehrAls: 0.1, //                  erst ab diesem Vorteil weicht ein General von der breiten Front ab, erlaubt 0 bis 1 [sofort]
       grab: 0.5, //                     für so ausgebaut hält er fremde Stellungen, erlaubt 0 bis 1 [sofort]
     },

@@ -3091,7 +3091,7 @@ form.auswahl > .zuteilung {
   color: var(--tinte2);
 }
 .rueckblick label {
-  min-height: 32px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: 6px;

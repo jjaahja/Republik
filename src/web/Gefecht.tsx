@@ -320,9 +320,7 @@ function Weisenwahl({ s, zelle, g }: { s: Steuerung; zelle: number; g: Kampf }) 
           </li>
         ))}
       </ul>
-      {x.vorgabe !== WEISE_FREI && spiel.angriffsweise.general.waehlt && (
-        <Knopf tu={() => setze(WEISE_FREI)}>Den General entscheiden lassen</Knopf>
-      )}
+      {x.vorgabe !== WEISE_FREI && <Knopf tu={() => setze(WEISE_FREI)}>Den General entscheiden lassen</Knopf>}
       <p className="leise">
         Prozente gegenüber der breiten Front, geschätzt aus dem, was wir wissen.
         {x.unbekannt.length > 0 && ` Uns fehlt Aufklärung: Wir wissen nicht, ${x.unbekannt.join(" und ")}.`}

@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Die Phasen 0 bis 16 sind gebaut,** Phase 17 „Das Gefecht vertiefen“ ist freigegeben und dran. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
+**Die Phasen 0 bis 17 sind gebaut.** Eine Phase 18 ist noch nicht geplant. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -23,17 +23,25 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 14. Gefechte führen | Verlauf je Gefecht, Feuer auf eine Stelle zusammenziehen, Vorgaben für Ablösung und Verluste je Armeegruppe | Man sieht, wann und warum ein Gefecht kippte, und kann es rechtzeitig beeinflussen | gebaut |
 | 15. Ein Gegner, der mitdenkt | Die KI zieht Feuer zusammen, deutet Vorbereitungen, plant Operationen in Phasen und achtet auf Verluste | Wer vor einer KI aufmarschiert, trifft auf Reserven, und sie greift selbst mit Plan an | **nur teilweise erreicht:** Abwehrfeuer ist an, der Rest gebaut, aber ohne messbaren Nutzen und deshalb aus |
 | 16. Führen auf der Karte | Leiste der Armeen mit Befehlen und Tasten, Front mit Farbe und Richtung, Geländegewinn, Gefechte auf der Front | Eine Armeegruppe greift mit höchstens halb so vielen Klicks an wie vorher, und man sieht ohne Menü, wo es gut oder schlecht läuft | gebaut |
-| 17. Das Gefecht vertiefen | Angriffsweise, Kampf um Städte in Abschnitten, Erfahrung der Brigaden | Jede Angriffsweise gewinnt mindestens eine Lage und verliert eine andere | dran |
+| 17. Das Gefecht vertiefen | Angriffsweise, Kampf um Städte in Abschnitten, Erfahrung der Brigaden | Jede Angriffsweise gewinnt mindestens eine Lage und verliert eine andere | gebaut, im ganzen Feldzug ist kein Vorteil beim Gelände belegt |
 
-## Phase 17: Zwischenstand
+## Phase 17: Ergebnis
 
-- [x] Angriffsweise, Kampf um Städte, Erfahrung der Brigaden: gebaut (`SCHEMA` 18)
-- [x] **Selbst führen lohnt sich, und das ist jetzt geprüft:** Wer die Vorschläge des Stabs annimmt, gewinnt 18 bis 20 % mehr Gelände als der Stab allein und 24 bis 41 % mehr als ein bloßer Schlachtplan, gemessen an 132 Kriegen. Neues Messskript `scripts/fuehrung.ts`, neuer Test mit Unter- und Obergrenze, Zahlen in `REALISMUS.md`. An den Spielregeln musste dafür nichts geändert werden
-- [x] **Neue Vorschläge des Stabs:** Lücken und schwache Stellen beim Gegner mit Pfeilen auf der Karte, Abbruch scheiternder Angriffe, Rückgabe wartender Brigaden an ihren General
-- [x] **Ausbau der eigenen Stellungen** steht jetzt in der Tafel „Diese Zelle“
-- [x] Zuschlag für Angriffe in die Flanke gebaut, gemessen und wieder entfernt, weil er dem Spieler nichts brachte (W141)
-- [ ] Aussicht, Planspiel, Rechenzeit und Dauertest nach Phase 17 neu messen
-- [ ] Rückblick über 7 Tage (aus Phase 16 verschoben)
+- [x] **Angriffsweise:** Breite Front, Stoßtrupps, Feuerwalze oder Panzerkeil, je Armee oder für ein einzelnes Gefecht (`SCHEMA` 18). Im einzelnen Gefecht gewinnt jede mindestens eine Lage und verliert eine andere
+- [x] **Großstädte in Abschnitten:** Versorgt hält eine Stadt 32 bis 45 Tage, eingeschlossen 13 bis 16. Fünf echte Schlachten als Vergleich nachgetragen
+- [x] **Erfahrung der Brigaden** wirkt bis zu 12 % in beide Richtungen
+- [x] **Selbst führen lohnt sich:** Wer die Vorschläge des Stabs annimmt, gewinnt 18 bis 21 % mehr Gelände als der Stab allein und 22 bis 35 % mehr als ein bloßer Schlachtplan, gemessen an 264 Kriegen. Ein Test sichert Unter- und Obergrenze
+- [x] **Neue Vorschläge des Stabs:** Lücken und schwache Stellen beim Gegner mit Pfeilen auf der Karte, Abbruch scheiternder Angriffe, Rückgabe wartender Brigaden an ihren General. Dazu der Ausbau eigener Stellungen in der Tafel „Diese Zelle“
+- [x] **Rückblick über 7 Tage** auf der Karte. Er war schon eingebaut, aber ungeprüft. Der neue Browsertest fand gleich einen Fehler: Die Auswahl war nur 32 px hoch, jetzt sind es 44
+- [x] **Neu gemessen:** Bei 50 bis 70 % Aussicht 60 % angezeigt, 59 % gelungen. Planspiel im obersten Bereich 93 % angezeigt, 93 % eingetreten. 48 Partien mit 1.871 Kriegen ohne Atomschlag. Rechenzeit im Mittel 6,4 ms, 99 % unter 15,9 ms
+
+**Was nicht geklappt hat:**
+
+- **Der General wählt die Angriffsweise nicht mehr selbst.** Es brachte ihm kein Gelände, auch nicht mit vollem Wissen über den Gegner (W146). Auch für Spieler ist ein Vorteil beim Gelände über einen ganzen Feldzug nicht belegt
+- Ein Zuschlag für Angriffe in die Flanke wurde gebaut, gemessen und wieder entfernt (W141)
+- Im Falkland-Szenario gelang in einem von drei Läufen kein Sieg. Bergkarabach liegt weiter knapp unter dem Band
+
+**Tests:** 358 für Regeln und Karte, 21 für den Server, 58 Browserschritte bei 360 und 1280 px. Fünf Tests wurden angepasst: Die beiden Vorteilstests zählen sechs statt drei Startwerte, der Klicktest zu den Vorschlägen sechs statt einem, bei gleichen Grenzen. Zwei Testlagen wurden so gestellt, dass der Angriff dort sicher vorankommt.
 
 ## Phase 16: Ergebnis
 
@@ -52,7 +60,7 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 
 **Bildrate:** Im selben Krieg, beim Ziehen und mit Grafik in Software, braucht das Skript 0,5 bis 2,1 ms je Bild, vorher 0,5 bis 3,9 ms. Weil sich der Startausschnitt geändert hat, belegt das nur: nicht langsamer. Auf echter Grafikkarte ist weiter nichts gemessen.
 
-**Verschoben:** Der Rückblick über 7 Tage kommt mit Phase 17, weil er einen neuen gespeicherten Stand braucht (Entscheidung W138).
+**Verschoben:** Der Rückblick über 7 Tage kam mit Phase 17.
 
 ## Phase 15: Ergebnis
 
@@ -452,7 +460,8 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die beim Ziehen der Karte die Bildrate anzeigt.
 - **Rechenzeit auf Cloudflare** ist nicht gemessen. Das geht erst mit einem Deploy.
 - **Langer Krieg:** Der späte Einbruch der ukrainischen Front aus Phase 6 trat in Phase 7 mit acht Startwerten nicht mehr auf (1 bis 3 Zellen in einem Jahr). Ob er ganz verschwunden ist, lässt sich aus acht Läufen nicht sagen.
-- **Werte neben dem Band:** Armenische Gerätverluste liegen im Mittel bei 187 statt mindestens 200, in 11 von 12 Läufen darunter. Falkland, Kessel und Eingreifreserve streuen über den Rand (`REALISMUS.md`).
+- **Werte neben dem Band:** Armenische Gerätverluste liegen im Mittel bei 190 statt mindestens 200, in 7 von 9 Läufen darunter. Falkland bleibt manchmal ganz ohne Sieg, Kessel und Eingreifreserve streuen über den Rand (`REALISMUS.md`).
+- **Angriffsweisen im Feldzug:** Ob die richtige Wahl einem Spieler über Wochen etwas bringt, ist nicht belegt. Stoßtrupps sparten in einem einzelnen Krieg rund ein Viertel der eigenen Verluste, das ist noch breiter zu messen.
 - **Schluss einer Partie durch Atomkrieg** ist mit gestellten Spielständen und in Regeltests geprüft, nicht in einer Runde mit echten Menschen.
 - **Sehr große Weltkriege:** Mit 20 kriegführenden Staaten liegen die langsamsten Ticks an der Grenze von 25 ms, mit 50 je nach Tagesform der Maschine mit 26 bis 36 ms darüber.
 - **Apps** liefen noch auf keinem echten Handy, keinem Windows- und keinem Mac-Rechner.
@@ -484,3 +493,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **26.12.2026:** Phase 16 gebaut: Leiste der Armeen mit Befehlen und Tasten, Front mit Farbe und Richtung, Geländegewinn auf der Karte.
 - **27.12.2026:** Vorteil des Spielers gegenüber Stab und Schlachtplan gemessen und mit einem Test abgesichert, Zuschlag für Flankenangriffe verworfen.
 - **27.12.2026:** Der Stab schlägt schwache Stellen beim Gegner, Abbrüche und Rückgaben vor. Vorteil des Spielers damit neu gemessen.
+- **27.12.2026:** Phase 17 abgeschlossen: Angriffsweisen, Großstädte in Abschnitten, Erfahrung, Rückblick über 7 Tage. Alles neu gemessen, automatische Wahl der Angriffsweise abgeschaltet.

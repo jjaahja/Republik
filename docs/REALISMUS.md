@@ -320,7 +320,19 @@ Stand Phase 10 bei Bergkarabach, Kesselschlacht, Ausbruch mit Entsatz und den Kr
 | Cyber | Strom 1,5 Tage gestört, Aufklärung 5 Tage | im Band (Dauer ist gesetzt)
 | Satelliten | USA 8,5 und China 6,8 Lagebilder am Tag, Russland 0,3, Frankreich 0,1. Gestörte Satelliten sehen nichts | im Band
 | Untergang einer Atommacht | In zehn von zehn Läufen steigt Pakistan ab Tag 9 oder 10 einzeln durch die Stufen bis zur letzten Warnung. Indien stellt den Krieg ein, die Leiter sinkt wieder auf null. Kein Schlag | erfüllt
+| Sturm auf eine Großstadt (Phase 17) | Drei Startwerte: 32 bis 45 Tage bei offenem Nachschub, 13 bis 16 Tage eingeschlossen. Ohne die Regel „in Großstädten Stoßtrupps“ fiel die versorgte Stadt nie | im Band, am unteren Rand |
 | Dauertest | 40 Partien der KI über je ein Jahr: 24 bis 54 Kriege je Partie, **kein Atomschlag** | erfüllt |
+
+**Wiederholt in Phase 17:** Alle 22 Szenarien mit den Startwerten 901 bis 903, Bergkarabach mit neun (901 bis 909), die Kriegsenden mit 16 (901 bis 916). Neben dem Band lagen:
+
+- Bergkarabach: 163 bis 232 schwere Geräte, im Mittel 190 statt 200, sieben von neun Läufen darunter. Bekannt seit Phase 10
+- Falkland: in einem von drei Läufen kein Sieg in 120 Tagen. Vorher war die schlimmste Abweichung acht Tage
+- Schwarzes Meer: einmal 17 statt höchstens 15 russische Schiffe
+- Stellungskrieg: einmal 12,2 statt höchstens 12 russische Raketen am Tag
+
+Von 454 beendeten Kriegen der KI endeten 37 % durch Kapitulation, je vier Startwerte 34 bis 40 %. Das ist mehr als die 33 % aus Phase 10 und nahe an der Obergrenze von 40 %. Alles andere lag im Band.
+
+**Dauertest in Phase 17:** 40 Partien (Startwerte 901 bis 940, 29 bis 52 Kriege je Partie) und acht mit erzwungenen Kriegen zwischen Atommächten, zusammen 1.871 Kriege. Kein Atomschlag, keine Drohung.
 
 **Wiederholt in Phase 15:** 40 Partien und acht mit erzwungenen Kriegen zwischen Atommächten, je ein Jahr. Kein Atomschlag, keine Drohung.
 
@@ -353,6 +365,14 @@ Alle Angriffe auf Orte mit 50 bis 70 % Aussicht: im Mittel 60 % angezeigt, 59 % 
 | Gelungen | 4 % | 10 % | 27 % | 30 % | 41 % | 49 % | 62 % | 74 % | 80 % |
 
 Bei 50 bis 70 % Aussicht: Orte 59 % angezeigt und 54 ± 9 % gelungen (112 Fälle), also im Band. Linien 59 % angezeigt und 46 ± 16 % gelungen, bei nur 41 Fällen. Die Anzeige bleibt dort wie schon in Phase 10 eher zu günstig. Die Gewichte wurden nicht geändert.
+
+**Nachgeprüft in Phase 17**, seit es Angriffsweisen, Kampf um Städte und Erfahrung gibt: 1.278 Angriffe auf Orte und 1.142 auf Linien, 40 neue Startwerte (901 bis 940).
+
+| Angezeigt, Orte | 5 % | 14 % | 25 % | 34 % | 45 % | 55 % | 65 % | 75 % | 85 % | 92 % |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Gelungen | 5 % | 12 % | 24 % | 40 % | 33 % | 47 % | 69 % | 69 % | 83 % | 100 % (4 Fälle) |
+
+Bei 50 bis 70 % Aussicht: Orte 60 % angezeigt und 59 ± 10 % gelungen (101 Fälle). Linien 61 % angezeigt und 63 ± 19 % gelungen, bei nur 27 Fällen. Die Gewichte wurden nicht geändert.
 
 **Zur Kesselschlacht in Phase 7:** Zehn ukrainische Brigaden in einem geschlossenen Ring. Zwei Dinge entstanden erst nach dem ersten Lauf: Wer sich zu Fuß durchschlägt, zählt als entkommen (vorher zählten nur ganze Brigaden, das ergab null), und der Anteil `sickernAnteil` stieg von 0,5 auf 0,6. **Als Verband kam keine Brigade durch**, alle Entkommenen sind Leute ohne Gerät. Auf acht unbenutzten Startwerten lagen zwei Kessel mit 9 und 10 Tagen unter dem Band und ein Ausbruch mit 34 %.
 
@@ -495,16 +515,18 @@ Warum Deuten wenig hilft, ist nicht gemessen. Vermutung: Die Reserve umfasst mei
 
 ## Selbst führen oder überlassen (Phase 17)
 
-Ebenfalls ein Vergleich, keine Bandbreite: Dieselben Kriege laufen vom selben Spielstand aus 21 Tage auf sechs Arten weiter. Der Spieler ist ein Skript (`scripts/spieler.ts`). Er nimmt an, was der Stab ihm an schwachen Stellen, Abbrüchen und Rückgaben vorschlägt (`src/web/schwachstellen.ts`), und kennt nur seine Ansicht. Gemessen auf den Startwerten 801 bis 812, die beim Einstellen nicht dabei waren, 132 Kriege ohne Kapitulation. Angaben je Krieg, ± ist der doppelte Standardfehler.
+Ebenfalls ein Vergleich, keine Bandbreite: Dieselben Kriege laufen vom selben Spielstand aus 21 Tage auf sechs Arten weiter. Der Spieler ist ein Skript (`scripts/spieler.ts`). Er nimmt an, was der Stab ihm an schwachen Stellen, Abbrüchen und Rückgaben vorschlägt (`src/web/schwachstellen.ts`), und kennt nur seine Ansicht. Gemessen mit dem Endstand von Phase 17 auf den Startwerten 801 bis 824, 264 Kriege ohne Kapitulation. Angaben je Krieg, ± ist der doppelte Standardfehler.
 
 | Wer führt | Befehle | Genommene Zellen | Unterschied | Eigene Gefallene | Gefallene je Zelle |
 | --- | --- | --- | --- | --- | --- |
-| Stab | 0 | 3,52 | | 5.750 | 1.630 |
-| Stab, Eingriff einmal am Tag | 8 | 4,14 | +0,63 ± 0,46 (18 %) | 6.090 | 1.470 |
-| Stab, Eingriff alle 6 Stunden | 11 | 4,23 | +0,72 ± 0,54 (20 %) | 6.420 | 1.520 |
-| Schlachtplan, einmal gesetzt | 8 | 3,89 | | 5.890 | 1.510 |
-| Plan, Eingriff einmal am Tag | 15 | 4,84 | +0,95 ± 0,43 (24 %) | 6.990 | 1.440 |
-| Plan, Eingriff alle 6 Stunden | 18 | 5,49 | +1,60 ± 0,56 (41 %) | 6.890 | 1.250 |
+| Stab | 0 | 3,28 | | 5.540 | 1.690 |
+| Stab, Eingriff einmal am Tag | 8 | 3,85 | +0,58 ± 0,28 (18 %) | 5.910 | 1.530 |
+| Stab, Eingriff alle 6 Stunden | 10 | 3,97 | +0,70 ± 0,31 (21 %) | 6.210 | 1.560 |
+| Schlachtplan, einmal gesetzt | 8 | 4,13 | | 5.940 | 1.440 |
+| Plan, Eingriff einmal am Tag | 15 | 5,04 | +0,91 ± 0,28 (22 %) | 6.900 | 1.370 |
+| Plan, Eingriff alle 6 Stunden | 17 | 5,58 | +1,45 ± 0,32 (35 %) | 7.030 | 1.260 |
+
+**Wie sicher das ist:** Die erste Hälfte (801 bis 812) ergab 18, 12, 15 und 29 %, einer der vier Werte war nicht gesichert. Deshalb kam eine zweite Hälfte dazu, mit 18, 32, 29 und 42 %. Die Tabelle zeigt beide zusammen. Vor dem Abschluss von Phase 17 standen hier 18 bis 41 % aus der ersten Hälfte allein. Einmal täglich eingreifen liegt gegenüber dem Stab knapp unter dem Ziel von 20 %.
 
 - Der Rat besteht aus drei Dingen: eine Brigade in eine Lücke schicken, eine schwach besetzte Zelle ab dreifacher Übermacht aus allen Nachbarzellen zugleich angreifen, und abbrechen, wenn die Aussicht nach zwölf Stunden unter 45 % liegt. Gegenüber stark ausgebauter eigener Front rät er nicht zum Angriff.
 - Höchstens zwei solche Angriffe laufen zugleich. Ohne diese Grenze brachte ständiges Annehmen mehr als das Doppelte und riss die Klickregel. Auf anderen Startwerten (701 bis 708) waren es ohne sie 36 bis 82 % mehr Gelände: So viel ist für jemanden drin, der selbst weitere Stellen findet.
@@ -515,7 +537,24 @@ Ebenfalls ein Vergleich, keine Bandbreite: Dieselben Kriege laufen vom selben Sp
 
 **Verworfen:** ein Zuschlag für Angriffe aus auseinanderliegenden Richtungen (bis 50 % mehr Kraft, 80 % weniger Deckung). Auf den Startwerten 401 bis 412 war der Vorsprung des Spielers damit nicht größer: 0,27 ± 0,49 Zellen kleiner, mit gezieltem Flankieren 0,14 ± 0,45 kleiner. Umfassungen kommen an einer Front aus Sechsecken zu selten zustande.
 
-Nachmessen: `node scripts/fuehrung.ts 801 812 roh.jsonl`, aufgeteilt auf vier Prozesse rund drei Minuten, danach `node scripts/fuehrung.ts werte roh.jsonl`.
+Nachmessen: `node scripts/fuehrung.ts 801 824 roh.jsonl`, aufgeteilt auf vier Prozesse rund sechs Minuten, danach `node scripts/fuehrung.ts werte roh.jsonl`.
+
+## Wählt der General die Angriffsweise? (Phase 17)
+
+Derselbe Vergleich wie in Phase 15: Der General wählt für jedes Gefecht nach Lage, oder alle greifen auf breiter Front an. Startwerte 901 bis 908, ± ist der doppelte Standardfehler. Verändert ist der Gewinn des Angreifers.
+
+| Fall | Angriffe | Unterschied beim Gelände |
+| --- | --- | --- |
+| Angekündigter Angriff | 74 | 0,11 ± 0,28 Zellen weniger |
+| Überraschender Angriff | 74 | 0,35 ± 0,29 Zellen weniger |
+| Angriff der KI, 60 Tage | 96 | 0,43 ± 1,81 Zellen weniger |
+
+- Auch die Zahl der erreichten Ziele und die Verluste änderten sich nicht messbar.
+- Fünf Varianten auf den Startwerten 911 bis 918 brachten ebenfalls nichts Messbares: mit eingerechnetem Tempo, nur mit der Bremse, nur mit dem Panzerkeil, mit vollem Wissen über den Gegner und mit beidem.
+- **Entscheidung:** Die Wahl bleibt aus (`angriffsweise.general.waehlt`). Ausnahme Großstadt: Dort greifen ohne Vorgabe alle mit Stoßtrupps an.
+- **Was das für Spieler heißt:** Im einzelnen Gefecht gewinnt jede Art mindestens eine Lage und verliert eine andere, das sichert ein Test. Für einen ganzen Feldzug ist ein Vorteil beim Gelände nicht belegt. In einem einzelnen Krieg (Russland gegen die Ukraine, 20 Tage, drei Läufe) fielen mit Stoßtrupps rund 27 % weniger eigene Leute bei ähnlichem Gelände. Das ist ein Hinweis, kein Beleg.
+
+Nachmessen: `node scripts/gegner.ts 901 908 weise roh.jsonl`, für Angriffe der KI mit `angriff` am Ende.
 
 ## Planspiel (Phase 12)
 
@@ -553,3 +592,14 @@ Dazwischen ist es unsicher: Von 14 Armeen mit 51 bis 72 % kamen nur 2 an. Das si
 Mittlere Werte sagen weiter wenig: Von 19 Armeen mit 32 bis 70 % kamen 8 an, ohne erkennbare Ordnung. Nachmessen: `node scripts/planspiel.ts 301 312 roh.jsonl feuer`.
 
 **Stichprobe in Phase 15,** seit die KI in der Abwehr Feuer zusammenzieht: 55 Operationen mit 122 Armeen (Startwerte 401 bis 404), 10 % am Ziel. Brier 0,096 bei der Aussicht und 0,047 beim Planspiel, AUC 0,86 und 0,85. Hohe Werte der Aussicht waren hier deutlich zu günstig (84 % angezeigt, eine von fünf Armeen kam an), bei sehr wenigen Fällen.
+
+**Nach Phase 17:** 151 Operationen mit 315 Armeen auf zehn neuen Startwerten (901 bis 910), 18 % der Armeen erreichten ihr Ziel.
+
+| | Aussicht | Planspiel |
+| --- | --- | --- |
+| Brier | 0,087 | 0,058 |
+| AUC | 0,93 | 0,92 |
+| Vorhersage im obersten Bereich | | 93 % angezeigt, 93 % eingetreten |
+| Vorhersage im untersten Bereich | | 4 % angezeigt, 5 % eingetreten |
+
+Von den schattierten Zellen wurden 80 % wirklich genommen, von den genommenen waren 76 % schattiert. Die wirklichen Verluste lagen in 81 % der Fälle in der angezeigten Spanne, im Mittel aber rund ein Viertel über der Vorhersage. Mittlere Werte sagen weiter wenig: Von 18 Armeen dazwischen kamen 7 an. Nachmessen: `node scripts/planspiel.ts 901 910 roh.jsonl`.

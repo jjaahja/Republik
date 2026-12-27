@@ -68,7 +68,7 @@ export function weisen(
       granaten: will ? grenze(da / will, 0, 1) : 0,
     };
     const vorgabe = a ? (a.weiseBei[m] ?? a.weise) : BREITE_FRONT;
-    const weise = vorgabe === WEISE_FREI ? wahlDesGenerals(c, bild) : vorgabe;
+    const weise = vorgabe === WEISE_FREI ? wahlDesGenerals(c, bild, c.haeuserkampf.wirken && k.gelaende[m] === STADT) : vorgabe;
     if (a) a.weiseGilt = weise;
     je.set(id, { weise, w: wirkung(c, weise, bild) });
   }
