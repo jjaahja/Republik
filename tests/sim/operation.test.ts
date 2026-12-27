@@ -23,6 +23,7 @@ import {
   sim,
   tu,
   U,
+  neutral,
 } from "./hilfe.ts";
 
 const zahl = (z: Zustand, a: Armee) => z.brigaden.filter((b) => b.armee === a.id).length;
@@ -346,8 +347,9 @@ describe("Sicht", () => {
 
 describe("Migration", () => {
   it("Spielstände von vor dem Entsatzangriff laufen gleich weiter", () => {
-    const { z } = kessel({ brigaden: 3, vorrat: 0.5 });
-    lauf(z, 25);
+    const { z: jetzt } = kessel({ brigaden: 3, vorrat: 0.5 });
+    lauf(jetzt, 25);
+    const z = neutral(jetzt);
     const o = JSON.parse(sim.packe(z)) as Record<string, unknown>;
     ohneEntsatz(o);
     const neu = sim.entpacke(JSON.stringify(o));
@@ -358,15 +360,16 @@ describe("Migration", () => {
   });
 
   it("Spielstände von vor Schwerpunkt, Zange und Kessel laufen weiter", () => {
-    const { z, ids } = partie(["RUS"]);
-    tu(z, ids[0], {
+    const { z: jetzt, ids } = partie(["RUS"]);
+    tu(jetzt, ids[0], {
       typ: "gruppe.neu",
-      armeen: armeen(z, "RUS")
+      armeen: armeen(jetzt, "RUS")
         .slice(0, 2)
         .map((a) => a.id),
       name: "Alt",
     });
-    lauf(z, 30);
+    lauf(jetzt, 30);
+    const z = neutral(jetzt);
     const o = JSON.parse(sim.packe(z)) as Record<string, unknown>;
     ohneOperation(o);
     const neu = sim.entpacke(JSON.stringify(o));

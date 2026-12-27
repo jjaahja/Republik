@@ -78,6 +78,10 @@ interface Rahmen {
   lerne: () => void;
   lehre?: Lehre;
 }
+/** Zeiträume für Geländegewinne auf der Karte, höchstens so lang, wie der Server sie kennt */
+const RUECKBLICKE = [
+  ...new Set([24, spiel.angriff.gelaendeStunden, spiel.angriff.rueckblickStunden].map((h) => Math.min(h, spiel.angriff.rueckblickStunden))),
+].sort((x, y) => x - y);
 const EBENEN: [Ebene, string][] = [
   ["staaten", "Staaten"],
   ["luft", "Luft"],
@@ -392,7 +396,9 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
   const [ebenenAuf, setzeEbenenAuf] = useState(false);
   const kurz = useRef<Zeiger | null>(null);
   /** So viele Stunden zeigt die Karte Gewinne und Verluste zurück */
-  const [rueckblick, setzeRueckblick] = useState(() => (lies("rueckblick") === "24" ? 24 : spiel.angriff.gelaendeStunden));
+  const [rueckblick, setzeRueckblick] = useState(
+    () => RUECKBLICKE.find((h) => String(h) === lies("rueckblick")) ?? RUECKBLICKE.at(-2) ?? RUECKBLICKE.at(-1) ?? 24,
+  );
   const [leisteZu, setzeLeisteZu] = useState(() => lies("leiste") === "zu");
   const [tafel, setzeTafel] = useState<Tafel | null>(null);
   const [modus, setzeModus] = useState<Modus | null>(null);
@@ -1075,10 +1081,10 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
       )}
       <div className={`ebenenblock${ebenenAuf ? " auf" : ""}${karteUnten ? " weicht" : ""}`} id="ebenen">
         <Legende ebene={ebene} seiten={seiten} krieg={!!seiten?.includes(FEIND)} a={a} />
-        {ebene === "staaten" && seiten?.includes(FEIND) && spiel.angriff.gelaendeStunden > 24 && (
+        {ebene === "staaten" && seiten?.includes(FEIND) && RUECKBLICKE.length > 1 && (
           <fieldset className="rueckblick">
             <legend>Vormarsch und Verluste der letzten</legend>
-            {[24, spiel.angriff.gelaendeStunden].map((h) => (
+            {RUECKBLICKE.map((h) => (
               <label key={h}>
                 <input
                   type="radio"

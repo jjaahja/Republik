@@ -176,7 +176,7 @@ export function fuehreReserve(l: Lage, a: Armee, br: Brigade[]): boolean {
   let ort = -1;
   let wert = 0;
   let verloren = false;
-  for (const [i, , vorher] of z.bewegt) {
+  for (const [i, , vorher] of l.frisch()) {
     const km = netz.km(i, a.anker);
     if (km > eingreifKm || !wir(vorher) || l.darf(a.staat, i) !== FEIND) continue;
     const w = 3 - km / eingreifKm;

@@ -103,6 +103,7 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
     gefechte: [],
     verlaeufe: [],
     bewegt: [],
+    staedte: [],
     berichte: [],
     kriege: [],
     ultimaten: [],
@@ -304,6 +305,7 @@ function stelleHeerAuf(l: Lage, s: number) {
         b.menschen = w.menschen;
         b.mat = kopie(w.mat);
         b.orga = 1;
+        b.erf = c.erfahrung.start;
         truppe += w.menschen;
         for (let m = 0; m < 5; m++) gebraucht[m] = (gebraucht[m] as number) + (w.mat[m] as number);
       }

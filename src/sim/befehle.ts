@@ -374,6 +374,17 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
     case "armee.verteidigung":
       for (const x of mehrere(l, ich, a.armeen)) x.abwehr = a.art;
       return;
+    case "armee.weise": {
+      const { zelle } = a;
+      const alle = mehrere(l, ich, a.armeen);
+      if (zelle === undefined) {
+        for (const x of alle) Object.assign(x, { weise: a.weise, weiseBei: {} });
+        return;
+      }
+      if (!z.gefechte.some((g) => g.zelle === zelle)) throw new Spielfehler("Dort wird gerade nicht gekämpft.");
+      for (const x of alle) x.weiseBei[zelle] = a.weise;
+      return;
+    }
     case "armee.regeln": {
       const x = armee(l, ich, a.armee);
       if (a.regeln.length > c.grenzen.regelnJeArmee)

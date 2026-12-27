@@ -1,4 +1,4 @@
-/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 21] */
+/** Vergleicht die Simulation mit den Bandbreiten aus docs/REALISMUS.md. Aufruf: npm run realismus -- [Startwerte] [Szenario 1 bis 22] */
 import { spiel as grund } from "../spiel.config.ts";
 import heere from "../src/shared/streitkraefte.json" with { type: "json" };
 import { breite, KEIN_NACHBAR, laenge } from "../src/shared/karte.ts";
@@ -10,6 +10,7 @@ import { ordne } from "../src/sim/front.ts";
 import { fest, raffinerieausfall, stromausfall, strommangel } from "../src/sim/industrie.ts";
 import { erstelleSim } from "../src/sim/index.ts";
 import { bewegeUndKaempfe } from "../src/sim/kampf.ts";
+import { stadttag } from "../src/sim/kampfweise.ts";
 import { Lage, soll } from "../src/sim/lage.ts";
 import { ruestungProTag } from "../src/sim/ruestung.ts";
 import { neueArmee } from "../src/sim/start.ts";
@@ -910,6 +911,74 @@ for (const seed of dran(21) ? saaten : []) {
   zeige("Verlorene Geschütze zusätzlich", (100 * (zwei.geschuetze - ohne.geschuetze)) / zwei.rohre, 0.2, 4, " %");
   zeige("Wirkung doppelt so vieler Rohre", (2 * je(zwei)) / je(eine), 0.5, 1.8, "-fach");
   zeige("Zelle hält", zwei.haelt, 1, 1);
+}
+
+// 22. Sturm auf eine Großstadt, einmal mit offenem Nachschub, einmal eingeschlossen. Beide Seiten lösen erschöpfte Brigaden ab.
+for (const seed of dran(22) ? saaten : []) {
+  console.log(`\n22. Sturm auf eine Großstadt, Startwert ${seed}`);
+  const sturm = (offen: boolean, mitAbschnitten: boolean) => {
+    const sim = erstelleSim({ ...spiel, haeuserkampf: { ...spiel.haeuserkampf, wirken: mitAbschnitten } }, k, {});
+    const z = sim.neueWelt({ seed });
+    z.brigaden = [];
+    const l0 = new Lage(sim.rahmen, z);
+    // Städte an Flüssen fehlen: Über den Fluss kommt dieser Angriff auch ohne Abschnitte in 400 Tagen nicht hinein.
+    // Eine bis vier Millionen Einwohner wie Mossul, sechs Angreifer auf einen Verteidiger, zwei Nachbarzellen für den Angreifer
+    const um = (i: number) => [0, 1, 2, 3, 4, 5].map((e) => k.nachbarn[i * 6 + e] as number);
+    const staedte = [...z.besitz.keys()].filter(
+      (i) =>
+        k.gelaende[i] === 4 &&
+        (k.bev[i] as number) > 1.5e6 &&
+        (k.bev[i] as number) < 4.2e6 &&
+        um(i).every((m) => m !== KEIN_NACHBAR) &&
+        !k.fluss[i],
+    );
+    const feld = staedte[(seed * 97) % staedte.length] as number;
+    for (const m of [feld, ...um(feld)]) z.besitz[m] = U;
+    const nb = um(feld);
+    const von = nb.slice(0, 2);
+    for (const m of offen ? von : nb) z.besitz[m] = R;
+    if (!z.kriege.length) krieg(z, R, U);
+    const w = soll(spiel, spiel.bataillone.leicht as never);
+    const angriff = neueArmee(z, R, "Angriff", "front", von[0] as number);
+    Object.assign(angriff, { plan: 1, los: true, ziel: feld });
+    const neu = (staat: number, ort: number) => {
+      const b = l0.gruende(staat, 1, staat === R ? angriff.id : 0, ort, 0);
+      Object.assign(b, { menschen: w.menschen, mat: [...w.mat] as Material, orga: 1, grab: staat === U ? 1 : 0, hand: 1, erf: 0.5 });
+      return b;
+    };
+    const ab = Array.from({ length: 4 }, () => neu(U, feld));
+    for (let i = 0; i < 24; i++) neu(R, von[i % 2] as number);
+    for (let t = 1; t <= 24 * 400; t++) {
+      z.stunde++;
+      angriff.plan = Math.max(0, angriff.plan - spiel.armee.planVerfallJeStunde);
+      const l = new Lage(sim.rahmen, z);
+      bewegeUndKaempfe(l);
+      l.raeumeAuf();
+      if (t % 24 === 0) stadttag(l);
+      for (const b of z.brigaden) {
+        // Eingeschlossene leben von dem, was sie haben
+        if (b.staat === U && !offen)
+          b.vorrat = Math.max(0, b.vorrat - spiel.nachschub.kampfFaktor / (24 * spiel.nachschub.vorratTage * spiel.haeuserkampf.vorrat));
+        else b.vorrat = 1;
+        if (b.staat === R || offen) {
+          b.mat[4] = w.mat[4];
+          if (t % 24 === 0) b.menschen = Math.min(w.menschen, b.menschen + Math.round(w.menschen * spiel.menschen.auffrischenProTag));
+        }
+        if (b.staat === R && b.orga > 0.8 && b.ort !== feld && !b.weg.length) b.weg = [feld];
+      }
+      if (ab.every((b) => b.ort !== feld || b.menschen < 200))
+        return { tage: t / 24, tote: [z.staaten[R]?.gefallen, z.staaten[U]?.gefallen] };
+    }
+    return { tage: Infinity, tote: [z.staaten[R]?.gefallen, z.staaten[U]?.gefallen] };
+  };
+  const [ohne, auf, zu] = [sturm(true, false), sturm(true, true), sturm(false, true)];
+  console.log(
+    `         Ohne Abschnitte ${ohne.tage.toFixed(1)} Tage, Verluste mit offenem Nachschub ${auf.tote.join(" zu ")}, eingeschlossen ${zu.tote.join(" zu ")}`,
+  );
+  zeige("Sturm bei offenem Nachschub, Tage", auf.tage, 30, 280);
+  zeige("Eingeschlossen, Tage", zu.tage, 8, 160);
+  // Kein Band: Für das Verhältnis gibt es keine Quelle, nur die Regel, dass Einschließen den Kampf verkürzt
+  console.log(`         Eingeschlossen dauert es ${Math.round((100 * zu.tage) / auf.tage)} % so lange`);
 }
 
 console.log(daneben ? `\n${daneben} Werte liegen außerhalb der Bänder.` : "\nAlle Werte liegen in den Bändern.");

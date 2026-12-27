@@ -6,7 +6,7 @@ import type { Wende } from "../shared/gefecht.ts";
 import { ohneVorgabe, type Vorgabe } from "../shared/vorgaben.ts";
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 17;
+export const SCHEMA = 18;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -260,6 +260,8 @@ export interface Brigade {
   kampf: number;
   /** Zusatz zum Befehl: siehe STUETZEN und HALTEN */
   befehl: number;
+  /** Erfahrung 0 bis 1, die Mitte wirkt neutral */
+  erf: number;
 }
 /** Greift die Nachbarzelle an, rückt aber nicht nach */
 export const STUETZEN = 1;
@@ -330,6 +332,10 @@ export interface Armee {
   anlauf: [number, number];
   /** Nach zu hohen Verlusten geht es frühestens in dieser Spielstunde weiter, sonst -1 */
   ruhtBis: number;
+  /** Angriffsweise (siehe `angriffsweise.ts`), Ausnahmen je umkämpfter Zelle und womit die Armee zuletzt wirklich angriff */
+  weise: number;
+  weiseBei: Record<string, number>;
+  weiseGilt: number;
   /** An jeder Etappe Kräfte sammeln */
   sammeln: boolean;
   /** Unter dieser mittleren Kampffähigkeit in Prozent hält der Angriff an, 0 = nie */
@@ -413,6 +419,9 @@ export const armeeVorgaben = () => ({
   feuerziel: -1,
   feuerende: -1,
   vorgabe: ohneVorgabe(),
+  weise: 0,
+  weiseBei: {} as Record<string, number>,
+  weiseGilt: 1,
   sammeln: false,
   abbruch: 0,
   abschnitt: 2,
@@ -498,6 +507,12 @@ export interface Gefecht {
   vorratA: number;
   vorratD: number;
   richtungen: number;
+  /** Womit die meisten angreifen und was es bringt (1 = nichts), dazu Dichte, Ausweichen und Drohnen des Verteidigers */
+  weise: number;
+  nutzen: number;
+  dichte: number;
+  ausweicht: number;
+  drohnen: boolean;
   /** Mitschrift, wenn ein Mensch beteiligt ist */
   buch: Gefechtsbuch | null;
 }
@@ -729,6 +744,8 @@ export interface Zustand {
   verlaeufe: Verlauf[];
   /** Jüngste Gebietswechsel: Zelle, Spielstunde, vorheriger Besitzer, Armee, die sie nahm */
   bewegt: [number, number, number, number][];
+  /** Umkämpfte Großstädte: verlorene Abschnitte und die Stunde, in der sich zuletzt etwas änderte */
+  staedte: { zelle: number; weg: number; zuletzt: number }[];
   kriege: Krieg[];
   ultimaten: Ultimatum[];
   /** Paare mit gegenseitiger Beistandspflicht, dritte Zahl: gekündigt zum (0 = ungekündigt) */
@@ -811,6 +828,7 @@ const BRIGADENFELDER = [
   "hand",
   "kampf",
   "befehl",
+  "erf",
 ] as const satisfies readonly (keyof Brigade)[];
 
 /** Brigaden als Zeilen ohne Feldnamen, Besitz als Unterschied zum Kartenstart. Rund ein Drittel der Größe. */
@@ -892,6 +910,13 @@ export function entpacke(
   }
   // Seit Version 17 merkt sich die KI, wo sie mit einem Angriff rechnet
   if (fertig.version < 17) fertig.staaten = fertig.staaten.map((s) => ({ ...s, alarme: [], ruhe: {} }));
+  // Seit Version 18 gibt es Angriffsweisen, Abschnitte in Großstädten und Erfahrung. Alle fangen in der Mitte an.
+  if (fertig.version < 18) {
+    fertig.staedte = [];
+    for (const b of brigaden) b.erf = 0.5;
+    fertig.armeen = fertig.armeen.map((a) => ({ ...a, weise: 0, weiseBei: {}, weiseGilt: 1 }));
+    fertig.gefechte = fertig.gefechte.map((g) => ({ ...g, weise: 1, nutzen: 1, dichte: 0, ausweicht: 0, drohnen: false }));
+  }
   fertig.version = SCHEMA;
   return fertig;
 }

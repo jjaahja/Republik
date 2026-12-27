@@ -42,6 +42,7 @@ export const FAKTOREN = [
   "Aufklärung",
   "Frontdrohnen des Gegners",
   "Führung",
+  "Angriffsweise",
 ] as const;
 /** Wie eine Operation endete */
 export const LAEUFT = 0;

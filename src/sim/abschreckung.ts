@@ -73,7 +73,7 @@ export function erfuellt(l: Lage, x: Drohung): boolean {
   }
   if (x.bedingung === 2) {
     const ab = z.stunde - l.r.c.abschreckung.ruheStunden;
-    return !z.bewegt.some((b) => b[1] > ab && b[2] === x.von && dort(b[0]));
+    return !l.frisch().some((b) => b[1] > ab && b[2] === x.von && dort(b[0]));
   }
   return false;
 }

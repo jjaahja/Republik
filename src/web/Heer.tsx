@@ -9,7 +9,7 @@ import { hatPlan, landet } from "./plan.ts";
 import { zahl } from "./format.ts";
 import { type ArmeeWerte, armeeWerte, bilanzVon, FEIND, wo } from "./lage.ts";
 import { Angriffe } from "./Auswertung.tsx";
-import { General, Regeln, Verteidigung } from "./Fuehrung.tsx";
+import { Angriffsweise, General, Regeln, Verteidigung } from "./Fuehrung.tsx";
 import { Artillerie } from "./Feuer.tsx";
 import { Gefechtsliste } from "./Gefecht.tsx";
 import { Bereitschaft, Kesselliste, Schwerpunkt, Verluststand, Vorgaben } from "./Operation.tsx";
@@ -128,7 +128,7 @@ function Front({ s, armeen }: { s: Steuerung; armeen: number[] }) {
           ? `${l.length === 1 ? "Ein Gefecht" : `${l.length} Gefechte`}: ${gut} gut, ${schlecht} schlecht, ${l.length - gut - schlecht} offen.`
           : "Gerade kein Gefecht."}
         {(plus > 0 || minus > 0) &&
-          ` In ${Math.round(spiel.angriff.gelaendeStunden / 24)} Tagen ${zellen(plus)} gewonnen, ${zellen(minus)} verloren.`}
+          ` In ${Math.round(spiel.angriff.rueckblickStunden / 24)} Tagen ${zellen(plus)} gewonnen, ${zellen(minus)} verloren.`}
       </p>
       {zeigen.length > 0 && (
         <ul className="treffer">
@@ -261,6 +261,7 @@ export function Gruppe({ s, id }: { s: Steuerung; id: number }) {
       <Schwerpunkt s={s} id={id} />
       <Artillerie s={s} armeen={ids} />
       <Vorgaben s={s} gruppe={id} />
+      <Angriffsweise s={s} armeen={ids} />
       <Verteidigung s={s} armeen={ids} />
       <section>
         <h3>Armeen</h3>
@@ -477,6 +478,7 @@ export function Armee({ s, id }: { s: Steuerung; id: number }) {
           <Artillerie s={s} armeen={[id]} />
           <Vorgaben s={s} armee={id} />
           <Regeln s={s} id={id} x={x} />
+          <Angriffsweise s={s} armeen={[id]} />
           <Verteidigung s={s} armeen={[id]} />
         </>
       )}
@@ -492,7 +494,7 @@ export function Armee({ s, id }: { s: Steuerung; id: number }) {
             {w.kampf > 0 && <Wert n="Im Gefecht">{brigaden(w.kampf)}</Wert>}
             {id > 0 && plus > 0 && (
               <Wert n="Gelände genommen">
-                {zellen(plus)} <small>in {Math.round(spiel.angriff.gelaendeStunden / 24)} Tagen</small>
+                {zellen(plus)} <small>in {Math.round(spiel.angriff.rueckblickStunden / 24)} Tagen</small>
               </Wert>
             )}
             {w.mitte >= 0 && <Wert n="Schwerpunkt">{wo(k, w.mitte)}</Wert>}

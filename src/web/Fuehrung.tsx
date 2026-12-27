@@ -1,6 +1,7 @@
-/** Wie eine Armee geführt wird: General, Art der Verteidigung und Wenn-dann-Befehle. */
+/** Wie eine Armee geführt wird: General, Angriffsweise, Art der Verteidigung und Wenn-dann-Befehle. */
 import { useState } from "react";
 import { spiel } from "../../spiel.config.ts";
+import { ANGRIFFSWEISEN, FEUERWALZE, PANZERKEIL, STOSSTRUPPS, WEISE_FREI } from "../shared/angriffsweise.ts";
 import { EIGENSCHAFTEN, generalname } from "../shared/generaele.ts";
 import {
   D_ANGREIFEN,
@@ -76,6 +77,43 @@ const Eigenschaften = ({ eigen }: { eigen: readonly number[] }) => (
     ))}
   </ul>
 );
+
+// ---------- Angriffsweise ----------
+
+const WEISENTEXT: Record<number, string> = {
+  [WEISE_FREI]:
+    "Der General wählt vor jedem Gefecht nach Gelände, eigener Truppe und Zahl der Gegner. Stellungen, Frontdrohnen und Taktik des Gegners schätzt er nur. Mit guter Aufklärung weißt du es besser.",
+  1: "Alle greifen gleichmäßig an. Keine Stärken, keine Schwächen.",
+  [STOSSTRUPPS]: "Stark gegen ausgebaute Stellungen, in Städten, Wald und Gebirge, mit weniger Verlusten. Dafür langsam.",
+  [FEUERWALZE]:
+    "Stark gegen dicht besetzte Stellungen. Verbraucht viele Granaten, kündigt sich an und trifft ins Leere, wenn der Gegner ausweicht.",
+  [PANZERKEIL]:
+    "Stark in offenem Gelände gegen dünne Linien und stößt schnell nach. Schwach in Städten, im Gebirge und gegen Frontdrohnen.",
+};
+export function Angriffsweise({ s, armeen }: { s: Steuerung; armeen: number[] }) {
+  const { a } = s;
+  const l = armeen.filter((n) => a.armeen[n]?.auftrag === "front");
+  if (!l.length || !spiel.angriffsweise.wirken) return null;
+  const weise = a.armeen[l[0] as number]?.weise ?? WEISE_FREI;
+  const einig = l.every((n) => a.armeen[n]?.weise === weise);
+  const ausnahmen = l.reduce((n, id) => n + Object.keys(a.armeen[id]?.weiseBei ?? {}).length, 0);
+  return (
+    <section>
+      <h3>Angriffsweise</h3>
+      <Auswahlfeld
+        name="So greift sie an"
+        wert={einig ? weise : -1}
+        werte={[...(einig ? [] : [[-1, "Verschieden"] as const]), ...ANGRIFFSWEISEN.map((n, i) => [i, n] as const)]}
+        setze={(x) => x >= 0 && welt.tu({ typ: "armee.weise", armeen: l, weise: x })}
+      />
+      <p className="leise">
+        {einig ? WEISENTEXT[weise] : "Diese Armeen greifen verschieden an."} In jedem Gefecht kannst du davon abweichen.
+        {ausnahmen > 0 &&
+          ` Gerade ${ausnahmen === 1 ? "gilt eine Ausnahme" : `gelten ${ausnahmen} Ausnahmen`}, eine neue Wahl hier hebt sie auf.`}
+      </p>
+    </section>
+  );
+}
 
 // ---------- Verteidigung ----------
 

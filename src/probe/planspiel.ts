@@ -8,7 +8,7 @@ import type { Ansicht, Sim, Zustand } from "../sim/index.ts";
 import { sichtfeld } from "../sim/aufklaerung.ts";
 import { Lage, OFFEN, soll } from "../sim/lage.ts";
 import { neueArmee, streuePunkte } from "../sim/start.ts";
-import { T } from "../sim/sichtfelder.ts";
+import { G, T } from "../sim/sichtfelder.ts";
 import { type Armee, armeeVorgaben, type Brigade, type Material, type StaatLage } from "../sim/zustand.ts";
 import type { Lauf } from "../web/planspiel.ts";
 
@@ -59,6 +59,9 @@ export function baueNach(sim: Sim, c: SpielConfig, a: Ansicht, seed: number): Zu
   z.flotten = z.flotten.filter((x) => dabei.has(x.staat) && x.staat !== ich);
   z.netze = [];
   z.schaeden = structuredClone(a.schaeden);
+  z.staedte = Object.entries(a.gefechte).flatMap(([n, g]) =>
+    (g[G.stadtWeg] as number) > 0 ? [{ zelle: Number(n), weg: g[G.stadtWeg] as number, zuletzt: z.stunde }] : [],
+  );
   const vorher = { brigaden: z.brigaden, armeen: z.armeen };
   z.brigaden = [];
   z.armeen = [];
@@ -104,6 +107,7 @@ export function baueNach(sim: Sim, c: SpielConfig, a: Ansicht, seed: number): Zu
           hand: 0,
           kampf: -1,
           befehl: 0,
+          erf: c.erfahrung.start,
         },
       };
       z.brigaden.push(b);
@@ -236,6 +240,7 @@ function eigenes(z: Zustand, a: Ansicht, ich: number) {
       hand: g(T.hand),
       kampf: g(T.kampf) ? z.stunde : -1,
       befehl: g(T.befehl),
+      erf: g(T.erf) / 100,
     });
   }
   const { armeen, linien, fuehrung, fronten, gruppen, operationen } = structuredClone(a);

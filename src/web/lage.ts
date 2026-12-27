@@ -1,6 +1,7 @@
 /** Übersetzt die eigene Sicht in das, was Karte und Tafeln brauchen. Reine Funktionen ohne React. */
 import { phaseVon } from "../shared/operationen.ts";
 import { spiel } from "../../spiel.config.ts";
+import { erfahrungsstufe } from "../shared/angriffsweise.ts";
 import { type Vertrag, wirkung } from "../shared/vertrag.ts";
 import { breite, KEIN_NACHBAR, type Karte, laenge } from "../shared/karte.ts";
 import type { Ansicht, ArmeeSicht, Truppe } from "../sim/index.ts";
@@ -108,6 +109,7 @@ export function truppsVon(a: Pick<Ansicht, "truppen" | "fremde" | "zeit" | "arme
       orga: t[T.orga] as number,
       armee: t[T.armee] as number,
       rolle: rollen.get(t[T.armee] as number) ?? 0,
+      stufe: spiel.erfahrung.wirken ? erfahrungsstufe(spiel, (t[T.erf] as number) / 100) : 1,
       kampf: t[T.kampf] === 1,
       geschaetzt: false,
       fern: false,
@@ -126,6 +128,7 @@ export function truppsVon(a: Pick<Ansicht, "truppen" | "fremde" | "zeit" | "arme
       orga: -1,
       armee: 0,
       rolle: 0,
+      stufe: 1,
       kampf: false,
       geschaetzt: seiten[staat] !== FREUND,
       fern: !!quelle,
@@ -304,7 +307,7 @@ export function wechselVon(
   k: Karte,
   a: Pick<Ansicht, "bewegt" | "besitz" | "zeit">,
   seiten: Uint8Array,
-  stunden: number = spiel.angriff.gelaendeStunden,
+  stunden: number = spiel.angriff.rueckblickStunden,
 ): Wechsel[] {
   return Object.entries(a.bewegt).flatMap(([z, [stunde]]) => {
     const i = Number(z);

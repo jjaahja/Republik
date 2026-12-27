@@ -22,6 +22,7 @@ import { fuehreAusbrueche, kesseltag } from "./kessel.ts";
 import { lenkeFeuer } from "./kifeuer.ts";
 import { denke } from "./ki.ts";
 import { baueRahmen, Lage, OFFEN } from "./lage.ts";
+import { stadttag } from "./kampfweise.ts";
 import { baueStellungen, bewegeUndKaempfe } from "./kampf.ts";
 import { frischeAuf, versorge } from "./nachschub.ts";
 import { plane } from "./operation.ts";
@@ -134,6 +135,7 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
     if (t % 24 === 0) {
       raeumeFronten(l);
       schliesseBerichte(l);
+      stadttag(l);
       baueStellungen(l);
       repariere(l);
       zaehleDurchfahrt(l);
@@ -145,7 +147,7 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
         ),
       );
       z.versenkungen = z.versenkungen.filter((x) => t - x[1] < c.see.meldenStunden);
-      z.bewegt = z.bewegt.filter((x) => t - x[1] < c.angriff.gelaendeStunden);
+      z.bewegt = z.bewegt.filter((x) => t - x[1] < c.angriff.rueckblickStunden);
       kapitulationen(l);
       besatzungstag(l);
     }

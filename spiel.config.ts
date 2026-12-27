@@ -113,7 +113,69 @@ export const spiel = {
     verlustPause: 72, //                so viele Stunden ruht ein Angriff, der seine Verlustgrenze erreicht hat, erlaubt 1 bis 1000 [sofort]
     haltenOrga: 0.02, //                „Halten um jeden Preis“ weicht erst hier statt bei rueckzugOrga, erlaubt 0 bis 0.9 [sofort]
     gefechtEnde: 3, //                  so viele Stunden ohne Angriff, dann gilt ein Gefecht als beendet, erlaubt 1 bis 100 [sofort]
-    gelaendeStunden: 72, //             so lange zeigt die Karte Geländegewinne und -verluste, erlaubt 0 bis 1000 [sofort]
+    gelaendeStunden: 72, //             so lange zählen Geländegewinne für Entscheidungen der KI, erlaubt 0 bis 1000 [sofort]
+    rueckblickStunden: 168, //          so lange zeigt die Karte sie, mindestens so lang wie gelaendeStunden, erlaubt 0 bis 1000 [sofort]
+  },
+
+  /** Wie angegriffen wird. „kraft“ ist grund plus alles, was in der Lage passt, 1 = Angriff auf breiter Front */
+  angriffsweise: {
+    wirken: true, //                    false = alle greifen auf breiter Front an [sofort]
+    /** Wie offen das Gelände ist: Flachland, Hügel, Gebirge, Wald, Großstadt, Wüste, Sumpf, Tundra, Eis */
+    offen: [1, 0.6, 0.1, 0.3, 0, 1, 0.3, 0.9, 0.6], // erlaubt 0 bis 1 [sofort]
+    panzerVoll: 0.4, //                 ab diesem Anteil gepanzerter Kräfte wirkt der Panzerkeil voll, erlaubt 0.05 bis 1 [sofort]
+    nachstossStunden: 48, //            so lange nach einem Gefecht gilt „vormarsch“, danach marschieren alle gleich schnell, erlaubt 0 bis 1000 [sofort]
+    stosstrupps: {
+      grund: 0.86, //                   erlaubt 0.3 bis 2 [sofort]
+      stellung: 0.28, //                mehr gegen voll ausgebaute Stellungen, erlaubt 0 bis 2 [sofort]
+      gelaende: 0.16, //                mehr in Stadt und Gebirge, erlaubt 0 bis 2 [sofort]
+      verlust: 0.8, //                  eigene Verluste, erlaubt 0.1 bis 5 [sofort]
+      takt: 0.65, //                    so schnell zehren sich beide Seiten auf, erlaubt 0.1 bis 5 [sofort]
+      vormarsch: 0.6, //                Tempo in freies Feindgebiet, erlaubt 0.1 bis 5 [sofort]
+    },
+    feuerwalze: {
+      grund: 0.88, //                   erlaubt 0.3 bis 2 [sofort]
+      stellung: 0.45, //                mehr gegen dicht besetzte Stellungen, erlaubt 0 bis 2 [sofort]
+      ausweichen: 0.35, //              weniger gegen bewegliche und hinhaltende Verteidigung, erlaubt 0 bis 2 [sofort]
+      mangel: 0.25, //                  weniger ohne Granaten, erlaubt 0 bis 2 [sofort]
+      granaten: 2.5, //                 Verbrauch, erlaubt 1 bis 20 [sofort]
+      plan: 0.7, //                     sie kündigt sich an: So viel bleibt vom Planungsbonus, erlaubt 0 bis 1 [sofort]
+    },
+    panzerkeil: {
+      grund: 0.95, //                   erlaubt 0.3 bis 2 [sofort]
+      offen: 0.5, //                    mehr in offenem Gelände gegen dünne Linien, erlaubt 0 bis 2 [sofort]
+      gelaende: 0.35, //                weniger in Stadt und Gebirge, erlaubt 0 bis 2 [sofort]
+      drohnen: 0.25, //                 weniger gegen Frontdrohnen, erlaubt 0 bis 2 [sofort]
+      mangel: 0.2, //                   weniger ohne Panzer, erlaubt 0 bis 2 [sofort]
+      fahrzeuge: 1.5, //                Verluste an Fahrzeugen gegen Frontdrohnen, erlaubt 0.1 bis 10 [sofort]
+      takt: 1.2, //                     erlaubt 0.1 bis 5 [sofort]
+      vormarsch: 1.4, //                erlaubt 0.1 bis 5 [sofort]
+    },
+    general: {
+      mehrAls: 0.1, //                  erst ab diesem Vorteil weicht ein General von der breiten Front ab, erlaubt 0 bis 1 [sofort]
+      grab: 0.5, //                     für so ausgebaut hält er fremde Stellungen, erlaubt 0 bis 1 [sofort]
+    },
+  },
+
+  /** Großstädte fallen Abschnitt für Abschnitt */
+  haeuserkampf: {
+    wirken: true, //                    false = eine Stadt fällt wie jede andere Zelle [sofort]
+    einwohnerJeAbschnitt: 500_000, //   erlaubt 10000 bis 10000000 [sofort]
+    abschnitte: [2, 8], //              mindestens und höchstens, erlaubt 0 bis 50 [sofort]
+    erholt: 0.4, //                     Kampffähigkeit, die jeder Verteidiger im nächsten Abschnitt bei vollem Vorrat gewinnt, erlaubt 0 bis 1 [sofort]
+    vorrat: 10, //                      abgeschnitten reicht der Vorrat in der Stadt so viel länger, erlaubt 1 bis 50 [sofort]
+    panzer: 0.3, //                     so viel schwächer greift eine reine Panzertruppe an, erlaubt 0 bis 0.9 [sofort]
+    stosstrupps: 0.1, //                so viel stärker greifen Stoßtrupps an, erlaubt 0 bis 2 [sofort]
+    zurueckStunden: 72, //              ohne Kampf fällt so oft ein Abschnitt an den Verteidiger zurück, erlaubt 1 bis 5000 [sofort]
+  },
+
+  /** Brigaden lernen im Kampf, Ersatz verdünnt */
+  erfahrung: {
+    wirken: true, //                    false = alle kämpfen gleich gut [sofort]
+    start: 0.5, //                      Truppen beim Start der Partie, 0.5 wirkt neutral, erlaubt 0 bis 1 [neue Partie]
+    neue: 0.2, //                       Neuaufstellungen und Ersatz, erlaubt 0 bis 1 [sofort]
+    lernenJeStunde: 0.0012, //          so viel vom Fehlenden lernt eine Brigade je Gefechtsstunde, erlaubt 0 bis 1 [sofort]
+    wirkung: 0.12, //                   so viel stärker kämpfen Truppen mit voller Erfahrung, so viel schwächer ohne, erlaubt 0 bis 0.9 [sofort]
+    stufen: [0.35, 0.6, 0.8], //        ab hier geübt, erfahren, Veteranen, erlaubt 0 bis 1 [sofort]
   },
 
   /** Feuer zusammenziehen: Die Artillerie einer Armee schießt auf eine gewählte Stelle, mit den Werten feuer… aus „angriff“ */

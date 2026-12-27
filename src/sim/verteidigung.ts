@@ -14,6 +14,11 @@ export function weichtUnter(l: Lage, b: Brigade): number {
   const a = l.armeen.get(b.armee);
   return wehrt(a) ? (c.verteidigung.weichtUnter[a.abwehr - 1] as number) : c.kampf.rueckzugOrga;
 }
+/** Räumt den Boden lieber, als ihn zu halten */
+export function weichtAus(l: Lage, b: Brigade): boolean {
+  const a = l.armeen.get(b.armee);
+  return wehrt(a) && a.abwehr !== STARR && b.befehl !== HALTEN;
+}
 /** Starr heißt: alle vorn, jeder Meter wird verteidigt. Das macht die Linie zäher und kostet Leute. */
 export function standhaft(l: Lage, b: Brigade, was: "starrBonus" | "starrVerluste"): number {
   const a = l.armeen.get(b.armee);
@@ -32,7 +37,7 @@ function einbruch(l: Lage, a: Armee, zellen: readonly number[]): number {
   const { netz } = l.r;
   let ort = -1;
   let min = gegenstossKm;
-  for (const [i, stunde, vorher] of l.z.bewegt) {
+  for (const [i, stunde, vorher] of l.frisch()) {
     if (stunde < l.z.stunde - gegenstossStunden || !l.freund[a.staat * l.S + vorher] || l.darf(a.staat, i) !== FEIND) continue;
     for (const j of zellen) {
       const km = netz.km(i, j);

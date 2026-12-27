@@ -17,6 +17,8 @@ export interface Trupp {
   armee: number;
   /** Aufgabe der eigenen Armee: 1 Schwerpunkt, 2 Reserve oder zweite Staffel, sonst 0 */
   rolle: number;
+  /** Erfahrung in Stufen, 0 Neulinge bis 3 Veteranen, bei Fremden 1 */
+  stufe: number;
   kampf: boolean;
   /** Geschätzt statt gezählt */
   geschaetzt: boolean;
@@ -43,6 +45,8 @@ export interface Marke {
   /** Eigene Armee mit den meisten Brigaden hier, sonst 0 */
   armee: number;
   rolle: number;
+  /** Mittlere Erfahrung in Stufen, 0 bis 3 */
+  stufe: number;
   /** Eigene Brigaden dieser Gruppe */
   ids: number[];
   gewaehlt: boolean;
@@ -103,6 +107,7 @@ export function gruppiere(
     zellen: Map<number, number>;
     armeen: Map<number, number>;
     rollen: Map<number, number>;
+    stufen: number;
     ids: number[];
     gewaehlt: boolean;
   }
@@ -133,6 +138,7 @@ export function gruppiere(
         zellen: new Map(),
         armeen: new Map(),
         rollen: new Map(),
+        stufen: 0,
         ids: [],
         gewaehlt,
       };
@@ -154,6 +160,7 @@ export function gruppiere(
     x.arten[t.art] = (x.arten[t.art] ?? 0) + t.brigaden;
     x.zellen.set(t.zelle, (x.zellen.get(t.zelle) ?? 0) + t.brigaden);
     if (t.armee) x.armeen.set(t.armee, (x.armeen.get(t.armee) ?? 0) + t.brigaden);
+    x.stufen += t.stufe * t.brigaden;
     x.rollen.set(t.rolle, (x.rollen.get(t.rolle) ?? 0) + t.brigaden);
   }
   const groesster = (a: Map<number, number>) => [...a].reduce((x, y) => (y[1] > x[1] ? y : x), [0, 0])[0];
@@ -173,6 +180,7 @@ export function gruppiere(
     zelle: groesster(x.zellen),
     armee: groesster(x.armeen),
     rolle: groesster(x.rollen),
+    stufe: Math.round(x.stufen / x.n),
     ids: x.ids,
     gewaehlt: x.gewaehlt,
   }));
@@ -371,7 +379,7 @@ function bildVon(m: Marke, d: number): HTMLCanvasElement {
   }
   const orga = m.orga < 0 ? -1 : Math.round(m.orga / 10);
   const text = anzahl(m);
-  const key = `${m.seite}|${m.art}|${text}|${orga}|${m.gewaehlt}|${m.kampf}|${m.fern}|${m.rolle}`;
+  const key = `${m.seite}|${m.art}|${text}|${orga}|${m.gewaehlt}|${m.kampf}|${m.fern}|${m.rolle}|${m.stufe}`;
   const da = bilder.get(key);
   if (da) return da;
   const b = breiteVon(m);
@@ -434,6 +442,23 @@ function bildVon(m: Marke, d: number): HTMLCanvasElement {
     s.strokeStyle = TINTE;
     s.fill();
     s.stroke();
+  }
+  if (m.stufe > 1) {
+    // Winkel oben rechts: einer für erfahrene Truppen, zwei für Veteranen
+    s.lineJoin = "miter";
+    for (let i = 1; i < m.stufe; i++) {
+      const y = i * 4.5 - 6;
+      s.beginPath();
+      s.moveTo(b - 13, y + 4);
+      s.lineTo(b - 8, y);
+      s.lineTo(b - 3, y + 4);
+      s.strokeStyle = TINTE;
+      s.lineWidth = 4.6;
+      s.stroke();
+      s.strokeStyle = "#f2c14e";
+      s.lineWidth = 2;
+      s.stroke();
+    }
   }
   bilder.set(key, c);
   return c;

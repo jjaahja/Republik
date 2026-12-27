@@ -133,7 +133,7 @@ describe("Gefechtsanzeige", () => {
     expect(x?.slice(1)).toEqual([U, b.armee]);
     // Welche Armee es war, erfährt der Gegner nicht
     expect(sim.viewFor(z, u).bewegt[m]?.slice(1)).toEqual([U, 0]);
-    lauf(z, spiel.angriff.gelaendeStunden + 24);
-    expect(Object.values(sim.viewFor(z, r).bewegt).every((y) => z.stunde - y[0] <= spiel.angriff.gelaendeStunden + 24)).toBe(true);
+    lauf(z, spiel.angriff.rueckblickStunden + 24);
+    expect(Object.values(sim.viewFor(z, r).bewegt).every((y) => z.stunde - y[0] <= spiel.angriff.rueckblickStunden + 24)).toBe(true);
   });
 });

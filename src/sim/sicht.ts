@@ -12,6 +12,7 @@ import { bekannteZellen } from "./kessel.ts";
 import { Spielfehler, streu } from "./basis.ts";
 import { aufstellbar } from "./befehle.ts";
 import { FEIND, type Lage } from "./lage.ts";
+import { stadtstand } from "./kampfweise.ts";
 import { sollVon } from "./nachschub.ts";
 import { bedarf, einkauf, fest, forschungstage, heeresmangel, N_FELD, raffinerieausfall, sperren, stromausfall } from "./industrie.ts";
 import { dichte, strebt } from "./besatzung.ts";
@@ -278,6 +279,13 @@ function kampf(l: Lage, ich: number, g: Gefecht, angriff: boolean): Kampf {
     (angriff ? g.aufD : g.aufA) ? 1 : 0,
     p(angriff ? g.vorratA : g.vorratD),
     g.richtungen,
+    // Womit der Gegner angreift und wie er sich wehrt, erkennt nur, wer selbst Aufklärer im Gefecht hat
+    angriff || g.aufD ? g.weise : -1,
+    angriff || g.aufD ? p(g.nutzen) : -1,
+    runde(p(g.dichte), 10),
+    angriff && !g.aufA ? -1 : runde(p(g.ausweicht), 10),
+    angriff && !g.aufA ? -1 : g.drohnen ? 1 : 0,
+    ...stadtstand(l, g.zelle),
   ];
 }
 
@@ -504,6 +512,7 @@ export function sicht(l: Lage, id: string): Ansicht {
       b.kampf === z.stunde && z.stunde > 0 ? 1 : 0,
       b.befehl,
       b.fort > 0 && b.lage !== AUF_SEE && b.weg.length && l.darf(ich, b.weg[0] as number) === FEIND ? runde(p(b.fort), 10) : 0,
+      runde(p(b.erf), 5),
     ];
     if (b.hand && b.lage !== AUF_SEE && b.weg.length > 1) a.wege[b.id] = b.weg;
   }

@@ -13,6 +13,7 @@ import { bleibtLiegen, standhaft, weichtUnter } from "./verteidigung.ts";
 import { FEIND, feuer, haerte, type Lage, OFFEN, soll, zustand } from "./lage.ts";
 import { zieheZusammen } from "./feuer.ts";
 import { schliesseBuch, schreibe } from "./gefechtsbuch.ts";
+import { geuebt, haeltAbschnitt, imHaeuserkampf, nimmStadt, sammelt, stadtstand, vormarsch, type Weisen, weisen } from "./kampfweise.ts";
 import { zermuerbe } from "./operation.ts";
 import { rueckhalt, ueberReserve } from "./vorgaben.ts";
 import { fahreWeiter, kehreUm } from "./seewege.ts";
@@ -82,7 +83,7 @@ export function bewegeUndKaempfe(l: Lage) {
       recht === FEIND
         ? b.befehl === AUSBRUCH
           ? (strasse / c.kessel.ausbruchTempo) * (1 + c.kessel.ausbruchNaehe * bedrohung(l, b.staat, m))
-          : (strasse / w.feindesland) * (1 + w.feindNaehe * bedrohung(l, b.staat, m))
+          : (strasse / (w.feindesland * vormarsch(l, b))) * (1 + w.feindNaehe * bedrohung(l, b.staat, m))
         : zug && !maske[b.ort] && !maske[m] && z.besitz[m] === l.r.k.kontrolle[m]
           ? Math.min(zug, strasse)
           : strasse;
@@ -225,7 +226,8 @@ export function nimmEin(l: Lage, b: Pick<Brigade, "staat" | "armee">, m: number)
   const recht = z.recht[m] as number;
   const neu = recht !== b.staat && l.freund[b.staat * l.S + recht] && !l.staat(recht).kapituliert ? recht : b.staat;
   z.bau[m] = Math.round((z.bau[m] as number) * l.r.c.armee.bauErobert);
-  const seit = z.stunde - l.r.c.angriff.gelaendeStunden;
+  nimmStadt(l, m);
+  const seit = z.stunde - l.r.c.angriff.rueckblickStunden;
   z.bewegt = z.bewegt.filter((x) => x[0] !== m && x[1] > seit);
   z.bewegt.push([m, z.stunde, alt, b.armee]);
   const sieger = l.armeen.get(b.armee)?.lauf;
@@ -318,7 +320,13 @@ export const kampfplatz = (l: Lage, m: number, richtungen: number): number => {
   const { c, k } = l.r;
   return (c.kampf.frontbreite + c.kampf.frontbreiteWeitere * (richtungen - 1)) * (c.kampf.platz[k.gelaende[m] as number] as number);
 };
-function stelleAuf(l: Lage, nummern: number[], platz: number, zuschlag: (b: Brigade) => number, greiftAn = false): Seite {
+function stelleAuf(
+  l: Lage,
+  nummern: number[],
+  platz: number,
+  zuschlag: (b: Brigade) => number,
+  greiftAn: ((b: Brigade) => number) | null = null,
+): Seite {
   const { c } = l.r;
   const br = l.z.brigaden;
   // Frische Truppen zuerst, so lösen sie erschöpfte ab
@@ -344,9 +352,14 @@ function stelleAuf(l: Lage, nummern: number[], platz: number, zuschlag: (b: Brig
     const breite = v ? soll(c, v.bat).breite : 8;
     const anteil = grenze(frei / breite, 0, 1);
     frei -= breite;
-    const [voll] = schiesse(l, b, c.kampf.granatenKampf * anteil, greiftAn ? rueckhalt(l, l.armeen.get(b.armee), b) : 0);
+    const [voll] = schiesse(
+      l,
+      b,
+      c.kampf.granatenKampf * anteil * (greiftAn ? greiftAn(b) : 1),
+      greiftAn ? rueckhalt(l, l.armeen.get(b.armee), b) : 0,
+    );
     const f = feuer(c, b, voll);
-    const x = zustand(l, b) * zuschlag(b) * anteil * (1 + c.industrie.heerJeStufe * stufe(l, b.staat, HEERESTECHNIK));
+    const x = zustand(l, b) * geuebt(l, b) * zuschlag(b) * anteil * (1 + c.industrie.heerJeStufe * stufe(l, b.staat, HEERESTECHNIK));
     s.weich += f.weich * x;
     s.hart += f.hart * x;
     s.haerte += haerte(b) * b.menschen * anteil;
@@ -379,6 +392,11 @@ function gefecht(l: Lage, m: number, an: number[], laufend: Map<number, Gefecht>
   // Ausbruch und Entsatz treffen den Riegel von zwei Seiten: Beide haben vollen Platz, der Verteidiger muss nach vorn und hinten sichern
   const bricht = an.filter((nr) => (z.brigaden[nr] as Brigade).befehl === AUSBRUCH).length;
   const seiten = bricht && bricht < an.length ? 2 : 1;
+  // Wer neu ankommt, findet in ausgebauten Zellen schon Gräben vor
+  const bau = ((z.bau[m] as number) / 100) * c.armee.bauSofort;
+  const deckung = (b: Brigade) => (b.lage === RUECKZUG ? b.grab : Math.max(b.grab, bau));
+  const W = weisen(l, m, an, ab, platz, (b) => breiteVon(l, b), deckung);
+  const w = (b: Brigade) => W?.je.get(b.armee)?.w;
   const A = stelleAuf(
     l,
     an,
@@ -386,17 +404,19 @@ function gefecht(l: Lage, m: number, an: number[], laufend: Map<number, Gefecht>
     (b) => {
       if (b.lage === AUF_SEE) {
         const see = Math.max(0, l.seevorteil(b.staat, k.seezone[m] as number));
-        return c.see.landungAngriff * (1 + c.see.landungFeuer * see);
+        return c.see.landungAngriff * (1 + c.see.landungFeuer * see) * imHaeuserkampf(l, b, m, undefined);
       }
       const plan = l.armeen.get(b.armee);
       const fluss = (k.fluss[b.ort] as number) & (1 << netz.kante(b.ort, m)) ? kc.flussAngriff : 1;
-      return fluss * (1 + (plan?.los ? c.armee.planBonus * plan.plan : 0)) * fuehrung(l, b.armee, true, g);
+      return (
+        fluss *
+        (1 + (plan?.los ? c.armee.planBonus * plan.plan * (w(b)?.plan ?? 1) : 0)) *
+        fuehrung(l, b.armee, true, g) *
+        ((w(b)?.kraft ?? 1) * imHaeuserkampf(l, b, m, W?.je.get(b.armee)?.weise))
+      );
     },
-    true,
+    (b) => w(b)?.granaten ?? 1,
   );
-  // Wer neu ankommt, findet in ausgebauten Zellen schon Gräben vor
-  const bau = ((z.bau[m] as number) / 100) * c.armee.bauSofort;
-  const deckung = (b: Brigade) => (b.lage === RUECKZUG ? b.grab : Math.max(b.grab, bau));
   const D = stelleAuf(
     l,
     ab,
@@ -407,7 +427,13 @@ function gefecht(l: Lage, m: number, an: number[], laufend: Map<number, Gefecht>
       fuehrung(l, b.armee, false, g) *
       standhaft(l, b, "starrBonus"),
   );
-  const schutz = kc.gelaende[g] as number;
+  // Je mehr Abschnitte einer Stadt verloren sind, desto weniger schützt der Rest
+  const [stadtWeg, stadtAlle] = stadtstand(l, m);
+  const schutz = stadtWeg
+    ? 1 + ((kc.gelaende[g] as number) - 1) * (1 - 0.5 * Math.min(1, stadtWeg / stadtAlle))
+    : (kc.gelaende[g] as number);
+  // Stoßtrupps lassen sich Zeit, ein Panzerkeil drängt: Das bestimmt, wie schnell sich beide Seiten aufzehren
+  const takt = W ? A.l.reduce((n, [nr, anteil]) => n + anteil * (w(z.brigaden[nr] as Brigade)?.takt ?? 1), 0) : 1;
   // Störer blenden die Aufklärung der anderen Seite, der Himmel hilft dem, der ihn beherrscht
   const luft = l.vorteil(erster.staat, m);
   const lageA =
@@ -432,10 +458,11 @@ function gefecht(l: Lage, m: number, an: number[], laufend: Map<number, Gefecht>
     const b = z.brigaden[nr] as Brigade;
     verlustD += b.menschen;
     schwundD += b.orga;
-    const offen = ((1 - kc.deckungEingegraben * deckung(b)) * anteil * wirkA * standhaft(l, b, "starrVerluste")) / schutz;
+    const offen = ((1 - kc.deckungEingegraben * deckung(b)) * anteil * wirkA * standhaft(l, b, "starrVerluste") * takt) / schutz;
     treffe(l, b, kc.verlustMenschen * offen, kc.verlustFahrzeuge * offen, kc.verlustGeschuetze * A.geschuetze * anteil);
-    b.orga = r4(Math.max(0, b.orga - kc.orgaJeStunde * grenze(q, 0.2, 5) * (0.6 + 0.4 * Math.min(1, anteil * D.l.length))));
+    b.orga = r4(Math.max(0, b.orga - kc.orgaJeStunde * grenze(q, 0.2, 5) * takt * (0.6 + 0.4 * Math.min(1, anteil * D.l.length))));
     b.kampf = z.stunde;
+    sammelt(l, b);
     verlustD -= b.menschen;
     schwundD -= b.orga;
   }
@@ -443,17 +470,35 @@ function gefecht(l: Lage, m: number, an: number[], laufend: Map<number, Gefecht>
     const b = z.brigaden[nr] as Brigade;
     verlustA += b.menschen;
     schwundA += b.orga;
-    const offen = kc.angreiferOffen * anteil * wirkD;
-    treffe(l, b, kc.verlustMenschen * offen, kc.verlustFahrzeuge * offen, kc.verlustGeschuetze * D.geschuetze * anteil);
-    b.orga = r4(Math.max(0, b.orga - kc.orgaAngriff - kc.orgaJeStunde * grenze(1 / q, 0.2, 5)));
+    const x = w(b);
+    const offen = kc.angreiferOffen * anteil * wirkD * (x ? x.verlust * x.takt : 1);
+    treffe(
+      l,
+      b,
+      kc.verlustMenschen * offen,
+      kc.verlustFahrzeuge * offen * (x?.fahrzeuge ?? 1),
+      kc.verlustGeschuetze * D.geschuetze * anteil,
+    );
+    b.orga = r4(Math.max(0, b.orga - kc.orgaAngriff * (x?.takt ?? 1) - kc.orgaJeStunde * grenze(1 / q, 0.2, 5) * (x?.takt ?? 1)));
     b.grab = r4(Math.max(0, b.grab - kc.grabVerlustAngriff));
     b.kampf = z.stunde;
+    sammelt(l, b);
     verlustA -= b.menschen;
     schwundA -= b.orga;
   }
-  bucheAuf(l, m, A, D, { q, luft, sperre, deckung, verlustA, verlustD, aufklaerung: Math.log(lageA / lageD) - luftlog(c, luft) });
+  bucheAuf(l, m, A, D, {
+    schutz,
+    W,
+    q,
+    luft,
+    sperre,
+    deckung,
+    verlustA,
+    verlustD,
+    aufklaerung: Math.log(lageA / lageD) - luftlog(c, luft),
+  });
   halteFest(l, m, an, ab, laufend, {
-    ...{ A, D, q, richtungen, deckung, verlustA, verlustD, schwundA, schwundD },
+    ...{ W, A, D, q, richtungen, deckung, verlustA, verlustD, schwundA, schwundD },
     ...{ luft: luftlog(c, luft), sperre: -Math.log(sperre), aufklaerung: Math.log(lageA / lageD) - luftlog(c, luft) },
   });
   for (const [nr] of A.l) {
@@ -482,7 +527,7 @@ function gefecht(l: Lage, m: number, an: number[], laufend: Map<number, Gefecht>
   for (const [nr] of D.l) {
     const b = z.brigaden[nr] as Brigade;
     if (b.menschen < 200) l.vernichte(nr);
-    else if (durch || b.orga <= weichtUnter(l, b)) weiche(l, nr, m);
+    else if (durch || b.orga <= weichtUnter(l, b)) if (durch || !haeltAbschnitt(l, b, m)) weiche(l, nr, m);
   }
 }
 
@@ -494,7 +539,17 @@ function bucheAuf(
   m: number,
   A: Seite,
   D: Seite,
-  x: { q: number; luft: number; sperre: number; deckung: (b: Brigade) => number; verlustA: number; verlustD: number; aufklaerung: number },
+  x: {
+    schutz: number;
+    W: Weisen | null;
+    q: number;
+    luft: number;
+    sperre: number;
+    deckung: (b: Brigade) => number;
+    verlustA: number;
+    verlustD: number;
+    aufklaerung: number;
+  },
 ) {
   const { z } = l;
   const { c, k, netz } = l.r;
@@ -519,14 +574,15 @@ function bucheAuf(
     trifft(l, id, x.verlustD * summe(br));
     const alle = [...ab.values()].flat();
     const w = [
-      Math.log(1 + (a.los ? c.armee.planBonus * a.plan : 0)),
-      -Math.log(c.kampf.gelaende[g] as number),
+      Math.log(1 + (a.los ? c.armee.planBonus * a.plan * (x.W?.je.get(id)?.w.plan ?? 1) : 0)),
+      -Math.log(x.schutz),
       -Math.log(mittel(alle, (b) => 1 + c.kampf.eingrabenBonus * x.deckung(b))),
       mittel(br, (b) => ((k.fluss[b.ort] as number) & (1 << netz.kante(b.ort, m)) ? Math.log(c.kampf.flussAngriff) : 0)),
       luftlog(c, x.luft),
       x.aufklaerung,
       -Math.log(x.sperre),
       Math.log(fuehrung(l, id, true, g) / mittel(alle, (b) => fuehrung(l, b.armee, false, g))),
+      mittel(br, (b) => Math.log((x.W?.je.get(id)?.w.kraft ?? 1) * imHaeuserkampf(l, b, m, x.W?.je.get(id)?.weise))),
     ];
     // Was übrig bleibt, ist die Stärke der Truppen selbst: Zahl, Gerät, Granaten, Vorrat und Zustand
     const staerke = Math.log(x.q) - w.reduce((n, y) => n + y, 0);
@@ -536,6 +592,7 @@ function bucheAuf(
 }
 
 interface Kampfstunde {
+  W: Weisen | null;
   A: Seite;
   D: Seite;
   q: number;
@@ -550,6 +607,23 @@ interface Kampfstunde {
   luft: number;
   sperre: number;
   aufklaerung: number;
+}
+/** Womit die meisten Brigaden vorn angreifen und was es im Schnitt bringt */
+function haupt(l: Lage, m: number, br: Brigade[], W: Weisen | null) {
+  const n = [0, 0, 0, 0, 0];
+  let summe = 0;
+  for (const b of br) {
+    const x = W?.je.get(b.armee);
+    n[x?.weise ?? 1] = (n[x?.weise ?? 1] as number) + 1;
+    summe += (x?.w.kraft ?? 1) * imHaeuserkampf(l, b, m, x?.weise);
+  }
+  return {
+    weise: n.indexOf(Math.max(...n)),
+    nutzen: r2(br.length ? summe / br.length : 1),
+    dichte: r2(W?.dichte ?? 0),
+    ausweicht: r2(W?.ausweicht ?? 0),
+    drohnen: W?.drohnen ?? false,
+  };
 }
 const r2 = (x: number) => Math.round(x * 100) / 100;
 /** Führt Buch über das Gefecht. Daran liest die Karte ab, wer gewinnt, die Regeln benutzen es nicht. */
@@ -599,6 +673,7 @@ function halteFest(l: Lage, m: number, an: number[], ab: number[], laufend: Map<
     vorratA: r2(mittelwert(sieA, (b) => b.vorrat)),
     vorratD: r2(mittelwert(sieD, (b) => b.vorrat)),
     richtungen: x.richtungen,
+    ...haupt(l, m, drin(x.A), x.W),
     buch: alt?.buch ?? null,
   };
   laufend.set(m, g);

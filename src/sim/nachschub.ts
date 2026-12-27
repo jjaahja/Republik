@@ -5,6 +5,7 @@ import { marschrecht } from "./front.ts";
 import { VERSORGER } from "../shared/generaele.ts";
 import { eigenschaft } from "./generaele.ts";
 import { treibstoff } from "./industrie.ts";
+import { ausStadtlagern, verduenne } from "./kampfweise.ts";
 import { type Lage, OFFEN, type Soll, soll } from "./lage.ts";
 import { einfuhrausfall, seeanteil } from "./seewege.ts";
 import {
@@ -187,7 +188,7 @@ export function versorge(l: Lage, staat: number) {
     b.vorrat = r4(
       b.vorrat < ziel
         ? Math.min(ziel, b.vorrat + n.auffuellenJeTag * tage * b.versorgt)
-        : Math.max(ziel, b.vorrat - ((tage / n.vorratTage) * kampf) / (1 + eigenschaft(l, b.armee, VERSORGER))),
+        : Math.max(ziel, b.vorrat - ((tage / n.vorratTage) * kampf) / ausStadtlagern(l, b) / (1 + eigenschaft(l, b.armee, VERSORGER))),
     );
     const fehlt = b.mat[GES] * c.kampf.granatenJeGeschuetz - b.mat[GRA];
     if (fehlt > 0) {
@@ -214,6 +215,7 @@ export function frischeAuf(l: Lage, staat: number) {
     const tempo = b.bereit > jetzt ? 1.5 / c.menschen.brigadeTage : c.menschen.auffrischenProTag * grenze(b.versorgt, 0, 1);
     const m = tausche(b.menschen, w.menschen, s.reserve, w.menschen * tempo);
     if (m > 0 && b.menschen > 0) b.orga = r4((b.orga * (b.menschen + m * 0.5)) / (b.menschen + m));
+    verduenne(l, b, m);
     b.menschen += m;
     s.reserve -= m;
     for (let i = 0; i < 5; i++) {

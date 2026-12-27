@@ -172,7 +172,7 @@ export function friedenswert(l: Lage, s: number, gegner: number): number {
   const st = l.staat(s);
   const { a, b } = lager(l, s, gegner);
   let zug = 0;
-  for (const [i, , vorher] of z.bewegt) {
+  for (const [i, , vorher] of l.frisch()) {
     const jetzt = z.besitz[i] as number;
     if (a.has(jetzt) && b.has(vorher)) zug++;
     else if (b.has(jetzt) && a.has(vorher)) zug--;

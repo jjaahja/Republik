@@ -1,5 +1,6 @@
 /** Ein laufendes Gefecht: wie es steht, warum, und was man daran ändern kann. */
 import { spiel } from "../../spiel.config.ts";
+import { ANGRIFFSWEISEN, BREITE_FRONT, WEISE_FREI } from "../shared/angriffsweise.ts";
 import { GELAENDE } from "../shared/karte.ts";
 import type { Kampf, Verlaufsicht } from "../sim/index.ts";
 import { G, T } from "../sim/sichtfelder.ts";
@@ -7,6 +8,7 @@ import { batterienUm, laufendesFeuer } from "./feuerlage.ts";
 import { datumKurz, zahl } from "./format.ts";
 import { kmZwischen, nameVon, wo } from "./lage.ts";
 import { useBegriff } from "./begriffe.tsx";
+import { mitVorzeichen, weisenlage } from "./weisenlage.ts";
 import { spieldatum } from "./spieldatum.ts";
 import type { Steuerung } from "./steuerung.ts";
 import { Knopf, Kopf, Wert, Zeile } from "./teile.tsx";
@@ -115,6 +117,7 @@ function Laufend({ s, zelle, verlauf }: { s: Steuerung; zelle: number; verlauf: 
   const g = a.gefechte[zelle];
   const [vorn, vornText] = useBegriff("Frontbreite", "davon vorn");
   const [wirkung, wirkungText] = useBegriff("Wirkung");
+  const [stadt, stadtText] = useBegriff("Stadtabschnitte", "Stadt");
   if (!g)
     return (
       <>
@@ -158,6 +161,25 @@ function Laufend({ s, zelle, verlauf }: { s: Steuerung; zelle: number; verlauf: 
           {angriff ? "Wir greifen an" : "Wir verteidigen"} gegen {nameVon(k, w(g, G.gegner))}, seit {dauerText(dauer)}. Die Zahl zeigt, wer
           länger durchhält, wenn es so weitergeht.
         </p>
+        {w(g, G.stadtAlle) > 0 && (
+          <div className="stadt">
+            <span>{stadt}</span>
+            <div
+              role="img"
+              aria-label={`${w(g, G.stadtWeg)} von ${w(g, G.stadtAlle)} Abschnitten hat der Angreifer`}
+              className={angriff ? "von-uns" : "von-ihnen"}
+            >
+              {Array.from({ length: w(g, G.stadtAlle) }, (_, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: feste Zahl gleicher Kästchen
+                <i key={i} className={i < w(g, G.stadtWeg) ? "weg" : undefined} />
+              ))}
+            </div>
+            <strong>
+              {angriff ? "Genommen" : "Verloren"}: {w(g, G.stadtWeg)} von {w(g, G.stadtAlle)} Abschnitten
+            </strong>
+            {stadtText}
+          </div>
+        )}
       </section>
       {x && (
         <section>
@@ -212,6 +234,7 @@ function Laufend({ s, zelle, verlauf }: { s: Steuerung; zelle: number; verlauf: 
         </ul>
         {angriff && plan === 0 && <p className="leise">Der Vorteil aus der Planung ist aufgebraucht.</p>}
       </section>
+      <Weisenwahl s={s} zelle={zelle} g={g} />
       <section>
         <h3>Eingreifen</h3>
         <div className="reihe">
@@ -263,6 +286,50 @@ function Laufend({ s, zelle, verlauf }: { s: Steuerung; zelle: number; verlauf: 
   );
 }
 
+/** Womit wir hier angreifen, was die anderen Angriffsweisen bringen würden und warum */
+function Weisenwahl({ s, zelle, g }: { s: Steuerung; zelle: number; g: Kampf }) {
+  const x = weisenlage(s.k, s.a, zelle);
+  if (!x) return null;
+  const setze = (weise: number) =>
+    welt.tu(
+      { typ: "armee.weise", armeen: x.armeen, weise, zelle },
+      weise ? `Hier gilt jetzt: ${ANGRIFFSWEISEN[weise]}.` : "Der General entscheidet wieder.",
+    );
+  const gerade = w(g, G.weise);
+  return (
+    <section>
+      <h3>Angriffsweise</h3>
+      <p className="leise">
+        Gerade: {ANGRIFFSWEISEN[gerade] ?? "unbekannt"}
+        {x.vorgabe === WEISE_FREI && ", vom General gewählt"}. Das ändert die Kampfkraft um {mitVorzeichen(w(g, G.nutzen) - 100)}.
+      </p>
+      <ul className="weisen">
+        {x.wahl.map((y) => (
+          <li key={y.weise}>
+            <button type="button" aria-pressed={y.weise === x.vorgabe} onClick={() => setze(y.weise)}>
+              <span>
+                <strong>{y.name}</strong>
+                <b className={`ziffern ${y.prozent > 0 ? "plus" : y.prozent < 0 ? "minus" : ""}`}>
+                  {y.weise === BREITE_FRONT ? "Vergleichswert" : `etwa ${mitVorzeichen(y.prozent)}`}
+                </b>
+              </span>
+              {y.gut.length > 0 && <small>Passt: {y.gut.join(", ")}</small>}
+              {y.schlecht.length > 0 && <small>Stört: {y.schlecht.join(", ")}</small>}
+              {y.dazu.length > 0 && <small>{satz(y.dazu.join(", "))}</small>}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {x.vorgabe !== WEISE_FREI && <Knopf tu={() => setze(WEISE_FREI)}>Den General entscheiden lassen</Knopf>}
+      <p className="leise">
+        Prozente gegenüber der breiten Front, geschätzt aus dem, was wir wissen.
+        {x.unbekannt.length > 0 && ` Uns fehlt Aufklärung: Wir wissen nicht, ${x.unbekannt.join(" und ")}.`}
+      </p>
+    </section>
+  );
+}
+const satz = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
 /** Umstände mit Vorzeichen aus unserer Sicht */
 function umstaende({ k }: Steuerung, g: Kampf, zelle: number, angriff: boolean): [boolean, string][] {
   const l: [boolean, string][] = [];
@@ -276,6 +343,10 @@ function umstaende({ k }: Steuerung, g: Kampf, zelle: number, angriff: boolean):
   if (w(g, G.plan) > 0) l.push([true, `Vorbereitung noch zu ${w(g, G.plan)} % wirksam`]);
   l.push([w(g, G.aufWir) === 1, w(g, G.aufWir) ? "Wir haben den Gegner aufgeklärt" : "Uns fehlt Aufklärung"]);
   if (w(g, G.aufSie)) l.push([false, "Der Gegner klärt uns auf"]);
+  // Die eigene Angriffsweise steht weiter unten mit allen Möglichkeiten
+  const nutzen = w(g, G.nutzen) - 100;
+  if (!angriff && w(g, G.weise) > 0 && Math.abs(nutzen) >= 3)
+    l.push([nutzen < 0, `Angriffsweise des Gegners: ${ANGRIFFSWEISEN[w(g, G.weise)]}, ${mitVorzeichen(nutzen)} für ihn`]);
   const vorrat = w(g, G.vorrat);
   if (vorrat < 60) l.push([false, `Unser Vorrat ist nur zu ${vorrat} % gefüllt`]);
   return l;

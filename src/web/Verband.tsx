@@ -1,6 +1,7 @@
 /** Einzelne Brigaden von Hand führen: auswählen, bewegen, angreifen, halten, zuteilen. */
 import { useState } from "react";
 import { spiel } from "../../spiel.config.ts";
+import { ERFAHRUNG, erfahrungsstufe } from "../shared/angriffsweise.ts";
 import type { Truppe } from "../sim/index.ts";
 import { T } from "../sim/sichtfelder.ts";
 import { zahl } from "./format.ts";
@@ -12,6 +13,8 @@ import { welt } from "./welt.ts";
 export const brigaden = (n: number) => (n === 1 ? "1 Brigade" : `${zahl(n)} Brigaden`);
 export const armeeListe = (s: Steuerung) => Object.entries(s.a.armeen).map(([n, x]) => [Number(n), x.name] as const);
 
+/** Erfahrung einer eigenen Brigade in Stufen, 0 bis 3 */
+const stufeVon = (t: Truppe) => (spiel.erfahrung.wirken ? erfahrungsstufe(spiel, (t[T.erf] as number) / 100) : 1);
 /** Was eine Brigade gerade tut */
 function zeile({ a, k }: Steuerung, t: Truppe): string {
   const hier = wo(k, t[T.ort] as number);
@@ -24,6 +27,9 @@ function zeile({ a, k }: Steuerung, t: Truppe): string {
   else if (t[T.kampf]) l.push("im Gefecht");
   else if (t[T.vorstoss]) l.push(`stößt vor nach ${wo(k, t[T.naechste] as number)}, ${t[T.vorstoss]} %`);
   else if (ziel) l.push(`unterwegs nach ${ziel}`);
+  // Mittlere Erfahrung ist der Normalfall und braucht keine Erwähnung
+  const stufe = stufeVon(t);
+  if (stufe !== 1) l.push(ERFAHRUNG[stufe] as string);
   if (t[T.befehl] === 2) l.push("hält um jeden Preis");
   else if (t[T.hand]) l.push("von Hand geführt");
   return l.join(", ");
@@ -135,6 +141,9 @@ export function Auswahl({ s, ids: alle }: { s: Steuerung; ids: number[] }) {
         <Balken n="Nachschub" wert={mittel(T.versorgt)} />
         <Balken n="Vorrat" wert={mittel(T.vorrat)} />
         <Balken n="Eingegraben" wert={mittel(T.grab)} />
+        {spiel.erfahrung.wirken && (
+          <Balken n="Kampferfahrung" wert={mittel(T.erf)} text={ERFAHRUNG[erfahrungsstufe(spiel, mittel(T.erf))] as string} />
+        )}
       </section>
       <section>
         <h3>Auswahl ändern</h3>

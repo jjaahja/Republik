@@ -67,8 +67,25 @@ export function luecke() {
   }
   throw new Error("keine Lücke");
 }
+/** Macht aus einem gepackten Spielstand einen von vor Angriffsweise, Häuserkampf und Erfahrung */
+export function ohneWeisen(o: Record<string, unknown>) {
+  o.version = 17;
+  delete o.staedte;
+  for (const a of o.armeen as Record<string, unknown>[]) for (const f of ["weise", "weiseBei", "weiseGilt"]) delete a[f];
+  for (const g of (o.gefechte ?? []) as Record<string, unknown>[])
+    for (const f of ["weise", "nutzen", "dichte", "ausweicht", "drohnen"]) delete g[f];
+  // Die Erfahrung ist das letzte Feld jeder Brigadenzeile
+  o.brigaden = (o.brigaden as unknown[][]).map((w) => w.slice(0, 19));
+}
+/** Derselbe Spielstand ohne gesammelte Erfahrung und laufende Angriffsweisen, die kein älterer Stand kennen kann */
+export function neutral(z: Zustand): Zustand {
+  const o = JSON.parse(sim.packe(z)) as Record<string, unknown>;
+  ohneWeisen(o);
+  return sim.entpacke(JSON.stringify(o));
+}
 /** Macht aus einem gepackten Spielstand einen von vor den Alarmen der KI */
 export function ohneAlarme(o: Record<string, unknown>) {
+  ohneWeisen(o);
   o.version = 16;
   for (const s of o.staaten as Record<string, unknown>[]) for (const f of ["alarme", "ruhe"]) delete s[f];
 }

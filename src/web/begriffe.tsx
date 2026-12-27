@@ -19,6 +19,8 @@ export const BEGRIFFE: Readonly<Record<string, string>> = {
   Vorbereitung: vorbereitung,
   Schwung: vorbereitung,
   Erfahrung: erfahrung,
+  Kampferfahrung: `Brigaden lernen in jedem Gefecht. Veteranen kämpfen bis zu ${pro(c.erfahrung.wirkung)} besser als eine geübte Truppe, Neulinge bis zu ${pro(c.erfahrung.wirkung)} schlechter. Ersatz verdünnt die Erfahrung, deshalb lohnt es sich, alte Brigaden rechtzeitig abzulösen.`,
+  Stadtabschnitte: `Eine Großstadt fällt in Abschnitten. Muss der Verteidiger einen räumen, sammelt er sich im nächsten und gewinnt dabei bis zu ${pro(c.haeuserkampf.erholt)} Kampffähigkeit, aber nur mit vollem Vorrat. Wer die Stadt einschließt, verkürzt deshalb den Kampf.`,
   Umstellung: `So weit arbeitet die Wirtschaft schon für den Krieg. Die Betriebe brauchen dafür Zeit, höchstens ${pro(30 / c.ruestung.kriegswirtschaftTage)} im Monat.`,
   Kriegswirtschaft: `So weit arbeitet die Wirtschaft schon für den Krieg. Das Ziel setzt du mit der Mobilmachung: ${satz(c.industrie.auslastung)} je Stufe.`,
   Einsatzbereit: einsatzbereit,

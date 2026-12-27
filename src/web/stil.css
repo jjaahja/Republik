@@ -3096,3 +3096,70 @@ form.auswahl > .zuteilung {
   align-items: center;
   gap: 6px;
 }
+
+/* Abschnitte einer umkämpften Großstadt */
+.stadt {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.stadt > div {
+  display: flex;
+  gap: 4px;
+}
+.stadt i {
+  flex: 1;
+  height: 14px;
+  border: 1px solid var(--tinte2);
+  border-radius: 2px;
+}
+.stadt .von-uns .weg {
+  border-color: #5fd6a0;
+  background: #5fd6a0;
+}
+.stadt .von-ihnen .weg {
+  border-color: var(--signal);
+  background: var(--signal);
+}
+.weisen {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.weisen button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--linie);
+  border-radius: 9px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  line-height: 1.35;
+}
+.weisen button > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.weisen button[aria-pressed="true"] {
+  border-color: var(--eigen);
+  background: rgb(102 205 245 / 0.12);
+}
+.weisen b {
+  color: var(--tinte2);
+  font-weight: 600;
+}
+.weisen .plus {
+  color: #5fd6a0;
+}
+.weisen .minus {
+  color: var(--signal);
+}
+.weisen small {
+  color: var(--tinte2);
+}

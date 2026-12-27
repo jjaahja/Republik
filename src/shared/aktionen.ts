@@ -149,6 +149,8 @@ export const aktionSchema = v.variant("typ", [
   v.strictObject({ typ: typ("operation.ende"), operation: nr }),
   /** 0 nach Lage, 1 starr, 2 beweglich, 3 hinhaltend */
   v.strictObject({ typ: typ("armee.verteidigung"), armeen, art: zahl(0, 3) }),
+  /** Angriffsweise, siehe `angriffsweise.ts`. Mit `zelle` nur für das laufende Gefecht dort. */
+  v.strictObject({ typ: typ("armee.weise"), armeen, weise: zahl(0, 4), zelle: v.optional(zelle) }),
   /** Alle Wenn-dann-Befehle einer Armee. scharf: gilt wieder, auch wenn sie schon ausgelöst hat */
   v.strictObject({
     typ: typ("armee.regeln"),
