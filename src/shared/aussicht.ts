@@ -26,6 +26,8 @@ export interface Frage {
   plan: number;
   /** Zellen der Angriffslinie dieser Armee, leer oder weg bei einem einzelnen Ziel */
   linie?: readonly number[];
+  /** Der Weg führt an einem Ort vorbei, der umgangen wird */
+  umgeht?: boolean;
   /** Haltung 0 bis 2 und Angriffsart */
   haltung: number;
   art: number;
@@ -121,7 +123,7 @@ export interface Aussicht {
 const sigma = (x: number) => 1 / (1 + Math.exp(-x));
 const zwischen = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
-export function rechne(c: SpielConfig, m: Merkmale, f: Pick<Frage, "plan" | "haltung" | "art">): Aussicht {
+export function rechne(c: SpielConfig, m: Merkmale, f: Pick<Frage, "plan" | "haltung" | "art" | "umgeht">): Aussicht {
   const g = c.aussicht.gewichte;
   const li = c.aussicht.linie as [number, number, number, number, number, number];
   const w = Math.max(500, m.wir);
@@ -139,6 +141,7 @@ export function rechne(c: SpielConfig, m: Merkmale, f: Pick<Frage, "plan" | "hal
     g.unbekannt * (1 - m.bekannt) +
     (f.haltung === 0 ? g.vorsichtig : f.haltung === 2 ? g.entschlossen : 0) +
     (f.art === 1 ? g.durchbruch : f.art === 2 ? g.breit : 0) +
+    (f.umgeht ? g.umgeht : 0) +
     (m.linie > 1
       ? li[0] + li[1] * Math.log(m.linie) + li[2] * Math.log(w / (4000 + m.streifen)) + li[3] * Math.log(Math.max(1, m.zellen))
       : 0);

@@ -95,7 +95,7 @@ function pruefe(l: Lage, ich: number, x: Armee, s: Planstand): Fassung {
   if (!ziele.length && gefallen >= 0) pruefeZiel(l, ich, x, gefallen);
   pruefeUmgang(
     l,
-    { ...x, linien },
+    { ...x, linien, zange: ziele[0] === x.ziel ? x.zange : 0 },
     ziele,
     s.umgang.filter((u) => ziele.includes(u[0])),
   );

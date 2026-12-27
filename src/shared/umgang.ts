@@ -38,6 +38,14 @@ export const vorbei = (nb: ArrayLike<number>, ziel: number, feindlich: (i: numbe
   const l = rund(nb, ziel);
   return l.filter((m) => !feindlich(m)).length * 2 >= l.length;
 };
+/** Führt der Weg an einem Ort vorbei, bevor etwas genommen oder eingeschlossen wird, für das die Aussicht gilt? */
+export function umgeht(x: Pick<Zielplan, "ziel" | "etappen" | "umgang">): boolean {
+  for (const z of [x.ziel, ...x.etappen]) {
+    if (x.umgang[z] === UMGEHEN) return true;
+    if (x.umgang[z] === EINSCHLIESSEN) return false;
+  }
+  return false;
+}
 /** Orte, durch die der Weg führt, dazu die Zellen eines Rings um das erste Ziel, falls es eingeschlossen wird. `weit` misst vom eigenen Abschnitt. */
 export function wegpunkte(
   nb: ArrayLike<number>,

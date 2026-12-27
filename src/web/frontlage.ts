@@ -266,6 +266,8 @@ export function planVon(
   modus: Modus | null,
   zeichen: Planzeichen[] = [],
   lage: Bewegung = () => 0,
+  /** Planungsansicht: Farbe je Armeegruppe, leer für ausgeblendete */
+  farbe: (armee: number) => string = (id) => farbeVonArmee(s.a, id),
 ): Eingabe {
   const { a } = s;
   const e: Eingabe = { streifen: [], linien: [], griffe: [], fronten: [], zeichen };
@@ -273,13 +275,13 @@ export function planVon(
   for (const f of Object.values(a.fronten))
     for (const id of f.armeen) {
       const x = a.armeen[id];
-      if (!x || (x.auftrag !== "front" && x.auftrag !== "linie")) continue;
+      if (!x || !farbe(id) || (x.auftrag !== "front" && x.auftrag !== "linie")) continue;
       const zellen = f.zellen.filter((_, i) => f.wer[i] === id);
       if (!zellen.length) continue;
       e.streifen.push({
         armee: id,
         name: phase(id) ? `${x.name}, Phase ${phase(id)}` : x.name,
-        farbe: farbeVonArmee(a, id),
+        farbe: farbe(id),
         zellen,
         gewaehlt: gewaehlt.has(id),
         gegen: (i) => feind(s, f.gegner, i),
@@ -289,8 +291,8 @@ export function planVon(
   for (const [n, l] of Object.entries(a.linien)) {
     const id = Number(n);
     const x = a.armeen[id];
-    if (!x) continue;
-    const gemeinsam = { farbe: farbeVonArmee(a, id), gewaehlt: gewaehlt.has(id) };
+    if (!x || !farbe(id)) continue;
+    const gemeinsam = { farbe: farbe(id), gewaehlt: gewaehlt.has(id) };
     const etappen = etappenVon(s, id);
     etappen.forEach(({ linie, genommen }, i) => {
       if (!linie) return;
@@ -334,11 +336,11 @@ function entwurf(s: Lagebild, m: Modus, e: Eingabe) {
     if (m.wahl) {
       const { zellen, gegner } = m.wahl;
       e.fronten.push({ zellen, gegen: (i) => feind(s, gegner, i), krieg: true, gewaehlt: true });
-      e.griffe = zellen.length > 1 ? [zellen[0] as number, zellen.at(-1) as number] : [];
+      e.griffe = zellen.length > 1 ? [zellen[0], zellen.at(-1)].map((zelle) => ({ zelle: zelle as number, art: "ende" })) : [];
     }
   } else if (m.art === "grenze") {
     const z = m.zelle ?? grenzeZwischen(s, ...m.armeen);
-    if (z >= 0) e.griffe = [z];
+    if (z >= 0) e.griffe = [{ zelle: z, art: "grenze", armeen: m.armeen }];
   } else if (m.art === "zeichnen") {
     const zellen = linieAus(s.k, m.zuege);
     const gilt = m.was === "rueckfall" ? beiUns(s, zellen) : beimGegner(s, zellen, m.armeen);

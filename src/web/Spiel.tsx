@@ -56,12 +56,38 @@ import {
 import { Kurzinfo, type Zeiger } from "./Kurzinfo.tsx";
 import { Lagebericht, useBesuch } from "./Lagebericht.tsx";
 import { Ort } from "./Ort.tsx";
+import { Planung } from "./Planung.tsx";
+import {
+  type Griff,
+  griffeVon,
+  gruppeFuer,
+  mitStaenden,
+  nachher,
+  nebenan,
+  planfarben,
+  plangruppen,
+  umgangszeichen,
+  ziehe,
+  type Zug,
+} from "./planung.ts";
+import { alsEins, planverlauf } from "./rueckgaengig.ts";
 import { Ruestung } from "./Ruestung.tsx";
 import { Frontkarte, Zeichenkarte } from "./Schlachtplan.tsx";
 import { schattierung, usePlanspiel } from "./planspiel.ts";
 import { gleich } from "./armeeleiste.ts";
 import { useKampfgruppen } from "./kampfgruppen.ts";
-import { armeenIm, brigadenIm, ebeneVon, handwahl, type Modus, nurLeiste, type Steuerung, type Tafel } from "./steuerung.ts";
+import {
+  armeenIm,
+  brigadenIm,
+  ebeneVon,
+  handwahl,
+  type Modus,
+  nurLeiste,
+  type Planungstafel,
+  type Steuerung,
+  type Tafel,
+} from "./steuerung.ts";
+import { schreibt } from "./Befehlszeile.tsx";
 import { Gruppenknoepfe, Kampfleiste, Marschkarte, marschiere, Truppenleiste, wunschVon } from "./Truppenleiste.tsx";
 import type { Marschwunsch } from "./truppenlage.ts";
 import { useRat } from "./Stab.tsx";
@@ -158,6 +184,12 @@ function frageText(m: Modus): string {
       return "Tippe auf das Meer, in dem sie den Auftrag ausführen sollen";
     case "hafen":
       return "Tippe auf einen Hafen in eigener oder verbündeter Hand";
+    case "versetzen":
+      return m.griff.art === "linie"
+        ? "Tippe, wohin die Mitte der Linie soll"
+        : m.griff.art === "grenze"
+          ? "Tippe auf die neue Grenze"
+          : "Tippe auf den neuen Ort";
     case "waehlen":
       return `Verbände antippen oder mit einem Finger einrahmen. Gewählt: ${m.ids.length}`;
   }
@@ -425,7 +457,8 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
   const zu = useCallback(() => setzeFenster(null), []);
   // Tafeln zum Luft- und Seekrieg bringen ihre Karte mit. Befehle an Bodentruppen brauchen die Truppen darauf.
   const eigene = ebeneVon(tafel, modus);
-  const ebene: Ebene = eigene ?? ((ebeneWahl === "luft" || ebeneWahl === "see") && modus ? "staaten" : ebeneWahl);
+  const plant = tafel?.art === "planung" ? tafel : null;
+  const ebene: Ebene = eigene ?? ((ebeneWahl === "luft" || ebeneWahl === "see") && (modus || plant) ? "staaten" : ebeneWahl);
   const k = da?.karte;
 
   const namen = a.spieler
@@ -469,17 +502,39 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     () => brigadenIm(tafel, modus, { armeen, truppen, operationen, partner }),
     [tafel, modus, armeen, truppen, operationen, partner],
   );
+  // ---------- Planungsansicht ----------
+  const [zug, setzeZug] = useState<Zug | null>(null);
+  const gefasst = useRef<Griff | null>(null);
+  const aus = plant?.aus;
+  const planung = !!plant;
+  const farben = useMemo(
+    () => (planung ? planfarben(plangruppen({ armeen, gruppen, truppen }), aus ?? NICHTS) : null),
+    [planung, aus, armeen, gruppen, truppen],
+  );
+  const farbe = useMemo(() => (farben ? (n: number) => farben.get(n) ?? "" : undefined), [farben]);
+  /** So sähen die Pläne nach dem Loslassen aus */
+  const geplant = useMemo(() => mitStaenden({ armeen, linien: a.linien }, zug?.staende ?? NICHTS), [armeen, a.linien, zug]);
+  const { fronten } = a;
+  const bild = useMemo(
+    () =>
+      k && seiten
+        ? { k, seiten, a: { besitz, armeen, fronten, linien: a.linien, bewegt, zeit, welt: politik, operationen, partner } }
+        : null,
+    [k, seiten, besitz, armeen, fronten, a.linien, bewegt, zeit, politik, operationen, partner],
+  );
+  const griffe = useMemo(() => (plant && bild && !modus ? griffeVon(bild, armeenIm(plant, null, bild.a)) : NICHTS), [plant, bild, modus]);
   const pfeile = useMemo(() => {
     const vorschau = modus?.art === "ziel" && modus.vorschau !== null ? { armeen: modus.armeen, zelle: modus.vorschau } : null;
     return k
       ? pfeileVon(
           k,
-          { truppen, armeen, linien: a.linien, fronten: a.fronten, operationen, partner, bewegt },
+          { truppen, armeen: geplant.armeen, linien: geplant.linien, fronten: a.fronten, operationen, partner, bewegt },
           new Set(armeenIm(tafel, modus, { armeen, operationen, partner })),
           vorschau,
+          farbe,
         )
       : [];
-  }, [k, truppen, armeen, a.linien, a.fronten, operationen, partner, bewegt, tafel, modus]);
+  }, [k, truppen, armeen, geplant, farbe, a.fronten, operationen, partner, bewegt, tafel, modus]);
   const offenesGefecht = tafel?.art === "gefecht" || tafel?.art === "kampf" || tafel?.art === "gefechte" ? (tafel.zelle ?? -1) : -1;
   const gefechte = useMemo(() => {
     if (!k) return [];
@@ -509,25 +564,35 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     () => (k && seiten && einzeln ? wegeVon(k, { truppen, wege: marsch, besitz }, seiten, wahl) : []),
     [k, seiten, einzeln, truppen, marsch, besitz, wahl],
   );
-  const { fronten, linien } = a;
-  const plan = useMemo(
-    () =>
-      k && seiten
-        ? planVon(
-            { k, a: { besitz, armeen, fronten, linien, operationen, partner, bewegt, zeit, welt: politik }, seiten },
-            new Set(armeenIm(tafel, modus, { armeen, operationen, partner })),
-            modus,
-            [
-              ...planzeichen({ k, a: { operationen } }, tafel, ebene),
-              ...(ebene === "luft" || ebene === "see"
-                ? []
-                : feuerzeichen(k, { armeen, zeit }, new Set(armeenIm(tafel, modus, { armeen, operationen, partner })), tafel)),
-            ],
-            bewegung,
-          )
-        : null,
-    [k, seiten, besitz, armeen, fronten, linien, operationen, partner, bewegt, bewegung, zeit, politik, tafel, modus, ebene],
-  );
+  const plan = useMemo(() => {
+    if (!bild) return null;
+    const s = { ...bild, a: { ...bild.a, ...geplant } };
+    const wer = new Set(armeenIm(tafel, modus, bild.a));
+    const vomBoden = ebene !== "luft" && ebene !== "see";
+    const e = planVon(
+      s,
+      wer,
+      modus,
+      [
+        ...planzeichen(s, tafel, ebene),
+        ...(vomBoden ? feuerzeichen(s.k, s.a, wer, tafel) : []),
+        ...(vomBoden ? umgangszeichen(s, farbe ?? ((n) => farbeVonArmee(s.a, n))) : []),
+      ],
+      bewegung,
+      farbe,
+    );
+    const ziel = tafel?.art === "planung" ? tafel.ziel : undefined;
+    if (griffe.length)
+      e.griffe = griffe.map((g) => ({
+        zelle: zug?.griff.schluessel === g.schluessel && !zug.grund ? zug.zelle : g.zelle,
+        art: g.art === "linie" && g.teil !== "mitte" ? "rand" : g.art,
+        gewaehlt: g.zelle === ziel && g.art !== "grenze",
+        // Beim Ziehen einer Linie stünden ihre anderen Griffe noch am alten Ort
+        weg: !!zug && nebenan(g, zug.griff),
+        ...(g.art === "grenze" ? { armeen: g.armeen } : {}),
+      }));
+    return e;
+  }, [bild, geplant, bewegung, tafel, modus, ebene, farbe, griffe, zug]);
   const versorgung = useMemo(
     () => (k && seiten && ebene === "nachschub" ? versorgungVon(k, { besitz, durchmarsch }, seiten) : null),
     [k, seiten, ebene, besitz, durchmarsch],
@@ -681,6 +746,60 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
       return welt.hinweis("Dort ist kein lohnendes Ziel bekannt. Wähle eine Stadt, einen Flughafen oder eine Bahnlinie.", false);
     oeffne(mitOrt(s, modus.tafel, ziel));
   };
+  // Jede Änderung am Plan lässt sich zurücknehmen, gleich in welcher Tafel sie geschah
+  const lagebild = useRef<{ k: Karte; seiten: Uint8Array } | null>(null);
+  lagebild.current = k && seiten ? { k, seiten } : null;
+  useEffect(() => {
+    planverlauf.leere();
+    return welt.bezeuge((aktion, vorher) => lagebild.current && planverlauf.merke({ ...lagebild.current, a: vorher }, aktion));
+  }, []);
+  const sucht = (b: number, l: number) => da?.globus.zelleBei(b, l) ?? null;
+  /** Führt aus, was ein gezogener Griff bedeutet, und hält das gewählte Ziel im Blick */
+  const versetze = async (x: Zug) => {
+    if (!(await alsEins(x.befehle))) return false;
+    setzeTafel((t) => {
+      if (t?.art !== "planung" || t.ziel === undefined) return t;
+      const wohin = nachher(x, t.ziel);
+      return wohin === undefined ? t : { ...t, ziel: wohin };
+    });
+    return true;
+  };
+  const plane = () => {
+    const l = plangruppen(a);
+    if (!mein || !l.length) return welt.hinweis("Es gibt keine Armeen, für die sich planen lässt.", false);
+    const gruppe = gruppeFuer(a, armeenIm(tafel, modus, a));
+    const x = k && ausschnitt(k, a, l.find((g) => g.id === gruppe)?.armeen ?? []);
+    oeffne({ art: "planung", gruppe });
+    if (x) zeige(x.zelle, x.hoehe);
+  };
+  /** Tipp auf die Karte in der Planungsansicht, solange keine Frage offen ist */
+  const tippePlan = (t: Planungstafel, { zelle, marke, gefecht, griff }: Tipp) => {
+    if (!k || !seiten) return;
+    const g = griff === null ? undefined : griffe[griff];
+    if (g?.art === "grenze") return setzeModus({ art: "versetzen", griff: g });
+    if (g) return setzeTafel({ ...t, ziel: g.art === "linie" ? (Object.values(g.linie.ziele)[0] as number) : g.zelle });
+    const andere = (armee: number | undefined) => {
+      const x = armee === undefined ? undefined : plangruppen(a).find((y) => y.armeen.includes(armee));
+      if (x && x.id !== t.gruppe) setzeTafel({ art: "planung", gruppe: x.id, aus: (t.aus ?? []).filter((y) => y !== x.id) });
+      return !!x;
+    };
+    if (marke?.seite === ICH && andere(truppen[marke.ids[0] as number]?.[T.armee])) return;
+    const ort = gefecht ?? marke?.zelle ?? zelle;
+    if (ort === null) return;
+    const wer = armeenIm(t, null, a);
+    const vorn = wer.filter((n) => armeen[n]?.auftrag === "front");
+    const wem = seiten[besitzVon(k, a, ort)];
+    if (wem === ICH || wem === FREUND) {
+      const f = Object.values(a.fronten).find((x) => x.zellen.includes(ort));
+      if (f && andere(f.wer[f.zellen.indexOf(ort)] || undefined)) return;
+      const { ziel, ...ohne } = t;
+      return setzeTafel(ohne);
+    }
+    if (vorn.length) return setzeModus({ art: "ziel", armeen: vorn, vorschau: ort });
+    const wahl = waehleFront({ k, a, seiten }, [ort]);
+    if (wahl) setzeModus({ art: "front", armeen: wer, wahl, dazu: true });
+    else welt.hinweis("Diese Gruppe steht an keiner Front. Gib ihr zuerst eine.", false);
+  };
   /** zeiger: mit der Maus gezeigt, dann stand die Vorschau schon am Mauszeiger */
   const antworte = async (zelle: number, zeiger = false) => {
     if (!modus || !k || !seiten || !s) return;
@@ -716,7 +835,7 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
         break;
       case "zange":
         ok = (await welt.tu({ typ: "plan.zange", armeen: modus.armeen, treff: zelle })).ok;
-        if (ok) oeffne({ art: "plan", armeen: modus.armeen });
+        if (ok && !plant) oeffne({ art: "plan", armeen: modus.armeen });
         break;
       case "marsch":
         if (modus.vorschau !== zelle && (!zeiger || modus.zusammen || modus.vorschau != null)) {
@@ -728,6 +847,12 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
         // Beim Anhängen von Wegpunkten folgt oft gleich der nächste
         if (modus.dann) return;
         break;
+      case "versetzen": {
+        const x = ziehe({ k, a, seiten }, modus.griff, zelle, sucht);
+        if (x.grund) return welt.hinweis(x.grund, false);
+        ok = await versetze(x);
+        break;
+      }
       case "luftzone": {
         const zone = k.zone[zelle] as number;
         const text = `Auftrag über ${k.zonen[zone]?.name}.`;
@@ -787,8 +912,10 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     }
     if (ok) setzeModus(null);
   };
-  const tippe = ({ zelle, marke, gefecht, kessel: kesselNr, platz, schiffe, seezone, dazu, zeiger }: Tipp) => {
+  const tippe = (t: Tipp) => {
+    const { zelle, marke, gefecht, kessel: kesselNr, platz, schiffe, seezone, dazu, zeiger } = t;
     setzeEbenenAuf(false);
+    if (plant && !modus) return tippePlan(plant, t);
     const unsere = marke?.seite === ICH ? marke.ids : [];
     if (modus?.art === "waehlen") {
       if (!unsere.length) return;
@@ -901,7 +1028,24 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     } else if (modus?.art === "grenze") void antworte(zellen.at(-1) as number);
   };
   const greife = (nr: number, zelle: number, fertig: boolean) => {
-    if (!k || !seiten || zelle < 0) return;
+    if (!k || !seiten) return;
+    if (plant && !modus) {
+      // Zwischendurch kann eine neue Stunde die Griffe neu ordnen: Es gilt der, der zuerst gefasst war
+      const g = gefasst.current ?? griffe[nr];
+      gefasst.current = fertig ? null : (g ?? null);
+      if (!g || zelle < 0) return setzeZug(null);
+      const x = zug?.griff === g && zug.zelle === zelle ? zug : ziehe({ k, a, seiten }, g, zelle, sucht);
+      if (!fertig) return setzeZug(x);
+      if (x.grund) welt.hinweis(x.grund, false);
+      if (x.grund || !x.befehle.length) return setzeZug(null);
+      setzeZug(x);
+      const kommt = welt.naechsterStand();
+      void versetze(x)
+        .then((ok) => (ok ? kommt : undefined))
+        .then(() => setzeZug(null));
+      return;
+    }
+    if (zelle < 0) return;
     if (modus?.art === "front" && modus.wahl) setzeModus({ ...modus, wahl: verschiebeEnde({ k, a, seiten }, modus.wahl, nr === 0, zelle) });
     else if (modus?.art === "grenze") {
       if (fertig) void antworte(zelle);
@@ -944,10 +1088,23 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
     if (modus) beende();
     else if (vergangen !== null) setzeVergangen(null);
     else if (ebenenAuf) setzeEbenenAuf(false);
-    else if (tafel) oeffne(null);
+    else if (plant?.ziel !== undefined) {
+      const { ziel, ...ohne } = plant;
+      setzeTafel(ohne);
+    } else if (tafel) oeffne(null);
+  };
+  const planeMitTaste = useRef(() => {});
+  planeMitTaste.current = () => {
+    if (fenster || modus || !mein) return;
+    if (plant) oeffne(null);
+    else plane();
   };
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
+      if (e.key.toUpperCase() === "P" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.defaultPrevented && !schreibt(e)) {
+        planeMitTaste.current();
+        e.preventDefault();
+      }
       if (e.key === "Escape" && !e.defaultPrevented && !(e.target as HTMLElement | null)?.closest?.("dialog")) zurueck.current();
     };
     addEventListener("keydown", f);
@@ -1044,6 +1201,7 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
       case "lage":
         return <Lagebericht s={x} />;
       case "armeen":
+      case "planung":
       case "truppen":
       case "kampf":
         return null;
@@ -1080,7 +1238,7 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
           see={see}
           ruhig={ruhig}
           links={offen && breit ? 384 : 0}
-          unten={offen && !breit ? Math.round(innerHeight * 0.46) : 0}
+          unten={offen && !breit ? Math.round(innerHeight * 0.46) : plant && !modus ? (breit ? 260 : Math.round(innerHeight * 0.4)) : 0}
           zielt={!!hand}
           tun={{ tippe, rechts, rahme, zeichne, griff: greife, zieheTruppen, schwebe: (x) => kurz.current?.zeige(x) }}
           fertig={setzeDa}
@@ -1144,7 +1302,8 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
       ) : (
         da && !mein && tafel === null && <p className="aufforderung">Tippe auf einen Staat und übernimm ihn</p>
       )}
-      {s && mein && (
+      {s && mein && plant && <Planung s={s} t={plant} zug={zug} ruht={!!modus} />}
+      {s && mein && !plant && (
         <div className={`unten${offen ? " verdeckt" : ""}${karteUnten ? " weicht" : ""}`}>
           <Armeeleiste
             s={s}
@@ -1157,7 +1316,16 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
                 <Kampfleiste key={tafel.zelle} s={s} zelle={tafel.zelle} />
               ) : null
             }
-            vorn={<Gefechtszaehler s={s} tafel={tafel} />}
+            vorn={
+              <>
+                <button type="button" className="planenknopf" aria-keyshortcuts="P" onClick={plane}>
+                  <Zeichen n="planen" />
+                  Planen
+                  <i className="taste">P</i>
+                </button>
+                <Gefechtszaehler s={s} tafel={tafel} />
+              </>
+            }
             neben={<Gruppenknoepfe s={s} ids={hand?.ids ?? []} gruppen={kampfgruppen} merke={merkeGruppe} />}
             zu={leisteZu}
             setzeZu={(x) => {
@@ -1218,47 +1386,49 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
           ))}
         </div>
       </div>
-      <nav className={`tafeln${offen ? " verdeckt" : ""}`} aria-label="Führung">
-        <button
-          type="button"
-          className="nur-schmal"
-          aria-expanded={ebenenAuf}
-          aria-controls="ebenen"
-          onClick={() => setzeEbenenAuf(!ebenenAuf)}
-        >
-          <Zeichen n="ebenen" />
-          Karte
-        </button>
-        {TAFELN.filter(([x]) => mein || x === "aussen").map(([x, n]) => {
-          // Am Handy ist kein Platz für zwei Einträge, dort schaltet die Tafel zwischen Luft und See um
-          if (x === "see" && !breit) return null;
-          const beide = x === "luft" && !breit;
-          const hier = !modus && (eigene === x || (beide && eigene === "see"));
-          const zahl = x === "meldungen" ? ungelesen : x === "aussen" ? angebote : x === "heer" ? rat.length : 0;
-          return (
-            <button
-              key={x}
-              type="button"
-              aria-pressed={tafel?.art === x || hier}
-              aria-label={
-                beide
-                  ? "Luft und See"
-                  : !zahl
-                    ? n
-                    : x === "heer"
-                      ? `${n}, ${zahl === 1 ? "1 Vorschlag" : `${zahl} Vorschläge`}`
-                      : `${n}, ${zahl} neu`
-              }
-              onClick={() => oeffne(tafel?.art === x ? null : { art: x })}
-            >
-              <Zeichen n={x} />
-              <span className="lang">{n}</span>
-              <span className="kurz">{x === "aussen" ? "Außen" : x === "meldungen" ? "Neues" : beide ? "Luft, See" : n}</span>
-              {zahl > 0 && <b className={x === "heer" ? "ziffern ruhig" : "ziffern"}>{zahl > 99 ? "99+" : zahl}</b>}
-            </button>
-          );
-        })}
-      </nav>
+      {!plant && (
+        <nav className={`tafeln${offen ? " verdeckt" : ""}`} aria-label="Führung">
+          <button
+            type="button"
+            className="nur-schmal"
+            aria-expanded={ebenenAuf}
+            aria-controls="ebenen"
+            onClick={() => setzeEbenenAuf(!ebenenAuf)}
+          >
+            <Zeichen n="ebenen" />
+            Karte
+          </button>
+          {TAFELN.filter(([x]) => mein || x === "aussen").map(([x, n]) => {
+            // Am Handy ist kein Platz für zwei Einträge, dort schaltet die Tafel zwischen Luft und See um
+            if (x === "see" && !breit) return null;
+            const beide = x === "luft" && !breit;
+            const hier = !modus && (eigene === x || (beide && eigene === "see"));
+            const zahl = x === "meldungen" ? ungelesen : x === "aussen" ? angebote : x === "heer" ? rat.length : 0;
+            return (
+              <button
+                key={x}
+                type="button"
+                aria-pressed={tafel?.art === x || hier}
+                aria-label={
+                  beide
+                    ? "Luft und See"
+                    : !zahl
+                      ? n
+                      : x === "heer"
+                        ? `${n}, ${zahl === 1 ? "1 Vorschlag" : `${zahl} Vorschläge`}`
+                        : `${n}, ${zahl} neu`
+                }
+                onClick={() => oeffne(tafel?.art === x ? null : { art: x })}
+              >
+                <Zeichen n={x} />
+                <span className="lang">{n}</span>
+                <span className="kurz">{x === "aussen" ? "Außen" : x === "meldungen" ? "Neues" : beide ? "Luft, See" : n}</span>
+                {zahl > 0 && <b className={x === "heer" ? "ziffern ruhig" : "ziffern"}>{zahl > 99 ? "99+" : zahl}</b>}
+              </button>
+            );
+          })}
+        </nav>
+      )}
       {breit && (
         <div className="zoom">
           <button
@@ -1301,7 +1471,10 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
           armeen={modus.armeen}
           zelle={modus.vorschau}
           see={!!modus.see}
-          fertig={(voll) => setzeModus(voll ? null : { ...modus, vorschau: null })}
+          fertig={(voll) => {
+            setzeModus(voll || plant ? null : { ...modus, vorschau: null });
+            if (plant && modus.vorschau !== null) setzeTafel({ ...plant, ziel: modus.vorschau });
+          }}
         />
       )}
       {s && modus?.art === "front" && <Frontkarte s={s} m={modus} setze={setzeModus} />}

@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from "react";
 import { spiel } from "../../spiel.config.ts";
 import type { Karte } from "../shared/karte.ts";
+import { NEHMEN, UMGANG } from "../shared/umgang.ts";
 import { ENDE, geltend, type Vorgabe } from "../shared/vorgaben.ts";
 import { AUSGEFALLEN, E_SCHLAG, P_BEFEHL, P_STUNDEN, P_ZIELE } from "../shared/operationen.ts";
 import type { Ansicht, ArmeeSicht, Operationssicht, Partnersicht } from "../sim/index.ts";
@@ -43,6 +44,8 @@ interface Planbild {
       art: number;
       ziele: number[];
       linien: string;
+      /** Orte, die eingeschlossen oder umgangen werden */
+      umgang: [ort: string, wie: number][];
       /** Was für das Gefecht gilt, eigene Vorgabe oder die der Gruppe */
       vorgabe: Vorgabe | null;
     }
@@ -112,6 +115,7 @@ export function planbild(k: Karte, o: Operationssicht, a: Planlage): Planbild {
       linien: Object.values(linien)
         .map((l) => l.join())
         .join("/"),
+      umgang: Object.entries(x.umgang).map(([z, u]) => [wo(k, Number(z)), u]),
     };
   }
   return { phasen: o.phasen.map((p) => ({ beginn: p.beginn, armeen: p.armeen })), armeen, einsaetze };
@@ -243,6 +247,10 @@ export function unterschiede(alt: Planbild, neu: Planbild): string[] {
     if (x.haltung !== y.haltung) l.push(`${y.name}: Haltung ${HALTUNG[y.haltung]}, vorher ${HALTUNG[x.haltung]}.`);
     if (x.art !== y.art) l.push(`${y.name}: Angriffsart ${ART[y.art]}, vorher ${ART[x.art]}.`);
     if (x.ziele.join() !== y.ziele.join() || x.linien !== y.linien) l.push(`${y.name} hat andere Ziele.`);
+    for (const ort of new Set([...x.umgang, ...y.umgang].map(([o]) => o))) {
+      const [vorher, nun] = [x, y].map((q) => q.umgang.find(([o]) => o === ort)?.[1] ?? NEHMEN) as [number, number];
+      if (vorher !== nun) l.push(`${y.name}: ${ort} ${UMGANG[nun]?.name.toLowerCase()}, vorher ${UMGANG[vorher]?.name.toLowerCase()}.`);
+    }
   }
   for (const [n, x] of Object.entries(alt.armeen)) if (!neu.armeen[Number(n)]) l.push(`${x.name} ist nicht mehr dabei.`);
   for (const [n, y] of Object.entries(neu.einsaetze)) {

@@ -28,7 +28,7 @@ function waehle(s: Steuerung, da: readonly number[], ids: number[], dazu: boolea
   } else s.oeffne({ art: "armeen", ids });
 }
 
-function tue(s: Steuerung, b: Befehl) {
+export function tue(s: Steuerung, b: Befehl) {
   const { armeen } = b;
   if (b.grund !== undefined) return welt.hinweis(b.grund, false);
   switch (b.art) {

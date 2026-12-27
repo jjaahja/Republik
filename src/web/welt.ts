@@ -49,6 +49,24 @@ class Welt {
   private offen = new Map<string, { roh: string; fertig: (r: { ok: boolean; text: string | null }) => void }>();
   private hinweisNr = 0;
 
+  /** Erfährt von jedem gelungenen Befehl, zusammen mit der Ansicht davor */
+  private zeugen = new Set<(aktion: Aktion, vorher: Ansicht) => void>();
+  bezeuge = (f: (aktion: Aktion, vorher: Ansicht) => void) => {
+    this.zeugen.add(f);
+    return () => void this.zeugen.delete(f);
+  };
+  /** Wartet auf die nächste Ansicht. Sie kommt gleich nach der Antwort auf einen Befehl, höchstens eine halbe Sekunde lang. */
+  naechsterStand = () =>
+    new Promise<void>((fertig) => {
+      const { a } = this.lage;
+      const ende = () => {
+        clearTimeout(t);
+        aus();
+        fertig();
+      };
+      const t = setTimeout(ende, 500);
+      const aus = this.abonniere(() => this.lage.a !== a && ende());
+    });
   abonniere = (f: () => void) => {
     this.hoerer.add(f);
     return () => this.hoerer.delete(f);
@@ -185,7 +203,9 @@ class Welt {
     });
   }
   async tu(aktion: Aktion, erfolg?: string) {
+    const vorher = this.lage.a;
     const r = await this.schicke({ t: "aktion", aktion });
+    if (r.ok && vorher) for (const f of this.zeugen) f(aktion, vorher);
     const text = r.text ?? erfolg;
     if (r.ok && text) this.hinweis(text);
     return r;

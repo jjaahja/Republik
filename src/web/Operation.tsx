@@ -29,12 +29,13 @@ export function useAussicht(
   armeen: readonly number[],
   ziele: readonly number[],
   linie?: readonly number[] | null,
+  umgang?: Readonly<Record<string, number>>,
 ): Aussicht | null {
   const { a, k, seiten } = s;
   const x = a.armeen[armeen[0] as number];
   // biome-ignore lint/correctness/useExhaustiveDependencies: Die Truppen ändern sich stündlich, die Aussicht genügt einmal am Tag
   return useMemo(
-    () => aussichtVon(s, armeen, ziele, linie),
+    () => aussichtVon(s, armeen, ziele, linie, umgang),
     [
       k,
       a.besitz,
@@ -43,6 +44,7 @@ export function useAussicht(
       armeen.join(),
       ziele.join(),
       linie?.join(),
+      JSON.stringify(umgang ?? x?.umgang),
       x?.art,
       x?.haltung,
       x?.plan,

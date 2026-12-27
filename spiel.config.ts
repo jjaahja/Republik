@@ -443,6 +443,7 @@ export const spiel = {
       entschlossen: 0.16,
       durchbruch: -0.4,
       breit: 0,
+      umgeht: -1.4, //                  Vorbei an einem Ort mit Vorgabe „umgehen“, geeicht mit scripts/umgang.ts
     },
     /**
      * Zuschlag für gezeichnete Linien: Grundwert, Länge der Linie, Übermacht über die Gegner auf der Linie, Länge des Wegs,

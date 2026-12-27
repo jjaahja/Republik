@@ -8,6 +8,7 @@ import { T } from "../sim/sichtfelder.ts";
 import type { Besuch } from "./besuch.ts";
 import type { Entwurf } from "./einsatzlage.ts";
 import type { Marschwunsch } from "./truppenlage.ts";
+import type { Griff } from "./planung.ts";
 import type { Vorschlag } from "./vorschlaege.ts";
 
 export type Tafel =
@@ -29,6 +30,7 @@ export type Tafel =
   /** Artillerie auf eine Stelle zusammenziehen, diese Armeen sind vorausgewählt */
   | { art: "feuer"; zelle: number; armeen: number[] }
   | { art: "plan"; armeen: number[] }
+  | Planungstafel
   | { art: "heer" }
   /** Operation in Phasen, eine davon aufgeklappt */
   | { art: "operation"; id: number; phase?: number }
@@ -54,6 +56,18 @@ export type Tafel =
   | { art: "meldungen" }
   /** Was seit dem letzten Besuch geschah */
   | { art: "lage" };
+/** Planungsansicht über der freien Karte */
+export interface Planungstafel {
+  art: "planung";
+  /** Aktive Gruppe, siehe Plangruppe */
+  gruppe: number;
+  /** Nur diese Armeen der Gruppe, leer: alle */
+  nur?: number[];
+  /** Ausgeblendete Gruppen */
+  aus?: number[];
+  /** Angetipptes Ziel */
+  ziel?: number;
+}
 export interface Einsatztafel {
   art: "einsatz";
   operation: number;
@@ -94,7 +108,9 @@ export type Modus =
   | { art: "regionen" }
   /** Seezone für diese Flotten */
   | { art: "seezone"; ids: number[]; auftrag: number }
-  | { art: "hafen"; ids: number[] };
+  | { art: "hafen"; ids: number[] }
+  /** Planungsansicht: Der nächste Tipp versetzt, was an diesem Griff hängt */
+  | { art: "versetzen"; griff: Griff };
 
 const LUFT = ["luftzone", "flugplatz", "abwehr", "schlagziel", "luft", "zone", "geschwader", "batterie", "schlag"];
 const SEE = ["seezone", "hafen", "see", "flotte"];
@@ -124,14 +140,21 @@ export interface Steuerung {
   zeigeSee: (zone: number) => void;
 }
 /** Zu diesen Tafeln gehört nur eine Leiste am unteren Rand, die Karte bleibt frei */
-export const nurLeiste = (t: Tafel | null) => t?.art === "armeen" || t?.art === "truppen" || t?.art === "kampf";
+export const nurLeiste = (t: Tafel | null) => t?.art === "armeen" || t?.art === "truppen" || t?.art === "kampf" || t?.art === "planung";
 /** Von Hand gewählte Brigaden, die es noch gibt */
 export const handwahl = (tafel: Tafel | null, a: Pick<Ansicht, "truppen">): number[] =>
   tafel?.art === "auswahl" || tafel?.art === "truppen" ? tafel.ids.filter((n) => a.truppen[n]) : [];
 /** Eigene Armeen, um die es gerade geht */
 export function armeenIm(tafel: Tafel | null, modus: Modus | null, a: Pick<Ansicht, "armeen" | "operationen" | "partner">): number[] {
   if (modus && "armeen" in modus) return modus.armeen;
-  if (modus || !tafel) return [];
+  if ((modus && modus.art !== "versetzen") || !tafel) return [];
+  if (tafel.art === "planung") {
+    const alle = Object.entries(a.armeen).flatMap(([n, x]) =>
+      (tafel.gruppe < 0 ? Number(n) === -tafel.gruppe : tafel.gruppe > 0 && x.gruppe === tafel.gruppe) ? [Number(n)] : [],
+    );
+    const nur = alle.filter((n) => tafel.nur?.includes(n));
+    return nur.length ? nur : alle;
+  }
   if (tafel.art === "armee") return tafel.id ? [tafel.id] : [];
   if (tafel.art === "armeen") return tafel.ids.filter((n) => a.armeen[n]);
   if (tafel.art === "plan" || tafel.art === "feuer") return tafel.armeen;

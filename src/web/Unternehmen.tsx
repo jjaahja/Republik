@@ -62,7 +62,7 @@ export function einsatzVon(a: Pick<Ansicht, "operationen">, armee: number): { id
 const tage = (h: number) => (h < 1.5 ? "1 Stunde" : h < 36 ? `${Math.round(h)} Stunden` : `${Math.round(h / 24)} Tage`);
 const armeen = (n: number) => (n === 1 ? "1 Armee" : `${n} Armeen`);
 /** Unsere Rolle: Wir führen sie, sind eingeladen oder machen mit */
-function rolle(s: Steuerung, o: Operationssicht): "fuehrt" | "eingeladen" | "dabei" {
+export function rolle(s: Steuerung, o: Operationssicht): "fuehrt" | "eingeladen" | "dabei" {
   const ich = staatNr(s.k, s.a.ich.staat);
   return o.staat === ich ? "fuehrt" : o.gaeste.some((g) => g[0] === ich && g[1]) ? "dabei" : "eingeladen";
 }
@@ -87,7 +87,7 @@ function oeffneEinsatz(s: Steuerung, operation: number, phase: number, e: Einsat
 }
 /** Eigene Armee oder die eines Verbündeten */
 const einheit = (a: Ansicht, n: number) => a.armeen[n] ?? a.partner[n];
-function stand(o: Operationssicht, jetzt: number): string {
+export function stand(o: Operationssicht, jetzt: number): string {
   if (!offen(o)) return "Beendet";
   if (o.halt >= 0) return "Angehalten";
   if (o.seit < 0) return "In Planung";
@@ -281,7 +281,6 @@ export function OperationsTafel({ s, id, phase }: { s: Steuerung; id: number; ph
           o={o}
           nr={nr}
           auf={phase === nr}
-          begonnen={begonnen}
           fuehrt={fuehrt}
         />
       ))}
@@ -409,7 +408,7 @@ function Verbuendete({ s, id, o }: { s: Steuerung; id: number; o: Operationssich
     </section>
   );
 }
-function Steuern({ id, o, begonnen }: { id: number; o: Operationssicht; begonnen: boolean }) {
+export function Steuern({ id, o, begonnen }: { id: number; o: Operationssicht; begonnen: boolean }) {
   const [spaeter, setze] = useState(0);
   if (o.seit >= 0 && o.halt < 0)
     return (
@@ -441,11 +440,56 @@ function Steuern({ id, o, begonnen }: { id: number; o: Operationssicht; begonnen
   );
 }
 
-function Phasenteil(p: { s: Steuerung; id: number; o: Operationssicht; nr: number; auf: boolean; begonnen: boolean; fuehrt: boolean }) {
-  const { s, id, o, nr, auf, begonnen, fuehrt } = p;
+/** Wann eine Phase beginnt */
+export function Beginn({ id, o, nr }: { id: number; o: Operationssicht; nr: number }) {
+  const [art, wert] = o.phasen[nr]?.beginn ?? [P_START, 0];
+  const setze = (beginn: [number, number]) => welt.tu({ typ: "operation.beginn", operation: id, phase: nr, beginn });
+  return (
+    <>
+      <Auswahlfeld
+        name="Beginnt"
+        wert={art}
+        werte={[
+          [P_START, "nach dem Start"],
+          [P_STUNDEN, `nach Phase ${nr}`],
+          [P_ZIELE, "wenn Ziele genommen sind"],
+          [P_BEFEHL, "auf meinen Befehl"],
+        ]}
+        setze={(n) => setze([n, n === P_ZIELE ? spiel.operation.zieleVorgabe : n === P_BEFEHL ? 0 : 24])}
+      />
+      {art === P_ZIELE ? (
+        <Zaehler name={`Ziele von Phase ${nr}`} wert={wert} min={10} max={100} schritt={10} einheit="%" setze={(n) => setze([art, n])} />
+      ) : (
+        art !== P_BEFEHL && (
+          <Zaehler name="Abstand" wert={wert} min={0} max={720} schritt={6} einheit="Std." setze={(n) => setze([art, n])} />
+        )
+      )}
+    </>
+  );
+}
+/** Eine laufende Operation: nur diese Phase beginnen, weiterführen oder anhalten */
+export function Phasenbefehl({ s, id, o, nr }: { s: Steuerung; id: number; o: Operationssicht; nr: number }) {
+  const { a } = s;
+  const x = o.phasen[nr];
+  if (!x || rolle(s, o) !== "fuehrt" || o.halt >= 0 || o.seit < 0 || o.seit > a.zeit.stunde) return null;
+  const da = x.armeen.flatMap((n) => einheit(a, n) ?? []);
+  const tu = (los: boolean) => welt.tu({ typ: "operation.phase", operation: id, phase: nr, los });
+  return (
+    <>
+      {da.some((y) => hatPlan(y) && !laeuft(y)) && (
+        <Knopf art="haupt" tu={() => tu(true)}>
+          {x.ab < 0 ? "Jetzt beginnen" : "Weiter angreifen"}
+        </Knopf>
+      )}
+      {da.some(laeuft) && <Knopf tu={() => tu(false)}>Phase anhalten</Knopf>}
+    </>
+  );
+}
+
+function Phasenteil(p: { s: Steuerung; id: number; o: Operationssicht; nr: number; auf: boolean; fuehrt: boolean }) {
+  const { s, id, o, nr, auf, fuehrt } = p;
   const { a } = s;
   const x = o.phasen[nr] as Operationssicht["phasen"][number];
-  const [art, wert] = x.beginn;
   const da = x.armeen.flatMap((n) => einheit(a, n) ?? []);
   const eigene = x.armeen.filter((n) => a.armeen[n]);
   // Zurück vom Einsatz oder aus dem Heer: gleich bei der gewählten Phase, ohne weiche Bewegung
@@ -455,8 +499,6 @@ function Phasenteil(p: { s: Steuerung; id: number; o: Operationssicht; nr: numbe
     if (zuerst.current) ref.current?.scrollIntoView({ block: "start" });
   }, []);
   const los = da.some(laeuft);
-  const kann = da.some((y) => hatPlan(y) && !laeuft(y));
-  const setze = (beginn: [number, number]) => welt.tu({ typ: "operation.beginn", operation: id, phase: nr, beginn });
   const lage =
     x.ab < 0
       ? wartet(nr, x.beginn)
@@ -483,36 +525,7 @@ function Phasenteil(p: { s: Steuerung; id: number; o: Operationssicht; nr: numbe
       </button>
       {auf && (
         <>
-          {fuehrt && nr > 0 && x.ab < 0 && (
-            <>
-              <Auswahlfeld
-                name="Beginnt"
-                wert={art}
-                werte={[
-                  [P_START, "nach dem Start"],
-                  [P_STUNDEN, `nach Phase ${nr}`],
-                  [P_ZIELE, "wenn Ziele genommen sind"],
-                  [P_BEFEHL, "auf meinen Befehl"],
-                ]}
-                setze={(n) => setze([n, n === P_ZIELE ? spiel.operation.zieleVorgabe : n === P_BEFEHL ? 0 : 24])}
-              />
-              {art === P_ZIELE ? (
-                <Zaehler
-                  name={`Ziele von Phase ${nr}`}
-                  wert={wert}
-                  min={10}
-                  max={100}
-                  schritt={10}
-                  einheit="%"
-                  setze={(n) => setze([art, n])}
-                />
-              ) : (
-                art !== P_BEFEHL && (
-                  <Zaehler name="Abstand" wert={wert} min={0} max={720} schritt={6} einheit="Std." setze={(n) => setze([art, n])} />
-                )
-              )}
-            </>
-          )}
+          {fuehrt && nr > 0 && x.ab < 0 && <Beginn id={id} o={o} nr={nr} />}
           <ul className="armeen">
             {x.armeen.map((n) => {
               const y = a.armeen[n];
@@ -552,14 +565,7 @@ function Phasenteil(p: { s: Steuerung; id: number; o: Operationssicht; nr: numbe
           <Einsatzliste s={s} id={id} o={o} nr={nr} />
           <div className="reihe">
             {eigene.length > 0 && <Knopf tu={() => s.oeffne({ art: "plan", armeen: eigene })}>Ziele und Art festlegen</Knopf>}
-            {fuehrt && begonnen && o.halt < 0 && kann && (
-              <Knopf art="haupt" tu={() => welt.tu({ typ: "operation.phase", operation: id, phase: nr, los: true })}>
-                {x.ab < 0 ? "Jetzt beginnen" : "Weiter angreifen"}
-              </Knopf>
-            )}
-            {fuehrt && begonnen && o.halt < 0 && los && (
-              <Knopf tu={() => welt.tu({ typ: "operation.phase", operation: id, phase: nr, los: false })}>Phase anhalten</Knopf>
-            )}
+            <Phasenbefehl s={s} id={id} o={o} nr={nr} />
           </div>
         </>
       )}
@@ -624,7 +630,7 @@ function Einsatzliste({ s, id, o, nr }: { s: Steuerung; id: number; o: Operation
 // ---------- Zeitleiste ----------
 
 const FANG = 6;
-function Leiste({ s, id, o }: { s: Steuerung; id: number; o: Operationssicht }) {
+export function Leiste({ s, id, o }: { s: Steuerung; id: number; o: Operationssicht }) {
   const { a, k, seiten } = s;
   const [neu, setzeNeu] = useState<Verschiebung | null>(null);
   const alle = o.phasen.flatMap((p) => p.armeen);

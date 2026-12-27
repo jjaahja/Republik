@@ -1,6 +1,6 @@
 /** Aussicht eines Angriffs aus Sicht eines Staats. Rechnet wie die Oberfläche und kennt nicht mehr als sie. */
 import { type Angreifer, type Aussicht, aussicht } from "../shared/aussicht.ts";
-import { wegpunkte } from "../shared/umgang.ts";
+import { umgeht, wegpunkte } from "../shared/umgang.ts";
 import { ohneZellen } from "./netz.ts";
 import { meidet } from "./operation.ts";
 import { FEIND, type Lage } from "./lage.ts";
@@ -23,6 +23,7 @@ interface Annahme {
   haltung: number;
   art: number;
   linie?: readonly number[];
+  umgeht?: boolean;
 }
 /** Einzelnes Ziel, fertig vorbereitet. Leer, wenn kein Landweg hinführt. */
 export const aussichtFuer = (l: Lage, a: Armee, ziel: number, feind: ReadonlyMap<number, number>) =>
@@ -43,7 +44,7 @@ export function aussichtPlan(l: Lage, a: Armee): Aussicht | undefined {
     if (erstes === undefined) return undefined;
     const streifen = ring.length ? ring : (a.linien[erstes] ?? []);
     return ohneZellen(l.gebiet(a.staat, "angriff"), zu, () =>
-      aussichtAuf(l, a, streifen.length ? [erstes] : ziele, gemeldet(l, a.staat), { ...a, linie: streifen }),
+      aussichtAuf(l, a, streifen.length ? [erstes] : ziele, gemeldet(l, a.staat), { ...a, linie: streifen, umgeht: umgeht(a) }),
     );
   }
   const linie = a.linien[a.ziel];
@@ -91,6 +92,7 @@ function aussichtAuf(
     haltung: annahme.haltung,
     art: annahme.art,
     linie: annahme.linie ?? [],
+    umgeht: !!annahme.umgeht,
     guete: gueteBekannt(l, a.staat, a.staat),
     gueteFeind: gueteBekannt(l, a.staat, l.z.besitz[ziel] as number),
     km,

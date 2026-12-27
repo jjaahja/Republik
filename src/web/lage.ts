@@ -1,4 +1,5 @@
 /** Übersetzt die eigene Sicht in das, was Karte und Tafeln brauchen. Reine Funktionen ohne React. */
+import { UMGEHEN } from "../shared/umgang.ts";
 import { phaseVon } from "../shared/operationen.ts";
 import { spiel } from "../../spiel.config.ts";
 import { erfahrungsstufe } from "../shared/angriffsweise.ts";
@@ -162,11 +163,13 @@ export function pfeileVon(
   a: Pick<Ansicht, "truppen" | "armeen" | "linien" | "fronten" | "operationen" | "partner"> & Partial<Pick<Ansicht, "bewegt">>,
   gewaehlt: ReadonlySet<number>,
   vorschau: { armeen: readonly number[]; zelle: number } | null,
+  /** Planungsansicht: Farbe je Armeegruppe, leer für ausgeblendete */
+  farbe?: (armee: number) => string,
 ): Pfeil[] {
   const orte = new Map<number, Rgb[]>();
   for (const t of Object.values(a.truppen)) {
     const n = t[T.armee] as number;
-    if (!n || t[T.lage] === 2 || ((a.armeen[n]?.ziel ?? -1) < 0 && !vorschau?.armeen.includes(n))) continue;
+    if (!n || t[T.lage] === 2 || farbe?.(n) === "" || ((a.armeen[n]?.ziel ?? -1) < 0 && !vorschau?.armeen.includes(n))) continue;
     orte.set(n, [...(orte.get(n) ?? []), stelle(k, t[T.ort] as number)]);
   }
   // Pläne von Verbündeten in gemeinsamen Operationen, vom Ankerpunkt ihrer Armee aus
@@ -192,7 +195,9 @@ export function pfeileVon(
     const phase = phaseVon(a.operationen, n);
     // Bei einer Angriffslinie zeigt der Pfeil auf die Mitte des eigenen Streifens
     const streifen = (z: number) => a.linien[n]?.linien[z];
-    const ziele = zieleVon(x);
+    // Umgangene Orte bekommen keinen Pfeil, der Weg führt daran vorbei
+    const alle = zieleVon(x);
+    const ziele = alle.filter((z) => x.umgang[z] !== UMGEHEN);
     const spitze = (z: number) => {
       const l = streifen(z);
       return stelle(k, l?.[Math.floor(l.length / 2)] ?? z);
@@ -244,6 +249,8 @@ export function pfeileVon(
         fremd: false,
         weit: i ? 0 : weit,
         zahl: 1,
+        ...(alle.length > ziele.length ? { nummer: alle.indexOf(z) + 1 } : {}),
+        ...(farbe ? { farbe: farbe(n) } : {}),
       });
       von = p;
     }

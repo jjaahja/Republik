@@ -104,6 +104,7 @@ import {
   zeichneSchild,
   zeichneSpur,
   zeichneStreifen,
+  zeichneStufe,
 } from "./planbild.ts";
 import { KUGEL, LINIEN, ZELLEN } from "./shader.ts";
 import {
@@ -146,6 +147,8 @@ export interface Tipp {
   dazu: boolean;
   /** Mit Alt-Taste */
   alt: boolean;
+  /** Nummer des Griffs, der getroffen ist */
+  griff: number | null;
   /** Mit der Maus gezeigt. Finger und Tastatur haben vorher keine Vorschau gesehen. */
   zeiger: boolean;
 }
@@ -157,7 +160,7 @@ export interface Bedienung {
   rahme: (ids: number[]) => void;
   /** Mit einem Finger gezeichnete Spur, Zelle für Zelle */
   zeichne: (zellen: number[]) => void;
-  /** Ein Griff wird gezogen. fertig: Der Finger ist wieder oben */
+  /** Ein Griff wird gezogen. fertig: Der Finger ist wieder oben. Zelle -1: abgebrochen */
   griff: (nr: number, zelle: number, fertig: boolean) => void;
   /** Der Mauszeiger ruht auf einem Zeichen, null: auf keinem mehr. Beim Zielen auch auf leerem Land. */
   schwebe: (x: Schwebe | null) => void;
@@ -292,8 +295,10 @@ export class Globus {
   /** Ein Finger zeichnet statt die Karte zu drehen */
   zeichenModus = false;
   private spur: { orte: Rgb[]; zellen: number[] } | null = null;
+  /** Mit dem Finger bedient, dann sind Griffe größer */
+  private finger = matchMedia("(pointer: coarse)").matches;
   private griff: { nr: number; zelle: number } | null = null;
-  private plan: Planform = { streifen: [], linien: [], griffe: [], fronten: [], zeichen: [] };
+  private plan: Planform = { streifen: [], linien: [], griffe: [], stufen: [], fronten: [], zeichen: [] };
   private recht: Record<string, number> = {};
   private rechtsAb: { x: number; y: number; weit: number } | null = null;
   private pfeile: Pfeil[] = [];
@@ -996,6 +1001,7 @@ export class Globus {
       dazu,
       alt: e.altKey,
       zeiger: e.pointerType === "mouse",
+      griff: this.griffBei(x, y, e.pointerType !== "mouse")?.nr ?? null,
     };
   }
   /** Wohin ein Befehl an dieser Stelle ginge: Zeichen stehen auf kleinem Maßstab neben ihrer Zelle, gemeint ist, was sie zeigen */
@@ -1070,9 +1076,12 @@ export class Globus {
           this.zielModus && this.zeiger.size === 1 && !this.rahmen ? this.markeBei(p.x, p.y, e.pointerType === "mouse" ? 2 : 8) : null;
         if (this.zieht) this.tun.zieheTruppen(null, true);
         this.zieht = schild?.gewaehlt ? { zelle: -1 } : null;
-        const allein = this.zeiger.size === 1 && this.zeichenModus;
-        this.griff = allein ? this.griffBei(p.x, p.y) : null;
-        this.spur = allein && !this.griff ? { orte: [], zellen: [] } : null;
+        // Kommt ein zweiter Finger dazu, bleibt der gezogene Griff, wo er war
+        if (this.griff) this.tun.griff(this.griff.nr, -1, true);
+        const allein = this.zeiger.size === 1;
+        this.griff = allein && !this.rahmen ? this.griffBei(p.x, p.y, e.pointerType !== "mouse") : null;
+        if (this.griff) this.zieht = null;
+        this.spur = allein && this.zeichenModus && !this.griff ? { orte: [], zellen: [] } : null;
         if (this.spur) this.spure(p);
         this.flug = null;
         this.schwung = null;
@@ -1158,7 +1167,7 @@ export class Globus {
         const o = ort(e);
         this.tun.zieheTruppen(e.type === "pointerup" ? this.gemeint(o.x, o.y, 2) : null, true);
       } else if (griff) {
-        this.tun.griff(griff.nr, griff.zelle, true);
+        this.tun.griff(griff.nr, e.type === "pointerup" ? griff.zelle : -1, true);
       } else if (spur) {
         this.male();
         // Mit dem zweiten Finger wird aus dem Zeichnen ein Verschieben
@@ -1226,13 +1235,15 @@ export class Globus {
     const wo = ort ?? (ziel >= 0 ? p : null);
     this.tun.schwebe(wo ? { x: wo.x, y: wo.y, marke: m, gefecht: z?.g ?? null, zelle: ziel } : null);
   }
-  private griffBei(x: number, y: number): { nr: number; zelle: number } | null {
+  private griffBei(x: number, y: number, finger: boolean): { nr: number; zelle: number } | null {
     let best: { nr: number; zelle: number } | null = null;
+    // Freie Griffe liegen oft dicht beieinander und neben Zeichen, die man auch antippen will
+    const frei = finger ? GRIFFWEITE : 19;
     let min = GRIFFWEITE;
-    this.plan.griffe.forEach((p, nr) => {
+    this.plan.griffe.forEach(({ e, p }, nr) => {
       const o = this.sicher(p);
       const d = o ? Math.hypot(o.x - x, o.y - y) : Infinity;
-      if (d < min) {
+      if (d < min && (d < frei || e.art === "ende" || e.art === "grenze")) {
         min = d;
         best = { nr, zelle: -1 };
       }
@@ -1445,6 +1456,7 @@ export class Globus {
     for (const f of this.kessel) if (this.aufsicht(f.mitte) > 0.05) zeichneKesselflaeche(s, f, this.sicher);
     const { plan } = this;
     if (km > 0.03) for (const f of plan.streifen) zeichneStreifen(s, f, this.sicher, km > 0.3 ? 1 : km > 0.1 ? 0.8 : 0.55);
+    for (const f of plan.stufen) zeichneStufe(s, f, this.sicher);
     for (const f of plan.fronten) zeichneFront(s, f, this.sicher);
     if (km > 0.05 && !plan.fronten.length) this.zeichneSchuebe();
     for (const f of plan.linien) zeichneLinie(s, f, this.sicher);
@@ -1482,7 +1494,13 @@ export class Globus {
       if (p.zaehlt) {
         const quer =
           [0, 26, -26].find((d) => !aufPunkt(nach.x - ((nach.y - von.y) / (l || 1)) * d, nach.y + ((nach.x - von.x) / (l || 1)) * d)) ?? 0;
-        zeichneEtappe(s, nach.x - ((nach.y - von.y) / (l || 1)) * quer, nach.y + ((nach.x - von.x) / (l || 1)) * quer, p.nr, p.gewaehlt);
+        zeichneEtappe(
+          s,
+          nach.x - ((nach.y - von.y) / (l || 1)) * quer,
+          nach.y + ((nach.x - von.x) / (l || 1)) * quer,
+          p.nummer ?? p.nr,
+          p.gewaehlt,
+        );
       }
       if (p.phase && l > 44) {
         const t = [0.5, 0.36, 0.64, 0.24].find((t) => !aufPunkt(von.x + (nach.x - von.x) * t, von.y + (nach.y - von.y) * t)) ?? 0.5;
@@ -1492,9 +1510,9 @@ export class Globus {
     this.zeichneEinsaetze(km, null);
     if (km > 0.1) this.beschildere();
     if (this.spur && this.zug.weit > 6) zeichneSpur(s, this.spur.orte.map(this.sicher));
-    plan.griffe.forEach((p, nr) => {
-      const o = this.sicher(p);
-      if (o) zeichneGriff(s, o.x, o.y, this.griff?.nr === nr);
+    plan.griffe.forEach(({ e, p }, nr) => {
+      const o = e.weg ? null : this.sicher(p);
+      if (o) zeichneGriff(s, o.x, o.y, this.griff?.nr === nr, e, this.finger);
     });
     const r = this.rahmen;
     if (r) {
@@ -1552,6 +1570,7 @@ export class Globus {
     ];
     const schilder = [
       ...this.einsatzschilder(),
+      ...this.plan.stufen.map((f) => ({ p: f.mitte, text: f.e.text, farbe: "#0b2a39", wahl: true })),
       ...this.plan.linien.filter((f) => f.e.text).map((f) => ({ p: f.mitte, text: f.e.text, farbe: f.e.farbe, wahl: f.e.gewaehlt })),
       ...this.plan.streifen.map((f) => ({ p: f.mitte, text: f.e.name, farbe: f.e.farbe, wahl: f.e.gewaehlt })),
     ];

@@ -331,7 +331,9 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
         if (!landet && x.art === LANDUNG && a.art !== undefined && ziele.length)
           throw new Spielfehler("Weise der Armee zuerst einen Frontabschnitt zu.");
       }
-      for (const x of alle) if (a.umgang) pruefeUmgang(l, x, a.ziele ?? [x.ziel, ...x.etappen], a.umgang);
+      for (const x of alle)
+        if (a.umgang)
+          pruefeUmgang(l, a.ziele && a.ziele[0] !== x.ziel ? { ...x, zange: 0 } : x, a.ziele ?? [x.ziel, ...x.etappen], a.umgang);
       if (a.start?.[0] === NACH_ARMEE) {
         const auf = armee(l, ich, a.start[2]);
         const neu = new Set(alle.map((x) => x.id));
