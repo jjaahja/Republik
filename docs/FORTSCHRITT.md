@@ -33,9 +33,9 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | Schwäche | Vorher | Jetzt |
 | --- | --- | --- |
 | Absturz am Spielabend | bis 20 Sekunden zurück | höchstens rund 2 Sekunden, im Servertest geprüft, auch mit Befehlen dazwischen und mit einem Fehler mitten in der Stunde |
-| 50 Staaten im Krieg | langsamste Stunde 28 bis 30 ms | BELASTUNG |
+| 50 Staaten im Krieg | langsamste Stunde 28 bis 30 ms | langsamste Stunde rund 25 ms (24,6 und 25,2 in zwei Läufen), 99 von 100 unter 21 ms. Das Ziel ist damit gerade so erreicht |
 | Aussicht für Angriffslinien um 60 % | 59 % gezeigt, 46 bis 48 % gelungen, wenige Fälle | 60 % gezeigt, 61 % gelungen, 103 frische Fälle |
-| Bergkarabach | 168 bis 224 schwere Geräte, Band ab 200 | KARABACH |
+| Bergkarabach | 168 bis 224 schwere Geräte, Band ab 200 | 306 bis 365, im Band |
 | Falkland | Sieg teils nach dem Band | 36 von 40 Läufen in der belegten Zeit, versenkte Schiffe in allen 40 |
 | Kesselausbruch | streute unter das Band | 44 bis 57 % entkommen, zehn von zehn frischen Läufen im Band |
 | Eingreifreserve | 2 von 10 Läufen daneben | 19 von 20 frischen Läufen im Band |
@@ -51,11 +51,24 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 - Zerschlagene Brigaden im Kessel hielten aus, bis alle gefangen waren, statt sich in kleinen Gruppen durchzuschlagen
 - Die russische Flotte fuhr immer wieder in dieselben Raketen. Jetzt meidet der Flottenstab Seegebiete, in denen Schiffe sanken
 
-**Bleibt offen:** Bei Falkland dauert jeder zehnte Lauf zu lange, wenn eine Brigade auf See verloren geht. Bei Orten mit rund 75 % Aussicht gelingen nur 62 % der Angriffe.
+**Bleibt offen:** Bei Falkland dauert jeder zehnte Lauf zu lange, wenn eine Brigade auf See verloren geht. Bei Orten mit rund 75 % Aussicht gelingen nur 62 % der Angriffe, und Orte im Hinterland zeigt „Lohnt es?“ zu günstig.
 
-SZENARIENTEIL
+**Prüfungen auf frischen Startwerten**
 
-**Tests:** TESTZAHL
+| Was | Ergebnis |
+| --- | --- |
+| Alle 22 Szenarien, je drei Startwerte | zwei Werte neben dem Band: einmal ein britisches Schiff statt mindestens zwei, einmal 42 statt höchstens 40 % Kapitulationen. Über 16 weitere Startwerte sind es 34 % |
+| Dauertest, 40 Partien über je ein Jahr | kein Atomschlag, keine Drohung |
+| Aussicht für Orte, 2.520 Angriffe | bei 50 bis 70 % im Mittel 60 % gezeigt, 59 % gelungen |
+| Vorschau für Brigaden, 2.031 Angriffe | 14,1 % gezeigt, 14,4 % gelungen |
+| „Lohnt es?“ an der Front, 367 Angriffe | 24,7 % gezeigt, 25,6 % gelungen |
+| „Lohnt es?“ im Hinterland, 299 Angriffe | weiter zu günstig: 19,1 % gezeigt, 12,0 % gelungen |
+| Planspiel, 168 Operationen | Fehlermaß 0,065 gegen 0,071 bei der einfachen Aussicht |
+| Rechenzeit mit 5, 20 und 50 Staaten, 99 von 100 Stunden | unter 11, 17 und 21 ms |
+
+Alle Startwerte, Ursachen und geänderten Werte stehen in `REALISMUS.md`.
+
+**Tests:** 398 für Regeln und Karte (vorher 407: elf für die entfernten KI-Fähigkeiten fielen weg, zwei kamen dazu), 23 für den Server, 62 Browserschritte bei 360 und 1280 px.
 
 ## Phase 19: Ergebnis
 
@@ -548,7 +561,7 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **Langer Krieg:** Der späte Einbruch der ukrainischen Front aus Phase 6 trat in Phase 7 mit acht Startwerten nicht mehr auf (1 bis 3 Zellen in einem Jahr). Ob er ganz verschwunden ist, lässt sich aus acht Läufen nicht sagen.
 - **Werte neben dem Band:** Falkland dauert in 4 von 40 Läufen zu lange, die Eingreifreserve half in 1 von 20 Läufen kaum (`REALISMUS.md`).
 - **Schluss einer Partie durch Atomkrieg** ist mit gestellten Spielständen und in Regeltests geprüft, nicht in einer Runde mit echten Menschen.
-- **Sehr große Weltkriege:** BELASTUNG2
+- **Sehr große Weltkriege:** Mit 50 kriegführenden Staaten braucht die langsamste Stunde rund 25 ms, genau an der Grenze. Wie das auf Cloudflare aussieht, zeigt erst ein Deploy.
 - **Apps** liefen noch auf keinem echten Handy, keinem Windows- und keinem Mac-Rechner.
 - Umstrittene Gebiete außer der Ukraine sind nicht einzeln geprüft (`DATEN.md`).
 - 50 gleichzeitige Verbindungen sind nur im Test auf einem Rechner geprüft, nicht über das Internet.

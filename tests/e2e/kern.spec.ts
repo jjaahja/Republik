@@ -87,14 +87,14 @@ const zeigt = (p: Page, name: string) =>
   expect(
     p.getByRole("radiogroup", { name: "Kartenebene", includeHidden: true }).getByRole("radio", { name, exact: true, includeHidden: true }),
   ).toHaveAttribute("aria-checked", "true");
-/** Ort eines eigenen Schilds nahe dieser Stelle. Die Auskunft am Mauszeiger verrät, ob dort eins steht. */
-async function findeSchild(p: Page, x: number, y: number): Promise<[number, number]> {
+/** Ort eines eigenen Schilds nahe dieser Stelle. Die Auskunft am Mauszeiger verrät, ob dort eins steht. Was in „ohne“ steht, zählt nicht. */
+async function findeSchild(p: Page, x: number, y: number, ohne: string[] = []): Promise<[number, number]> {
   for (let r = 0; r < 90; r += 14)
     for (let w = 0; w < (r ? 12 : 1); w++) {
       const o: [number, number] = [x + r * Math.cos((w * Math.PI) / 6), y + r * Math.sin((w * Math.PI) / 6)];
       await p.mouse.move(...o);
       const text = await p.getByRole("tooltip").allInnerTexts();
-      if (/^(.* Armee|\d+ Armeen|Ohne Armee)[^\n]* bei /.test(text[0] ?? "")) return o;
+      if (/^(.* Armee|\d+ Armeen|Ohne Armee)[^\n]* bei /.test(text[0] ?? "") && !ohne.includes(text[0] ?? "")) return o;
     }
   throw new Error("kein eigenes Schild zu sehen");
 }
@@ -495,16 +495,22 @@ test("Brigaden auf der Karte führen: Kampfgruppe, Vorschau, gemeinsam angreifen
   await expect(befehl("Stopp")).toHaveAttribute("aria-disabled", "true");
   await befehl("General").click();
   await expect(befehl("General")).toHaveAttribute("aria-disabled", "true");
-  // Noch einmal dieselbe Gruppe fährt hin, ihr Schild steht dann in der Mitte. Von dort lässt es sich ziehen.
-  await gruppe.click();
-  await anna.waitForTimeout(1500);
+  // Noch einmal dieselbe Gruppe fährt hin, ihr Schild steht dann nahe der Mitte. Von dort lässt es sich ziehen.
+  // Andere Schilde daneben gehören nicht zur Auswahl, sie bewegen nur die Karte. Losgelassen wird auf freiem Gelände.
   const { width: b, height: h } = anna.viewportSize() ?? { width: 0, height: 0 };
-  const schild = await findeSchild(anna, b / 2, h / 2);
-  await anna.mouse.move(...schild);
-  await anna.mouse.down();
-  await anna.mouse.move(schild[0] - 60, schild[1] - 20, { steps: 6 });
-  await anna.mouse.move(schild[0] - 90, schild[1] - 30, { steps: 4 });
   const hinweis = anna.getByRole("tooltip");
+  const fremd: string[] = [];
+  for (let zieht = false; !zieht; ) {
+    await gruppe.click();
+    await anna.waitForTimeout(1500);
+    const schild = await findeSchild(anna, b / 2, h / 2, fremd);
+    fremd.push(await hinweis.innerText());
+    await anna.mouse.down();
+    await anna.mouse.move(schild[0] - 15, schild[1] + 40, { steps: 6 });
+    await anna.mouse.move(schild[0] - 25, schild[1] + 70, { steps: 4 });
+    zieht = /^(Angriff auf|Marsch nach) /.test((await hinweis.allInnerTexts())[0] ?? "");
+    if (!zieht) await anna.mouse.up();
+  }
   await expect(hinweis).toContainText(/^(Angriff auf|Marsch nach) /);
   await bild(anna, "10-ziehen");
   await anna.mouse.up();

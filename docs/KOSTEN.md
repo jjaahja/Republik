@@ -27,6 +27,7 @@ Statische Dateien wie Karte und Bilder zählen nicht als Worker-Anfragen.
   Mit Eskalation (Phase 6), wieder im Wechsel und ohne Störungen der Maschine: 5 Staaten unter 18 ms (vorher 17), 20 Staaten unter 21 bis 24 ms (vorher 21), 50 Staaten unter 33 ms (vorher 32). Mit den Störungen dieser Maschine waren es 24, 36 bis 38 und 58 ms.
   Mit vertieftem Landkrieg (Phase 7), Mittel aus drei Durchläufen im Wechsel: 5 Staaten unter 16 ms (vorher 16), 20 Staaten unter 21 ms (vorher 20), 50 Staaten unter 26 ms (vorher 26).
   Nach Phase 10, Mittel aus zwei Durchläufen im Wechsel und ohne Störungen der Maschine: 20 Staaten unter 15 ms (vorher 17), 50 Staaten unter 20 ms (vorher 23).
+  Nach Phase 20, zwei Durchläufe ohne Störungen der Maschine: 5 Staaten unter 11 ms, 20 Staaten unter 17 ms, 50 Staaten unter 21 ms, die langsamste Stunde mit 50 Staaten bei 25 ms. Mit den Störungen dieser Maschine liegen 99 % der Ticks bei 19, 24 und 26 ms.
 - **Zustand:** In der Dauerwelt wird er nach jedem Tick in einer gebündelten Zeile gesichert, am Spielabend alle 20 Sekunden. Dazwischen notiert der Spielabend alle 2 Sekunden die erreichte Spielstunde (`zeit.abendNotizSekunden`), eine Zeile je Notiz. Das sind 1.800 Zeilen je Stunde und 7.200 an einem Abend von vier Stunden, dazu rund 2.000 für die ganzen Sicherungen, also etwa ein Zehntel des Tageslimits.
 - **Nachrichten:** Je Tick gehen im Schnitt rund 12 KB an jeden Spieler. Ausgehende Nachrichten sind frei.
 - **Geteilte Limits:** Alle Limits gelten pro Cloudflare-Konto, nicht pro Projekt.
