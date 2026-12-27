@@ -74,14 +74,22 @@ describe("Armeeleiste", () => {
     const { z, r, id } = front();
     for (const armee of id) tu(z, r, { typ: "armee.ziel", armee, ziel: haupt("UKR") });
     tu(z, r, { typ: "angriff.start", armeen: [...id], in: 0 });
-    lauf(z, 48);
-    const s = bild(z, r);
-    const m = gefechteJeArmee(s.a);
-    expect(m.size).toBeGreaterThan(0);
-    const da = new Set([...m.values()].flatMap((l) => l.map(([zelle]) => zelle)));
-    // Jedes eigene Gefecht findet mindestens eine Armee, sonst fehlt es in der Leiste
-    const eigene = Object.keys(s.a.gefechte).map(Number);
-    expect(eigene.filter((x) => da.has(x)).length / eigene.length).toBeGreaterThan(0.9);
+    lauf(z, 24);
+    let s = bild(z, r);
+    let m = gefechteJeArmee(s.a);
+    let [gefunden, alle] = [0, 0];
+    for (let t = 0; t < 8; t++) {
+      lauf(z, 24);
+      s = bild(z, r);
+      m = gefechteJeArmee(s.a);
+      const da = new Set([...m.values()].flatMap((l) => l.map(([zelle]) => zelle)));
+      const eigene = Object.keys(s.a.gefechte).map(Number);
+      gefunden += eigene.filter((x) => da.has(x)).length;
+      alle += eigene.length;
+    }
+    // Eigene Gefechte finden ihre Armee, sonst fehlen sie in der Leiste. Nur ein gerade abgebrochenes hat keine mehr.
+    expect(alle).toBeGreaterThan(5);
+    expect(gefunden / alle).toBeGreaterThan(0.85);
     for (const x of karten(s).flatMap((g) => g.armeen)) {
       expect(x.gefechte).toBe(m.get(x.id)?.length ?? 0);
       expect(x.stand).toBeLessThanOrEqual(100);

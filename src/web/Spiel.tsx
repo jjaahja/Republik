@@ -170,7 +170,7 @@ function frageText(m: Modus): string {
     case "luftzone":
       return "Tippe auf die Luftzone. Der Kreis zeigt, wie weit sie fliegen.";
     case "flugplatz":
-      return "Tippe auf einen Flugplatz in eigener oder verbündeter Hand";
+      return `Tippe auf einen Flugplatz${m.hub ? " oder eine Stadt" : ""} in eigener oder verbündeter Hand`;
     case "abwehr":
       return `Tippe auf den Ort, den ${m.zahl === 1 ? "die Batterie" : `die ${m.zahl} Batterien`} schützen ${m.zahl === 1 ? "soll" : "sollen"}`;
     case "schlagziel":
@@ -890,7 +890,7 @@ function Drin({ l, a: echt, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & 
       }
       case "flugplatz": {
         const plaetze = seiten.reduce<number[]>(
-          (l, x, i) => (x === ICH || x === FREUND ? l.concat(flugplaetzeVon({ k, a, seiten }, i)) : l),
+          (l, x, i) => (x === ICH || x === FREUND ? l.concat(flugplaetzeVon({ k, a, seiten }, i, modus.hub)) : l),
           [],
         );
         ok = (await welt.tu({ typ: "luft.verlegen", geschwader: modus.ids.slice(0, 200), ort: naechster(k, zelle, plaetze) })).ok;

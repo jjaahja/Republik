@@ -110,7 +110,8 @@ export type Modus =
   | { art: "waehlen"; ids: number[] }
   /** Zone für diese Geschwader */
   | { art: "luftzone"; ids: number[]; auftrag: number }
-  | { art: "flugplatz"; ids: number[] }
+  /** `hub`: nur Hubschrauber, die auch in Städten landen */
+  | { art: "flugplatz"; ids: number[]; hub: boolean }
   /** Batterien verlegen (stellung) oder aus dem Lager aufstellen (typ: 0 mittel, 1 weit) */
   | { art: "abwehr"; stellung: number; typ: number; zahl: number }
   | { art: "schlagziel" }

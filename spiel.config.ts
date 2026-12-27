@@ -241,6 +241,8 @@ export const spiel = {
     verlustGeschuetze: 0.0012, //       durch Gegenfeuer je Stunde und feindlichem Geschütz, erlaubt 0 bis 1 [sofort]
     angreiferOffen: 1, //             so viel verlustreicher ist der Angriff, erlaubt 0.5 bis 10 [sofort]
     deckungEingegraben: 0.5, //         Anteil der Verluste, den volle Stellungen verhindern, erlaubt 0 bis 0.95 [sofort]
+    deckungDrohnen: 1, //               so viel davon hilft auch gegen Frontdrohnen, erlaubt 0 bis 1 [sofort]
+    stosstruppOffen: 2, //            so viel dieser Deckung gibt auf, wer Angriffsbefehl hat und noch nicht im Gefecht steht, erlaubt 0 bis 3 [sofort]
     orgaJeStunde: 0.013, //             Verlust an Kampffähigkeit bei gleicher Stärke, erlaubt 0 bis 0.5 [sofort]
     orgaAngriff: 0.012, //               kostet jede Angriffsstunde zusätzlich, auch bei Erfolg, erlaubt 0 bis 0.5 [sofort]
     orgaErholung: 0.004, //             je Stunde Ruhe bei voller Versorgung, erlaubt 0 bis 0.5 [sofort]
@@ -332,7 +334,7 @@ export const spiel = {
     ueberlastAb: 0.3, //                ab dieser Auslastung aller Kanäle beginnt das, erlaubt 0 bis 5 [sofort]
     ueberlast: 0.7, //                  so stark sinkt die Trefferquote höchstens, wenn viel zugleich anfliegt, erlaubt 0 bis 1 [sofort]
     /** Reparatur je Tag in Prozentpunkten: Depot, Bahn, Flugplatz, Rüstungsbetriebe, Luftabwehr (ohne Wirkung), Hafen, Kraftwerke, Raffinerie */
-    reparatur: [5, 12, 15, 2, 0, 5, 0.4, 0.4], // erlaubt 0 bis 100 [sofort]
+    reparatur: [5, 12, 15, 2, 0, 5, 0.25, 0.4], // erlaubt 0 bis 100 [sofort]
     punkteJeBatterie: 5, //             Schadenspunkte, die eine Batterie zerstören, erlaubt 0.1 bis 1000 [sofort]
     lagerVerlust: 0.15, //               so viel vom Lagerbestand eines Depots geht bei völliger Zerstörung verloren, erlaubt 0 bis 1 [sofort]
     amBoden: 0.25, //                   so viele abgestellte Flugzeuge gehen bei völliger Zerstörung des Platzes verloren, erlaubt 0 bis 1 [sofort]
@@ -533,7 +535,7 @@ export const spiel = {
   },
   kessel: {
     aufgabeAb: 0.1, //                  unter diesem Vorrat beginnen Eingeschlossene aufzugeben, erlaubt 0 bis 1 [sofort]
-    aufgabeJeTag: 0.08, //              Wahrscheinlichkeit je Brigade und Tag bei mittlerer Güte, erlaubt 0 bis 1 [sofort]
+    aufgabeJeTag: 0.065, //              Wahrscheinlichkeit je Brigade und Tag bei mittlerer Güte, erlaubt 0 bis 1 [sofort]
     aufgabeStadt: 0.3, //               in einer Großstadt nur dieser Teil davon, erlaubt 0 bis 1 [sofort]
     ausbruchGeraet: 0.5, //             Teil der Fahrzeuge, Panzer und Geschütze, der beim Ausbruch zurückbleibt, erlaubt 0 bis 1 [sofort]
     ausbruchVerbrauch: 0.4, //          ohne Tross verbrauchen Ausbrechende nur diesen Teil des Nachschubs, erlaubt 0 bis 5 [sofort]
@@ -551,7 +553,7 @@ export const spiel = {
     ausbruchJeKm: 0.25, //              Umweg in Stunden, den jeder Kilometer zwischen Truppe und Tor zählt, erlaubt 0 bis 10 [sofort]
     ausbruchEnde: 0.4, //               Wahrscheinlichkeit je Tag, dass sich eine Brigade ohne jeden Vorrat beim Ausbruch auflöst, erlaubt 0 bis 1 [sofort]
     sickernKm: 150, //                  so nah an der eigenen Linie schlagen sich Reste zu Fuß durch, erlaubt 0 bis 1000 [sofort]
-    sickernAnteil: 0.75, //              so viele von ihnen kommen an, erlaubt 0 bis 1 [sofort]
+    sickernAnteil: 0.85, //              so viele von ihnen kommen an, erlaubt 0 bis 1 [sofort]
   },
   nachschub: {
     alleStunden: 6, //                  so oft wird Nachschub verteilt, erlaubt 1 bis 24 [sofort]
@@ -690,12 +692,12 @@ export const spiel = {
   rueckhalt: {
     grund: 75, //                       Rückhalt im Frieden, 0 bis 100 [sofort]
     startKrieg: 62, //                  Rückhalt in Staaten, die beim Start im Krieg sind, erlaubt 0 bis 100 [neue Partie]
-    muedigkeit: 0.012, //               Verlust an jedem Kriegstag, erlaubt 0 bis 5 [sofort]
-    verluste: 0.0016, //                Verlust je Gefallenem und Million Einwohner, erlaubt 0 bis 1 [sofort]
+    muedigkeit: 0.006, //               Verlust an jedem Kriegstag, erlaubt 0 bis 5 [sofort]
+    verluste: 0.0024, //                Verlust je Gefallenem und Million Einwohner, erlaubt 0 bis 1 [sofort]
     mangel: 0.03, //                    Verlust am Tag, wenn ein Rohstoff ganz fehlt oder der Strom ganz ausfällt, erlaubt 0 bis 5 [sofort]
     landVerlust: 0.6, //                Verlust je Prozent verlorener Wirtschaft im eigenen Land, erlaubt 0 bis 10 [sofort]
     landGewinn: 0.3, //                 Gewinn je Prozent dazugewonnener Wirtschaft, erlaubt 0 bis 10 [sofort]
-    verteidiger: 0.7, //                wer angegriffen wurde, ermüdet nur mit diesem Teil, erlaubt 0 bis 1 [sofort]
+    verteidiger: 0.9, //                wer angegriffen wurde, ermüdet nur mit diesem Teil, erlaubt 0 bis 1 [sofort]
     erholung: 0.08, //                  Punkte am Tag zurück zum Grundwert im Frieden, erlaubt 0 bis 10 [sofort]
     voll: 45, //                        darunter leiden Aushebung, Rüstung und Truppe, erlaubt 1 bis 100 [sofort]
     /** So viel fehlt bei Rückhalt 0: Rekruten, Rüstung, Kampfkraft */
@@ -787,6 +789,8 @@ export const spiel = {
     fernNachbau: [6, 0.8, 0.8], //      erlaubt 0 bis 100 [sofort]
     seeUebermacht: 1.4, //              geschätzte Übermacht, ab der eine Flotte vor feindliche Küsten geht, erlaubt 0.5 bis 20 [sofort]
     seeMeiden: 0.6, //                  unter diesem Verhältnis bleibt sie im Hafen, erlaubt 0 bis 5 [sofort]
+    seeRueckzugAb: 2, //                 sinken dort so viele eigene Schiffe, meidet sie das Seegebiet, erlaubt 1 bis 1000 [sofort]
+    seeRueckzugTage: 60, //              und zwar so lange, danach wagt sie sich wieder hin, erlaubt 0 bis 1000 [sofort]
     landet: true, //                    true = die KI plant auch Landungen an feindlichen Küsten [sofort]
     landungVorteil: 0.35, //            dafür nötiger Vorteil zur See vor der Küste, erlaubt -1 bis 1 [sofort]
     landungBrigaden: 3, //              dafür nötiger Platz auf Landungsschiffen in Brigaden, erlaubt 1 bis 50 [sofort]

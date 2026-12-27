@@ -73,12 +73,13 @@ export const himmelText = (x: number) =>
           ? "Der Gegner ist im Vorteil"
           : "Der Himmel gehört dem Gegner";
 
-/** Orte mit Flughafen, dazu Städte, wenn ein Staat keinen Flughafen hat */
-export function flugplaetzeVon({ k, a }: S, staat: number): number[] {
+/** Orte mit Flughafen, dazu Städte, wenn ein Staat keinen Flughafen hat oder nur Hubschrauber landen sollen */
+export function flugplaetzeVon({ k, a }: S, staat: number, auchStaedte = false): number[] {
   const mein = (i: number) => besitzVon(k, a, i) === staat;
   const l: number[] = [];
   for (let i = 0; i < k.n; i++) if ((k.anlagen[i] as number) & 2 && mein(i)) l.push(i);
-  return l.length ? l : depotsVon(k).filter(mein);
+  if (l.length && !auchStaedte) return l;
+  return [...new Set([...l, ...depotsVon(k).filter(mein)])];
 }
 /** Was beim Antippen gemeint war: der nächste passende Ort im Umkreis, sonst die Zelle selbst */
 export function naechster(k: Karte, zelle: number, orte: Iterable<number>, km = 70): number {

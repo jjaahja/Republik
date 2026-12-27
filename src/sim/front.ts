@@ -177,7 +177,33 @@ export function teileAuf(zellen: readonly number[], zahl: number, gewicht: (i: n
   return p;
 }
 
+/**
+ * Das letzte Feld je Armee. Meist ändert sich zwischen zwei Befehlen weder ihr Abschnitt noch das Land dazwischen, dann
+ * gilt es weiter. `feinde` nennt die feindlichen Zellen vor dem Abschnitt.
+ */
+const zielfelder = new WeakMap<Armee, { stand: number; quellen: number[]; zellen: number[]; feinde: number[]; f: Angriffsfeld }>();
+const dieselben = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 function zielfeld(l: Lage, a: Armee, zellen: number[]): Angriffsfeld {
+  if (Object.keys(a.umgang).length) return rechneZielfeld(l, a, zellen);
+  const { stand } = l.marschgebiet(a.staat, "angriff");
+  const nb = l.r.k.nachbarn;
+  const quellen = etappenzellen(a, a.ziel).filter((i) => l.darf(a.staat, i) === FEIND);
+  if (!quellen.length) quellen.push(a.ziel);
+  const abschnitt = [...zellen].sort((x, y) => x - y);
+  const feinde: number[] = [];
+  for (const i of abschnitt)
+    for (let e = i * 6; e < i * 6 + 6; e++) {
+      const m = nb[e] as number;
+      if (m !== KEIN_NACHBAR && l.darf(a.staat, m) === FEIND) feinde.push(m);
+    }
+  const alt = zielfelder.get(a);
+  if (alt?.stand === stand && dieselben(alt.zellen, abschnitt) && dieselben(alt.quellen, quellen) && dieselben(alt.feinde, feinde))
+    return alt.f;
+  const f = rechneZielfeld(l, a, zellen);
+  zielfelder.set(a, { stand, quellen, zellen: abschnitt, feinde, f });
+  return f;
+}
+function rechneZielfeld(l: Lage, a: Armee, zellen: number[]): Angriffsfeld {
   const { netz } = l.r;
   const feind = (i: number) => l.darf(a.staat, i) === FEIND;
   const zu = Object.keys(a.umgang).length ? meidet(l, a) : [];
@@ -480,7 +506,7 @@ function greifeAn(l: Lage, a: Armee, br: Brigade[], feld: Angriffsfeld) {
     else frei.set(b.ort, [b]);
   }
   const fesselt = a.art === FESSELN;
-  // Der Durchbruch hält einen schmalen Korridor, der breite Angriff nimmt, was sich bietet
+  // Der Durchbruch hält einen schmalen Korridor und nimmt daneben nur, was niemand verteidigt. Der breite Angriff nimmt, was sich bietet.
   const korridor = a.art === DURCHBRUCH ? feld.kuerzeste + c.angriff.korridorStunden * 10 : Infinity;
   const umweg = a.art === BREIT ? Infinity : 40;
   const verhaeltnis = fesselt
@@ -495,7 +521,7 @@ function greifeAn(l: Lage, a: Armee, br: Brigade[], feld: Angriffsfeld) {
     for (let e = i * 6; e < i * 6 + 6; e++) {
       const m = nb[e] as number;
       const d = m === KEIN_NACHBAR ? undefined : feld.dauer.get(m);
-      if (d === undefined || d > hier + umweg || d > korridor || l.darf(a.staat, m) !== FEIND) continue;
+      if (d === undefined || d > hier + umweg || l.darf(a.staat, m) !== FEIND || (d > korridor && l.feindIn(a.staat, m))) continue;
       const x = ziele.get(m);
       if (x) x.push(i);
       else ziele.set(m, [i]);

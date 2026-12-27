@@ -370,6 +370,32 @@ it("Spielstände von vor dem Seekrieg bekommen ihre Flotte und laufen ausgeglich
   expect(ausgeglichen(neu)).toBe(true);
   expect(sim.packe(sim.entpacke(sim.packe(neu)))).toBe(sim.packe(neu));
 });
+it("nach Verlusten meidet der Stab ein Seegebiet, bis genug Zeit vergangen ist", () => {
+  const { z } = front();
+  lauf(z, 24 * 3);
+  const draussen = () =>
+    new Set(
+      flotten(z, R).flatMap((f) =>
+        f.zone >= 0 && !istTauchflotte(f) && !f.hand ? [f.auftrag ? (f.ziel >= 0 ? f.ziel : f.zone) : -1] : [],
+      ),
+    );
+  const zonen = [...draussen()].filter((x) => x >= 0);
+  expect(zonen.length).toBeGreaterThan(0);
+  const melde = (stunde: number) => {
+    z.versenkungen = zonen.flatMap((zone) => [1, 2].map(() => [zone, stunde, R, 2, U] as [number, number, number, number, number]));
+  };
+  melde(z.stunde);
+  lauf(z, 24);
+  for (const zone of zonen) expect(draussen().has(zone)).toBe(false);
+  // Die Karte zeigt alte Verluste nicht mehr, der Stab kennt sie noch
+  melde(z.stunde - spiel.see.meldenStunden - 24);
+  lauf(z, 24);
+  for (const zone of zonen) expect(draussen().has(zone)).toBe(false);
+  z.versenkungen = [];
+  lauf(z, 48);
+  expect(zonen.some((zone) => draussen().has(zone))).toBe(true);
+}, 60_000);
+
 it("gleicher Startwert ergibt denselben Seekrieg, und die Bilanz geht jede Stunde auf", () => {
   const spiele = [1, 2].map(() => {
     const s = erstelleSim(spiel, karte, HEERE);

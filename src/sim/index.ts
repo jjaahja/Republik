@@ -146,7 +146,9 @@ export function erstelleSim(config: SpielConfig, karte: Karte, heere: Record<str
           r.netz.depots.filter((d) => l.darf(s, d) === OFFEN),
         ),
       );
-      z.versenkungen = z.versenkungen.filter((x) => t - x[1] < c.see.meldenStunden);
+      // Die Karte zeigt sie nur kurz, der Stab merkt sie sich länger
+      const merken = Math.max(c.see.meldenStunden, c.ki.seeRueckzugTage * 24);
+      z.versenkungen = z.versenkungen.filter((x) => t - x[1] < merken);
       z.bewegt = z.bewegt.filter((x) => t - x[1] < c.angriff.rueckblickStunden);
       kapitulationen(l);
       besatzungstag(l);

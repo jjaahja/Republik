@@ -6,6 +6,7 @@ import { istZiel, type Salve, starte, startplatz, WAFFEN } from "./fernwaffen.ts
 import { type Lage, OFFEN } from "./lage.ts";
 import { reicht } from "./luft.ts";
 import {
+  JET,
   BEREIT,
   DROHNE,
   type Geschwader,
@@ -102,9 +103,13 @@ export function luftbefehl(l: Lage, ich: number, st: StaatLage, a: Aktion): stri
     case "luft.verlegen": {
       const da = staffeln(l, ich, a.geschwader).filter((g) => g.ort !== a.ort);
       pruefeOrt(l, ich, a.ort);
-      if (!r.istFlugplatz[a.ort] && !(r.istDepot[a.ort] && !r.flugplaetze.some((i) => z.besitz[i] === ich)))
-        throw new Spielfehler("Dort ist kein Flugplatz.");
       if (!da.length) throw new Spielfehler("Die Geschwader sind schon dort.");
+      // Hubschrauber landen auch in Städten, Flugzeuge nur, wenn der Staat gar keinen Flugplatz hat
+      if (!r.istFlugplatz[a.ort]) {
+        if (!r.istDepot[a.ort]) throw new Spielfehler("Dort ist kein Flugplatz.");
+        if (da.some((g) => g.art === JET) && r.flugplaetze.some((i) => z.besitz[i] === ich))
+          throw new Spielfehler("Dort ist kein Flugplatz. Nur Hubschrauber landen auch in Städten.");
+      }
       for (const g of da) {
         g.ort = a.ort;
         g.bis = z.stunde + c.luft.verlegenStunden;

@@ -6,7 +6,7 @@ import { type Bildpfeil, buendle, type Pfeil, raeume } from "../../src/web/globu
 import { frontkanten } from "../../src/web/globus/netz.ts";
 import { type Gefechtszeichen, radius, sammle } from "../../src/web/globus/zeichen.ts";
 import { pfeileVon, seitenVon, verlusteJeArmee, wechselVon } from "../../src/web/lage.ts";
-import { front, haupt, karte, lauf, R, sim, tu } from "./hilfe.ts";
+import { front, haupt, karte, lauf, R, sim, tu, U } from "./hilfe.ts";
 
 const kampf = (angriff: number, stand: number) => {
   const g: number[] = [];
@@ -41,6 +41,8 @@ describe("Bewegung an der Front", () => {
 /** Ein Vormarsch, den die Karte zeigen muss, gesehen von beiden Seiten */
 const vormarsch = (() => {
   const { z, r, u, id } = front();
+  // Erschöpfte Verteidiger, sonst steht die Front wochenlang
+  for (const b of z.brigaden) if (b.staat === U) Object.assign(b, { orga: 0.2, grab: 0 });
   tu(z, r, { typ: "plan.setzen", armeen: [...id], ziele: [haupt("UKR")], haltung: 2 });
   tu(z, r, { typ: "angriff.start", armeen: [...id], in: 0 });
   for (let t = 0; t < 40 && z.bewegt.filter(([i]) => z.besitz[i] === R).length < 5; t++) lauf(z, 12);
