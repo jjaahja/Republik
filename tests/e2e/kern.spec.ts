@@ -853,17 +853,23 @@ test("Gefecht führen: Angriffsweise, Feuer hierher, Vorgaben setzen, Verlauf na
   await knopf(anna, /^Plan ausführen/).click();
   await tafel(anna, "Heer");
   const kampf = anna.locator(".treffer button").filter({ hasText: /Angriff/ });
+  const gefecht = anna.getByRole("complementary", { name: "Gefecht" });
+  const weisen = gefecht.locator(".weisen button");
   await expect(async () => {
     await tempo(anna, 4);
     await expect.poll(() => kampf.count(), { timeout: 30_000, intervals: [50] }).toBeGreaterThan(0);
     await tempo(anna, 0);
-    expect(await kampf.count()).toBeGreaterThan(0);
-  }).toPass({ timeout: 90_000 });
-  await kampf.first().click();
-  const gefecht = anna.getByRole("complementary", { name: "Gefecht" });
+    await kampf.first().click({ timeout: 2000 });
+    // War es schon entschieden, bis die Partie stand, gibt es hier nichts mehr zu wählen
+    await expect(weisen)
+      .toHaveCount(4, { timeout: 3000 })
+      .catch(async (e) => {
+        await tafel(anna, "Heer");
+        throw e;
+      });
+  }).toPass({ timeout: 120_000 });
   await expect(gefecht.getByRole("heading", { name: "Verlauf" })).toBeVisible();
   // Nur hier anders angreifen, dann wieder der General
-  const weisen = gefecht.locator(".weisen button");
   await expect(weisen).toHaveCount(4);
   await expect(gefecht.getByRole("button", { name: /^Stoßtrupps/ })).toHaveAttribute("aria-pressed", "true");
   await gefecht.getByRole("button", { name: /^Feuerwalze/ }).click();
