@@ -271,3 +271,12 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W155 | Die Restdauer eines Gefechts wird nicht angezeigt | Gemessen, eine Schätzung taugt nicht (14 % der Schwankung erklärt) |
 | W156 | Während des Rückblicks sind Truppen und Pläne ausgeblendet | Ihre früheren Orte kennt der Browser nicht, heutige Zeichen auf alter Karte wären falsch |
 | W157 | Bestätigung holt die Entwicklung nur für neue Pläne ein. Online stellen, Geld ausgeben und Daten löschen bleiben davon ausgenommen | Vorgabe des Auftraggebers vom 27.12.2026 |
+| W158 | Jedes Ziel trägt eine Vorgabe: nehmen, einschließen oder umgehen. Eingeschlossen ist ein Ort, wenn alle Nachbarzellen an Land genommen sind. Umgehen geht nur mit einem weiteren Ziel dahinter | So lässt sich sagen, was mit einer Stadt geschehen soll, ohne jede Armee von Hand zu führen |
+| W159 | Der Unterschied zwischen den Vorgaben ist klein (gemessen, siehe `REALISMUS.md`). Die KI nutzt sie deshalb nicht | Der Plan hatte mehr erwartet. Verstärkt wird nichts, damit die Vorgabe besser aussieht |
+| W160 | Ein Befehl setzt den ganzen Plan (`plan.stand`). Verschieben, Rückgängig und Varianten bauen darauf auf | Eine Prüfung auf dem Server statt vieler |
+| W161 | Ein verschobenes Ziel kostet Vorbereitung, je weiter, desto mehr. Auch Rückgängig bringt sie nicht ganz zurück | Sonst lohnte es sich, Ziele ständig hin und her zu schieben |
+| W162 | Griffe gibt es nur in der Planungsansicht und nur für die gewählte Gruppe | Sonst verschiebt man am Handy Pläne statt der Karte |
+| W163 | „Lohnt es?“ zeigt je Stück Front, wie oft dort binnen 30 Tagen ein Einbruch von rund 90 km gelingt. Ist nichts gemeldet, steht ein Fragezeichen dabei | Eine Farbe allein sagt zu wenig, und fehlende Aufklärung ist kein leeres Feld |
+| W164 | Brigaden, die noch weiter als 400 km von ihrer Armee entfernt sind, zählen für die Aussicht nicht mit (`aussicht.nahKm`) | Vorher war die Aussicht zu günstig, sobald ein großes Land noch aufmarschierte |
+| W165 | Eine Variante ist eine Kopie im Browser und ändert nur Ziele, Linien und Phasen. Sie läuft durch dieselben Regeln wie der echte Plan. Beide werden mit denselben Annahmen über den Gegner durchgespielt | Nur so sagt der Vergleich etwas über den Plan und nicht über Glück |
+| W166 | Wer eine Gruppe in Phase 2 stellt, bekommt Phase 1 aus allen übrigen Gruppen, die schon einen Plan haben und noch nicht angreifen | Der häufigste Fall braucht so einen Klick |

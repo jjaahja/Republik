@@ -35,6 +35,8 @@ export interface Planzeichen {
   ort: readonly [number, number];
   /** Fernschlag: Fadenkreuz am Ziel, sonst nur das Schild */
   ziel: boolean;
+  /** Das Schild steht neben dem Punkt und lässt ihn frei */
+  neben?: boolean;
   farbe: string;
   text: string;
   gewaehlt: boolean;

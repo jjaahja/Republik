@@ -146,8 +146,9 @@ export default function Einfuehrung(p: {
               <strong>Geschafft</strong>
             </header>
             <p>
-              Front, Angriffslinie, Nachschub und Frieden: Das ist der Kern. Unter „Heer“ schlägt dir der Stab vor, was als Nächstes
-              sinnvoll ist, und ein Fragezeichen erklärt jeden Begriff.
+              Front, Angriffslinie, Nachschub und Frieden: Das ist der Kern. Größere Angriffe mit mehreren Armeen planst du unter „Planen“
+              in der Leiste der Armeen. Unter „Heer“ schlägt dir der Stab vor, was als Nächstes sinnvoll ist, und ein Fragezeichen erklärt
+              jeden Begriff.
             </p>
             <div className="reihe">
               <Knopf art="haupt" tu={p.lehre.ende}>

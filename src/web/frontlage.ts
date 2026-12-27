@@ -228,7 +228,7 @@ export function etappenVon(s: Lagebild, id: number): Etappenstand[] {
   });
 }
 /** Farbe je Armee. Sie hängt an der Armee, nicht an ihrem Platz, damit sie beim Verschieben gleich bleibt. */
-export const ARMEEFARBEN = ["#5233c0", "#bd5600", "#8a2a9c", "#4c7a00", "#c42a6a", "#1f66d0"] as const;
+export const ARMEEFARBEN = ["#5233c0", "#bd5600", "#4c7a00", "#c42a6a", "#1f66d0", "#8a2a9c"] as const;
 export const farbeVonArmee = (a: Pick<Ansicht, "armeen">, id: number): string => {
   const i = Object.keys(a.armeen)
     .map(Number)

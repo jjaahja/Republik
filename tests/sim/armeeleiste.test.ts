@@ -47,7 +47,7 @@ describe("Armeeleiste", () => {
     tu(z, r, { typ: "armee.ziel", armee: a, ziel: haupt("UKR") });
     s = bild(z, r);
     expect(geht(s, [a])).toContain("start");
-    expect(tu(z, r, { typ: "angriff.start", armeen: [a], in: 0 })).toBe("Die Operation läuft.");
+    expect(tu(z, r, { typ: "angriff.start", armeen: [a], in: 0 })).toMatch(/greift an\.$/);
     s = bild(z, r);
     expect(geht(s, [a])).toContain("halt");
     expect(geht(s, [a])).not.toContain("start");

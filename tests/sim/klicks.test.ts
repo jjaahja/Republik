@@ -3,6 +3,7 @@ import { reihe } from "../../src/shared/abschnitt.ts";
 import { type Aktion, G, Spielfehler } from "../../src/sim/index.ts";
 import { HUB } from "../../src/sim/zustand.ts";
 import { seitenVon } from "../../src/web/lage.ts";
+import { standVon } from "../../src/web/planung.ts";
 import { vorschlaege } from "../../src/web/vorschlaege.ts";
 import { armeen, grenze, haupt, heer, karte, lauf, nachbarn, nr, partie, sim, tu } from "./hilfe.ts";
 
@@ -204,7 +205,7 @@ function linien(vielfaches: number, tage: number, basis = 0) {
  * Dasselbe als Operation in Phasen. Einmal geplant heißt: zwei Phasen mit je drei Etappen, danach kein Befehl mehr.
  * Eifrig heißt: ständig neue Ziele, andere Phasen und Phasen, die von Hand beginnen.
  */
-function phasen(vielfaches: number, tage: number, basis = 0, mitLuft = false) {
+function phasen(vielfaches: number, tage: number, basis = 0, mitLuft = false, mitStand = false) {
   const { z, ids } = partie(["TUR", "SYR"]);
   const [wir, sie] = [nr("TUR"), nr("SYR")];
   let befehle = 0;
@@ -251,7 +252,13 @@ function phasen(vielfaches: number, tage: number, basis = 0, mitLuft = false) {
     for (let r = t; basis && befehle < (basis * vielfaches * (t + 1)) / tage; r++) {
       const a = vorn[r % vorn.length] as (typeof vorn)[number];
       const ziel = ziele(a.anker)[r % 3];
-      if (ziel !== undefined) befiehl({ typ: "plan.setzen", armeen: [a.id], ziele: [ziel], art: r % 3, haltung: 2 });
+      if (mitStand) {
+        // Ganze Pläne schieben: jedes Mal andere Ziele und andere Vorgaben, wie beim Ziehen auf der Karte
+        const alt = standVon(sim.viewFor(z, ids[0] as string), a.id);
+        const l = ziele(a.anker).slice(r % 2, (r % 2) + 3);
+        if (alt && l.length)
+          befiehl({ typ: "plan.stand", staende: [{ ...alt, ziele: l, linien: [], umgang: [[l[0] as number, l[1] ? r % 3 : 0]] }] });
+      } else if (ziel !== undefined) befiehl({ typ: "plan.setzen", armeen: [a.id], ziele: [ziel], art: r % 3, haltung: 2 });
       befiehl({ typ: "operation.zuteilen", operation: op, armeen: [a.id], phase: r % 2 });
       befiehl({ typ: "operation.phase", operation: op, phase: r % 2, los: true });
       if (mitLuft) einsatz(r % 2, r);
@@ -269,6 +276,14 @@ it("eine Operation einmal planen und laufen lassen bringt mindestens halb so vie
   const ruhig = phasen(1, 16);
   const eifrig = phasen(10, 16, ruhig.befehle);
   expect(ruhig.verlauf.at(-1)).toBeGreaterThan(5);
+  expect(eifrig.befehle / eifrig.verlauf.length).toBeGreaterThanOrEqual((ruhig.befehle / ruhig.verlauf.length) * 7);
+  expect(eifrig.verlauf.length).toBeGreaterThanOrEqual(ruhig.verlauf.length / 2);
+  for (const [t, n] of eifrig.verlauf.entries()) if (t >= 3) expect(n).toBeLessThanOrEqual((ruhig.verlauf[t] ?? 100) * 2);
+}, 60_000);
+
+it("Pläne auf der Karte ständig zu verschieben bringt höchstens doppelten Erfolg", () => {
+  const ruhig = phasen(1, 16);
+  const eifrig = phasen(10, 16, ruhig.befehle, false, true);
   expect(eifrig.befehle / eifrig.verlauf.length).toBeGreaterThanOrEqual((ruhig.befehle / ruhig.verlauf.length) * 7);
   expect(eifrig.verlauf.length).toBeGreaterThanOrEqual(ruhig.verlauf.length / 2);
   for (const [t, n] of eifrig.verlauf.entries()) if (t >= 3) expect(n).toBeLessThanOrEqual((ruhig.verlauf[t] ?? 100) * 2);

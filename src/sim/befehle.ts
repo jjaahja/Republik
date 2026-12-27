@@ -397,7 +397,11 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
     case "angriff.start": {
       const dran = schlageLos(l, mehrere(l, ich, a.armeen), z.stunde + a.in);
       if (!dran.length) throw new Spielfehler("Keine dieser Armeen hat ein Angriffsziel.");
-      const text = a.in ? `Beginn in ${a.in} Stunden.` : "Die Operation läuft.";
+      const text = a.in
+        ? `Beginn in ${a.in} Stunden.`
+        : dran.length > 1
+          ? `${dran.length} Armeen greifen an.`
+          : `${dran[0]?.name} greift an.`;
       if (!dran.some((x) => x.art === LANDUNG)) return text;
       const platz = landungsplatz(l, ich);
       return `${text} ${platz ? `Je Welle setzen bis zu ${platz} Brigaden über.` : "Die Landung wartet, bis genug Landungsschiffe einsatzbereit sind."}`;

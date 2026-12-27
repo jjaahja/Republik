@@ -555,6 +555,129 @@ test("Armeegruppe über die Leiste führen: wählen, Ziel, Start, Halt", async (
   await expect(leiste.getByRole("toolbar")).toHaveCount(0);
 });
 
+test("Angriff auf der Karte planen: ziehen, zurücknehmen, Gruppe allein starten, Variante vergleichen", async () => {
+  // Am PC mit Tasten, am Handy Schritt für Schritt mit dem Finger
+  const pc = (anna.viewportSize()?.width ?? 0) >= 900;
+  if (pc) await anna.keyboard.press("p");
+  else await knopf(anna, /^Planen/).click();
+  const ansicht = anna.getByRole("region", { name: "Angriff planen" });
+  const schritt = async (name: string) => {
+    if (!pc) await ansicht.getByRole("tab", { name, exact: true }).click();
+  };
+  const werkzeug = (name: string, taste: string) =>
+    pc ? anna.keyboard.press(taste) : ansicht.getByRole("button", { name, exact: true }).click();
+  const ziele = ansicht.locator(".planziele button");
+  await expect(ansicht).toBeVisible();
+  await expect(ansicht.locator(".plangruppe").first()).toHaveAttribute("aria-pressed", "true");
+  await passt(anna);
+  await bild(anna, "12-planung");
+  // Nur eine Armee der Gruppe, sie bekommt ein eigenes Ziel
+  if (!pc) await schritt("Ziel");
+  await ansicht.getByRole("group", { name: "Armeen, für die geplant wird" }).getByRole("button").nth(1).click();
+  await schritt("Ziel");
+  await passt(anna);
+  while (await ziele.count()) {
+    const n = await ziele.count();
+    await ziele.first().click();
+    await knopf(anna, "Streichen").click();
+    await expect(ziele).toHaveCount(n - 1);
+  }
+  await werkzeug("Ziel", "z");
+  await suche(anna, "chișinău");
+  await expect(anna.locator(".zielkarte")).toContainText("Chișinău");
+  await passt(anna);
+  await knopf(anna, "Als Ziel übernehmen").click();
+  await expect(ziele).toHaveCount(1);
+  // Das Ziel mit Maus oder Finger ein Stück nach Norden ziehen, dann alles zurück und wieder vor
+  if ((await ziele.first().getAttribute("aria-pressed")) === "true") await ziele.first().click();
+  await ziele.first().click();
+  await anna.waitForTimeout(1500);
+  const { width, height } = anna.viewportSize() ?? { width: 0, height: 0 };
+  // Die Karte setzt das gewählte Ziel in die Mitte des freien Teils
+  const oben = height * 0.54;
+  await bild(anna, "12-griff");
+  await anna.mouse.move(width / 2, oben / 2);
+  await anna.mouse.down();
+  await anna.mouse.move(width / 2 + 10, oben / 2 - 40, { steps: 6 });
+  await anna.mouse.move(width / 2 + 15, oben / 2 - 95, { steps: 6 });
+  await expect(ansicht.locator(".zugtext")).toContainText(/Neues Ziel: .*km weiter/);
+  await bild(anna, "12-ziehen");
+  await anna.mouse.up();
+  await expect(ziele.first()).not.toContainText("Chișinău");
+  const nun = (await ziele.first().locator("strong").textContent()) ?? "";
+  await knopf(anna, "Rückgängig").click();
+  await expect(ziele.first()).toContainText("Chișinău");
+  if (pc) await anna.keyboard.press("Control+y");
+  else await knopf(anna, "Wiederholen").click();
+  await expect(ziele.first()).toContainText(nun);
+  // Dasselbe ohne Ziehen: versetzen und den Ort suchen
+  if ((await ziele.first().getAttribute("aria-pressed")) !== "true") await ziele.first().click();
+  await knopf(anna, "Versetzen").click();
+  await suche(anna, "chișinău");
+  await expect(ziele.first()).toContainText("Chișinău");
+  await ansicht.getByRole("radio", { name: "Einschließen" }).click();
+  await expect(ziele.first()).toContainText("einschließen");
+  await passt(anna);
+  await bild(anna, "12-ziel");
+  // Wo lohnt es sich? Zahlen an der Front, Orte mit Grund
+  await werkzeug("Lohnt es?", "w");
+  await expect(ansicht.getByRole("list", { name: "Farben an der Front" })).toBeVisible();
+  await expect(ansicht.getByText("Rechnet …")).toHaveCount(0, { timeout: 30_000 });
+  await expect(ansicht.locator(".lohnziele li, .lohnziele + p, .stufen + p").first()).toBeVisible();
+  await passt(anna);
+  await bild(anna, "12-lohnt");
+  await werkzeug("Lohnt es?", "w");
+  // Eine Linie zeichnen, ihr Ende hängt an der Karte wie jedes Ziel
+  await werkzeug("Linie", "l");
+  await expect(anna.getByRole("status").filter({ hasText: /Zeichne|Linie/ })).toBeVisible();
+  await bild(anna, "12-linie");
+  await anna.mouse.move(width / 2 - 10, oben / 2 - 10);
+  await anna.mouse.down();
+  await anna.mouse.move(width / 2 + 10, oben / 2 + 20, { steps: 5 });
+  await anna.mouse.move(width / 2 + 25, oben / 2 + 50, { steps: 5 });
+  await anna.mouse.up();
+  await expect(anna.locator(".zielkarte")).toContainText(/\d+ km/);
+  await knopf(anna, "Abbrechen").click();
+  // Variante: kopieren, ändern, beide durchspielen, nehmen
+  await schritt("Start");
+  await knopf(anna, "Plan als Variante kopieren").click();
+  await expect(ansicht.getByRole("radio", { name: "Variante", exact: true })).toHaveAttribute("aria-checked", "true");
+  await expect(ansicht).toContainText("Noch gleicht die Variante deinem Plan");
+  await expect(knopf(anna, "Beide durchspielen")).toBeDisabled();
+  await schritt("Ziel");
+  if ((await ziele.first().getAttribute("aria-pressed")) !== "true") await ziele.first().click();
+  await ansicht.getByRole("radio", { name: "Nehmen" }).click();
+  await expect(ziele.first()).not.toContainText("einschließen");
+  await ansicht.getByRole("radio", { name: "Dein Plan", exact: true }).click();
+  await expect(ziele.first()).toContainText("einschließen");
+  await ansicht.getByRole("radio", { name: "Variante", exact: true }).click();
+  await schritt("Start");
+  await expect(ansicht).toContainText(/Chișinău nehmen, vorher einschließen/);
+  await knopf(anna, "Beide durchspielen").click();
+  await expect(ansicht.locator(".vergleich")).toBeVisible({ timeout: 120_000 });
+  await expect(ansicht.locator(".vergleich")).toContainText("Dein Plan");
+  await expect(ansicht.locator(".vergleich")).toContainText("Dauer, wenn es gelingt");
+  await passt(anna);
+  await bild(anna, "12-variante");
+  await knopf(anna, "Diese Variante nehmen").click();
+  await expect(knopf(anna, "Plan als Variante kopieren")).toBeVisible();
+  await schritt("Ziel");
+  await expect(ziele.first()).not.toContainText("einschließen");
+  // Nur diese Armee greift an, die andere wartet
+  await schritt("Start");
+  await knopf(anna, "Plan ausführen").click();
+  await schritt("Gruppe");
+  await expect(ansicht.locator(".plangruppe").first()).toContainText(/1 von 2 greifen an|greift an/);
+  await ansicht
+    .getByRole("button", { name: / anhalten$/ })
+    .first()
+    .click();
+  await expect(ansicht.getByRole("button", { name: / anhalten$/ })).toHaveCount(0);
+  await passt(anna);
+  await knopf(anna, "Planung schließen").click();
+  await expect(ansicht).toHaveCount(0);
+});
+
 test("Operation in Phasen planen, verschieben, starten und eine Phase anhalten", async () => {
   await tafel(anna, "Heer");
   // Dritte Armee, damit jede Phase eine hat

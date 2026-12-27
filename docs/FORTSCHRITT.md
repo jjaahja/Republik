@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Die Phasen 0 bis 18 sind gebaut,** Phase 19 und 20 sind freigegeben und folgen. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
+**Die Phasen 0 bis 19 sind gebaut,** Phase 20 ist freigegeben und folgt. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -25,8 +25,32 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 16. Führen auf der Karte | Leiste der Armeen mit Befehlen und Tasten, Front mit Farbe und Richtung, Geländegewinn, Gefechte auf der Front | Eine Armeegruppe greift mit höchstens halb so vielen Klicks an wie vorher, und man sieht ohne Menü, wo es gut oder schlecht läuft | gebaut |
 | 17. Das Gefecht vertiefen | Angriffsweise, Kampf um Städte in Abschnitten, Erfahrung der Brigaden | Jede Angriffsweise gewinnt mindestens eine Lage und verliert eine andere | gebaut |
 | 18. Front lesen und Truppen führen | Liste der Gefechte, Kilometer, Rückblick zum Abspielen, Vorschau, Ziehen, Kampfgruppen, gemeinsame Angriffe | Man sieht den Fortschritt der Front ohne Suchen und führt einzelne Brigaden, ohne eine Tafel zu öffnen | gebaut |
-| 19. Angriffe auf der Karte planen | Planungsansicht, lohnende Stellen, Pläne verschieben, Vorgabe je Ziel, zwei Varianten vergleichen | Ein zweiphasiger Angriff mit zwei Gruppen braucht höchstens halb so viele Klicks | als Nächstes |
-| 20. Bekannte Schwächen beheben | Bergkarabach, streuende Szenarien, 50 Staaten, KI, Absturz am Spielabend | Behoben oder mit Messwert begründet | geplant |
+| 19. Angriffe auf der Karte planen | Planungsansicht, lohnende Stellen, Pläne verschieben, Vorgabe je Ziel, zwei Varianten vergleichen | Ein zweiphasiger Angriff mit zwei Gruppen braucht höchstens halb so viele Klicks | gebaut, am PC erreicht, am Handy knapp verfehlt |
+| 20. Bekannte Schwächen beheben | Bergkarabach, streuende Szenarien, 50 Staaten, KI, Absturz am Spielabend | Behoben oder mit Messwert begründet | als Nächstes |
+
+## Phase 19: Ergebnis
+
+- [x] **Vorgabe je Ziel:** nehmen, einschließen oder umgehen
+- [x] **Planungsansicht** (Taste P): alle Armeegruppen in eigener Farbe auf der freien Karte, einzeln ausblendbar. Werkzeuge gelten nur für die gewählte Gruppe oder einzelne ihrer Armeen, jede startet und hält für sich
+- [x] **Pläne anfassen:** Ziele, Linien, Keile, Treffpunkte und Grenzen haben Griffe zum Ziehen. Vor dem Loslassen steht da, was gilt. Alles geht auch über Knöpfe, Tasten und die Suche
+- [x] **Rückgängig und Wiederholen** für jede Änderung, auch mit Strg+Z und Strg+Y
+- [x] **Lohnt es?** (Taste W): Aussicht je Stück Front mit Zahl, dazu lohnende Orte mit Grund, Weg und gesichtetem Gegner. Gerechnet nur aus eigener Aufklärung
+- [x] **Zwei Varianten:** Plan kopieren, Kopie ändern, beide durchspielen und nebeneinander sehen. Erst „Diese Variante nehmen“ schickt sie ab
+- [x] `SCHEMA` 20, Spielstände von `SCHEMA` 19 laufen weiter. Ungenutzt enden drei Partien über je 120 Tage Bit für Bit wie in Phase 18
+
+**Klicks** für einen zweiphasigen Angriff mit zwei Armeen, mit echten Klicks gezählt: am PC 18 vorher, 9 jetzt. Am Handy 12, das Ziel von 9 ist dort verfehlt, weil jeder Schritt eigens angetippt wird.
+
+**Messungen:** Die Aussicht an der Front stimmt auf 1.435 frischen Angriffen (24,8 % gezeigt, 25,2 % gelungen). Bei Orten im Hinterland ist sie etwas zu günstig (1.240 Angriffe, 17,9 % gezeigt, 14,7 % gelungen). Das Planspiel kennt die Vorgaben und liegt damit deutlich näher am Ausgang als die einfache Aussicht (122 Operationen, Fehlermaß 0,050 gegen 0,079).
+
+**Weniger Wirkung als erwartet:** Einschließen spart keine Verluste, und Umgehen kommt mit 43 statt 38 km nur etwas weiter als Nehmen (je 130 gleiche Lagen, Zahlen in `REALISMUS.md`). Die KI nutzt die Vorgaben deshalb nicht.
+
+**Klickregel:** Wer Pläne ständig verschiebt, gewann im Test mit zehnmal so vielen Befehlen 57 statt 30 Zellen, das 1,9-Fache. In der ersten Woche lagen beide gleichauf.
+
+**Beim Messen gefunden und behoben:** Die Aussicht zählte Brigaden mit, die noch tausende Kilometer entfernt marschierten. An der Front stand dadurch 31 %, wo 20 % gelangen.
+
+**Tests:** 407 für Regeln und Karte, 21 für den Server, 62 Browserschritte bei 360 und 1280 px.
+
+**Offen aus Phase 19:** Ziehen mit dem Finger ist nur mit nachgestellten Eingaben geprüft, nicht auf einem echten Handy.
 
 ## Phase 18: Ergebnis
 
@@ -525,3 +549,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **26.12.2026:** Phase 16 gebaut: Leiste der Armeen mit Befehlen und Tasten, Front mit Farbe und Richtung, Geländegewinn auf der Karte.
 - **27.12.2026:** Phase 17 gebaut: Angriffsweise, Kampf um Städte in Abschnitten, Erfahrung der Brigaden, Rückblick über 7 Tage.
 - **27.12.2026:** Phase 18 gebaut: Liste der Gefechte, Kilometer, Rückblick zum Abspielen, Vorschau, Ziehen, Kampfgruppen, gemeinsame Angriffe.
+- **27.12.2026:** Phase 19 gebaut: Angriffe auf der Karte planen, lohnende Stellen, Vorgabe je Ziel, zwei Varianten vergleichen.

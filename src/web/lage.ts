@@ -451,6 +451,7 @@ export interface Zielbild {
   /** Gesichtete feindliche Brigaden am Weg und am Ziel, geschätzt */
   brigaden: number;
   soldaten: number;
+  weg: number[];
 }
 /** Was eine Armee auf dem Weg von `von` nach `ziel` erwartet, soweit wir es wissen. Null, wenn kein Landweg hinführt. */
 export function zielbild(k: Karte, a: Ansicht, seiten: Uint8Array, von: number, ziel: number): Zielbild | null {
@@ -483,11 +484,11 @@ export function zielbild(k: Karte, a: Ansicht, seiten: Uint8Array, von: number, 
     brigaden += x[2];
     soldaten += x[3];
   }
-  return { km, stunden, fluesse, schwer: weg.length > 1 ? schwer / (weg.length - 1) : 0, brigaden, soldaten };
+  return { km, stunden, fluesse, schwer: weg.length > 1 ? schwer / (weg.length - 1) : 0, brigaden, soldaten, weg };
 }
 /** Städte und dazu die volkreichste Zelle jeder Region, sonst fehlten Ziele in kleinen Ländern */
 const zielorte = new WeakMap<Karte, number[]>();
-function zielorteVon(k: Karte): number[] {
+export function zielorteVon(k: Karte): number[] {
   const da = zielorte.get(k);
   if (da) return da;
   const best = new Int32Array(k.regionen.length).fill(-1);

@@ -87,7 +87,8 @@ class Planverlauf {
         const neu = this.weg.has(nummer) && !a.operationen[nummer] ? { ...aktion, operation: 0 } : aktion;
         const kommt = welt.naechsterStand();
         if (!(await welt.tu(mitNummer(a, [neu as Aktion])[0] as Aktion)).ok) return false;
-        await kommt;
+        // Die Nummer einer neuen Operation und der nächste Rückweg stehen erst in der neuen Ansicht
+        if (was === "vor" || neu.typ.startsWith("operation.")) await kommt;
       }
       return true;
     };

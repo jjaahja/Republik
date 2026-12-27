@@ -568,7 +568,7 @@ export function umgangszeichen(s: Lagebild, farbe: (armee: number) => string): P
       if (!u || !f || da.has(`${z}/${u}`) || !zieleVon(x).includes(Number(z))) return [];
       da.add(`${z}/${u}`);
       const ort = [breite(s.k, Number(z)), laenge(s.k, Number(z))] as const;
-      return [{ ort, ziel: false, farbe: f, text: u === UMGEHEN ? "umgehen" : "einschließen", gewaehlt: false }];
+      return [{ ort, ziel: false, neben: true, farbe: f, text: u === UMGEHEN ? "umgehen" : "einschließen", gewaehlt: false }];
     }),
   );
 }
@@ -583,9 +583,10 @@ export function inPhase(s: Lagebild & { a: Ansicht }, ich: number, armeen: reado
   if (nr < 0) return "Diese Armeen stehen in keiner Phase.";
   const name = `Operation ${Object.keys(a.operationen).length + 1}`;
   if (!nr) return { typ: "operation.neu", name, phasen: [[...armeen]] };
-  const andere = Object.entries(a.armeen)
-    .filter(([n, x]) => hatPlan(x) && !armeen.includes(Number(n)))
-    .map(([n]) => Number(n));
+  const mit = Object.entries(a.armeen).filter(([n, x]) => hatPlan(x) && !armeen.includes(Number(n)));
+  // Wer schon angreift, gehört nicht zu einem neuen Plan, solange andere bereitstehen
+  const wartet = mit.filter(([, x]) => !x.los && !x.pause && x.ab < 0);
+  const andere = (wartet.length ? wartet : mit).map(([n]) => Number(n));
   if (!andere.length) return "Gib zuerst einer anderen Gruppe einen Plan. Sie bildet dann die erste Phase.";
   return { typ: "operation.neu", name, phasen: [andere, [...armeen]] };
 }

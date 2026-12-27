@@ -40,7 +40,9 @@ export interface Schritt {
 const c = spiel.einfuehrung;
 const TEMPO = /^Stufe 4,/;
 const HEER = /^Heer/;
-const ZU = /^Schließen$/;
+const ZU = /^(Schließen|Planung schließen)$/;
+/** Wer die Planungsansicht offen hat, findet dort dasselbe. Am Handy liegt es hinter einem Schritt. */
+const plant = (b: Blick, ...l: RegExp[]) => (b.tafel?.art === "planung" ? l : []);
 
 export const eigeneZellen = (b: Pick<Blick, "k" | "a">) => {
   const ich = staatNr(b.k, b.a.ich.staat);
@@ -91,12 +93,12 @@ function zeichnen(b: Blick): Hinweis {
       : mitOrt({ text: "Fahre im Land des Gegners an der Grenze entlang, ein Stück dahinter.", knoepfe: [] }, mitte(b.k, amGrenzstrich(b)));
   return {
     text: "Öffne die Armee und wähle „Angriffslinie“. Die Linie sagt, bis wohin sie vorrücken soll.",
-    knoepfe: [/^Angriffslinie$/, armeeKnopf(b), HEER, ZU],
+    knoepfe: [...plant(b, /^Linie$/, /^Ziel$/), /^Angriffslinie$/, armeeKnopf(b), HEER, ZU],
   };
 }
 const ausfuehren = (b: Blick): Hinweis => ({
   text: "Führe den Plan aus. Mit mehr Vorbereitung greift die Armee stärker an, für die Einführung reicht es schon.",
-  knoepfe: [/^Plan ausführen/, armeeKnopf(b), HEER, ZU],
+  knoepfe: [/^Plan ausführen/, ...plant(b, /^Start$/), armeeKnopf(b), HEER, ZU],
 });
 
 export const SCHRITTE: readonly Schritt[] = [
@@ -144,7 +146,7 @@ export const SCHRITTE: readonly Schritt[] = [
       if (unser)
         return {
           text: "Ein Punkt auf der Karte zeigt ein Gefecht: grün läuft gut, rot schlecht. Halte die Zeit an und tippe ihn an.",
-          knoepfe: b.laeuft ? [/^Pause$/] : b.tafel && !nurLeiste(b.tafel) ? [ZU] : [],
+          knoepfe: b.laeuft ? [/^Pause$/] : b.tafel && (b.tafel.art === "planung" || !nurLeiste(b.tafel)) ? [ZU] : [],
           ort: Number(unser[0]),
         };
       if (!wirGreifenAn(b)) return vorne(b).some(({ x }) => zieleVon(x).length > 0) ? ausfuehren(b) : zeichnen(b);
