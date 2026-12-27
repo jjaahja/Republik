@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Die Phasen 0 bis 17 sind gebaut.** Eine Phase 18 ist noch nicht geplant. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
+**Die Phasen 0 bis 17 sind gebaut.** Eine Phase 18 ist noch nicht geplant. Es ist nichts deployt, dafür braucht es eine Zustimmung. Vorbereitet ist alles, die Anleitung steht in `DEPLOY.md`. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -458,7 +458,7 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 ## Offen
 
 - **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die beim Ziehen der Karte die Bildrate anzeigt.
-- **Rechenzeit auf Cloudflare** ist nicht gemessen. Das geht erst mit einem Deploy.
+- **Rechenzeit und Speicher auf Cloudflare** sind nicht gemessen. Das geht erst mit einem Deploy. Die Doku ist nicht eindeutig, ob im Gratis-Tarif für Durable Objects 30 Sekunden oder 10 ms Rechenzeit je Aufruf gelten (`DEPLOY.md`).
 - **Langer Krieg:** Der späte Einbruch der ukrainischen Front aus Phase 6 trat in Phase 7 mit acht Startwerten nicht mehr auf (1 bis 3 Zellen in einem Jahr). Ob er ganz verschwunden ist, lässt sich aus acht Läufen nicht sagen.
 - **Werte neben dem Band:** Armenische Gerätverluste liegen im Mittel bei 190 statt mindestens 200, in 7 von 9 Läufen darunter. Falkland bleibt manchmal ganz ohne Sieg, Kessel und Eingreifreserve streuen über den Rand (`REALISMUS.md`).
 - **Angriffsweisen im Feldzug:** Ob die richtige Wahl einem Spieler über Wochen etwas bringt, ist nicht belegt. Stoßtrupps sparten in einem einzelnen Krieg rund ein Viertel der eigenen Verluste, das ist noch breiter zu messen.
@@ -494,3 +494,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **27.12.2026:** Vorteil des Spielers gegenüber Stab und Schlachtplan gemessen und mit einem Test abgesichert, Zuschlag für Flankenangriffe verworfen.
 - **27.12.2026:** Der Stab schlägt schwache Stellen beim Gegner, Abbrüche und Rückgaben vor. Vorteil des Spielers damit neu gemessen.
 - **27.12.2026:** Phase 17 abgeschlossen: Angriffsweisen, Großstädte in Abschnitten, Erfahrung, Rückblick über 7 Tage. Alles neu gemessen, automatische Wahl der Angriffsweise abgeschaltet.
+- **27.12.2026:** Deploy vorbereitet: Speicherbedarf halbiert, sicherer Befehl zum Hochladen, Prüfung der echten Adresse, Anleitung.

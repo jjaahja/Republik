@@ -32,6 +32,11 @@ interface Anhang {
   spieler: string;
   sitzung: string;
 }
+/**
+ * Karte und Simulation für alle Partien, die Cloudflare im selben Prozess hält. Zusammen haben sie nur 128 MB, eine Simulation braucht rund 50.
+ * Spielstände stehen nie darin, die gehören jeder Partie allein. Geteilt wird der fertige Wert und kein Promise, das wäre zwischen Objekten verboten.
+ */
+let geteilt: Sim | null = null;
 const anhang = (ws: WebSocket) => ws.deserializeAttachment() as Anhang;
 
 export class Partie extends DurableObject<Env> {
@@ -80,7 +85,12 @@ export class Partie extends DurableObject<Env> {
     ]);
   }
   private async ladeSim(): Promise<Sim> {
-    this.sim ??= erstelleSim(spiel, await ladeKarte(this.env), heere as unknown as Record<string, Streitkraft>);
+    if (!geteilt) {
+      const karte = await ladeKarte(this.env);
+      // Während des Wartens kann eine andere Partie schneller gewesen sein
+      geteilt ??= erstelleSim(spiel, karte, heere as unknown as Record<string, Streitkraft>);
+    }
+    this.sim = geteilt;
     return this.sim;
   }
   /** Simulation und Zustand, oder ein Fehler, wenn es hier keine Partie gibt */

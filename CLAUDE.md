@@ -12,6 +12,7 @@ Das Repository heißt noch „Republik“, nach dem Vorgängerprojekt. Dessen le
 4. `docs/DATEN.md`: Herkunft, Lizenzen und Schwächen der Karten- und Militärdaten
 5. `docs/REALISMUS.md`: Bandbreiten mit Quellen und Messergebnis
 6. `docs/APPS.md`: Apps für Handy und PC bauen
+7. `docs/DEPLOY.md`: Online stellen, Schritt für Schritt
 
 ## Arbeitsregeln
 
@@ -32,6 +33,7 @@ Das Repository heißt noch „Republik“, nach dem Vorgängerprojekt. Dessen le
 - **Sichtrechte:** Daten gehen nur über `viewFor(z, spielerId)` an den Browser. Verborgenes verlässt den Server nie.
 - **Speichern vor Senden.** Aktionen prüfen (Schema, Grenzen, Berechtigung) und über eindeutige ID nur einmal ausführen. `applyAction` prüft alles, bevor es etwas ändert.
 - **Durable Object:** ein Objekt pro Partie, SQLite, Hibernation API, kein `setInterval`. Alarme können doppelt kommen, also idempotent arbeiten.
+- **Arbeitsspeicher:** 128 MB je Prozess, auch für mehrere Partien zusammen. Große Felder über alle Zellen nicht je Staat oder Spieler aufheben.
 - **Schreiblimit:** 100.000 Zeilen pro Tag. Zustand pro Tick gebündelt schreiben, Aktionen nur ins Journal. Eine Zeile fasst höchstens 8 MB.
 - **Atomwaffen:** Die Entscheidung der KI hängt nur vom Zustand ab und ruft nie den Zufall auf. Für Menschen schlägt niemand zu. Nach Änderungen an `abschreckung.ts` oder `ki.ts` den Dauertest wiederholen.
 - **Neue Fähigkeiten der KI:** Mit `scripts/gegner.ts` an und aus messen, auf Startwerten, die beim Einstellen nicht dabei waren. Was nichts bringt, bleibt aus.
@@ -124,5 +126,7 @@ node scripts/fuehrung.ts 1 3 roh.jsonl   Vorteil des Spielers gegenüber Stab un
 npm run realismus    Szenarien gegen die Bandbreiten, „-- 3“ für drei Startwerte
 npm run probe        Soloversion als statische Seite nach dist-probe/
 npm run app          Inhalt der Apps nach dist-app/, bauen siehe docs/APPS.md
+npm run deploy -- --probe   Build und Probelauf, lädt nichts hoch. Ohne „--probe“ nur nach Zustimmung
+npm run live -- <Adresse>   prüft die echte Adresse nach einem Deploy
 npm run karte        Karte neu bauen, lädt rund 250 MB Rohdaten nach .daten/
 ```

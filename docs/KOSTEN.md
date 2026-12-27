@@ -27,6 +27,7 @@ Statische Dateien wie Karte und Bilder zählen nicht als Worker-Anfragen.
   Mit Eskalation (Phase 6), wieder im Wechsel und ohne Störungen der Maschine: 5 Staaten unter 18 ms (vorher 17), 20 Staaten unter 21 bis 24 ms (vorher 21), 50 Staaten unter 33 ms (vorher 32). Mit den Störungen dieser Maschine waren es 24, 36 bis 38 und 58 ms.
   Mit vertieftem Landkrieg (Phase 7), Mittel aus drei Durchläufen im Wechsel: 5 Staaten unter 16 ms (vorher 16), 20 Staaten unter 21 ms (vorher 20), 50 Staaten unter 26 ms (vorher 26).
   Nach Phase 10, Mittel aus zwei Durchläufen im Wechsel und ohne Störungen der Maschine: 20 Staaten unter 15 ms (vorher 17), 50 Staaten unter 20 ms (vorher 23).
+- **Arbeitsspeicher:** Ein Prozess hat 128 MB, und Cloudflare darf mehrere Partien in denselben legen. Gemessen in Node, davon 12 MB Grundlast, nach dem Aufräumen: Eine Partie mit 50 Spielern und 24 Kriegen braucht 54 MB, vier solche zusammen 76 MB. Vorher waren es 105 und 127 MB. Der Preis sind rund 2 ms mehr je Tick. Auf Cloudflare ist das noch nicht gemessen.
 - **Zustand:** In der Dauerwelt wird er nach jedem Tick in einer gebündelten Zeile gesichert, am Spielabend alle 20 Sekunden.
 - **Nachrichten:** Je Tick gehen im Schnitt rund 12 KB an jeden Spieler. Ausgehende Nachrichten sind frei.
 - **Geteilte Limits:** Alle Limits gelten pro Cloudflare-Konto, nicht pro Projekt.

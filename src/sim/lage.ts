@@ -105,6 +105,16 @@ function neuesLand(alt: Land): Land {
   land.vorher = alt.gebiete.size ? { gebiete: alt.gebiete, maske: alt.maske } : alt.vorher;
   return land;
 }
+/** So viele Gebiete bleiben von einer Spielstunde zur nächsten liegen, je rund 80 KB. Ein Durable Object hat nur 128 MB. */
+const GEBIETE_BEHALTEN = 128;
+/** Vergisst die am längsten nicht gebrauchten Gebiete. Nur zwischen zwei Spielstunden, dann rechnet niemand mehr damit. */
+function kuerze(m: Map<string, Marschgebiet>, behalten: number) {
+  let zuviel = m.size - behalten;
+  for (const x of m.keys()) {
+    if (zuviel-- <= 0) return;
+    m.delete(x);
+  }
+}
 function gleich(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false;
   // Vier Zellen auf einmal vergleichen
@@ -280,6 +290,8 @@ export class Lage {
   }
   /** Hebt das Ausgerechnete für die nächste Spielstunde auf */
   bewahre() {
+    kuerze(this.land.gebiete, GEBIETE_BEHALTEN);
+    if (this.land.vorher) kuerze(this.land.vorher.gebiete, Math.max(0, GEBIETE_BEHALTEN - this.land.gebiete.size));
     this.r.land = { land: this.land, besitz: this.z.besitz.slice(), recht: this.z.recht, zugang: this.zugang.slice() };
   }
   darf(staat: number, zelle: number): number {
@@ -392,14 +404,17 @@ export class Lage {
       for (let s = 0; s < S; s++) recht[s] = this.erlaubt(staat, art, s);
       const g = this.gebietVonVorher(schluessel, art, recht);
       x = { staat, art, g: g ?? baueGebiet(this.r.k, recht, this.z.besitz, art === "marsch" ? this.frontmaske() : null), recht };
-      gebiete.set(schluessel, x);
-    }
+    } else gebiete.delete(schluessel);
+    // Zuletzt gebraucht heißt: steht hinten
+    gebiete.set(schluessel, x);
     return x.g;
   }
   /** Dürfte ein Staat vorher dasselbe betreten, ändern sich höchstens die Zellen an neuen oder erloschenen Fronten */
   private gebietVonVorher(schluessel: string, art: Gebietsart, recht: Uint8Array): Gebiet | null {
     const { land } = this;
     const alt = land.vorher?.gebiete.get(schluessel);
+    // Die Vorlage wird nur einmal gebraucht. Bliebe sie liegen, wäre jedes Gebiet doppelt da.
+    land.vorher?.gebiete.delete(schluessel);
     if (!alt || !recht.every((x, s) => x === alt.recht[s])) return null;
     const g = alt.g.slice();
     if (art !== "marsch") return g;

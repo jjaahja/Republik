@@ -27,6 +27,21 @@ describe("Konfiguration", () => {
 });
 
 describe("Partie", () => {
+  it("zwei Partien im selben Prozess teilen sich die Simulation und beeinflussen sich nicht", () => {
+    const welt = (seed: number) => partie(["TUR", "SYR"], "dauerwelt", seed);
+    const krieg = (w: ReturnType<typeof welt>) => tu(w.z, w.ids[0], { typ: "krieg.erklaeren", an: nr("SYR") });
+    const allein = [1, 2].map((seed) => {
+      const w = welt(seed);
+      krieg(w);
+      lauf(w.z, 24 * 8);
+      return sim.packe(w.z);
+    });
+    const beide = [1, 2].map(welt);
+    for (const w of beide) krieg(w);
+    for (let t = 0; t < 24 * 8; t++) for (const w of beide) sim.tick(w.z);
+    expect(beide.map((w) => sim.packe(w.z))).toEqual(allein);
+    expect(allein[0]).not.toBe(allein[1]);
+  });
   it("jeder Staat hat nur eine Führung, abgegebene sind wieder frei", () => {
     const { z, ids } = partie(["FRA"]);
     const ben = sim.applySystem(z, { typ: "beitreten", name: "Ben" }) as string;
