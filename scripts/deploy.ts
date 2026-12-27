@@ -1,11 +1,12 @@
 /**
  * Lädt den Worker „weltlage“ zu Cloudflare hoch, mit Prüfungen davor. Ablauf für Menschen: docs/DEPLOY.md
  * Erstes Mal: npm run deploy. Später: npm run deploy -- --aktualisieren
+ * Ohne eigenen Rechner: Cloudflare baut aus GitHub und ruft denselben Befehl auf, siehe inDerCloud().
  * Nur prüfen, nichts hochladen und nichts bei Cloudflare nachfragen: npm run deploy -- --probe
  */
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -13,6 +14,8 @@ import { fileURLToPath } from "node:url";
 
 const wurzel = fileURLToPath(new URL("..", import.meta.url));
 const NAME = "weltlage";
+/** Nur dieser Branch geht über Cloudflare online. Auf allen anderen wird laufend gearbeitet. */
+const LIVE = "live";
 const probe = process.argv.includes("--probe");
 const aktualisieren = process.argv.includes("--aktualisieren");
 const env = { ...process.env, WRANGLER_HIDE_BANNER: "true" };
@@ -31,15 +34,54 @@ export function deute(status: number | null, ausgabe: string): Fund {
   return /\[code: (?:10007|10090)\]/.test(ausgabe) ? "frei" : "unklar";
 }
 
+/** Warum ein Lauf bei Cloudflare nichts hochladen darf, oder null. Dort kann niemand nachfragen, also entscheidet der Branch. */
+export function cloudSperre(e: Record<string, string | undefined>): string | null {
+  if (e.WORKERS_CI_BRANCH !== LIVE) return `Online geht nur der Branch „${LIVE}“, das hier ist „${e.WORKERS_CI_BRANCH ?? "unbekannt"}“.`;
+  const ziel = e.WRANGLER_CI_OVERRIDE_NAME ?? NAME;
+  if (ziel !== NAME) return `Verbunden ist der Worker „${ziel}“. Er muss „${NAME}“ heißen.`;
+  const s = e.EINRICHTUNGSSCHLUESSEL;
+  if (s !== undefined && s.trim().length < 20) return "Der EINRICHTUNGSSCHLUESSEL braucht mindestens 20 Zeichen.";
+  return null;
+}
+
+/** Der Schlüssel reist mit: Ohne ihn lehnt Cloudflare den ersten Upload ab, und vorher setzen geht nicht. */
+function ladeHoch(schluessel: string | undefined, ...args: string[]): boolean {
+  if (!schluessel) return wrangler("deploy", ...args);
+  const ordner = mkdtempSync(join(tmpdir(), "weltlage-"));
+  try {
+    const datei = join(ordner, "geheim.json");
+    writeFileSync(datei, JSON.stringify({ EINRICHTUNGSSCHLUESSEL: schluessel }), { mode: 0o600 });
+    return wrangler("deploy", ...args, "--secrets-file", datei);
+  } finally {
+    rmSync(ordner, { recursive: true, force: true });
+  }
+}
+
+function baue() {
+  if (!starte("node_modules/vite/bin/vite.js", "build")) abbruch("Der Build ist fehlgeschlagen.");
+  const datei = join(wurzel, "dist", NAME, "wrangler.json");
+  if (!existsSync(datei)) abbruch(`Der Build hat keinen Worker „${NAME}“ erzeugt.`);
+  const { name } = JSON.parse(readFileSync(datei, "utf8")) as { name: string };
+  if (name !== NAME) abbruch(`Der Worker heißt „${name}“ statt „${NAME}“.`);
+}
+
+/** Workers Builds: Die Zustimmung ist hier der Stand auf dem Branch „live“ */
+function inDerCloud() {
+  const grund = cloudSperre(process.env);
+  if (grund) abbruch(grund);
+  baue();
+  // Ohne --strict: Eine im Dashboard geänderte Einstellung ließe sich sonst ohne Rechner nicht mehr auflösen
+  if (!ladeHoch(process.env.EINRICHTUNGSSCHLUESSEL?.trim(), ...(probe ? ["--dry-run"] : []))) process.exitCode = 1;
+}
+
 async function los() {
+  if (process.env.WORKERS_CI) return inDerCloud();
   const git = spawnSync("git", ["status", "--porcelain"], { cwd: wurzel, encoding: "utf8" });
   if (git.status === 0 && git.stdout.trim()) {
     if (!probe) abbruch("Es gibt ungesicherte Änderungen. Erst committen, damit klar ist, welcher Stand online geht.");
     console.log("Hinweis: Es gibt ungesicherte Änderungen. Beim echten Hochladen wäre hier Schluss.");
   }
-  if (!starte("node_modules/vite/bin/vite.js", "build")) abbruch("Der Build ist fehlgeschlagen.");
-  const gebaut = JSON.parse(readFileSync(join(wurzel, "dist", NAME, "wrangler.json"), "utf8")) as { name: string };
-  if (gebaut.name !== NAME) abbruch(`Der Worker heißt „${gebaut.name}“ statt „${NAME}“.`);
+  baue();
   if (probe) {
     if (!wrangler("deploy", "--dry-run")) abbruch("Der Probelauf ist fehlgeschlagen.");
     console.log("\nProbelauf bestanden. Es wurde nichts hochgeladen.");
@@ -71,18 +113,9 @@ async function los() {
   if (fund === "vorhanden") {
     if (!wrangler("deploy", "--strict")) process.exit(1);
   } else {
-    // Ohne Schlüssel lehnt Cloudflare den ersten Upload ab, und vorher setzen geht nicht. Also reist er mit.
-    const ordner = mkdtempSync(join(tmpdir(), "weltlage-"));
-    try {
-      const datei = join(ordner, "geheim.json");
-      const schluessel = randomBytes(24).toString("base64url");
-      writeFileSync(datei, JSON.stringify({ EINRICHTUNGSSCHLUESSEL: schluessel }), { mode: 0o600 });
-      console.log(`\nDein Einrichtungsschlüssel, bitte im Passwortmanager ablegen. Er wird nur jetzt gezeigt:\n\n  ${schluessel}\n`);
-      if (!wrangler("deploy", "--strict", "--secrets-file", datei)) process.exitCode = 1;
-    } finally {
-      rmSync(ordner, { recursive: true, force: true });
-    }
-    if (process.exitCode) return;
+    const schluessel = randomBytes(24).toString("base64url");
+    console.log(`\nDein Einrichtungsschlüssel, bitte im Passwortmanager ablegen. Er wird nur jetzt gezeigt:\n\n  ${schluessel}\n`);
+    if (!ladeHoch(schluessel, "--strict")) process.exit(1);
   }
   console.log("\nJetzt prüfen, mit der Adresse von oben:\n  npm run live -- https://weltlage.DEIN-NAME.workers.dev");
 }

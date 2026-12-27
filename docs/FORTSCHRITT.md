@@ -494,4 +494,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **27.12.2026:** Vorteil des Spielers gegenüber Stab und Schlachtplan gemessen und mit einem Test abgesichert, Zuschlag für Flankenangriffe verworfen.
 - **27.12.2026:** Der Stab schlägt schwache Stellen beim Gegner, Abbrüche und Rückgaben vor. Vorteil des Spielers damit neu gemessen.
 - **27.12.2026:** Phase 17 abgeschlossen: Angriffsweisen, Großstädte in Abschnitten, Erfahrung, Rückblick über 7 Tage. Alles neu gemessen, automatische Wahl der Angriffsweise abgeschaltet.
-- **27.12.2026:** Deploy vorbereitet: Speicherbedarf halbiert, sicherer Befehl zum Hochladen, Prüfung der echten Adresse, Anleitung.
+- **27.12.2026:** Deploy vorbereitet: Speicherbedarf halbiert, sicherer Befehl zum Hochladen, Prüfung der echten Adresse, Anleitung. Auch ohne eigenen Rechner möglich, über GitHub und das Cloudflare-Dashboard. Auf dem Branch `claude/upbeat-babbage-gii39j` liegen parallel Phase 18 und 19, noch nicht zusammengeführt.
