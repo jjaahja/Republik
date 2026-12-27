@@ -224,6 +224,9 @@ export const spiel = {
     seeLadenStunden: 72, //             Ein- und Ausladen bei Fahrten über See zusammen, erlaubt 0 bis 500 [sofort]
     seeBrigadenGrund: 2, //             so viele Brigaden kann jeder Staat gleichzeitig verschiffen, erlaubt 0 bis 100 [sofort]
     seeBrigadenJeBillion: 0.5, //       zusätzlich je Billion US-Dollar Wirtschaftsleistung, erlaubt 0 bis 20 [sofort]
+    wartenHoechstens: 72, //            so viele Stunden warten Brigaden beim gemeinsamen Angriff auf Nachzügler, erlaubt 1 bis 1000 [sofort]
+    vormerkenHoechstens: 720, //        so viele Stunden voraus lässt sich ein Angriff von Hand festlegen, erlaubt 1 bis 10000 [sofort]
+    richtungVorteil: 24, //             so viele Stunden Umweg nimmt eine Brigade in Kauf, um aus einer freien Richtung anzugreifen, erlaubt 0 bis 200 [sofort]
   },
 
   kampf: {

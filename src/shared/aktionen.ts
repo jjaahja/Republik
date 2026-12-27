@@ -189,6 +189,12 @@ export const aktionSchema = v.variant("typ", [
     ziel: zelle,
     /** An den bisherigen Weg anhängen statt ihn zu ersetzen */
     dann: v.optional(v.boolean()),
+    /** Vor der feindlichen Zelle sammeln und erst angreifen, wenn alle da sind, aus möglichst vielen Richtungen */
+    zusammen: v.optional(v.boolean()),
+    /** Nicht vor dieser Spielstunde angreifen, mit `zusammen`: spätestens dann */
+    um: v.optional(zahl(0, 1e7)),
+    /** Am Ziel den Platz der müdesten eigenen Brigade übernehmen */
+    abloesen: v.optional(v.boolean()),
   }),
   /** anhalten, halten um jeden Preis, aus der Front zurücknehmen */
   v.strictObject({ typ: typ("brigade.befehl"), brigaden, befehl: v.picklist(["anhalten", "halten", "zurueck"]) }),

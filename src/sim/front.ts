@@ -19,6 +19,29 @@ export function marschrecht(l: Lage, staat: number): Gebiet {
 export function setzeWeg(b: Brigade, weg: number[]) {
   if (weg[0] !== b.weg[0]) b.fort = 0;
   b.weg = weg;
+  // Jeder neue Befehl hebt eine Verabredung auf
+  b.takt = 0;
+  b.warte = 0;
+}
+/** Führt Brigaden auf dem kürzesten Weg aus der Front. Falsch, wenn keiner hinausführt. */
+export function nimmZurueck(l: Lage, staat: number, br: readonly Brigade[]): boolean {
+  const { netz } = l.r;
+  const gebiet = marschrecht(l, staat);
+  const maske = l.frontmaske();
+  const wege = new Map<number, number[]>();
+  for (const b of br) {
+    if (wege.has(b.ort)) continue;
+    const h = netz.feld([b.ort], gebiet, { bis: (i) => i !== b.ort && !maske[i] });
+    wege.set(b.ort, h < 0 ? [] : [...netz.zurueck(h).reverse().slice(1), h]);
+  }
+  if ([...wege.values()].every((w) => !w.length)) return false;
+  for (const b of br) {
+    const weg = wege.get(b.ort) as number[];
+    if (!weg.length) continue;
+    setzeWeg(b, [...weg]);
+    Object.assign(b, { hand: 1, posten: -1, befehl: 0 });
+  }
+  return true;
 }
 /** Nächste eigene Stadt, falls der Ankerpunkt verloren ging */
 export function heimat(l: Lage, staat: number, nahe: number): number {

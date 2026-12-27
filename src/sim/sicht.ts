@@ -513,6 +513,8 @@ export function sicht(l: Lage, id: string): Ansicht {
       b.befehl,
       b.fort > 0 && b.lage !== AUF_SEE && b.weg.length && l.darf(ich, b.weg[0] as number) === FEIND ? runde(p(b.fort), 10) : 0,
       runde(p(b.erf), 5),
+      b.weg.length ? b.warte : 0,
+      b.weg.length && b.takt ? 1 : 0,
     ];
     if (b.hand && b.lage !== AUF_SEE && b.weg.length > 1) a.wege[b.id] = b.weg;
   }

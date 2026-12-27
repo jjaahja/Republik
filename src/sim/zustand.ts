@@ -6,7 +6,7 @@ import type { Wende } from "../shared/gefecht.ts";
 import { ohneVorgabe, type Vorgabe } from "../shared/vorgaben.ts";
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 18;
+export const SCHEMA = 19;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -262,6 +262,10 @@ export interface Brigade {
   befehl: number;
   /** Erfahrung 0 bis 1, die Mitte wirkt neutral */
   erf: number;
+  /** Gemeinsamer Angriff: Brigaden mit derselben Nummer warten aufeinander, 0 = allein */
+  takt: number;
+  /** Vor feindlichem Gebiet wartet sie bis zu dieser Spielstunde, im gemeinsamen Angriff höchstens so lange. 0 = gar nicht */
+  warte: number;
 }
 /** Greift die Nachbarzelle an, rückt aber nicht nach */
 export const STUETZEN = 1;
@@ -271,6 +275,8 @@ export const HALTEN = 2;
 export const LANDEN = 3;
 /** Bricht mit seiner Brigade aus einem Kessel aus. Der General lässt sie bis dahin in Ruhe. */
 export const AUSBRUCH = 4;
+/** Fährt zu einer eigenen Stellung und übernimmt dort den Platz der müdesten Brigade */
+export const ABLOESUNG = 5;
 /**
  * flanke: hält die Front neben einer anderen Armee und zieht mit ihr. staffel: steht hinter einer anderen Armee, löst sie ab
  * und stößt durch. eingreif: steht hinter einem Abschnitt und fährt dorthin, wo der Gegner einbricht.
@@ -829,6 +835,8 @@ const BRIGADENFELDER = [
   "kampf",
   "befehl",
   "erf",
+  "takt",
+  "warte",
 ] as const satisfies readonly (keyof Brigade)[];
 
 /** Brigaden als Zeilen ohne Feldnamen, Besitz als Unterschied zum Kartenstart. Rund ein Drittel der Größe. */
@@ -917,6 +925,8 @@ export function entpacke(
     fertig.armeen = fertig.armeen.map((a) => ({ ...a, weise: 0, weiseBei: {}, weiseGilt: 1 }));
     fertig.gefechte = fertig.gefechte.map((g) => ({ ...g, weise: 1, nutzen: 1, dichte: 0, ausweicht: 0, drohnen: false }));
   }
+  // Seit Version 19 können Brigaden aufeinander oder auf eine Stunde warten
+  if (fertig.version < 19) for (const b of brigaden) Object.assign(b, { takt: 0, warte: 0 });
   fertig.version = SCHEMA;
   return fertig;
 }

@@ -280,6 +280,9 @@ const schema = v.strictObject({
     seeLadenStunden: z(0, 500),
     seeBrigadenGrund: z(0, 100),
     seeBrigadenJeBillion: z(0, 20),
+    wartenHoechstens: g(1, 1000),
+    vormerkenHoechstens: g(1, 10000),
+    richtungVorteil: z(0, 200),
   }),
   kampf: v.strictObject({
     feuerMensch: l(2, z(0, 1)),
