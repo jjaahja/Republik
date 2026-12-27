@@ -6,7 +6,7 @@ import type { Wende } from "../shared/gefecht.ts";
 import { ohneVorgabe, type Vorgabe } from "../shared/vorgaben.ts";
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 20;
+export const SCHEMA = 21;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -635,10 +635,6 @@ export interface StaatLage {
   anfangstruppe: number;
   /** Alte Sichtungen fremder Truppen: Zelle zu Stunde, Staat, geschätzte Brigaden, geschätzte Soldaten */
   sichtungen: Record<string, Sichtung>;
-  /** Wo die KI mit einem Angriff rechnet: Zelle, Spielstunde des letzten Zeichens, Art des Zeichens */
-  alarme: [number, number, number][];
-  /** Gewohnte Stärke des Gegners vor jeder Armee der KI, über Wochen geglättet, und deren Ankerpunkt */
-  ruhe: Record<string, [number, number]>;
   meldungen: Meldung[];
   kapituliert: boolean;
   /** Rückhalt im Land, 0 bis 100 */
@@ -919,8 +915,6 @@ export function entpacke(
       ...{ feuerort: -1, feuerziel: -1, feuerende: -1, vorgabe: ohneVorgabe(), anlauf: [0, 0] as [number, number], ruhtBis: -1 },
     }));
   }
-  // Seit Version 17 merkt sich die KI, wo sie mit einem Angriff rechnet
-  if (fertig.version < 17) fertig.staaten = fertig.staaten.map((s) => ({ ...s, alarme: [], ruhe: {} }));
   // Seit Version 18 gibt es Angriffsweisen, Abschnitte in Großstädten und Erfahrung. Alle fangen in der Mitte an.
   if (fertig.version < 18) {
     fertig.staedte = [];
@@ -934,6 +928,12 @@ export function entpacke(
   if (fertig.version < 20)
     fertig.armeen = fertig.armeen.map(
       (a) => Object.fromEntries(Object.entries(a).flatMap((x) => (x[0] === "linien" ? [x, ["umgang", {}]] : [x]))) as unknown as Armee,
+    );
+  // Von Version 17 bis 20 merkte sich die KI, wo sie mit einem Angriff rechnet. Das half ihr gemessen nicht und ist entfernt.
+  if (fertig.version > 16 && fertig.version < 21)
+    fertig.staaten = fertig.staaten.map(
+      (s) =>
+        Object.fromEntries(Object.entries(s).filter(([k]) => k !== "alarme" && k !== "ruhe")) as unknown as (typeof fertig.staaten)[number],
     );
   fertig.version = SCHEMA;
   return fertig;

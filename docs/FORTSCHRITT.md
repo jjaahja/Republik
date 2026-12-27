@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Die Phasen 0 bis 19 sind gebaut,** Phase 20 ist freigegeben und folgt. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
+**Alle Phasen von 0 bis 20 sind gebaut.** Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -21,12 +21,41 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 12. Große Operationen | Operation in Phasen, Zeitleiste, Planspiel, gemeinsam mit Verbündeten | Mehrere Armeegruppen lassen sich als Ganzes planen, vorher durchspielen und führen | gebaut |
 | 13. Luft und See im selben Plan | Luftunterstützung, Fernschläge und Landungen als eigene Zeilen der Zeitleiste | Eine Operation führt Heer, Luft und See gemeinsam | gebaut |
 | 14. Gefechte führen | Verlauf je Gefecht, Feuer auf eine Stelle zusammenziehen, Vorgaben für Ablösung und Verluste je Armeegruppe | Man sieht, wann und warum ein Gefecht kippte, und kann es rechtzeitig beeinflussen | gebaut |
-| 15. Ein Gegner, der mitdenkt | Die KI zieht Feuer zusammen, deutet Vorbereitungen, plant Operationen in Phasen und achtet auf Verluste | Wer vor einer KI aufmarschiert, trifft auf Reserven, und sie greift selbst mit Plan an | **nur teilweise erreicht:** Abwehrfeuer ist an, der Rest gebaut, aber ohne messbaren Nutzen und deshalb aus |
+| 15. Ein Gegner, der mitdenkt | Die KI zieht Feuer zusammen, deutet Vorbereitungen, plant Operationen in Phasen und achtet auf Verluste | Wer vor einer KI aufmarschiert, trifft auf Reserven, und sie greift selbst mit Plan an | **nur teilweise erreicht:** Abwehrfeuer ist an, der Rest gebaut, aber ohne messbaren Nutzen, seit Phase 20 entfernt |
 | 16. Führen auf der Karte | Leiste der Armeen mit Befehlen und Tasten, Front mit Farbe und Richtung, Geländegewinn, Gefechte auf der Front | Eine Armeegruppe greift mit höchstens halb so vielen Klicks an wie vorher, und man sieht ohne Menü, wo es gut oder schlecht läuft | gebaut |
 | 17. Das Gefecht vertiefen | Angriffsweise, Kampf um Städte in Abschnitten, Erfahrung der Brigaden | Jede Angriffsweise gewinnt mindestens eine Lage und verliert eine andere | gebaut |
 | 18. Front lesen und Truppen führen | Liste der Gefechte, Kilometer, Rückblick zum Abspielen, Vorschau, Ziehen, Kampfgruppen, gemeinsame Angriffe | Man sieht den Fortschritt der Front ohne Suchen und führt einzelne Brigaden, ohne eine Tafel zu öffnen | gebaut |
 | 19. Angriffe auf der Karte planen | Planungsansicht, lohnende Stellen, Pläne verschieben, Vorgabe je Ziel, zwei Varianten vergleichen | Ein zweiphasiger Angriff mit zwei Gruppen braucht höchstens halb so viele Klicks | gebaut, am PC erreicht, am Handy knapp verfehlt |
-| 20. Bekannte Schwächen beheben | Bergkarabach, streuende Szenarien, 50 Staaten, KI, Absturz am Spielabend | Behoben oder mit Messwert begründet | als Nächstes |
+| 20. Bekannte Schwächen beheben | Bergkarabach, streuende Szenarien, 50 Staaten, KI, Absturz am Spielabend | Behoben oder mit Messwert begründet | gebaut |
+
+## Phase 20: Ergebnis
+
+| Schwäche | Vorher | Jetzt |
+| --- | --- | --- |
+| Absturz am Spielabend | bis 20 Sekunden zurück | höchstens rund 2 Sekunden, im Servertest geprüft, auch mit Befehlen dazwischen und mit einem Fehler mitten in der Stunde |
+| 50 Staaten im Krieg | langsamste Stunde 28 bis 30 ms | BELASTUNG |
+| Aussicht für Angriffslinien um 60 % | 59 % gezeigt, 46 bis 48 % gelungen, wenige Fälle | 60 % gezeigt, 61 % gelungen, 103 frische Fälle |
+| Bergkarabach | 168 bis 224 schwere Geräte, Band ab 200 | KARABACH |
+| Falkland | Sieg teils nach dem Band | 36 von 40 Läufen in der belegten Zeit, versenkte Schiffe in allen 40 |
+| Kesselausbruch | streute unter das Band | 44 bis 57 % entkommen, zehn von zehn frischen Läufen im Band |
+| Eingreifreserve | 2 von 10 Läufen daneben | 19 von 20 frischen Läufen im Band |
+| Stellungskrieg | Ukraine verlor 71 % so viel wie Russland | 46 bis 49 %, geschätzt wird meist ein Drittel bis die Hälfte |
+| Schwarzes Meer | 13 bis 15 Schiffe verloren, teils über dem Band | 6 bis 10, belegt sind rund 6 |
+| KI-Fähigkeiten aus Phase 15 | gebaut, ohne Nutzen, aus | Je ein zweiter Versuch, auf frischen Startwerten wieder ohne Nutzen. Entfernt, das Abwehrfeuer bleibt |
+
+**Was dahinter steckte:**
+
+- Auf der Karte fehlten 315 Städte mit 300.000 bis 400.000 Einwohnern, die laut Regel Nachschubdepots sind. Fronten ohne sie waren zu schlecht versorgt
+- Hubschrauber standen ohne Flugplatz in der Nähe am Boden. Jetzt nutzen sie Städte hinter der Front
+- Eingegrabene Verteidiger verloren durch Drohnen fast so viel wie Angreifer im Offenen
+- Zerschlagene Brigaden im Kessel hielten aus, bis alle gefangen waren, statt sich in kleinen Gruppen durchzuschlagen
+- Die russische Flotte fuhr immer wieder in dieselben Raketen. Jetzt meidet der Flottenstab Seegebiete, in denen Schiffe sanken
+
+**Bleibt offen:** Bei Falkland dauert jeder zehnte Lauf zu lange, wenn eine Brigade auf See verloren geht. Bei Orten mit rund 75 % Aussicht gelingen nur 62 % der Angriffe.
+
+SZENARIENTEIL
+
+**Tests:** TESTZAHL
 
 ## Phase 19: Ergebnis
 
@@ -517,15 +546,14 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die beim Ziehen der Karte die Bildrate anzeigt.
 - **Rechenzeit auf Cloudflare** ist nicht gemessen. Das geht erst mit einem Deploy.
 - **Langer Krieg:** Der späte Einbruch der ukrainischen Front aus Phase 6 trat in Phase 7 mit acht Startwerten nicht mehr auf (1 bis 3 Zellen in einem Jahr). Ob er ganz verschwunden ist, lässt sich aus acht Läufen nicht sagen.
-- **Werte neben dem Band:** Armenische Gerätverluste liegen im Mittel bei 187 statt mindestens 200, in 11 von 12 Läufen darunter, in Phase 17 in allen drei (174 bis 190). Falkland, Kessel und Eingreifreserve streuen über den Rand (`REALISMUS.md`).
+- **Werte neben dem Band:** Falkland dauert in 4 von 40 Läufen zu lange, die Eingreifreserve half in 1 von 20 Läufen kaum (`REALISMUS.md`).
 - **Schluss einer Partie durch Atomkrieg** ist mit gestellten Spielständen und in Regeltests geprüft, nicht in einer Runde mit echten Menschen.
-- **Sehr große Weltkriege:** Mit 20 kriegführenden Staaten liegen die langsamsten Ticks an der Grenze von 25 ms, mit 50 je nach Tagesform der Maschine mit 26 bis 36 ms darüber.
+- **Sehr große Weltkriege:** BELASTUNG2
 - **Apps** liefen noch auf keinem echten Handy, keinem Windows- und keinem Mac-Rechner.
-- **Verluste im Stellungskrieg** liegen näher beieinander, als die meisten Schätzungen sagen.
 - Umstrittene Gebiete außer der Ukraine sind nicht einzeln geprüft (`DATEN.md`).
 - 50 gleichzeitige Verbindungen sind nur im Test auf einem Rechner geprüft, nicht über das Internet.
 - Safari und Firefox sind nicht getestet.
-- Beim Absturz des Servers kann ein Spielabend bis zu 20 Sekunden zurückspringen.
+- Beim Absturz des Servers kann ein Spielabend rund 2 Sekunden zurückspringen.
 
 ## Verlauf
 
@@ -550,3 +578,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **27.12.2026:** Phase 17 gebaut: Angriffsweise, Kampf um Städte in Abschnitten, Erfahrung der Brigaden, Rückblick über 7 Tage.
 - **27.12.2026:** Phase 18 gebaut: Liste der Gefechte, Kilometer, Rückblick zum Abspielen, Vorschau, Ziehen, Kampfgruppen, gemeinsame Angriffe.
 - **27.12.2026:** Phase 19 gebaut: Angriffe auf der Karte planen, lohnende Stellen, Vorgabe je Ziel, zwei Varianten vergleichen.
+- **27.12.2026:** Phase 20 gebaut: bekannte Schwächen behoben, Karte mit 315 weiteren Städten.

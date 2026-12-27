@@ -360,6 +360,18 @@ Bei 50 bis 70 % Aussicht: Orte 59 % angezeigt und 54 ± 9 % gelungen (112 Fälle
 
 Bei 50 bis 70 % Aussicht: 59 % angezeigt, 57 % gelungen (115 Fälle). Für gezeichnete Linien gibt es 452 Angriffe aus der Zeit vor der letzten Änderung am General: insgesamt 8,4 % angezeigt und 8,2 % gelungen, im Bereich um 60 % aber nur elf Fälle. Die Gewichte blieben unverändert.
 
+**Nachgeprüft in Phase 20,** nach allen Änderungen am Landkampf, auf neuen Startwerten: 4.609 Angriffe auf gezeichnete Linien (1001 bis 1060 und 1101 bis 1230) und 2.520 auf einzelne Orte (1001 bis 1080).
+
+| Angezeigt, Linien | 2 % | 14 % | 24 % | 35 % | 45 % | 54 % | 65 % | 75 % | 85 % |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Gelungen | 3 % | 14 % | 24 % | 37 % | 45 % | 55 % | 68 % | 64 % | 90 % |
+
+| Angezeigt, Orte | 4 % | 15 % | 24 % | 35 % | 45 % | 55 % | 65 % | 75 % | 85 % |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Gelungen | 6 % | 11 % | 32 % | 31 % | 53 % | 56 % | 62 % | 62 % | 82 % |
+
+**Linien bei 50 bis 70 % sind nicht mehr zu günstig:** 60 % angezeigt, 61 ± 10 % gelungen, jetzt aus 103 Fällen. In Phase 10, 15 und 17 waren es 66, 41 und 11 Fälle. Orte in diesem Bereich: 60 % angezeigt, 59 ± 7 % gelungen (217 Fälle). Dazwischen bleibt eine Schwäche: Bei rund 75 % gelingen Angriffe auf Orte nur in 62 ± 9 % der Fälle (114 Fälle). Neu eingestellte Gewichte waren auf frischen Startwerten rund 1 % besser im Fehlermaß, für Linien so gut wie gar nicht. Weil auch die KI damit rechnet, bleiben die alten.
+
 **Die Aussicht kennt die Angriffsweise nicht.** Bekommt jede Armee eine zufällige vorgeschrieben (2.358 Angriffe, Startwerte 501 bis 572), weicht das Ergebnis bei keiner messbar ab: Stoßtrupps −2,9 ± 3,2 Punkte, Panzerkeil −1,1 ± 3,3, Feuerwalze −1,6 ± 3,3, breite Front +0,4 ± 3,1. Ob ein Ort in 30 Tagen fällt, hängt also weit mehr von Kräften und Weg ab als von der Angriffsweise.
 
 **Zur Kesselschlacht in Phase 7:** Zehn ukrainische Brigaden in einem geschlossenen Ring. Zwei Dinge entstanden erst nach dem ersten Lauf: Wer sich zu Fuß durchschlägt, zählt als entkommen (vorher zählten nur ganze Brigaden, das ergab null), und der Anteil `sickernAnteil` stieg von 0,5 auf 0,6. **Als Verband kam keine Brigade durch**, alle Entkommenen sind Leute ohne Gerät. Auf acht unbenutzten Startwerten lagen zwei Kessel mit 9 und 10 Tagen unter dem Band und ein Ausbruch mit 34 %.
@@ -488,7 +500,7 @@ Die Abweichung aus Phase 1, dass beide Seiten in der Ukraine gleich viel verlier
 
 Ausgewertet wurden Zusammenfassungen der Suchmaschine, nicht jeder Artikel im Volltext.
 
-## Fähigkeiten der KI (Phase 15)
+## Fähigkeiten der KI (Phase 15 und 20)
 
 Auch das ist keine Bandbreite, sondern ein Vergleich: Derselbe Spielstand läuft einmal mit und einmal ohne die Fähigkeit weiter. Angaben mit doppeltem Standardfehler. Festgelegt vor der Messung: Was messbar nichts bringt oder schadet, bleibt aus. Eingestellt wurde auf den Startwerten 1 bis 32, entschieden auf 33 bis 96.
 
@@ -500,7 +512,15 @@ Auch das ist keine Bandbreite, sondern ein Vergleich: Derselbe Spielstand läuft
 | Operationen in Phasen | 80 Kriege mit Operation: 1,9 ± 2,3 Zellen weniger Gewinn, beide Seiten verlieren rund 9 % weniger Leute. Zwei weitere Bauarten auf 65 bis 96 ebenfalls ohne Vorteil | aus |
 | Verlustgrenze | 192 Kriege: bei 10 % 0,15 ± 0,36 und bei 5 % 0,32 ± 0,49 Zellen weniger, keine gesparten Verluste. Nur auf den Startwerten 1 bis 16 gemessen | aus |
 
-Warum Deuten wenig hilft, ist nicht gemessen. Vermutung: Die Reserve umfasst meist 10 bis 15 Brigaden, kleine Fronten haben keine, und der Generalstab verschiebt schon ohne Warnung Kräfte zu bedrohten Stellen. Nachmessen: `node scripts/gegner.ts 33 64 deutet roh.jsonl`, für Angriffe der KI mit `angriff` am Ende.
+**Zweiter Versuch (Phase 20).** Je Fähigkeit eine gezielte Änderung, eingestellt auf den Startwerten 201 bis 232, bestätigt auf neuen:
+
+| Fähigkeit | Änderung | Messung |
+| --- | --- | --- |
+| Vorbereitungen deuten | Alarm schon ab 4.000 statt 8.000 zusätzlichen Soldaten, dreifaches statt 1,6-faches Gewicht, Reserve ab drei Armeen | 269 angekündigte Angriffe: 0,30 ± 0,23 Zellen weniger verloren. **Auf 64 frischen Startwerten nicht bestätigt:** 535 angekündigte Angriffe mit 0,13 ± 0,15 weniger, dafür fiel bei 535 überraschenden das Ziel öfter (28,6 statt 25,8 %, Unterschied 2,8 ± 1,9 Punkte) |
+| Operationen in Phasen | nur noch Hauptstoß und Ausweiten ohne Fesseln, erst ab 55 % Aussicht | 288 Kriege: 0,5 ± 0,9 Zellen weniger. Nur in 13 kam überhaupt eine Operation zustande |
+| Verlustgrenze | erst bei 20 % statt 5 oder 10 % | 288 Kriege: 0,1 ± 0,2 Zellen mehr, keine gesparten Verluste |
+
+**Alle drei sind deshalb entfernt,** samt Schaltern und Tests (`SCHEMA` 21, alte Spielstände laufen weiter). Eine Partie über 120 Tage endet ohne sie Bit für Bit wie vorher mit abgeschalteten Fähigkeiten. Das Abwehrfeuer bleibt an. Nachmessen: `node scripts/gegner.ts 33 64 ziehtFeuerZusammen roh.jsonl`, für Angriffe der KI mit `angriff` am Ende.
 
 **Wahl der Angriffsweise (Phase 17):** Verglichen mit einer Armee, die immer auf breiter Front angreift.
 

@@ -7,7 +7,6 @@ import { Spielfehler } from "./basis.ts";
 import { aussichtFuer, gemeldet } from "./einschaetzung.ts";
 import { tausche } from "./generaele.ts";
 import { entsetze, kesselOrt, kmZurFront, raeume, starteAusbruch } from "./kessel.ts";
-import { bedroht, eingreifreserve } from "./kilage.ts";
 import { FEIND, type Lage } from "./lage.ts";
 import { mittlereOrga, stoppe, streiche } from "./operation.ts";
 import { entbehrlich } from "./schwerpunkt.ts";
@@ -18,6 +17,10 @@ import { planeZange } from "./zange.ts";
 const NAME = "Schwerpunkt";
 /** Gehört der Staat jemandem, auch wenn ihn gerade die KI vertritt? Gruppen, Generäle und Verteidigungsart findet der dann unverändert wieder. */
 export const mensch = (l: Lage, s: number) => Object.values(l.z.spieler).some((x) => x.staat === l.r.k.staaten[s]?.id);
+
+/** Die Reserve hinter der Front, falls sie noch Truppen hat */
+const eingreifreserve = (l: Lage, s: number): Armee | undefined =>
+  l.z.armeen.find((a) => a.staat === s && a.auftrag === "eingreif" && (l.jeArmee.get(a.id)?.length ?? 0) > 0);
 
 export interface Kraefte {
   /** Geschätzte Überlegenheit rund um den Ankerpunkt */
@@ -139,14 +142,8 @@ export function stelleReserve(
     Object.assign(reserve, { auftrag: "eingreif", gegner: -1 });
     for (const b of l.jeArmee.get(reserve.id) ?? []) b.posten = -1;
   }
-  // Rechnet sie irgendwo mit einem Angriff, steht die Reserve dahinter
-  const droht = bedroht(l, s, front, an.length > 1 ? an.filter((a) => a !== reserve) : an, reserve.anker);
-  if (droht >= 0) reserve.anker = droht;
   // Wo steht dem Gegner am wenigsten gegenüber? Nur wöchentlich umstellen, sonst ist die Reserve dauernd unterwegs
-  else if (
-    (Math.floor(l.z.stunde / 24) + s) % 7 === 0 ||
-    !front.some((i) => netz.km(i, (reserve as Armee).anker) < armee.kmVonFrontAnker)
-  ) {
+  if ((Math.floor(l.z.stunde / 24) + s) % 7 === 0 || !front.some((i) => netz.km(i, (reserve as Armee).anker) < armee.kmVonFrontAnker)) {
     let best = -1;
     let not = -1;
     for (const a of an) {
@@ -296,7 +293,7 @@ export function fuehreGemeinsame(l: Lage, s: number): Set<number> {
   return da;
 }
 /** Wer erschöpft ist, macht Pause und greift danach wieder an */
-export function schone(l: Lage, o: Operation, p: Phase, a: Armee) {
+function schone(l: Lage, o: Operation, p: Phase, a: Armee) {
   const orga = mittlereOrga(l.jeArmee.get(a.id) ?? []);
   if (a.los && orga < l.r.c.ki.pausenOrga) stoppe(l, a);
   else if (p.ab >= 0 && o.halt < 0 && !a.los && a.ab < 0 && a.fertig < 0 && orga >= 0.8) schlageLos(l, [a], l.z.stunde, true);

@@ -58,7 +58,7 @@ src/sim/          reine Simulation: erstelleSim(config, staaten) mit tick, apply
                   kampfweise.ts Angriffsweisen, Kampf um Städte in Abschnitten, Erfahrung der Brigaden
                   gefechtsbuch.ts Kurve und Wendepunkte je Gefecht, verlaufsicht.ts was ein Staat davon sieht
                   einsatz.ts Luft, Fernschläge und Flotten in einer Phase, Vormerken und Rückgabe
-                  kifeuer.ts Abwehrfeuer der KI. Ab Werk aus: kilage.ts deutet Vorbereitungen, kiplan.ts plant Operationen in Phasen
+                  kifeuer.ts Abwehrfeuer der KI
                   kioperation.ts dasselbe für die KI, einschaetzung.ts Aussicht aus Sicht eines Staats
                   see.ts, seewege.ts, landung.ts Seekrieg, Handel und Landungen, seestab.ts führt ohne Spieler
                   industrie.ts Rohstoffe, Handel, Sanktionen, Mobilmachung, Forschung, Werkstätten, Lieferungen

@@ -5,7 +5,6 @@
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { BEWEGLICH, NACH_LAGE } from "../shared/regeln.ts";
 import type { Vertrag } from "../shared/vertrag.ts";
-import { PAUSE } from "../shared/vorgaben.ts";
 import { Spielfehler, streu, zufall } from "./basis.ts";
 import { ANGEBOT, aufstellbar, stelleAuf, vonHand } from "./befehle.ts";
 import { atommacht, gewarnt } from "./abschreckung.ts";
@@ -23,8 +22,6 @@ import {
   waehleSchwerpunkt,
   waehleZiel,
 } from "./kioperation.ts";
-import { deute, gewichtung } from "./kilage.ts";
-import { fuehreEigene, planeOperation } from "./kiplan.ts";
 import { landungsplatz, waehleHafen } from "./landung.ts";
 import { FEIND, type Lage, OFFEN, soll } from "./lage.ts";
 import { bestand, sollVon } from "./nachschub.ts";
@@ -268,7 +265,6 @@ function besetze(l: Lage, s: number, front: readonly number[], gegner: number, a
 
 function fuehreKrieg(l: Lage, s: number) {
   const { c } = l.r;
-  fuehreEigene(l, s);
   const gebunden = fuehreGemeinsame(l, s);
   const alle = l.front(s, -1);
   const eigene = alle.filter((i) => l.z.besitz[i] === s);
@@ -280,9 +276,7 @@ function fuehreKrieg(l: Lage, s: number) {
   let an = eigene.length ? besetze(l, s, eigene, -1) : besetze(l, s, alle, -1, c.ki.hilfsanteil);
   if (eigene.length) {
     const schwer = waehleSchwerpunkt(l, s, an);
-    deute(l, s, eigene, an);
     an = stelleReserve(l, s, eigene, an, schwer, gebunden);
-    planeOperation(l, s, an, schwer);
     for (const id of imEinsatz(l)) if (l.armeen.get(id)?.staat === s) gebunden.add(id);
     richteAus(l, eigene, an, gebunden);
     fuehreKessel(
@@ -397,7 +391,6 @@ function gleicheAus(l: Lage, s: number, front: number[], an: Armee[]) {
   if (an.length < 2) return;
   const { sichtungen } = l.staat(s);
   const gewicht = an.map(() => 0);
-  const alarm = gewichtung(l, s);
   let summe = 0;
   for (const i of front) {
     let nah = 0;
@@ -414,7 +407,7 @@ function gleicheAus(l: Lage, s: number, front: number[], an: Armee[]) {
       const x = sichtungen[k.nachbarn[e] as number];
       if (x && l.verfeindet(s, x[1])) sie += x[3];
     }
-    const w = (1 + sie / c.ki.gegnerJeGrundlast) * alarm(i);
+    const w = 1 + sie / c.ki.gegnerJeGrundlast;
     gewicht[nah] = (gewicht[nah] as number) + w;
     summe += w;
   }
@@ -442,12 +435,6 @@ function gleicheAus(l: Lage, s: number, front: number[], an: Armee[]) {
     br.filter((b) => !weg.includes(b)),
   );
   l.jeArmee.get(nimmt.id)?.push(...weg);
-}
-
-/** Was ein Angriff kosten darf. Einem Menschen, den sie nur vertritt, ändert sie seine Vorgaben nicht. */
-export function begrenze(l: Lage, a: Armee) {
-  const { verlustgrenze } = l.r.c.ki;
-  if (!mensch(l, a.staat)) a.vorgabe = { ...a.vorgabe, verluste: verlustgrenze || -1, dann: verlustgrenze ? PAUSE : -1 };
 }
 
 /** Angreifen, halten oder abbrechen? */
@@ -491,7 +478,8 @@ function entscheide(l: Lage, a: Armee) {
     if (a.plan >= (felder ? 0.9 : 0.3) && (!arm || arm.los || arm.plan >= 0.9)) {
       for (const x of arm ? [a, arm] : [a]) {
         x.los = true;
-        begrenze(l, x);
+        // Eine Verlustgrenze, die ein früherer Spieler gesetzt hat, gilt für die KI nicht. Wen sie nur vertritt, dessen Vorgaben bleiben.
+        if (!mensch(l, x.staat)) x.vorgabe = { ...x.vorgabe, verluste: -1, dann: -1 };
       }
     }
     return;
