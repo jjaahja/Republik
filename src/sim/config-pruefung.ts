@@ -246,6 +246,7 @@ const schema = v.strictObject({
     eingreifStand: z(0.5, 1),
     zangeAbstandKm: z(0, 2000),
     zangeEtappeAbKm: z(20, 5000),
+    verschiebenKm: z(1, 5000),
     stecktStunden: g(6, 1000),
     zieleVorgabe: g(1, 100),
     einbruchStunden: g(1, 500),

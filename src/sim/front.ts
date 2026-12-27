@@ -4,8 +4,10 @@ import { grenze, streu } from "./basis.ts";
 import { FEIND, kampfkraft, type Lage, OFFEN, soll } from "./lage.ts";
 import { abschnittVon, etappenzellen } from "./frontlinie.ts";
 import { amKessel, amTor } from "./kessel.ts";
+import { naechsteZellen } from "../shared/umgang.ts";
+import { meidet } from "./operation.ts";
 import { ordneLandung } from "./landung.ts";
-import type { Gebiet } from "./netz.ts";
+import { type Gebiet, ohneZellen } from "./netz.ts";
 import { fuehreReserve, fuehreStaffel } from "./schwerpunkt.ts";
 import { staffele } from "./verteidigung.ts";
 import { abloesenAb } from "./vorgaben.ts";
@@ -177,8 +179,12 @@ export function teileAuf(zellen: readonly number[], zahl: number, gewicht: (i: n
 
 function zielfeld(l: Lage, a: Armee, zellen: number[]): Angriffsfeld {
   const { netz } = l.r;
-  const offen = etappenzellen(a, a.ziel).filter((i) => l.darf(a.staat, i) === FEIND);
-  netz.feld(offen.length ? offen : [a.ziel], l.gebiet(a.staat, "angriff"), { ziele: zellen, hoechstens: 6000 });
+  const feind = (i: number) => l.darf(a.staat, i) === FEIND;
+  const zu = Object.keys(a.umgang).length ? meidet(l, a) : [];
+  const offen = Object.keys(a.umgang).length ? naechsteZellen(l.r.k.nachbarn, a, feind, zu) : etappenzellen(a, a.ziel).filter(feind);
+  if (offen.length || !zu.includes(a.ziel))
+    ohneZellen(l.gebiet(a.staat, "angriff"), zu, (g) => netz.feld(offen.length ? offen : [a.ziel], g, { ziele: zellen, hoechstens: 6000 }));
+  else return { dauer: new Map(), weg: new Map(), kuerzeste: Infinity };
   const dauer = new Map<number, number>();
   const weg = new Map<number, number[]>();
   const nb = l.r.k.nachbarn;

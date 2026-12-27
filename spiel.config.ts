@@ -509,6 +509,8 @@ export const spiel = {
     weiterAb: 0.4, //                   erlaubt 0 bis 1 [sofort]
     weiterVorbereitung: 60, //          erlaubt 0 bis 100 [sofort]
     weiterProbe: 4, //                  erlaubt 1 bis 20 [sofort]
+    /** Ein Angriffsplan lässt sich verschieben. Je weiter das erste Ziel wandert, desto mehr Vorbereitung geht verloren. */
+    verschiebenKm: 150, //              nach dieser Strecke sind noch 37 % übrig, weiter weg hält ein laufender Angriff an, erlaubt 1 bis 5000 [sofort]
     stecktStunden: 72, //               so lange ohne Geländegewinn, dann gilt eine Phase als stecken geblieben, erlaubt 6 bis 1000 [sofort]
     zieleVorgabe: 60, //                eine neue Phase beginnt, wenn die vorige so viel Prozent ihrer Ziele hat, erlaubt 1 bis 100 [sofort]
     zangeEtappeAbKm: 120, //            ab dieser Länge bekommt ein Arm eine Zwischenetappe, erlaubt 20 bis 5000 [sofort]

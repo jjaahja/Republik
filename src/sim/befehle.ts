@@ -34,6 +34,7 @@ import { dienstbefehl } from "./dienste.ts";
 import { satellitenbefehl } from "./satelliten.ts";
 import { luftbefehl } from "./luftbefehle.ts";
 import { seebefehl } from "./seebefehle.ts";
+import { ordneUmgang, pruefeUmgang, setzeStaende } from "./planstand.ts";
 import { halteAn, stoppe, streiche } from "./operation.ts";
 import { operationsbefehl, schlageLos } from "./unternehmen.ts";
 import { planeZange } from "./zange.ts";
@@ -158,7 +159,7 @@ function mehrere(l: Lage, ich: number, ids: number[]): Armee[] {
   return [...new Set(ids)].map((id) => armee(l, ich, id));
 }
 /** Darf diese Zelle auf der Zielliste einer Armee stehen? */
-function pruefeZiel(l: Lage, ich: number, x: Armee, ziel: number) {
+export function pruefeZiel(l: Lage, ich: number, x: Armee, ziel: number) {
   zelle(l, ziel);
   if (x.auftrag !== "front") throw new Spielfehler(`Weise der Armee zuerst einen Frontabschnitt zu: ${x.name}.`);
   const wem = l.z.besitz[ziel] as number;
@@ -303,6 +304,15 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
     case "plan.rueckfall":
     case "armee.zurueckgehen":
       return frontbefehl(l, ich, a, mehrere(l, ich, a.armeen));
+    case "plan.stand": {
+      const alle = mehrere(
+        l,
+        ich,
+        a.staende.map((x) => x.armee),
+      );
+      if (alle.length < a.staende.length) throw new Spielfehler("Jede Armee darf nur einmal vorkommen.");
+      return setzeStaende(l, ich, a.staende);
+    }
     case "plan.setzen": {
       const alle = mehrere(l, ich, a.armeen);
       if (a.ziele && a.ziele.length > c.grenzen.etappenJeArmee)
@@ -321,6 +331,7 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
         if (!landet && x.art === LANDUNG && a.art !== undefined && ziele.length)
           throw new Spielfehler("Weise der Armee zuerst einen Frontabschnitt zu.");
       }
+      for (const x of alle) if (a.umgang) pruefeUmgang(l, x, a.ziele ?? [x.ziel, ...x.etappen], a.umgang);
       if (a.start?.[0] === NACH_ARMEE) {
         const auf = armee(l, ich, a.start[2]);
         const neu = new Set(alle.map((x) => x.id));
@@ -332,6 +343,7 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
         if (a.ziele) {
           const [erstes, ...rest] = a.ziele;
           const linien = Object.fromEntries(a.ziele.flatMap((i) => (x.linien[i] ? [[i, x.linien[i]]] : [])));
+          const { umgang } = x;
           if (erstes === undefined) streiche(x);
           else {
             // Ein neues erstes Ziel heißt neu planen, spätere Etappen lassen sich im Lauf ändern
@@ -342,8 +354,10 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
             x.ziel = erstes;
             x.etappen = rest;
             x.linien = linien;
+            x.umgang = ordneUmgang(x, umgang);
           }
         }
+        if (a.umgang) x.umgang = ordneUmgang(x, { ...x.umgang, ...Object.fromEntries(a.umgang) });
         if (a.art !== undefined && a.art !== x.art) {
           if ((a.art === FESSELN || x.art === FESSELN) && (x.los || x.ab >= 0)) {
             halteAn(l, x);

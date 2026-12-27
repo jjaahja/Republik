@@ -67,13 +67,20 @@ export function luecke() {
   }
   throw new Error("keine Lücke");
 }
+/** Macht aus einem gepackten Spielstand einen von vor den Vorgaben je Ziel */
+export function ohneUmgang(o: Record<string, unknown>) {
+  o.version = 19;
+  for (const a of o.armeen as Record<string, unknown>[]) delete a.umgang;
+}
 /** Macht aus einem gepackten Spielstand einen von vor den gemeinsamen Angriffen. Takt und Stunde stehen am Ende jeder Brigadenzeile. */
 export function ohneVerabredung(o: Record<string, unknown>) {
+  ohneUmgang(o);
   o.version = 18;
   o.brigaden = (o.brigaden as unknown[][]).map((w) => w.slice(0, 20));
 }
 /** Macht aus einem gepackten Spielstand einen von vor Angriffsweise, Häuserkampf und Erfahrung */
 export function ohneWeisen(o: Record<string, unknown>) {
+  ohneUmgang(o);
   o.version = 17;
   delete o.staedte;
   for (const a of o.armeen as Record<string, unknown>[]) for (const f of ["weise", "weiseBei", "weiseGilt"]) delete a[f];

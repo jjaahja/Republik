@@ -14,6 +14,16 @@ const OBEN = 4095 * SPANNE;
 
 /** Wo ein Wegfeld hindarf, je Zelle: 0 gesperrt, 1 Straße, 2 auch Bahn */
 export type Gebiet = Uint8Array;
+/** Rechnet mit gesperrten Zellen. Das Gebiet ist gemerkt und gilt für viele, darum steht danach wieder alles, wie es war. */
+export function ohneZellen<T>(g: Gebiet, zu: readonly number[], rechne: (g: Gebiet) => T): T {
+  const alt = zu.map((i) => g[i] as number);
+  for (const i of zu) g[i] = 0;
+  const x = rechne(g);
+  zu.forEach((i, j) => {
+    g[i] = alt[j] as number;
+  });
+  return x;
+}
 /** Rechte je Staat (0 gesperrt). Ohne `front` (1 je Zelle direkt am Feind) fährt keine Bahn, sonst nur in Land, das noch seinem alten Staat gehört. */
 export function baueGebiet(k: Karte, recht: ArrayLike<number>, besitz: Uint8Array, front: Uint8Array | null): Gebiet {
   const g = new Uint8Array(k.n);

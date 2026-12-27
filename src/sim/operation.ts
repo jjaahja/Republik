@@ -1,5 +1,6 @@
 /** Angriffspläne: Etappen, Vorbereitung, Feuer, Zeitplan. Wer wo steht und angreift, entscheidet danach der General in front.ts. */
 import { ANGEHALTEN, ERREICHT, TEILT_NEU } from "../shared/regeln.ts";
+import { EINSCHLIESSEN, gesperrt, ringUm, UMGEHEN, vorbei } from "../shared/umgang.ts";
 import { PLANER } from "../shared/generaele.ts";
 import { grenze, r4 } from "./basis.ts";
 import { beginneBericht, schliesseBericht } from "./bericht.ts";
@@ -77,15 +78,37 @@ export function plane(l: Lage, a: Armee) {
       : Math.min(1, a.plan + (1 + eigenschaft(l, a.id, PLANER)) / c.armee.planStunden),
   );
 }
-/** Ein Punkt ist genommen, sobald er uns gehört, eine Linie ab dem eingestellten Teil */
-const genommen = (l: Lage, a: Armee, ziel: number) =>
-  a.linien[ziel] ? etappenstand(l, a, ziel) >= l.r.c.front.linieGenommen : l.darf(a.staat, ziel) === OFFEN;
+/** Stehen in dieser Zelle Truppen des Gegners? */
+export function verteidigt(l: Lage, staat: number, i: number): boolean {
+  for (let j = l.kopf[i] as number; j >= 0; j = l.naechste[j] as number)
+    if (l.verfeindet(staat, (l.z.brigaden[j] as Brigade).staat)) return true;
+  return false;
+}
+/** Orte, um die diese Armee einen Bogen macht */
+export const meidet = (l: Lage, a: Armee): number[] =>
+  gesperrt(
+    a,
+    (i) => l.darf(a.staat, i) === FEIND,
+    (i) => verteidigt(l, a.staat, i),
+  );
+/** Ein Punkt ist genommen, sobald er uns gehört, eine Linie ab dem eingestellten Teil. Eingeschlossen heißt: ringsum ist nichts mehr feindlich. */
+function genommen(l: Lage, a: Armee, ziel: number): boolean {
+  if (a.linien[ziel]) return etappenstand(l, a, ziel) >= l.r.c.front.linieGenommen;
+  if (l.darf(a.staat, ziel) === OFFEN) return true;
+  const u = a.umgang[ziel];
+  if (!u) return false;
+  const feind = (i: number) => l.darf(a.staat, i) === FEIND;
+  const nb = l.r.k.nachbarn;
+  if (u === EINSCHLIESSEN) return feind(ziel) && verteidigt(l, a.staat, ziel) && !ringUm(nb, ziel, feind, meidet(l, a)).length;
+  return vorbei(nb, ziel, feind) || a.etappen.slice(a.etappen.indexOf(ziel) + 1).some((i) => l.darf(a.staat, i) === OFFEN);
+}
 /** Ziel genommen: nächste Etappe. Falsch, wenn es keine mehr gibt. */
 function erreiche(l: Lage, a: Armee): boolean {
   const ort = l.r.netz.ortsname(a.ziel);
   const hier = a.ziel;
   a.erreicht++;
   const linie = a.linien[hier] !== undefined;
+  const u = l.darf(a.staat, hier) === OFFEN ? 0 : a.umgang[hier];
   while (a.etappen.length && genommen(l, a, a.etappen[0] as number)) {
     a.etappen.shift();
     a.erreicht++;
@@ -98,7 +121,7 @@ function erreiche(l: Lage, a: Armee): boolean {
     l.melde(
       a.staat,
       "kampf",
-      `${a.name}: ${a.zange ? `Treffpunkt ${ort}` : linie ? `Angriffslinie bei ${ort}` : `Angriffsziel ${ort}`} erreicht.`,
+      `${a.name}: ${u ? `${ort} ist eingeschlossen` : a.zange ? `Treffpunkt ${ort} erreicht` : linie ? `Angriffslinie bei ${ort} erreicht` : `Angriffsziel ${ort} erreicht`}.`,
       hier,
     );
     const bericht = schliesseBericht(l, a, ERREICHT);
@@ -115,7 +138,7 @@ function erreiche(l: Lage, a: Armee): boolean {
   l.melde(
     a.staat,
     "kampf",
-    `${a.name}: Etappe ${ort} erreicht. ${sammelt ? "Die Armee sammelt sich" : "Weiter"} Richtung ${l.r.netz.ortsname(naechste)}.`,
+    `${a.name}: ${u === EINSCHLIESSEN ? `${ort} ist eingeschlossen` : u === UMGEHEN ? `${ort} ist umgangen` : `Etappe ${ort} erreicht`}. ${sammelt ? "Die Armee sammelt sich" : "Weiter"} Richtung ${l.r.netz.ortsname(naechste)}.`,
     hier,
   );
   if (sammelt) {

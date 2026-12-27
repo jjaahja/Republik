@@ -6,7 +6,7 @@ import type { Wende } from "../shared/gefecht.ts";
 import { ohneVorgabe, type Vorgabe } from "../shared/vorgaben.ts";
 import { Spielfehler } from "./basis.ts";
 
-export const SCHEMA = 19;
+export const SCHEMA = 20;
 /** Reihenfolge des Materials überall: Ausrüstung (je Soldat eine), Fahrzeuge, Panzer, Geschütze, Granaten */
 export const MATERIAL = ["Ausrüstung", "Fahrzeuge", "Panzer", "Geschütze", "Granaten"] as const;
 export const AUSR = 0;
@@ -359,6 +359,8 @@ export interface Armee {
   front: number;
   /** Etappen, die eine gezeichnete Linie sind: Ziel → alle Zellen des Streifens dieser Armee */
   linien: Record<string, number[]>;
+  /** Ziele, die nicht einfach genommen werden: 1 einschließen, 2 umgehen (siehe `umgang.ts`). Bleiben bis zum Ende des Plans stehen. */
+  umgang: Record<string, number>;
   /** Gezeichnete Rückfalllinie, leer ohne */
   rueckfall: number[];
   /** Ein Teil der Truppe baut die Rückfalllinie schon aus */
@@ -412,6 +414,7 @@ export const ohneAngriff = () => ({
   raeumt: 0,
   entsetzt: 0,
   linien: {} as Record<string, number[]>,
+  umgang: {} as Record<string, number>,
 });
 /** Was eine neue Armee mitbringt, solange niemand plant */
 export const armeeVorgaben = () => ({
@@ -927,6 +930,11 @@ export function entpacke(
   }
   // Seit Version 19 können Brigaden aufeinander oder auf eine Stunde warten
   if (fertig.version < 19) for (const b of brigaden) Object.assign(b, { takt: 0, warte: 0 });
+  // Seit Version 20 lassen sich Ziele einschließen oder umgehen
+  if (fertig.version < 20)
+    fertig.armeen = fertig.armeen.map(
+      (a) => Object.fromEntries(Object.entries(a).flatMap((x) => (x[0] === "linien" ? [x, ["umgang", {}]] : [x]))) as unknown as Armee,
+    );
   fertig.version = SCHEMA;
   return fertig;
 }
