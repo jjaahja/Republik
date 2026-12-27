@@ -184,3 +184,32 @@ function gruende(m: Merkmale, plan: number): [string, boolean][] {
   return l.slice(0, 5);
 }
 export const aussicht = (c: SpielConfig, k: Karte, f: Frage): Aussicht => rechne(c, merkmale(c, k, f), f);
+
+/** Was über einen Angriff von Hand auf die Zelle nebenan bekannt ist */
+export interface Handmerkmale extends Merkmale {
+  /** Stunden, bis die Letzten vor dem Ziel stehen */
+  anmarsch: number;
+}
+export interface Handaussicht {
+  /** Wahrscheinlichkeit, dass die Zelle binnen `aussicht.hand.tage` fällt */
+  mitte: number;
+  von: number;
+  bis: number;
+}
+/** Aussicht einzelner Brigaden auf eine Zelle vor ihnen. Eigene Gewichte, geeicht mit scripts/truppen.ts */
+export function handaussicht(c: SpielConfig, m: Handmerkmale): Handaussicht {
+  const g = c.aussicht.hand;
+  const w = Math.log(Math.max(500, m.wir));
+  const x =
+    g.grund +
+    g.tor * (w - Math.log(2000 + m.tor)) +
+    g.umkreis * (w - Math.log(8000 + m.umkreis)) +
+    g.gelaende * (m.gelaende - 1) +
+    g.fluss * m.fluss +
+    g.vorrat * (m.vorrat - 1) +
+    g.unbekannt * (1 - m.bekannt) +
+    g.anmarsch * Math.min(g.tage, m.anmarsch / 24);
+  const halb = c.aussicht.spanne + c.aussicht.spanneUnbekannt * (1 - m.bekannt);
+  const r = (p: number) => Math.round(p * 20) / 20;
+  return { mitte: sigma(x), von: zwischen(r(sigma(x - halb)), 0, 0.95), bis: zwischen(r(sigma(x + halb)), 0.05, 1) };
+}

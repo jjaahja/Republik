@@ -285,8 +285,13 @@ function rueckwaerts(von: Rgb, nach: Rgb, tiefe: number): Rgb {
   return [0, 1, 2].map((i) => (von[i] as number) * Math.cos(tiefe) - ((quer[i] as number) / l) * Math.sin(tiefe)) as Rgb;
 }
 const ort = (k: Karte, i: number) => [breite(k, i), laenge(k, i)] as const;
-/** Laufende Gefechte als Zeichen zwischen den beiden Zellen */
-export function gefechteVon(k: Karte, a: Pick<Ansicht, "gefechte">, gewaehlt: number): Gefechtszeichen[] {
+/** Laufende Gefechte als Zeichen zwischen den beiden Zellen. wer: Armee, die dort vor allem kämpft */
+export function gefechteVon(
+  k: Karte,
+  a: Pick<Ansicht, "gefechte">,
+  gewaehlt: number,
+  wer: ReadonlyMap<number, Pick<Gefechtszeichen, "armee" | "name" | "farbe">> = new Map(),
+): Gefechtszeichen[] {
   return Object.entries(a.gefechte).map(([z, g]) => {
     const zelle = Number(z);
     const [von, nach] = [stelle(k, g[G.von] as number), stelle(k, zelle)];
@@ -299,6 +304,7 @@ export function gefechteVon(k: Karte, a: Pick<Ansicht, "gefechte">, gewaehlt: nu
       trend: g[G.trend] as number,
       brigaden: (g[G.wir] as number) + (g[G.sie] as number),
       gewaehlt: zelle === gewaehlt,
+      ...(wer.get(zelle) ?? { armee: 0, name: "", farbe: "" }),
     };
   });
 }

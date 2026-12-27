@@ -39,6 +39,19 @@ const PFADE = {
   mehr: "M5 12h.01M12 12h.01M19 12h.01",
   bereit: "M4 18.5h16M6 14l6-6 6 6",
   reserve: "M4 20V9.5L12 4l8 5.5V20M9 20v-6h6v6",
+  // Befehle an einzelne Verbände
+  bewegen: "M4 12h15M13 6l6 6-6 6",
+  wegpunkt: "M5 19c1-6 4-3 7-7s2-4 4-6M5 20.5h.01M16.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM19 15v6M16 18h6",
+  gemeinsam:
+    "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM12 2v4.5M9.8 4.3 12 6.5l2.2-2.2M3 18.5l4-2.7M4.2 14.8l2.8 1-.4 3M21 18.5l-4-2.7M19.8 14.8l-2.8 1 .4 3",
+  stuetzen: "M4 20h16M12 20V9M8 12.5 12 9l4 3.5M12 5.5V4M6 7 5 6M18 7l1-1",
+  abloesen: "M4 8.5h13M13.5 5 17 8.5 13.5 12M20 15.5H7M10.5 12 7 15.5l3.5 3.5",
+  halten: "M12 3.5 19 6v5.5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6Z",
+  zurueckziehen: "M20 12H5M11 6l-6 6 6 6",
+  general: "m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8Z",
+  merken: "M7 4h10v16l-5-4-5 4Z",
+  verstaerken: "M12 5v14M5 12h14",
+  truppen: "M4 7h16v10H4ZM4 7l16 10M20 7 4 17",
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
 } as const;

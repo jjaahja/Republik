@@ -136,7 +136,7 @@ describe("Zeichen auf dem Bildschirm", () => {
   it("zusammengefasste Gefechte zeigen in die Richtung der stärkeren Seite und bleiben auf der Front", () => {
     const g = (x: number, brigaden: number, angriff: boolean): Gefechtszeichen => ({
       ...{ p: [x, 0, Math.sqrt(1 - x * x)], zelle: Math.round(x * 1e4), stand: 50, trend: 0, gewaehlt: false },
-      ...{ brigaden, angriff, richtung: [angriff ? 1 : -1, 0, 0] },
+      ...{ brigaden, angriff, richtung: [angriff ? 1 : -1, 0, 0], armee: 0, name: "", farbe: "" },
     });
     const l = [g(0.001, 10, true), g(0.002, 3, false)];
     const [s] = sammle(l, 800);
@@ -144,5 +144,21 @@ describe("Zeichen auf dem Bildschirm", () => {
     expect(s?.angriff).toBe(true);
     expect(s?.richtung[0]).toBeGreaterThan(0);
     expect(l.map((x) => x.p)).toContainEqual(s?.p);
+  });
+  it("weit weg bleibt je Armee ein Punkt, und Punkte liegen nie aufeinander", () => {
+    const g = (x: number, armee: number, gewaehlt = false): Gefechtszeichen => ({
+      ...{ p: [x, 0, Math.sqrt(1 - x * x)], zelle: Math.round(x * 1e4), stand: 50, trend: 0, gewaehlt },
+      ...{ brigaden: 4, angriff: true, richtung: [1, 0, 0], armee, name: `Armee ${armee}`, farbe: "#fff" },
+    });
+    // Armee 1 kämpft auf 380 Kilometern, Armee 2 weit daneben, Armee 3 mitten unter Armee 2
+    const l = [g(0, 1), g(0.03, 1), g(0.06, 1), g(0.3, 2), g(0.302, 3)];
+    const weit = sammle(l, 200);
+    expect(weit.map((x) => [x.armee, x.zahl]).sort()).toEqual([
+      [0, 2],
+      [1, 3],
+    ]);
+    expect(sammle(l, 30).filter((x) => x.armee === 1)).toHaveLength(3);
+    // Das gewählte Gefecht bleibt für sich
+    expect(sammle([...l.slice(0, 2), g(0.06, 1, true)], 200).find((x) => x.gewaehlt)?.zahl).toBe(1);
   });
 });

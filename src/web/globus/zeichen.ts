@@ -15,10 +15,16 @@ export interface Gefechtszeichen {
   angriff: boolean;
   /** Richtung des Angriffs als kurzer Schritt auf der Kugel */
   richtung: Rgb;
+  /** Eigene Armee, die dort vor allem kämpft, 0 ohne */
+  armee: number;
+  name: string;
+  farbe: string;
 }
 export interface Gefechtsgruppe extends Gefechtszeichen {
   zahl: number;
 }
+/** Ab so vielen Kilometern je Rasterfeld ist die Karte so weit weg, dass jede Armee nur noch einen Punkt bekommt */
+const JE_ARMEE_KM = 120;
 /** Eine Zelle, die gerade den Besitzer gewechselt hat */
 export interface Wechsel {
   p: Rgb;
@@ -30,6 +36,8 @@ export interface Wechsel {
 export interface Weg {
   punkte: Rgb[];
   art: "marsch" | "angriff" | "stuetzen";
+  /** Noch kein Befehl, nur die Vorschau darauf */
+  vorschau?: boolean;
 }
 
 const TINTE = "#0b2a39";
@@ -44,6 +52,22 @@ export const gefechtsfarbe = (stand: number) => (stand >= 55 ? GUT : stand <= 45
 export function sammle(l: readonly Gefechtszeichen[], km: number): Gefechtsgruppe[] {
   const grad = km / 111;
   const m = new Map<string, Gefechtszeichen[]>();
+  if (km > JE_ARMEE_KM) {
+    for (const g of l) {
+      const key = g.gewaehlt || !g.armee ? `z${g.zelle}` : `a${g.armee}`;
+      m.set(key, [...(m.get(key) ?? []), g]);
+    }
+    // Was dann noch aufeinanderläge, wird ein gemeinsamer Punkt
+    const enge = Math.cos(km / 6371);
+    const fertig: Gefechtsgruppe[] = [];
+    for (const x of [...m.values()].map(fasseZusammen).sort((p, q) => q.brigaden - p.brigaden)) {
+      const i = fertig.findIndex((y) => y.p[0] * x.p[0] + y.p[1] * x.p[1] + y.p[2] * x.p[2] > enge && !x.gewaehlt && !y.gewaehlt);
+      const da = fertig[i];
+      if (da) fertig[i] = { ...fasseZusammen([da, x]), zahl: da.zahl + x.zahl };
+      else fertig.push(x);
+    }
+    return fertig;
+  }
   for (const g of l) {
     const b = Math.asin(Math.max(-1, Math.min(1, g.p[1]))) / RAD;
     const reihe = Math.floor(b / grad);
@@ -53,27 +77,31 @@ export function sammle(l: readonly Gefechtszeichen[], km: number): Gefechtsgrupp
     if (da) da.push(g);
     else m.set(key, [g]);
   }
-  return [...m.values()].map((x) => {
-    const n = x.reduce((s, g) => s + g.brigaden, 0) || 1;
-    const s = [0, 1, 2].map((i) => x.reduce((y, g) => y + (g.p[i] as number) * g.brigaden, 0)) as Rgb;
-    const len = Math.hypot(...s) || 1;
-    const gross = x.reduce((a, b) => (b.brigaden > a.brigaden ? b : a));
-    // Der Punkt bleibt auf der Front: beim Gefecht, das der Mitte am nächsten liegt
-    const nah = (g: Gefechtszeichen) => (g.p[0] * s[0] + g.p[1] * s[1] + g.p[2] * s[2]) / len;
-    const wir = x.reduce((y, g) => y + (g.angriff ? g.brigaden : -g.brigaden), 0) >= 0;
-    const dabei = x.filter((g) => g.angriff === wir);
-    return {
-      p: x.reduce((a, b) => (nah(b) > nah(a) ? b : a)).p,
-      angriff: wir,
-      richtung: [0, 1, 2].map((i) => dabei.reduce((y, g) => y + (g.richtung[i] as number) * g.brigaden, 0)) as Rgb,
-      zelle: gross.zelle,
-      stand: Math.round(x.reduce((y, g) => y + g.stand * g.brigaden, 0) / n),
-      trend: Math.sign(Math.round(x.reduce((y, g) => y + g.trend * g.brigaden, 0) / n)),
-      brigaden: n,
-      gewaehlt: gross.gewaehlt,
-      zahl: x.length,
-    };
-  });
+  return [...m.values()].map(fasseZusammen);
+}
+function fasseZusammen(x: readonly Gefechtszeichen[]): Gefechtsgruppe {
+  const n = x.reduce((s, g) => s + g.brigaden, 0) || 1;
+  const s = [0, 1, 2].map((i) => x.reduce((y, g) => y + (g.p[i] as number) * g.brigaden, 0)) as Rgb;
+  const len = Math.hypot(...s) || 1;
+  const gross = x.reduce((a, b) => (b.brigaden > a.brigaden ? b : a));
+  // Der Punkt bleibt auf der Front: beim Gefecht, das der Mitte am nächsten liegt
+  const nah = (g: Gefechtszeichen) => (g.p[0] * s[0] + g.p[1] * s[1] + g.p[2] * s[2]) / len;
+  const wir = x.reduce((y, g) => y + (g.angriff ? g.brigaden : -g.brigaden), 0) >= 0;
+  const dabei = x.filter((g) => g.angriff === wir);
+  return {
+    p: x.reduce((a, b) => (nah(b) > nah(a) ? b : a)).p,
+    angriff: wir,
+    richtung: [0, 1, 2].map((i) => dabei.reduce((y, g) => y + (g.richtung[i] as number) * g.brigaden, 0)) as Rgb,
+    zelle: gross.zelle,
+    stand: Math.round(x.reduce((y, g) => y + g.stand * g.brigaden, 0) / n),
+    trend: Math.sign(Math.round(x.reduce((y, g) => y + g.trend * g.brigaden, 0) / n)),
+    brigaden: n,
+    gewaehlt: gross.gewaehlt,
+    ...(x.every((g) => g.armee === gross.armee)
+      ? { armee: gross.armee, name: gross.name, farbe: gross.farbe }
+      : { armee: 0, name: "", farbe: "" }),
+    zahl: x.length,
+  };
 }
 /** Größer, je mehr Brigaden dort kämpfen */
 export const radius = (g: Pick<Gefechtsgruppe, "brigaden">) => Math.min(17, 10 + Math.sqrt(g.brigaden));
@@ -156,6 +184,27 @@ export function zeichneGefecht(s: CanvasRenderingContext2D, g: Gefechtsgruppe, x
     s.font = '700 10px "Archivo Variable", sans-serif';
     s.fillText(text, x + r * 0.45 + b / 2, y - r + 3.5);
   }
+}
+/** Wer dort kämpft, klein unter dem Punkt */
+export const namensbreite = (s: CanvasRenderingContext2D, g: Pick<Gefechtsgruppe, "name">) => {
+  s.font = NAMENSCHRIFT;
+  return s.measureText(g.name).width + 19;
+};
+const NAMENSCHRIFT = '650 10.5px "Archivo Variable", sans-serif';
+export function zeichneKaempfer(s: CanvasRenderingContext2D, g: Pick<Gefechtsgruppe, "name" | "farbe">, x: number, y: number, b: number) {
+  s.beginPath();
+  s.roundRect(x - b / 2, y - 7.5, b, 15, 4);
+  s.fillStyle = "rgb(255 255 255 / 0.92)";
+  s.fill();
+  s.beginPath();
+  s.arc(x - b / 2 + 7.5, y, 3.2, 0, 7);
+  s.fillStyle = g.farbe;
+  s.fill();
+  s.fillStyle = TINTE;
+  s.font = NAMENSCHRIFT;
+  s.textAlign = "left";
+  s.textBaseline = "middle";
+  s.fillText(g.name, x - b / 2 + 14, y + 0.5);
 }
 /** Gewonnenes Gelände als grüner Punkt, verlorenes als rote Raute */
 export function zeichneWechsel(s: CanvasRenderingContext2D, w: Wechsel, x: number, y: number, r: number) {
@@ -272,8 +321,9 @@ export function zeichneWeg(s: CanvasRenderingContext2D, w: Weg, p: ({ x: number;
   };
   s.lineJoin = "round";
   s.lineCap = "round";
-  s.strokeStyle = "rgb(255 255 255 / 0.9)";
-  s.lineWidth = 5;
+  // Was noch kein Befehl ist, steht auf Gelb statt auf Weiß
+  s.strokeStyle = w.vorschau ? "#ffd34d" : "rgb(255 255 255 / 0.9)";
+  s.lineWidth = w.vorschau ? 6.5 : 5;
   linie();
   s.strokeStyle = WEGFARBE[w.art];
   s.lineWidth = 2.4;

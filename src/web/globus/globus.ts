@@ -115,6 +115,8 @@ import {
   type Weg,
   mitteVon,
   zeichneEtappe,
+  namensbreite,
+  zeichneKaempfer,
   zeichnePhase,
   zeichneGefecht,
   zeichneAtomschlag,
@@ -142,6 +144,10 @@ export interface Tipp {
   seezone: number;
   /** Mit Umschalt- oder Steuerungstaste */
   dazu: boolean;
+  /** Mit Alt-Taste */
+  alt: boolean;
+  /** Mit der Maus gezeigt. Finger und Tastatur haben vorher keine Vorschau gesehen. */
+  zeiger: boolean;
 }
 export interface Bedienung {
   tippe: (t: Tipp) => void;
@@ -153,8 +159,10 @@ export interface Bedienung {
   zeichne: (zellen: number[]) => void;
   /** Ein Griff wird gezogen. fertig: Der Finger ist wieder oben */
   griff: (nr: number, zelle: number, fertig: boolean) => void;
-  /** Der Mauszeiger ruht auf einem Zeichen, null: auf keinem mehr */
+  /** Der Mauszeiger ruht auf einem Zeichen, null: auf keinem mehr. Beim Zielen auch auf leerem Land. */
   schwebe: (x: Schwebe | null) => void;
+  /** Gewählte Verbände werden auf eine Zelle gezogen, null: daneben. fertig: losgelassen */
+  zieheTruppen: (x: Schwebe | null, fertig: boolean) => void;
 }
 /** Zeichen unter dem Mauszeiger und seine Stelle auf dem Bildschirm */
 export interface Schwebe {
@@ -162,6 +170,8 @@ export interface Schwebe {
   y: number;
   marke: Marke | null;
   gefecht: Gefechtsgruppe | null;
+  /** Gemeinte Zelle, nur beim Zielen, sonst -1 */
+  zelle: number;
 }
 const KEINE: ReadonlySet<number> = new Set();
 const ERDRADIUS = 6371;
@@ -268,6 +278,11 @@ export class Globus {
   private schwebt: Marke | Gefechtsgruppe | null = null;
   private atomorte: readonly Rgb[] = [];
   private marschwege: Weg[] = [];
+  private vorschau: Weg[] = [];
+  /** Verbände sind gewählt: Unter dem Zeiger zählt auch leeres Land, und ihr Schild lässt sich ziehen */
+  zielModus = false;
+  private zieht: { zelle: number } | null = null;
+  private unterZeiger = -1;
   private kessel: Kesselform[] = [];
   private kesselDa: { z: Kesselzeichen; x: number; y: number; b: number }[] = [];
   private gefechteDa: { g: Gefechtsgruppe; x: number; y: number }[] = [];
@@ -647,6 +662,12 @@ export class Globus {
     this.marschwege = l;
     this.male();
   }
+  /** Wege, die ein Befehl hätte, der noch nicht gegeben ist */
+  setzeVorschau(l: Weg[]) {
+    if (!l.length && !this.vorschau.length) return;
+    this.vorschau = l;
+    this.male();
+  }
   setzeKessel(l: Kesselzeichen[]) {
     if (!l.length && !this.kessel.length) return;
     this.kessel = formeKessel(this.karte, this.umrisse.ecken, l);
@@ -953,7 +974,13 @@ export class Globus {
   private platzBei(x: number, y: number, luft: number): PlatzDa | null {
     return this.plaetzeDa.find((z) => Math.abs(z.x - x) <= z.b / 2 + luft && Math.abs(z.y - y) <= PLATZHOCH / 2 + luft) ?? null;
   }
-  private unter(x: number, y: number, luft: number, dazu: boolean): Tipp {
+  private unter(
+    x: number,
+    y: number,
+    luft: number,
+    e: { shiftKey: boolean; altKey: boolean; pointerType?: string },
+    dazu = e.shiftKey,
+  ): Tipp {
     const t = this.treffer(x, y);
     const zelle = t && this.zelleBei(t.b, t.l);
     const kueste = zelle === null ? KEINE_SEE : (this.karte.seezone[zelle] as number);
@@ -967,7 +994,17 @@ export class Globus {
       kessel: this.kesselBei(x, y, luft / 2),
       platz: this.platzBei(x, y, luft),
       dazu,
+      alt: e.altKey,
+      zeiger: e.pointerType === "mouse",
     };
+  }
+  /** Wohin ein Befehl an dieser Stelle ginge: Zeichen stehen auf kleinem Maßstab neben ihrer Zelle, gemeint ist, was sie zeigen */
+  private gemeint(x: number, y: number, luft: number): Schwebe | null {
+    const z = this.gefechteDa.findLast((q) => Math.hypot(q.x - x, q.y - y) <= radius(q.g) + luft);
+    const m = z ? null : this.markeBei(x, y, luft);
+    const t = this.treffer(x, y);
+    const zelle = z?.g.zelle ?? m?.zelle ?? (t && this.zelleBei(t.b, t.l));
+    return zelle === null || zelle === undefined ? null : { x, y, marke: m, gefecht: z?.g ?? null, zelle };
   }
   fliege(b: number, l: number, h?: number, dauer = 900) {
     const nach = {
@@ -1029,6 +1066,10 @@ export class Globus {
         // Mit zwei Fingern dreht und zoomt man auch, während ein Rahmen möglich ist
         this.rahmen =
           this.zeiger.size === 1 && (this.rahmenModus || (e.pointerType === "mouse" && e.shiftKey)) ? { x0: p.x, y0: p.y, ...p } : null;
+        const schild =
+          this.zielModus && this.zeiger.size === 1 && !this.rahmen ? this.markeBei(p.x, p.y, e.pointerType === "mouse" ? 2 : 8) : null;
+        if (this.zieht) this.tun.zieheTruppen(null, true);
+        this.zieht = schild?.gewaehlt ? { zelle: -1 } : null;
         const allein = this.zeiger.size === 1 && this.zeichenModus;
         this.griff = allein ? this.griffBei(p.x, p.y) : null;
         this.spur = allein && !this.griff ? { orte: [], zellen: [] } : null;
@@ -1061,7 +1102,15 @@ export class Globus {
           return;
         }
         this.zug.weit += Math.hypot(neu.x - alt.x, neu.y - alt.y);
-        if (this.griff && this.zeiger.size === 1) {
+        if (this.zieht && this.zeiger.size === 1) {
+          if (this.zug.weit > 6) {
+            const x = this.gemeint(neu.x, neu.y, 2);
+            if ((x?.zelle ?? -1) !== this.zieht.zelle) {
+              this.zieht.zelle = x?.zelle ?? -1;
+              this.tun.zieheTruppen(x, false);
+            }
+          }
+        } else if (this.griff && this.zeiger.size === 1) {
           const t = this.treffer(neu.x, neu.y);
           const zelle = t && this.zelleBei(t.b, t.l);
           if (this.zug.weit > 6 && zelle !== null && zelle !== this.griff.zelle) {
@@ -1090,18 +1139,24 @@ export class Globus {
       if (!this.zeiger.delete(e.pointerId)) {
         const [r, o] = [this.rechtsAb, ort(e)];
         this.rechtsAb = null;
-        if (r && e.type === "pointerup" && r.weit <= 6) this.tun.rechts(this.unter(o.x, o.y, 2, e.shiftKey));
+        if (r && e.type === "pointerup" && r.weit <= 6) this.tun.rechts(this.unter(o.x, o.y, 2, e));
         return;
       }
       const jetzt = performance.now();
-      const { rahmen, spur, griff } = this;
+      // Nach dem Ziehen steht der Mauszeiger woanders, als die Auskunft zuletzt wusste
+      if (this.maus) this.maus = ort(e);
+      const { rahmen, spur, griff, zieht } = this;
+      this.zieht = null;
       this.rahmen = null;
       this.spur = null;
       this.griff = null;
       if (e.type === "pointerup" && this.zug.weit <= 6 && jetzt - this.zug.start < 600) {
         const o = ort(e);
-        this.tun.tippe(this.unter(o.x, o.y, e.pointerType === "mouse" ? 2 : 8, e.shiftKey || e.ctrlKey || e.metaKey));
+        this.tun.tippe(this.unter(o.x, o.y, e.pointerType === "mouse" ? 2 : 8, e, e.shiftKey || e.ctrlKey || e.metaKey));
         if (rahmen || spur) this.male();
+      } else if (zieht) {
+        const o = ort(e);
+        this.tun.zieheTruppen(e.type === "pointerup" ? this.gemeint(o.x, o.y, 2) : null, true);
       } else if (griff) {
         this.tun.griff(griff.nr, griff.zelle, true);
       } else if (spur) {
@@ -1147,7 +1202,7 @@ export class Globus {
         else if (e.key === "+" || e.key === "-") this.zoome(e.key === "+" ? 0.75 : 1.33);
         else if (e.key === "Enter")
           this.tun.tippe({
-            ...this.unter(this.b / 2 + this.schubPx.x, this.hoehe / 2 + this.schubPx.y, 22, e.shiftKey),
+            ...this.unter(this.b / 2 + this.schubPx.x, this.hoehe / 2 + this.schubPx.y, 22, e),
             zelle: this.zelleBei(this.blick.b, this.blick.l),
           });
         else return;
@@ -1162,11 +1217,14 @@ export class Globus {
     const z = p && this.gefechteDa.findLast((q) => Math.hypot(q.x - p.x, q.y - p.y) <= radius(q.g) + 2);
     const m = p && !z ? this.markeBei(p.x, p.y, 1) : null;
     const neu = z?.g ?? m;
-    if (neu === this.schwebt) return;
+    const ziel = p && this.zielModus ? (this.gemeint(p.x, p.y, 1)?.zelle ?? -1) : -1;
+    if (neu === this.schwebt && ziel === this.unterZeiger) return;
     this.schwebt = neu;
+    this.unterZeiger = ziel;
     this.leinwand.style.cursor = neu ? "pointer" : "";
     const ort = z ?? this.aufBildschirm.find((q) => q.m === m);
-    this.tun.schwebe(ort ? { x: ort.x, y: ort.y, marke: m, gefecht: z?.g ?? null } : null);
+    const wo = ort ?? (ziel >= 0 ? p : null);
+    this.tun.schwebe(wo ? { x: wo.x, y: wo.y, marke: m, gefecht: z?.g ?? null, zelle: ziel } : null);
   }
   private griffBei(x: number, y: number): { nr: number; zelle: number } | null {
     let best: { nr: number; zelle: number } | null = null;
@@ -1397,7 +1455,7 @@ export class Globus {
       }),
     );
     for (const { f, von, nach } of pfeile) zeichnePfeil(s, von, nach, f);
-    for (const w of this.marschwege)
+    for (const w of [...this.marschwege, ...this.vorschau])
       zeichneWeg(
         s,
         w,
@@ -1415,11 +1473,21 @@ export class Globus {
       if (o) zeichneAtomschlag(s, o.x, o.y, km > 0.35 ? 13 : 10);
     }
     for (const { g, x, y } of this.gefechteDa) zeichneGefecht(s, g, x, y, this.winkel(g.p, g.richtung));
+    if (km > 0.8) this.nenneKaempfer();
+    /** Punkte auf der Front bleiben frei: Nummern an Pfeilen rutschen daneben */
+    const aufPunkt = (x: number, y: number) => this.gefechteDa.some((q) => Math.hypot(q.x - x, q.y - y) < radius(q.g) + 13);
     for (const { z, x, y, b } of this.kesselDa) zeichneKesselschild(s, z, x, y, b);
     for (const { f: p, von, nach } of pfeile) {
-      if (p.zaehlt) zeichneEtappe(s, nach.x, nach.y, p.nr, p.gewaehlt);
-      if (p.phase && Math.hypot(nach.x - von.x, nach.y - von.y) > 44)
-        zeichnePhase(s, (von.x + nach.x) / 2, (von.y + nach.y) / 2, p.phase, p.gewaehlt);
+      const l = Math.hypot(nach.x - von.x, nach.y - von.y);
+      if (p.zaehlt) {
+        const quer =
+          [0, 26, -26].find((d) => !aufPunkt(nach.x - ((nach.y - von.y) / (l || 1)) * d, nach.y + ((nach.x - von.x) / (l || 1)) * d)) ?? 0;
+        zeichneEtappe(s, nach.x - ((nach.y - von.y) / (l || 1)) * quer, nach.y + ((nach.x - von.x) / (l || 1)) * quer, p.nr, p.gewaehlt);
+      }
+      if (p.phase && l > 44) {
+        const t = [0.5, 0.36, 0.64, 0.24].find((t) => !aufPunkt(von.x + (nach.x - von.x) * t, von.y + (nach.y - von.y) * t)) ?? 0.5;
+        zeichnePhase(s, von.x + (nach.x - von.x) * t, von.y + (nach.y - von.y) * t, p.phase, p.gewaehlt);
+      }
     }
     this.zeichneEinsaetze(km, null);
     if (km > 0.1) this.beschildere();
@@ -1435,6 +1503,29 @@ export class Globus {
       s.lineWidth = 2;
       s.fillRect(r.x0, r.y0, r.x - r.x0, r.y - r.y0);
       s.strokeRect(r.x0, r.y0, r.x - r.x0, r.y - r.y0);
+    }
+  }
+  /** Aus der Nähe steht unter jedem Punkt, welche Armee dort kämpft, wo Platz dafür ist */
+  private nenneKaempfer() {
+    const s = this.schrift;
+    const voll: Rechteck[] = [
+      ...this.aufBildschirm.map((z) => [z.x - z.b / 2, z.y - HOCH / 2, z.x + z.b / 2, z.y + HOCH / 2] as Rechteck),
+      ...this.gefechteDa.map(({ g, x, y }) => [x - radius(g), y - radius(g), x + radius(g), y + radius(g)] as Rechteck),
+    ];
+    for (const { g, x, y } of [...this.gefechteDa].reverse()) {
+      if (!g.name) continue;
+      const b = namensbreite(s, g);
+      const weg = radius(g) + 10;
+      const o = [
+        [x, y + weg],
+        [x, y - weg],
+        [x + weg + b / 2 - 6, y],
+        [x - weg - b / 2 + 6, y],
+      ].find(([u = 0, v = 0]) => !voll.some((q) => u - b / 2 < q[2] && u + b / 2 > q[0] && v - 8 < q[3] && v + 8 > q[1]));
+      if (!o) continue;
+      const [u = 0, v = 0] = o;
+      voll.push([u - b / 2, v - 8, u + b / 2, v + 8]);
+      zeichneKaempfer(s, g, u, v, b);
     }
   }
   /** Geplante Einsätze: Fadenkreuz am Ziel und ein Schild mit der Phase. Ohne `voll` setzt beschildere() die Schilder. */

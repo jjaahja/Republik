@@ -7,6 +7,7 @@ import type { Frontwahl } from "./frontlage.ts";
 import { T } from "../sim/sichtfelder.ts";
 import type { Besuch } from "./besuch.ts";
 import type { Entwurf } from "./einsatzlage.ts";
+import type { Marschwunsch } from "./truppenlage.ts";
 import type { Vorschlag } from "./vorschlaege.ts";
 
 export type Tafel =
@@ -17,6 +18,12 @@ export type Tafel =
   | { art: "armeen"; ids: number[] }
   /** Einzelne Brigaden, von Hand geführt */
   | { art: "auswahl"; ids: number[] }
+  /** Dieselben auf der Karte gewählt, nur mit der Leiste unten. stapel: aufgefächertes Schild, daraus wählt man einzelne */
+  | { art: "truppen"; ids: number[]; stapel?: number[] }
+  /** Gefecht auf der Karte angetippt, nur mit der Leiste unten */
+  | { art: "kampf"; zelle: number }
+  /** Alle laufenden Gefechte. gruppe: nur diese Armeegruppe, zelle: das gerade gewählte */
+  | { art: "gefechte"; gruppe?: number; zelle?: number }
   /** Laufendes Gefecht um diese Zelle, sonst das jüngste dort. id: ein bestimmtes, auch beendetes */
   | { art: "gefecht"; zelle: number; id?: number }
   /** Artillerie auf eine Stelle zusammenziehen, diese Armeen sind vorausgewählt */
@@ -71,7 +78,8 @@ export type Modus =
   | { art: "feuer"; armeen: number[]; plan?: boolean }
   /** Treffpunkt zweier Armeen hinter dem Gegner */
   | { art: "zange"; armeen: [number, number] }
-  | { art: "marsch"; brigaden: number[]; dann: boolean }
+  /** vorschau: Ziel, das noch bestätigt wird */
+  | ({ art: "marsch"; brigaden: number[]; dann: boolean; vorschau?: number | null } & Omit<Marschwunsch, "dann">)
   | { art: "stuetzen"; brigaden: number[] }
   | { art: "waehlen"; ids: number[] }
   /** Zone für diese Geschwader */
@@ -115,6 +123,11 @@ export interface Steuerung {
   zeigeStaat: (staat: number) => void;
   zeigeSee: (zone: number) => void;
 }
+/** Zu diesen Tafeln gehört nur eine Leiste am unteren Rand, die Karte bleibt frei */
+export const nurLeiste = (t: Tafel | null) => t?.art === "armeen" || t?.art === "truppen" || t?.art === "kampf";
+/** Von Hand gewählte Brigaden, die es noch gibt */
+export const handwahl = (tafel: Tafel | null, a: Pick<Ansicht, "truppen">): number[] =>
+  tafel?.art === "auswahl" || tafel?.art === "truppen" ? tafel.ids.filter((n) => a.truppen[n]) : [];
 /** Eigene Armeen, um die es gerade geht */
 export function armeenIm(tafel: Tafel | null, modus: Modus | null, a: Pick<Ansicht, "armeen" | "operationen" | "partner">): number[] {
   if (modus && "armeen" in modus) return modus.armeen;
@@ -141,7 +154,7 @@ export function brigadenIm(
 ): ReadonlySet<number> {
   if (modus?.art === "waehlen") return new Set(modus.ids);
   if (modus && "brigaden" in modus) return new Set(modus.brigaden);
-  if (!modus && tafel?.art === "auswahl") return new Set(tafel.ids);
+  if (!modus && (tafel?.art === "auswahl" || tafel?.art === "truppen")) return new Set(tafel.ids);
   const l = new Set(armeenIm(tafel, modus, a));
   if (!l.size) return new Set();
   return new Set(

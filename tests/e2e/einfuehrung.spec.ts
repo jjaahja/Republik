@@ -166,8 +166,11 @@ test("Einführung von Anfang bis Ende, der eigene Spielstand bleibt unberührt",
     await bild(page, "5");
     const [x, y] = await gefechtspunkt(page);
     await page.mouse.click(x, y);
-    await expect(page.getByRole("complementary", { name: "Gefecht" })).toBeVisible({ timeout: 2000 });
+    await expect(knopf(page, "Verlauf")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 90_000 });
+  await bild(page, "5-leiste");
+  await knopf(page, "Verlauf").click();
+  await expect(page.getByRole("complementary", { name: "Gefecht" })).toBeVisible();
   await knopf(page, "Was heißt Frontbreite?").click();
   await expect(knopf(page, "Was heißt Frontbreite?")).toHaveAttribute("aria-expanded", "true");
   await bild(page, "6");

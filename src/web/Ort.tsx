@@ -119,7 +119,7 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
                   <strong>{hier.length === 1 ? "1 eigene Brigade" : `${hier.length} eigene Brigaden`}</strong>
                   <span>{armeen.map((n) => a.armeen[n]?.name ?? "ohne Armee").join(", ")}</span>
                 </div>
-                <Knopf tu={() => s.oeffne({ art: "auswahl", ids: hier.map(([n]) => n) })}>Führen</Knopf>
+                <Knopf tu={() => s.oeffne({ art: "truppen", ids: hier.map(([n]) => n) })}>Führen</Knopf>
               </li>
             )}
             {flieger.length > 0 && (

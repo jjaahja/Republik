@@ -5,18 +5,22 @@ import { ERFAHRUNG, erfahrungsstufe } from "../shared/angriffsweise.ts";
 import type { Truppe } from "../sim/index.ts";
 import { T } from "../sim/sichtfelder.ts";
 import { zahl } from "./format.ts";
-import { amFeind, wo } from "./lage.ts";
+import { wo } from "./lage.ts";
 import type { Steuerung } from "./steuerung.ts";
 import { Auswahlfeld, Balken, Bestaetigen, Knopf, Kopf, Zeichen } from "./teile.tsx";
+import { uhr } from "./truppenlage.ts";
 import { welt } from "./welt.ts";
 
 export const brigaden = (n: number) => (n === 1 ? "1 Brigade" : `${zahl(n)} Brigaden`);
 export const armeeListe = (s: Steuerung) => Object.entries(s.a.armeen).map(([n, x]) => [Number(n), x.name] as const);
 
 /** Erfahrung einer eigenen Brigade in Stufen, 0 bis 3 */
-const stufeVon = (t: Truppe) => (spiel.erfahrung.wirken ? erfahrungsstufe(spiel, (t[T.erf] as number) / 100) : 1);
+export const stufeVon = (t: Truppe) => (spiel.erfahrung.wirken ? erfahrungsstufe(spiel, (t[T.erf] as number) / 100) : 1);
+/** Steht sie schon vor dem Ziel und wartet auf die anderen oder auf die festgelegte Stunde? */
+const wartet = (a: Steuerung["a"], t: Truppe) =>
+  (t[T.warte] as number) > a.zeit.stunde && t[T.naechste] === t[T.ziel] && (t[T.ziel] as number) >= 0;
 /** Was eine Brigade gerade tut */
-function zeile({ a, k }: Steuerung, t: Truppe): string {
+export function zeile({ a, k }: Steuerung, t: Truppe): string {
   const hier = wo(k, t[T.ort] as number);
   const ziel = (t[T.ziel] as number) >= 0 ? wo(k, t[T.ziel] as number) : "";
   if (t[T.lage] === 2) return `auf See nach ${ziel}`;
@@ -26,6 +30,8 @@ function zeile({ a, k }: Steuerung, t: Truppe): string {
   else if (t[T.befehl] === 1) l.push("unterstützt den Angriff");
   else if (t[T.kampf]) l.push("im Gefecht");
   else if (t[T.vorstoss]) l.push(`stößt vor nach ${wo(k, t[T.naechste] as number)}, ${t[T.vorstoss]} %`);
+  else if (wartet(a, t)) l.push(t[T.takt] ? `wartet vor ${ziel} auf die anderen` : `greift ${ziel} am ${uhr(a, t[T.warte] as number)} an`);
+  else if (t[T.befehl] === 5) l.push(`löst bei ${ziel} ab`);
   else if (ziel) l.push(`unterwegs nach ${ziel}`);
   // Mittlere Erfahrung ist der Normalfall und braucht keine Erwähnung
   const stufe = stufeVon(t);
@@ -76,7 +82,7 @@ export function Brigadenliste({
 
 /** Tafel für die auf der Karte gewählten Brigaden */
 export function Auswahl({ s, ids: alle }: { s: Steuerung; ids: number[] }) {
-  const { a, k, seiten } = s;
+  const { a } = s;
   const da = alle.flatMap((n) => (a.truppen[n] ? [[n, a.truppen[n]] as const] : []));
   const waehle = (l: number[]) => s.oeffne(l.length ? { art: "auswahl", ids: l } : null);
   if (!da.length)
@@ -102,9 +108,6 @@ export function Auswahl({ s, ids: alle }: { s: Steuerung; ids: number[] }) {
     [zahlen((t) => t[T.lage] === 1), "weichen zurück"],
   ] as const;
   const text = lage.flatMap(([n, w]) => (n ? [`${n === truppen.length && n > 1 ? "alle" : n} ${w}`] : [])).join(", ");
-  const vorn = truppen.some((t) => amFeind(k, a, seiten, t[T.ort] as number));
-  const befiehl = (befehl: "anhalten" | "halten" | "zurueck", sagt: string) => () =>
-    welt.tu({ typ: "brigade.befehl", brigaden: ids, befehl }, sagt);
   return (
     <>
       <Kopf titel={brigaden(ids.length)} zu={() => s.oeffne(null)} />
@@ -118,22 +121,13 @@ export function Auswahl({ s, ids: alle }: { s: Steuerung; ids: number[] }) {
       <section className="befehle">
         {text && <p className="lagesatz">{text.charAt(0).toUpperCase() + text.slice(1)}</p>}
         <div className="reihe">
-          <Knopf art="haupt" tu={() => s.frage({ art: "marsch", brigaden: ids, dann: false })}>
-            Bewegen oder angreifen
+          <Knopf art="haupt" tu={() => s.oeffne({ art: "truppen", ids })}>
+            Auf der Karte führen
           </Knopf>
-          {truppen.some((t) => (t[T.ziel] as number) >= 0) && (
-            <Knopf tu={() => s.frage({ art: "marsch", brigaden: ids, dann: true })}>Wegpunkt anhängen</Knopf>
-          )}
-          {vorn && <Knopf tu={() => s.frage({ art: "stuetzen", brigaden: ids })}>Angriff unterstützen</Knopf>}
-          {truppen.some((t) => (t[T.ziel] as number) >= 0) && <Knopf tu={befiehl("anhalten", "Halt.")}>Anhalten</Knopf>}
-          <Knopf tu={befiehl("halten", "Sie halten um jeden Preis.")}>Halten um jeden Preis</Knopf>
-          {vorn && <Knopf tu={befiehl("zurueck", "Sie gehen hinter die Front zurück.")}>Zurückziehen</Knopf>}
-          {truppen.some((t) => t[T.hand]) && (
-            <Knopf tu={() => welt.tu({ typ: "brigade.freigeben", brigaden: ids }, "Der General führt sie wieder.")}>An den General</Knopf>
-          )}
         </div>
         <p className="leise nur-maus">
-          Rechtsklick auf die Karte befiehlt direkt, mit Umschalttaste als Wegpunkt. Umschalttaste und Ziehen wählt mit einem Rahmen.
+          Rechtsklick auf die Karte befiehlt direkt, mit Umschalttaste als Wegpunkt, mit Alt greifen alle zugleich an. Ein gewähltes Schild
+          lässt sich auch zum Ziel ziehen. Strg und eine Zahl merkt sich die Auswahl.
         </p>
       </section>
       <section>

@@ -87,6 +87,17 @@ const zeigt = (p: Page, name: string) =>
   expect(
     p.getByRole("radiogroup", { name: "Kartenebene", includeHidden: true }).getByRole("radio", { name, exact: true, includeHidden: true }),
   ).toHaveAttribute("aria-checked", "true");
+/** Ort eines eigenen Schilds nahe dieser Stelle. Die Auskunft am Mauszeiger verrät, ob dort eins steht. */
+async function findeSchild(p: Page, x: number, y: number): Promise<[number, number]> {
+  for (let r = 0; r < 90; r += 14)
+    for (let w = 0; w < (r ? 12 : 1); w++) {
+      const o: [number, number] = [x + r * Math.cos((w * Math.PI) / 6), y + r * Math.sin((w * Math.PI) / 6)];
+      await p.mouse.move(...o);
+      const text = await p.getByRole("tooltip").allInnerTexts();
+      if (/^(.* Armee|\d+ Armeen|Ohne Armee)[^\n]* bei /.test(text[0] ?? "")) return o;
+    }
+  throw new Error("kein eigenes Schild zu sehen");
+}
 const auskunft = (p: Page) => p.getByRole("complementary", { name: "Auskunft" });
 
 test.beforeAll(async ({ browser }) => {
@@ -430,16 +441,79 @@ test("Armeegruppe führen und Brigaden einzeln befehligen", async () => {
   await anna.mouse.up();
   await expect(anna.getByRole("status").filter({ hasText: /Gewählt: [1-9]/ })).toBeVisible();
   await knopf(anna, "Fertig").click();
-  const auswahl = anna.getByRole("complementary", { name: "Auswahl" });
-  await expect(auswahl).toContainText(/Brigade/);
+  // Die Karte bleibt frei: Befehle stehen in der Leiste, die Tafel kommt erst auf Wunsch
+  const leiste = anna.getByRole("region", { name: "Armeen führen" });
+  const befehl = (name: string) => leiste.getByRole("toolbar").getByRole("button", { name, exact: true });
+  await expect(anna.getByRole("complementary")).toHaveCount(0);
+  await expect(leiste).toContainText(/\d+ Brigaden/);
+  await expect(befehl("General")).toHaveAttribute("aria-disabled", "true");
   await passt(anna);
   await bild(anna, "10-auswahl");
-  await knopf(anna, "Bewegen oder angreifen").click();
-  await suche(anna, "chișinău");
-  await expect(knopf(anna, "An den General")).toBeVisible();
-  await knopf(anna, "An den General").click();
-  await expect(knopf(anna, "An den General")).toHaveCount(0);
+  await befehl("Mehr").click();
+  await expect(anna.getByRole("complementary", { name: "Auswahl" })).toContainText(/Brigade/);
+  await passt(anna);
   await knopf(anna, "Schließen").click();
+  await expect(leiste.getByRole("toolbar")).toHaveCount(0);
+});
+
+test("Brigaden auf der Karte führen: Kampfgruppe, Vorschau, gemeinsam angreifen, ziehen", async () => {
+  const pc = (anna.viewportSize()?.width ?? 0) >= 900;
+  const leiste = anna.getByRole("region", { name: "Armeen führen" });
+  const befehl = (name: string) => leiste.getByRole("toolbar").getByRole("button", { name, exact: true });
+  // Zwei Brigaden als Kampfgruppe merken und wieder aufrufen
+  await tafel(anna, "Heer");
+  await anna.locator(".armeen button").first().click();
+  for (let n = 0; n < 2; n++) await anna.locator(".brigaden input").nth(n).check();
+  await knopf(anna, "2 Brigaden selbst führen").click();
+  await knopf(anna, "Auf der Karte führen").click();
+  await expect(leiste).toContainText("2 Brigaden");
+  await befehl("Merken").click();
+  const gruppe = leiste.getByRole("button", { name: "Kampfgruppe 1, 2 Brigaden" });
+  await expect(gruppe).toHaveAttribute("aria-pressed", "true");
+  await knopf(anna, "Auswahl aufheben").click();
+  await expect(gruppe).toHaveAttribute("aria-pressed", "false");
+  if (pc) await anna.keyboard.press("Alt+1");
+  else await gruppe.click();
+  await expect(leiste).toContainText("Kampfgruppe 1, 2 Brigaden");
+  // Vor dem Angriff steht da, was er bringt. Beide warten aufeinander.
+  if (pc) await anna.keyboard.press("g");
+  else await befehl("Gemeinsam").click();
+  await suche(anna, "chișinău");
+  const karte = anna.getByRole("region", { name: "Vorschau des Befehls" });
+  await expect(karte).toContainText("Angriff auf Chișinău");
+  await expect(karte).toContainText(/Alle (bereit in|stehen bereit)/);
+  await expect(karte.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+  await karte.getByLabel("Angriff beginnt").selectOption({ index: 5 });
+  await expect(karte).toContainText(/Beginnt am \d/);
+  await passt(anna);
+  await bild(anna, "10-vorschau");
+  await karte.getByLabel("Angriff beginnt").selectOption({ index: 0 });
+  await knopf(anna, "Gemeinsam angreifen").click();
+  await expect(karte).toHaveCount(0);
+  await expect(befehl("Stopp")).toHaveAttribute("aria-disabled", "false");
+  await befehl("Stopp").click();
+  await expect(befehl("Stopp")).toHaveAttribute("aria-disabled", "true");
+  await befehl("General").click();
+  await expect(befehl("General")).toHaveAttribute("aria-disabled", "true");
+  // Noch einmal dieselbe Gruppe fährt hin, ihr Schild steht dann in der Mitte. Von dort lässt es sich ziehen.
+  await gruppe.click();
+  await anna.waitForTimeout(1500);
+  const { width: b, height: h } = anna.viewportSize() ?? { width: 0, height: 0 };
+  const schild = await findeSchild(anna, b / 2, h / 2);
+  await anna.mouse.move(...schild);
+  await anna.mouse.down();
+  await anna.mouse.move(schild[0] - 60, schild[1] - 20, { steps: 6 });
+  await anna.mouse.move(schild[0] - 90, schild[1] - 30, { steps: 4 });
+  const hinweis = anna.getByRole("tooltip");
+  await expect(hinweis).toContainText(/^(Angriff auf|Marsch nach) /);
+  await bild(anna, "10-ziehen");
+  await anna.mouse.up();
+  await expect(befehl("Stopp")).toHaveAttribute("aria-disabled", "false");
+  await befehl("Stopp").click();
+  await befehl("General").click();
+  await befehl("Vergessen").click();
+  await expect(leiste.getByRole("button", { name: /^Kampfgruppe/ })).toHaveCount(0);
+  await knopf(anna, "Auswahl aufheben").click();
 });
 
 test("Armeegruppe über die Leiste führen: wählen, Ziel, Start, Halt", async () => {
@@ -678,6 +752,26 @@ test("Gefecht führen: Angriffsweise, Feuer hierher, Vorgaben setzen, Verlauf na
   await expect(gefecht.locator('.weisen [aria-pressed="true"]')).toHaveCount(0);
   await passt(anna);
   await bild(anna, "10-gefecht");
+  // Die Liste an der Front: vom Zähler in der Leiste hinein, zum Gefecht und zurück
+  await knopf(anna, "Schließen").click();
+  const zaehler = anna.getByRole("button", { name: /Liste öffnen$/ });
+  await zaehler.click();
+  const front = anna.getByRole("complementary", { name: "An der Front" });
+  const eintrag = front.locator(".gefechtsliste button");
+  await expect(front.getByRole("heading", { name: /laufende/ })).toBeVisible();
+  await expect(eintrag.first()).toContainText(/(Angriff auf|Abwehr bei) .*gegen etwa/);
+  await passt(anna);
+  await bild(anna, "10-frontliste");
+  if ((anna.viewportSize()?.width ?? 0) >= 900) {
+    // Am PC springt eine Taste reihum, die Liste bleibt offen
+    await anna.keyboard.press("n");
+    await expect(eintrag.first()).toHaveAttribute("aria-pressed", "true");
+    await expect(front).toBeVisible();
+  } else {
+    await eintrag.first().click();
+    await expect(front).toHaveCount(0);
+  }
+  await expect(anna.getByRole("region", { name: "Armeen führen" }).getByRole("toolbar")).toContainText("Verstärken");
   // Danach bleibt das Gefecht mit Ergebnis, Verlusten und Kurve nachlesbar
   await tafel(anna, "Heer");
   const entschieden = anna.locator("section").filter({ has: anna.getByRole("heading", { name: "Zuletzt entschieden" }) });
@@ -693,6 +787,21 @@ test("Gefecht führen: Angriffsweise, Feuer hierher, Vorgaben setzen, Verlauf na
   await expect(kurve).toHaveAttribute("aria-valuenow", "0");
   await passt(anna);
   await bild(anna, "10-gefecht-ende");
+  // Hat sich die Front bewegt, lässt sich das abspielen
+  await knopf(anna, "Schließen").click();
+  await knopf(anna, "Karte").click();
+  const abspielen = knopf(anna, "Abspielen");
+  if (await abspielen.count()) {
+    await abspielen.click();
+    const rueck = anna.getByRole("region", { name: "Rückblick" });
+    await rueck.getByRole("slider", { name: "Zeitpunkt" }).press("Home");
+    await expect(rueck.getByRole("slider")).toHaveAttribute("aria-valuetext", "vor 168 Stunden");
+    await expect(rueck).toContainText("ausgeblendet");
+    await passt(anna);
+    await bild(anna, "10-rueckblick");
+    await rueck.getByRole("button", { name: "Schließen" }).click();
+    await expect(rueck).toHaveCount(0);
+  } else await knopf(anna, "Karte").click();
   await tafel(anna, "Heer");
   await anna.locator(".gruppenkopf").first().click();
   const halt = knopf(anna, /^(Angriff|Alle \d+ Angriffe) anhalten$/);

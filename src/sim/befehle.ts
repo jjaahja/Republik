@@ -1,4 +1,5 @@
 /** Aktionen der Spielenden. Jede prüft alles, bevor sie etwas ändert. */
+import { planeAnsturm } from "./ansturm.ts";
 import { naechste } from "../shared/abschnitt.ts";
 import type { Aktion } from "../shared/aktionen.ts";
 import { KEIN_NACHBAR } from "../shared/karte.ts";
@@ -140,44 +141,18 @@ function greifeGemeinsamAn(l: Lage, ich: number, br: readonly Brigade[], ziel: n
     const v = l.staat(ich).vorlagen.find((x) => x.id === b.vorlage);
     return v ? soll(c, v.bat).breite : 8;
   };
-  const voll = new Map(tore.map((m) => [m, 0]));
-  const belege = (m: number, b: Brigade) => voll.set(m, (voll.get(m) as number) + breite(b) / c.kampf.frontbreite);
-  for (const b of br) if (voll.has(b.ort)) belege(b.ort, b);
-  const fern = br.filter((b) => !voll.has(b.ort));
-  const gebiet = marschrecht(l, ich);
-  const wege = new Map<string, [stunden: number, weg: number[]]>();
-  const orte = [...new Set(fern.map((b) => b.ort))];
-  if (orte.length)
-    for (const m of tore) {
-      netz.feld([m], gebiet, { ziele: orte });
-      for (const o of orte) if (netz.dauer(o) >= 0) wege.set(`${o}:${m}`, [netz.dauer(o) / 10, netz.zurueck(o)]);
-    }
-  const naechstes = (b: Brigade) => Math.min(...tore.map((m) => wege.get(`${b.ort}:${m}`)?.[0] ?? Infinity));
-  const plan: [Brigade, number[]][] = br.filter((b) => voll.has(b.ort)).map((b) => [b, [ziel]]);
-  let laengste = 0;
-  for (const b of fern.sort((x, y) => naechstes(x) - naechstes(y) || x.id - y.id)) {
-    let best = -1;
-    let min = Infinity;
-    for (const m of tore) {
-      const w = wege.get(`${b.ort}:${m}`);
-      const kosten = w ? w[0] + c.bewegung.richtungVorteil * (voll.get(m) as number) : Infinity;
-      if (kosten < min) [min, best] = [kosten, m];
-    }
-    if (best < 0) continue;
-    const [stunden, weg] = wege.get(`${b.ort}:${best}`) as [number, number[]];
-    belege(best, b);
-    laengste = Math.max(laengste, stunden);
-    plan.push([b, [...weg, ziel]]);
-  }
-  if (!plan.length) throw new Spielfehler("Von dort führt kein Landweg zur Ausgangsstellung.");
+  const stuermer = br.map((b) => ({ id: b.id, ort: b.ort, breite: breite(b) }));
+  const { wege, stunden, seiten } = planeAnsturm(c, netz, marschrecht(l, ich), tore, ziel, stuermer);
+  if (!wege.size) throw new Spielfehler("Von dort führt kein Landweg zur Ausgangsstellung.");
   const takt = ++z.zaehler;
-  for (const [b, weg] of plan) {
+  for (const b of br) {
+    const weg = wege.get(b.id);
+    if (!weg) continue;
     setzeWeg(b, weg);
-    Object.assign(b, { hand: 1, posten: -1, befehl: 0, takt, warte: um ?? z.stunde + Math.ceil(laengste) + c.bewegung.wartenHoechstens });
+    Object.assign(b, { hand: 1, posten: -1, befehl: 0, takt, warte: um ?? z.stunde + Math.ceil(stunden) + c.bewegung.wartenHoechstens });
   }
-  const seiten = [...voll.values()].filter((x) => x > 0).length;
-  const wann = laengste ? `, bereit in etwa ${Math.ceil(laengste)} Stunden` : "";
-  return `${plan.length === 1 ? "Eine Brigade greift" : `${plan.length} Brigaden greifen gemeinsam`} aus ${seiten === 1 ? "einer Richtung" : `${seiten} Richtungen`} an${wann}.`;
+  const wann = stunden ? `, bereit in etwa ${Math.ceil(stunden)} Stunden` : "";
+  return `${wege.size === 1 ? "Eine Brigade greift" : `${wege.size} Brigaden greifen gemeinsam`} aus ${seiten === 1 ? "einer Richtung" : `${seiten} Richtungen`} an${wann}.`;
 }
 function mehrere(l: Lage, ich: number, ids: number[]): Armee[] {
   return [...new Set(ids)].map((id) => armee(l, ich, id));

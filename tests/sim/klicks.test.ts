@@ -7,7 +7,7 @@ import { vorschlaege } from "../../src/web/vorschlaege.ts";
 import { armeen, grenze, haupt, heer, karte, lauf, nachbarn, nr, partie, sim, tu } from "./hilfe.ts";
 
 /** Türkei gegen Syrien, ein Bewegungskrieg. Wer viel klickt, sieht jede Zelle und schickt zuerst Truppen dorthin, wo niemand steht. */
-function krieg(vielfaches: number, tage: number) {
+function krieg(vielfaches: number, tage: number, gemeinsam = false) {
   const { z, ids } = partie(["TUR", "SYR"]);
   const [wir, sie] = [nr("TUR"), nr("SYR")];
   let befehle = 0;
@@ -47,6 +47,19 @@ function krieg(vielfaches: number, tage: number) {
         if (ziel !== undefined) m.set(ziel, [...(m.get(ziel) ?? []), b.id]);
       }
       const reihe = [...m].sort((x, y) => (wehr.get(x[0]) ?? 0) / x[1].length - (wehr.get(y[0]) ?? 0) / y[1].length);
+      if (gemeinsam) {
+        // Von Hand das Beste aus dem neuen Werkzeug holen: alles aus zwei Zellen Umkreis zugleich auf die schwächste Stelle
+        const frei = new Map(heer(z, "TUR").flatMap((b) => (b.lage || b.orga < 0.55 ? [] : [[b.id, b.ort] as const])));
+        for (const [ziel] of reihe) {
+          const nah = new Set(nachbarn(ziel).flatMap((i) => [i, ...nachbarn(i)]));
+          const brigaden = [...frei].filter(([, ort]) => nah.has(ort)).map(([id]) => id);
+          if (brigaden.length < 2 || befehle >= erlaubt) continue;
+          for (const id of brigaden) frei.delete(id);
+          befiehl({ typ: "brigade.marsch", brigaden, ziel, zusammen: true });
+        }
+        sim.tick(z);
+        continue;
+      }
       // Dazu ständig neue Aufträge für jedes Geschwader, dorthin, wo am meisten gekämpft wird
       const zone = karte.zone[(reihe[0]?.[0] ?? haupt("SYR")) as number] as number;
       for (const g of z.geschwader)
@@ -65,6 +78,13 @@ function krieg(vielfaches: number, tage: number) {
   for (let i = 0; i < z.besitz.length; i++) if (z.besitz[i] === wir && vorher[i] !== wir) gewonnen++;
   return { befehle, gewonnen };
 }
+
+it("gemeinsame Angriffe von Hand bringen bei zehnmal so vielen Befehlen höchstens doppelten Erfolg", () => {
+  const ruhig = krieg(1, 20);
+  const eifrig = krieg(10, 20, true);
+  expect(eifrig.befehle).toBeGreaterThanOrEqual(ruhig.befehle * 7);
+  expect(eifrig.gewonnen).toBeLessThanOrEqual(ruhig.gewonnen * 2);
+}, 60_000);
 
 /**
  * Dasselbe mit Schwerpunkt und Zange. Ruhig (basis 0) heißt: neu planen, wenn ein Plan erfüllt ist, sonst nichts.

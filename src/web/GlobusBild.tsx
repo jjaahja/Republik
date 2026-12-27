@@ -51,6 +51,8 @@ export default function GlobusBild(p: {
   ruhig: boolean;
   links: number;
   unten: number;
+  /** Verbände sind gewählt und warten auf ein Ziel */
+  zielt: boolean;
   tun: Bedienung;
   fertig: (g: { globus: Globus; karte: Karte } | null) => void;
 }) {
@@ -85,6 +87,7 @@ export default function GlobusBild(p: {
           rahme: (x) => jetzt.current.tun.rahme(x),
           zeichne: (x) => jetzt.current.tun.zeichne(x),
           schwebe: (x) => jetzt.current.tun.schwebe(x),
+          zieheTruppen: (x, fertig) => jetzt.current.tun.zieheTruppen(x, fertig),
           griff: (nr, zelle, fertig) => jetzt.current.tun.griff(nr, zelle, fertig),
         });
         g = neu;
@@ -132,6 +135,9 @@ export default function GlobusBild(p: {
   useEffect(() => {
     if (globus) globus.zeichenModus = p.zeichnen;
   }, [globus, p.zeichnen]);
+  useEffect(() => {
+    if (globus) globus.zielModus = p.zielt;
+  }, [globus, p.zielt]);
   useEffect(() => void globus?.setzePlan(p.plan), [globus, p.plan]);
   useEffect(() => void globus?.setzePfeile(p.pfeile), [globus, p.pfeile]);
   useEffect(() => void globus?.zeigeAuswahl(p.zelle), [globus, p.zelle]);

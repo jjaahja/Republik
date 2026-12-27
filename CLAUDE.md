@@ -17,7 +17,7 @@ Das Repository heißt noch „Republik“, nach dem Vorgängerprojekt. Dessen le
 
 - Die Phasen nacheinander bauen, ohne auf eine Freigabe zu warten: kurz planen, bauen, testen, sichern, Ergebnis zeigen, weiter. Nie zwei Phasen vermischen.
 - Keine Attrappen. Was sichtbar ist, funktioniert. Was später kommt, bleibt unsichtbar.
-- Kleine Entscheidungen selbst treffen und in `docs/KONZEPT.md`, Teil C, notieren. Nur fragen, wenn etwas Geld kostet, Daten löscht oder das Spielprinzip ändert.
+- Kleine Entscheidungen selbst treffen und in `docs/KONZEPT.md`, Teil C, notieren. Bestätigung nur für neue Pläne einholen, sonst ohne Rückfrage durcharbeiten. Online stellen, Geld ausgeben und Daten löschen bleibt ohne ausdrückliches Ja verboten.
 - Cloudflare-APIs, Limits und Preise in der aktuellen Doku prüfen, nicht aus dem Gedächtnis. Ist `developers.cloudflare.com` gesperrt: `cloudflare/cloudflare-docs` von GitHub lesen.
 - **Nie ohne Zustimmung deployen.** Worker-Name ist `weltlage`. Keinen bestehenden Worker im Account überschreiben. Bescheid geben, bevor ein bezahlter Tarif nötig wird.
 - Texte, Grafiken, Namen und Daten aus Hearts of Iron 4 oder kommerziellen Militärdatenbanken nicht übernehmen.

@@ -110,7 +110,8 @@ dd {
 .spiel {
   position: fixed;
   inset: 0;
-  overflow: hidden;
+  /* clip statt hidden: Auch der Sprung zu einem Knopf verschiebt die Karte nie */
+  overflow: clip;
 }
 .globus,
 .globus canvas {
@@ -1692,6 +1693,16 @@ input::placeholder {
   font-size: 0.95rem;
   line-height: 1.4;
 }
+.marschkarte > * {
+  min-width: 0;
+}
+.marschkarte ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .zielkarte p:first-child {
   display: flex;
   flex-wrap: wrap;
@@ -2789,6 +2800,7 @@ form.auswahl > .zuteilung {
 /* ---------- Armeeleiste ---------- */
 .armeeleiste {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   min-width: 0;
   max-width: 100%;
@@ -2955,6 +2967,7 @@ form.auswahl > .zuteilung {
 }
 .befehlszeile {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   padding: 6px 4px 4px;
 }
@@ -2962,7 +2975,6 @@ form.auswahl > .zuteilung {
   display: flex;
   gap: 8px;
   padding: 0 8px;
-  overflow: hidden;
   font-size: 0.85rem;
   white-space: nowrap;
 }
@@ -2972,12 +2984,195 @@ form.auswahl > .zuteilung {
   color: var(--tinte2);
   text-overflow: ellipsis;
 }
+.befehlszeile p strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.befehlszeile .standpunkt {
+  min-width: 26px;
+  margin-left: 0;
+  font-size: 0.78rem;
+}
+/* Zähler der Gefechte vor den Armeen */
+.gefechtszaehler {
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 3px;
+  min-width: 62px;
+  min-height: 52px;
+  margin: 6px 8px 6px 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(157 208 220 / 0.14);
+  font-weight: 650;
+}
+.gefechtszaehler[aria-pressed="true"] {
+  background: #dff1f6;
+  color: var(--auf-hell);
+}
+.gefechtszaehler .standpunkt {
+  margin: 0;
+}
+.gefechtszaehler small {
+  margin-left: 4px;
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+.gefechtsliste button {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  gap: 1px 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 9px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--linie);
+  background: none;
+  text-align: left;
+}
+.gefechtsliste button[aria-pressed="true"] {
+  border-radius: 10px;
+  background: rgb(157 208 220 / 0.18);
+}
+.gefechtsliste .standpunkt {
+  grid-row: span 2;
+  margin: 0;
+}
+.gefechtsliste strong {
+  font-weight: 600;
+}
+.gefechtsliste button > span:last-child {
+  color: var(--tinte2);
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+.werte dd.plus {
+  color: #7df0b4;
+}
+.werte dd.minus {
+  color: #ffb3a6;
+}
+.rueckschau .reihe {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rueckschau input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  accent-color: var(--eigen);
+}
 .befehlszeile > div {
   display: flex;
   overflow-x: auto;
   scrollbar-width: none;
 }
-.befehlszeile button {
+.befehlszeile p .schliessen {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -12px -10px -12px auto;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+}
+/* Aufgefächertes Schild: jede Brigade mit Kampffähigkeit */
+.faecher,
+.kampfgruppen {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 6px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rahmen) transparent;
+}
+.faecher button {
+  display: grid;
+  gap: 3px;
+  width: 156px;
+  flex: none;
+  min-height: 46px;
+  padding: 5px 8px 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: rgb(6 26 38 / 0.35);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  text-align: left;
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.faecher strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.faecher small {
+  color: var(--tinte2);
+  font-size: 0.74rem;
+}
+.faecher [aria-pressed="true"],
+.kampfgruppen [aria-pressed="true"] {
+  border-color: #ffffff;
+  background: #245266;
+}
+.staerke {
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.16);
+  overflow: hidden;
+}
+.staerke i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #54d999;
+}
+.staerke .offen {
+  background: #e6b93c;
+}
+.staerke .schlecht {
+  background: #ff8f7d;
+}
+.kampfgruppen {
+  overflow: visible;
+  padding: 0;
+}
+.kampfgruppen button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: rgb(6 26 38 / 0.35);
+}
+.kampfgruppen b {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: #ffd34d;
+  color: #0a2533;
+  font-size: 0.8rem;
+}
+.befehlszeile [role="toolbar"] button {
   position: relative;
   flex: 1 0 auto;
   min-width: 58px;
@@ -2994,15 +3189,16 @@ form.auswahl > .zuteilung {
   font-weight: 560;
   line-height: 1.2;
 }
-.befehlszeile button[aria-disabled="true"] {
+.befehlszeile [role="toolbar"] button[aria-disabled="true"] {
   color: #7d9aa4;
 }
-.befehlszeile .los {
+.befehlszeile [role="toolbar"] .los {
   background: var(--eigen);
   color: var(--auf-hell);
 }
 @media (hover: hover) {
   .befehlszeile button:hover:not(.los),
+  .kampfgruppen button:hover,
   .armeekarte:hover:not([aria-pressed="true"]),
   .gruppenname:hover:not([aria-pressed="true"]) {
     background: #245266;
@@ -3028,6 +3224,8 @@ form.auswahl > .zuteilung {
 }
 @media (min-width: 900px) {
   .armeeleiste {
+    grid-template-columns: minmax(0, auto);
+    justify-content: center;
     justify-items: center;
   }
   .armeekarten {
@@ -3037,8 +3235,10 @@ form.auswahl > .zuteilung {
     max-width: 100%;
     width: max-content;
   }
+  /* Der Text macht die Leiste nicht breiter als ihre Befehle */
   .befehlszeile p {
-    max-width: 640px;
+    width: 0;
+    min-width: 100%;
   }
   .befehlszeile button {
     min-width: 66px;
@@ -3057,6 +3257,11 @@ form.auswahl > .zuteilung {
 }
 .armeekarte[aria-pressed="true"] .minus {
   color: #b3261e;
+}
+.kurzinfo small {
+  margin-top: 3px;
+  opacity: 0.72;
+  font-size: 0.76rem;
 }
 .kurzinfo {
   position: absolute;
