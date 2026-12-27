@@ -468,6 +468,27 @@ Auch das ist keine Bandbreite, sondern ein Vergleich: Derselbe Spielstand läuft
 
 Warum Deuten wenig hilft, ist nicht gemessen. Vermutung: Die Reserve umfasst meist 10 bis 15 Brigaden, kleine Fronten haben keine, und der Generalstab verschiebt schon ohne Warnung Kräfte zu bedrohten Stellen. Nachmessen: `node scripts/gegner.ts 33 64 deutet roh.jsonl`, für Angriffe der KI mit `angriff` am Ende.
 
+## Selbst führen oder überlassen (Phase 17)
+
+Ebenfalls ein Vergleich, keine Bandbreite: Dieselben Kriege laufen vom selben Spielstand aus 21 Tage auf fünf Arten weiter. Der Spieler ist ein Skript (`scripts/spieler.ts`), das nur eigene Truppen, gemeldete Gegner und die angezeigte Aussicht kennt. Gemessen auf den Startwerten 501 bis 512, die beim Einstellen nicht dabei waren, 132 Kriege ohne Kapitulation. Angaben je Krieg, ± ist der doppelte Standardfehler.
+
+| Wer führt | Befehle | Genommene Zellen | Unterschied | Eigene Gefallene | Gefallene je Zelle |
+| --- | --- | --- | --- | --- | --- |
+| Stab | 0 | 3,20 | | 5.520 | 1.730 |
+| Stab, Eingriff alle 6 Stunden | 88 | 4,49 | +1,30 ± 0,55 (41 %) | 6.430 | 1.430 |
+| Schlachtplan, einmal gesetzt | 8 | 3,87 | | 5.830 | 1.510 |
+| Plan, Eingriff einmal am Tag | 62 | 5,08 | +1,20 ± 0,57 (31 %) | 7.470 | 1.470 |
+| Plan, Eingriff alle 6 Stunden | 107 | 5,54 | +1,67 ± 0,61 (43 %) | 7.450 | 1.350 |
+
+- Der Spieler tut drei Dinge: Er schickt eine Brigade in jede Lücke, greift schwach besetzte Zellen aus allen Nachbarzellen zugleich mit frischen Truppen an und bricht ab, wenn die Aussicht nach zwölf Stunden unter 45 % liegt. Stark ausgebaute Stellungen lässt er in Ruhe.
+- Einmal am Spieltag nachsehen bringt schon das meiste. Verlorenes Gelände ändert sich nicht messbar.
+- Führen ist kein Selbstläufer: Ein erstes Skript, das Lücken und Verstärkungen ohne Rücksicht auf Übermacht und Aussicht bediente, gewann kein Gelände (0,0 ± 1,1 Zellen) und verlor 22 % mehr Leute.
+- Ein Skript ist kein Mensch. Wie groß der Vorteil für echte Spieler ist, zeigt erst eine Runde mit Freunden.
+
+**Verworfen:** ein Zuschlag für Angriffe aus auseinanderliegenden Richtungen (bis 50 % mehr Kraft, 80 % weniger Deckung). Auf den Startwerten 401 bis 412 war der Vorsprung des Spielers damit nicht größer: 0,27 ± 0,49 Zellen kleiner, mit gezieltem Flankieren 0,14 ± 0,45 kleiner. Umfassungen kommen an einer Front aus Sechsecken zu selten zustande.
+
+Nachmessen: `node scripts/fuehrung.ts 501 512 roh.jsonl`, aufgeteilt auf vier Prozesse gut zwei Minuten, danach `node scripts/fuehrung.ts werte roh.jsonl`.
+
 ## Planspiel (Phase 12)
 
 Das Planspiel ist keine Bandbreite, sondern eine Vorhersage. Geprüft wird, ob sie stimmt: Simulierte Operationen werden erst aus der eigenen Ansicht durchgespielt, danach laufen sie wirklich. 234 Operationen auf 15 Startwerten, die beim Bauen nicht dabei waren (10 bis 14, 20 bis 24, 30 bis 34), 16 % der Armeen erreichten ihr Ziel.

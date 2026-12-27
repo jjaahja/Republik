@@ -35,6 +35,7 @@ Das Repository heißt noch „Republik“, nach dem Vorgängerprojekt. Dessen le
 - **Schreiblimit:** 100.000 Zeilen pro Tag. Zustand pro Tick gebündelt schreiben, Aktionen nur ins Journal. Eine Zeile fasst höchstens 8 MB.
 - **Atomwaffen:** Die Entscheidung der KI hängt nur vom Zustand ab und ruft nie den Zufall auf. Für Menschen schlägt niemand zu. Nach Änderungen an `abschreckung.ts` oder `ki.ts` den Dauertest wiederholen.
 - **Neue Fähigkeiten der KI:** Mit `scripts/gegner.ts` an und aus messen, auf Startwerten, die beim Einstellen nicht dabei waren. Was nichts bringt, bleibt aus.
+- **Vorteil des Spielers:** Klug eingreifen bringt 20 bis 50 % mehr Gelände als der Stab oder ein Plan allein, viele Klicks höchstens das Doppelte. Nach Änderungen am Landkampf oder an der KI neu messen (`scripts/fuehrung.ts`).
 - **Planspiel:** Es bekommt nur die `Ansicht`, nie den Zustand. Nach Änderungen am Nachbau oder am Landkampf neu messen (`scripts/planspiel.ts`).
 - **Aussicht:** Nach Änderungen am Landkampf oder an der KI neu prüfen (`scripts/aussicht.ts`): Wo 60 % steht, müssen rund 60 % gelingen.
 - **Daten überleben Updates:** Jede Änderung am gespeicherten Zustand braucht eine versionierte Migration. Zellnummern sind Teil des Spielstands, sobald Verbände auf Zellen stehen: Danach darf ein neuer Kartenbau die Reihenfolge der Zellen nicht ändern.
@@ -96,6 +97,7 @@ scripts/dauertest.ts  spielt KI-Partien über ein Jahr und zählt Atomschläge (
 scripts/aussicht.ts   sammelt simulierte Angriffe, um die Aussicht zu eichen
 scripts/planspiel.ts  vergleicht Planspiel und Aussicht mit dem Ausgang simulierter Operationen
 scripts/gegner.ts     misst Fähigkeiten der KI im Vergleich an und aus, auf denselben Spielständen
+scripts/fuehrung.ts   misst, was selbst führen gegenüber Stab und Plan bringt, scripts/spieler.ts ist der Spieler dazu
 scripts/realismus.ts  spielt Szenarien und vergleicht mit docs/REALISMUS.md
 tests/            sim (Regeln, Karte), worker (Durable Object), e2e (Playwright)
 ```
@@ -114,6 +116,7 @@ node scripts/aussicht.ts 1 15 roh.jsonl linie   Aussicht eichen, ohne „linie�
 node scripts/dauertest.ts 1 4   Atomschläge in KI-Partien, Startwerte 1 bis 4, „360 zwang“ für Kriege zwischen Atommächten
 node scripts/planspiel.ts 30 34 roh.jsonl       Planspiel an simulierten Operationen messen, dahinter „einsatz“ mit Luft und Fernschlägen oder „feuer“ mit Feuerbefehlen und Vorgaben
 node scripts/gegner.ts 1 8 ziehtFeuerZusammen roh.jsonl   Fähigkeit der KI messen, dahinter „angriff“, wenn die KI angreift
+node scripts/fuehrung.ts 1 3 roh.jsonl   Vorteil des Spielers gegenüber Stab und Schlachtplan messen
 npm run realismus    Szenarien gegen die Bandbreiten, „-- 3“ für drei Startwerte
 npm run probe        Soloversion als statische Seite nach dist-probe/
 npm run app          Inhalt der Apps nach dist-app/, bauen siehe docs/APPS.md

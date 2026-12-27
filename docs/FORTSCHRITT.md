@@ -25,6 +25,14 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 16. Führen auf der Karte | Leiste der Armeen mit Befehlen und Tasten, Front mit Farbe und Richtung, Geländegewinn, Gefechte auf der Front | Eine Armeegruppe greift mit höchstens halb so vielen Klicks an wie vorher, und man sieht ohne Menü, wo es gut oder schlecht läuft | gebaut |
 | 17. Das Gefecht vertiefen | Angriffsweise, Kampf um Städte in Abschnitten, Erfahrung der Brigaden | Jede Angriffsweise gewinnt mindestens eine Lage und verliert eine andere | dran |
 
+## Phase 17: Zwischenstand
+
+- [x] Angriffsweise, Kampf um Städte, Erfahrung der Brigaden: gebaut (`SCHEMA` 18)
+- [x] **Selbst führen lohnt sich, und das ist jetzt geprüft:** Klug eingreifen bringt 41 % mehr Gelände als der Stab und 31 bis 43 % mehr als ein bloßer Schlachtplan, gemessen an 132 Kriegen. Neues Messskript `scripts/fuehrung.ts`, neuer Test mit Unter- und Obergrenze, Zahlen in `REALISMUS.md`. An den Spielregeln musste dafür nichts geändert werden
+- [x] Zuschlag für Angriffe in die Flanke gebaut, gemessen und wieder entfernt, weil er dem Spieler nichts brachte (W141)
+- [ ] Aussicht, Planspiel, Rechenzeit und Dauertest nach Phase 17 neu messen
+- [ ] Rückblick über 7 Tage (aus Phase 16 verschoben)
+
 ## Phase 16: Ergebnis
 
 - [x] **Leiste der Armeen** am unteren Rand, nach Armeegruppen geordnet: Brigaden, Kampffähigkeit, Vorbereitung, Stand der Gefechte, gewonnene und verlorene Orte. Einklappbar, am Handy eine wischbare Zeile
@@ -472,3 +480,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **26.12.2026:** Phase 12 gebaut: Operationen in Phasen, Zeitleiste, Planspiel, gemeinsame Operationen.
 - **26.12.2026:** Phase 15 gebaut: Die KI zieht in der Abwehr Feuer zusammen. Deuten, Operationen in Phasen und Verlustgrenze sind fertig, aber ohne messbaren Nutzen und deshalb aus.
 - **26.12.2026:** Phase 16 gebaut: Leiste der Armeen mit Befehlen und Tasten, Front mit Farbe und Richtung, Geländegewinn auf der Karte.
+- **27.12.2026:** Vorteil des Spielers gegenüber Stab und Schlachtplan gemessen und mit einem Test abgesichert, Zuschlag für Flankenangriffe verworfen.

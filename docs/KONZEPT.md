@@ -132,7 +132,7 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W18 | Verbündete teilen ihre Aufklärung | Üblich, und es macht Bündnisse sofort nützlich |
 | W19 | Am Spielabend gilt das langsamste gewünschte Tempo | Niemand wird überfahren |
 | W20 | Spielabend sichert den ganzen Stand alle 20 Sekunden | Spart Schreibzeilen. Ein Absturz kostet höchstens diese 20 Sekunden |
-| W21 | Brigaden lassen sich einzeln führen, der General übernimmt den Rest | Feinsteuerung ist möglich, aber nicht nötig: zehnfache Klicks bringen das 1,2-Fache an Gelände |
+| W21 | Brigaden lassen sich einzeln führen, der General übernimmt den Rest | Feinsteuerung ist möglich, aber nicht nötig: zehnfache Klicks bringen das 1,2-Fache an Gelände. Gezieltes Eingreifen bringt mehr, siehe W140 |
 | W22 | Angriffsplan mit bis zu sechs Etappen, Startbedingungen und Bezug auf andere Armeen | Mehrstufige Operationen lassen sich vorbereiten und gemeinsam auslösen |
 | W23 | Eine Feindbrigade neben einer Lücke bremst den Vorstoß, wer selbst angegriffen wird, nur zu einem Viertel (`gebunden`) | Fesselnde Angriffe öffnen so Lücken, ohne den Stellungskrieg zu kippen |
 | W24 | Selbst gezogene Abschnitte werden über zwei Frontzellen beschrieben | Zieht die Front weiter, rücken die Enden auf die nächste Frontzelle. Mehrere Armeen teilen sich die Linie nach Stärke |
@@ -251,3 +251,5 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W137 | Die Front ist grün, wo wir in der gewählten Zeit Gelände gewonnen haben, rot, wo wir es verloren haben, sonst hell. Ohne Wechsel zählt nur ein klar laufendes Gefecht. Winkel an der Linie zeigen die Richtung | Farbe allein reicht bei Farbenblindheit nicht |
 | W138 | Der Rückblick reicht 24 Stunden oder 3 Tage. 7 Tage kommen erst mit Phase 17 | Der Spielstand hebt Wechsel nur 3 Tage auf, und dieselbe Frist steuert die Friedensbereitschaft der KI. Eine längere Frist braucht ein neues `SCHEMA` |
 | W139 | Gefechtspunkte liegen auf der Front, Truppenzeichen weichen ihnen aus. Pfeile mit demselben Ziel verschmelzen, bis man heranzoomt oder die Armee auswählt | Vorher verdeckten sich Punkte, Zeichen und Pfeile gegenseitig |
+| W140 | Selbst führen soll 20 bis 50 % mehr Gelände bringen als Überlassen oder ein bloßer Plan, nie mehr als das Doppelte. Beides sichert ein Test (`vorteil-stab.test.ts`, `vorteil-plan.test.ts`, `klicks.test.ts`) | Vorher war nur die Obergrenze geprüft. Gemessen waren es schon ohne Änderung der Regeln 31 bis 43 % |
+| W141 | Kein Zuschlag für Angriffe in Flanke und Rücken | Gebaut, gemessen und wieder entfernt: Der Vorteil des Spielers wuchs damit nicht (0,3 ± 0,5 Zellen weniger), auch nicht mit gezieltem Flankieren (0,1 ± 0,5 weniger) |
