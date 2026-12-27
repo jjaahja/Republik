@@ -19,6 +19,7 @@ export const spiel = {
     abendTage: 365, //                  Laufzeit eines Spielabends in Spieltagen, erlaubt 10 bis 5000 [neue Partie]
     abendStufen: [0.5, 1, 2, 4], //     wählbare Tempi am Spielabend in Spielstunden je Sekunde, erlaubt 0.1 bis 10 [sofort]
     abendSichernSekunden: 20, //        so oft wird am Spielabend der ganze Stand gesichert, erlaubt 5 bis 300 [sofort]
+    abendNotizSekunden: 2, //           so oft wird die erreichte Spielstunde notiert, so weit springt ein Absturz höchstens zurück, erlaubt 1 bis 60 [sofort]
   },
 
   staaten: {

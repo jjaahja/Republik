@@ -45,6 +45,8 @@ export class Partie extends DurableObject<Env> {
   /** Stufe, mit der die Uhr gerade läuft, 0 = sie steht */
   private abendStufe = 0;
   private letzteSicherung = 0;
+  /** Wann zuletzt notiert wurde, welche Spielstunde der Spielabend erreicht hat */
+  private letzteNotiz = 0;
   /** Konto zu Spieler und gewünschtem Tempo am Spielabend */
   private leute = new Map<string, { spieler: string; wunsch: number }>();
   private aktionsBremse = new Bremse(spiel.grenzen.aktionenStoss, spiel.grenzen.aktionenProSekunde);
@@ -102,6 +104,9 @@ export class Partie extends DurableObject<Env> {
       while (z.stunde < j.stunde) sim.tick(z);
       this.wendeAn(sim, z, JSON.parse(j.eintrag) as Eintrag);
     }
+    // Am Spielabend ist der ganze Stand älter als die Uhr. Gleicher Stand, gleiche Befehle, gleiches Ergebnis: also nachrechnen.
+    const erreicht = Number(this.meta("stunde") ?? 0);
+    while (z.stunde < erreicht) sim.tick(z);
     this.z = z;
     this.leute.clear();
     for (const l of this.sql<{ konto: string; spieler: string; wunsch: number }>("SELECT * FROM leute")) this.leute.set(l.konto, l);
@@ -119,9 +124,10 @@ export class Partie extends DurableObject<Env> {
   }
   private zustandSpeichern() {
     const { sim, z } = this.da;
-    this.letzteSicherung = Date.now();
+    this.letzteSicherung = this.letzteNotiz = Date.now();
     this.ctx.storage.transactionSync(() => {
       this.sql("DELETE FROM journal");
+      this.meta("stunde", null);
       this.sql(
         "INSERT INTO zustand (id, daten, verbrauch) VALUES (1, ?, ?) ON CONFLICT (id) DO UPDATE SET daten = excluded.daten, verbrauch = excluded.verbrauch",
         sim.packe(z),
@@ -262,6 +268,9 @@ export class Partie extends DurableObject<Env> {
       if (this.vorbei || beginn - this.letzteSicherung >= spiel.zeit.abendSichernSekunden * SEKUNDE) {
         this.zustandSpeichern();
         this.taeglich();
+      } else if (beginn - this.letzteNotiz >= spiel.zeit.abendNotizSekunden * SEKUNDE) {
+        this.meta("stunde", String(z.stunde));
+        this.letzteNotiz = beginn;
       }
       this.sendeAnAlle();
     } catch (e) {

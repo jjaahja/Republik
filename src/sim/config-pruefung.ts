@@ -30,6 +30,7 @@ const schema = v.strictObject({
     abendTage: g(10, 5000),
     abendStufen: l(4, z(0.1, 10)),
     abendSichernSekunden: z(5, 300),
+    abendNotizSekunden: z(1, 60),
   }),
   staaten: v.strictObject({ spielerJeStaat: g(1, 10) }),
   bataillone: v.strictObject({

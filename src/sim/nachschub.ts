@@ -1,5 +1,5 @@
 /** Nachschub von den Städten zur Truppe und Ersatz aus Reserve und Lager. */
-import { KEIN_NACHBAR } from "../shared/karte.ts";
+import { KEIN_NACHBAR, KEINE_SEE } from "../shared/karte.ts";
 import { grenze, r4 } from "./basis.ts";
 import { marschrecht } from "./front.ts";
 import { VERSORGER } from "../shared/generaele.ts";
@@ -7,7 +7,7 @@ import { eigenschaft } from "./generaele.ts";
 import { treibstoff } from "./industrie.ts";
 import { ausStadtlagern, verduenne } from "./kampfweise.ts";
 import { type Lage, OFFEN, type Soll, soll } from "./lage.ts";
-import { einfuhrausfall, seeanteil } from "./seewege.ts";
+import { einfuhrausfall, seeanteil, seeanteile } from "./seewege.ts";
 import {
   AUF_SEE,
   AUSBRUCH,
@@ -49,6 +49,14 @@ export function angebunden(l: Lage, staat: number, depots: number[]): number[] {
   const recht = l.rechte(staat);
   const { besitz } = l.z;
   const alle: number[] = [];
+  let see: Float64Array | null = null;
+  /** Kommt über diesen Hafen genug an? */
+  const hafen = (i: number) => {
+    const zone = k.seezone[i] as number;
+    if (zone === KEINE_SEE) return 0 > c.see.versorgungAb;
+    see ??= seeanteile(l, staat);
+    return (see[zone] as number) > c.see.versorgungAb;
+  };
   const gut = depots.filter((d) => {
     if (urteil[d]) return urteil[d] === 2;
     const nr = ++suche;
@@ -59,7 +67,7 @@ export function angebunden(l: Lage, staat: number, depots: number[]): number[] {
       const i = da[j] as number;
       if (
         urteil[i] === 2 ||
-        ((k.anlagen[i] as number) & 1 && seeanteil(l, staat, k.seezone[i] as number) > c.see.versorgungAb) ||
+        ((k.anlagen[i] as number) & 1 && hafen(i)) ||
         k.staaten[besitz[i] as number]?.haupt === i ||
         da.length > c.nachschub.kesselZellen
       ) {

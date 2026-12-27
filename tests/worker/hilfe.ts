@@ -72,7 +72,7 @@ export type Stand = Extract<Ausgang, { t: "stand" }>;
 export const erster = async (d: Draht) => (await d.warte((n) => n.t === "stand" && n.voll)) as Stand & { d: Ansicht };
 interface Innen {
   z: Zustand;
-  sim: { packe: (z: Zustand) => string; bilanz: (z: Zustand) => number[][] };
+  sim: { packe: (z: Zustand) => string; bilanz: (z: Zustand) => number[][]; tick: (z: Zustand) => void };
 }
 export const innen = <T>(id: string, f: (w: Innen, s: DurableObjectState) => T | Promise<T>) =>
   runInDurableObject(stub(id), (w: unknown, s) => f(w as Innen, s)) as Promise<T>;

@@ -57,9 +57,12 @@ const ueberlebt = (l: Lage, s: number, weg: readonly number[]) => weg.reduce((x,
 
 /** Anteil der Schiffe, der aus der weiten Welt bis in jede Seezone durchkommt */
 export function seeanteil(l: Lage, s: number, zone: number): number {
-  if (zone === KEINE_SEE) return 0;
+  return zone === KEINE_SEE ? 0 : (seeanteile(l, s)[zone] as number);
+}
+/** Dasselbe für alle Seezonen auf einmal */
+export function seeanteile(l: Lage, s: number): Float64Array {
   const { see } = l.r;
-  const f = gemerkt(l, `a${wer(l, s)}:${gesperrteEngen(l, s, false).join("")}`, () => {
+  return gemerkt(l, `a${wer(l, s)}:${gesperrteEngen(l, s, false).join("")}`, () => {
     const feld = handelsfeld(
       l,
       s,
@@ -73,7 +76,6 @@ export function seeanteil(l: Lage, s: number, zone: number): number {
       return x;
     });
   });
-  return f[zone] as number;
 }
 
 export interface Route {
