@@ -277,19 +277,21 @@ Festgelegt am 26.12.2026, bevor der Feuerbefehl gemessen war. Eine Armee mit run
 | Mossul 2016/17 | 16. Oktober bis 20. Juli, rund 277 Tage [74] | mindestens 3.000 bis 12.000 Verteidiger, zwei Jahre Vorbereitung |
 | Bachmut 2022/23 | rund neun Monate [75] | bis zuletzt Zufahrten in ukrainischer Hand [76] |
 | Raqqa 2017 | 6. Juni bis 17. Oktober, 133 Tage, davon rund 110 nach der Einschließung [77] | eingeschlossen |
-| Mariupol 2022 | eingeschlossen am 2. März, Ende der Kämpfe am 16. Mai, rund 75 Tage [78] | eingeschlossen |
-| Falludscha 2004 | 7. November bis 23. Dezember, rund 46 Tage [79] | abgeriegelt, deutlich unterlegen |
+| Mariupol 2022 | eingeschlossen am 2. März, Ende der Kämpfe am 16. Mai, rund 75 Tage, 86 seit Beginn der Kämpfe [78] | eingeschlossen |
+| Falludscha 2004 | 7. November bis 23. Dezember, rund 46 Tage, die Hauptkämpfe 6 bis 9 Tage [79] | abgeriegelt, deutlich unterlegen |
+| Marawi 2017 | 153 Tage [80] | kleine Stadt, nach und nach eingeschlossen |
+| Grosny 1999/2000 | 43 Tage [81], nur aus einem Blog belegt | erst eingeschlossen, dann gestürmt |
 
 | Messgröße, vier Brigaden gegen 24 in einer Stadt mit ein bis vier Millionen Einwohnern | Band |
 | --- | --- |
 | Tage bei offenem Nachschub | 30 bis 280 |
 | Tage, wenn die Stadt eingeschlossen ist | 8 bis 160 |
 
-Die Bänder sind breit, weil Größe, Kräfte und Rücksicht auf Einwohner in jedem Fall anders waren. Wie stark Einschließen den Kampf verkürzt, belegt keine der gefundenen Quellen mit einer Zahl.
+Die Bänder sind breit, weil Größe, Kräfte und Rücksicht auf Einwohner in jedem Fall anders waren. Wie stark Einschließen den Kampf verkürzt, belegt keine der gefundenen Quellen mit einer Zahl. Dass es ihn verkürzt, ist eine Annahme des Spiels. Das Verhältnis wird gemessen, aber nicht bewertet.
 
 ## Ergebnis
 
-Stand Phase 10 bei Bergkarabach, Kesselschlacht, Ausbruch mit Entsatz und den Kriegsenden, sonst Phase 7. In Phase 10 liefen alle 20 Szenarien erneut: Außer den unten genannten Werten blieb alles im Band. In Phase 15 liefen alle 21 Szenarien erneut, mit drei Startwerten, vier davon mit zwölf: Neben dem Band lagen nur schon bekannte Werte. Das sind Falkland (68 statt 60 Tage), der Ausbruch aus dem Kessel (einmal 39,6 statt 40 %), der Einbruch mit Reserve (3 von 12 Läufen, vorher 1 von 12) und Bergkarabach (im Mittel 187 statt 200 schwere Geräte, 11 von 12 Läufen darunter, vorher 199 und 6 von 12). Je Szenario drei Startwerte, sofern nicht anders angegeben. Nachmessen: `npm run realismus -- 3`.
+Stand Phase 10 bei Bergkarabach, Kesselschlacht, Ausbruch mit Entsatz und den Kriegsenden, sonst Phase 7. In Phase 10 liefen alle 20 Szenarien erneut: Außer den unten genannten Werten blieb alles im Band. In Phase 15 liefen alle 21 Szenarien erneut, mit drei Startwerten, vier davon mit zwölf: Neben dem Band lagen nur schon bekannte Werte. Das sind Falkland (68 statt 60 Tage), der Ausbruch aus dem Kessel (einmal 39,6 statt 40 %), der Einbruch mit Reserve (3 von 12 Läufen, vorher 1 von 12) und Bergkarabach (im Mittel 187 statt 200 schwere Geräte, 11 von 12 Läufen darunter, vorher 199 und 6 von 12). In Phase 17 liefen alle 22 Szenarien mit drei Startwerten: Daneben lagen Bergkarabach (174 bis 190 schwere Geräte, alle drei Läufe), einmal Falkland (71 Tage) und einmal der Einbruch mit Reserve (93 % statt höchstens 70 %), alles schon bekannte Schwächen. Je Szenario drei Startwerte, sofern nicht anders angegeben. Nachmessen: `npm run realismus -- 3`.
 
 | Szenario | Messung | Urteil |
 |---|---|---|
@@ -309,13 +311,14 @@ Stand Phase 10 bei Bergkarabach, Kesselschlacht, Ausbruch mit Entsatz und den Kr
 | Raffinerien | 18 bis 22 % der Kapazität fallen aus, die Ölmenge sinkt um 5 bis 9 % | im Band |
 | Technische Sanktionen | Russland deckt 69 % seines Bedarfs an Chips (ein Startwert) | im Band |
 | Kraftwerke | 32 bis 46 % der Leistung fallen aus, die Rüstung sinkt dadurch um 8 bis 17 % | im Band |
-| Langer Krieg | Ohne Handel gewinnt Russland in einem Jahr 144 bis 285 Zellen mehr als mit Handel | im Band |
+| Langer Krieg | Ohne Handel gewinnt Russland in einem Jahr 144 bis 285 Zellen mehr als mit Handel, seit Phase 17 noch 78 bis 116 | im Band |
 | Rückhalt | sinkt in einem Jahr Krieg um 10 bis 11 Punkte (Ukraine) und 9 bis 10 (Russland) | im Band |
 | Wie Kriege enden | 450 beendete Kriege der KI aus 16 unbenutzten Startwerten: 33 % durch Kapitulation, 67 % durch Vertrag oder Waffenruhe | im Band |
 | Kesselschlacht | Zehn Startwerte: Beim Ausbruch ohne Hilfe entkommen 39 bis 73 % der Leute, fast nie ein ganzer Verband. Ohne Ausbruch fällt der Kessel nach 11 bis 18 Tagen | **einmal 39 statt 40 %** |
 | Ausbruch mit Entsatz | Zehn Startwerte: Mit Hilfe von außen kommen alle zehn Brigaden als Verband durch, mit 75 bis 76 % der Leute und rund 18 % des schweren Geräts. Dieselbe Lage ohne Hilfe: keine Brigade, 48 bis 54 % der Leute | im Band |
 | Zusammengezogenes Feuer (Phase 14) | Drei Startwerte: 0,61 bis 0,65 % Verluste, 17 bis 19 Punkte weniger Kampffähigkeit, 4.120 bis 4.391 Granaten, 1,0 bis 1,4 % der Geschütze durch Gegenfeuer verloren. Doppelt so viele Rohre wirken 1,5- bis 1,7-fach, keine Zelle wechselt den Besitzer | im Band |
 | Einbruch | 9 km am Tag ohne Reserve. Mit Eingreifreserve geht im Mittel 54 bis 65 % des Geländes verloren, das ohne sie fällt | im Band, auf anderen Startwerten **teils darüber** |
+| Sturm auf eine Großstadt (Phase 17) | 16 Startwerte, Städte mit 1,5 bis 4,2 Millionen Einwohnern, sechs Angreifer auf einen Verteidiger. Offen 31 bis 55 Tage, eingeschlossen 14 bis 17. Ohne die neue Regel fielen dieselben Städte in 10 bis 15 Tagen | im Band, bei offenem Nachschub am unteren Rand |
 | Geheimdienste | Netze bleiben im Median 89 Tage unentdeckt. Nach 142 Tagen trägt ein Netz einen Cyberangriff, 73 von 200 werden so alt | im Band
 | Cyber | Strom 1,5 Tage gestört, Aufklärung 5 Tage | im Band (Dauer ist gesetzt)
 | Satelliten | USA 8,5 und China 6,8 Lagebilder am Tag, Russland 0,3, Frankreich 0,1. Gestörte Satelliten sehen nichts | im Band
@@ -323,7 +326,9 @@ Stand Phase 10 bei Bergkarabach, Kesselschlacht, Ausbruch mit Entsatz und den Kr
 | Sturm auf eine Großstadt (Phase 17) | Drei Startwerte: 32 bis 45 Tage bei offenem Nachschub, 13 bis 16 Tage eingeschlossen. Ohne die Regel „in Großstädten Stoßtrupps“ fiel die versorgte Stadt nie | im Band, am unteren Rand |
 | Dauertest | 40 Partien der KI über je ein Jahr: 24 bis 54 Kriege je Partie, **kein Atomschlag** | erfüllt |
 
-**Wiederholt in Phase 17:** Alle 22 Szenarien mit den Startwerten 901 bis 903, Bergkarabach mit neun (901 bis 909), die Kriegsenden mit 16 (901 bis 916). Neben dem Band lagen:
+**Wiederholt in Phase 17:** 40 Partien auf neuen Startwerten (101 bis 140), je ein Jahr. Kein Atomschlag, keine Drohung. Dazu 40 Partien auf den Startwerten 901 bis 940 und acht mit erzwungenen Kriegen zwischen Atommächten, zusammen 1.871 Kriege, mit demselben Ergebnis.
+
+**Szenarien in Phase 17,** gemessen mit einem General, der die Angriffsweise nicht selbst wählt: Alle 22 Szenarien mit den Startwerten 901 bis 903, Bergkarabach mit neun (901 bis 909), die Kriegsenden mit 16 (901 bis 916). Neben dem Band lagen:
 
 - Bergkarabach: 163 bis 232 schwere Geräte, im Mittel 190 statt 200, sieben von neun Läufen darunter. Bekannt seit Phase 10
 - Falkland: in einem von drei Läufen kein Sieg in 120 Tagen. Vorher war die schlimmste Abweichung acht Tage
@@ -331,8 +336,6 @@ Stand Phase 10 bei Bergkarabach, Kesselschlacht, Ausbruch mit Entsatz und den Kr
 - Stellungskrieg: einmal 12,2 statt höchstens 12 russische Raketen am Tag
 
 Von 454 beendeten Kriegen der KI endeten 37 % durch Kapitulation, je vier Startwerte 34 bis 40 %. Das ist mehr als die 33 % aus Phase 10 und nahe an der Obergrenze von 40 %. Alles andere lag im Band.
-
-**Dauertest in Phase 17:** 40 Partien (Startwerte 901 bis 940, 29 bis 52 Kriege je Partie) und acht mit erzwungenen Kriegen zwischen Atommächten, zusammen 1.871 Kriege. Kein Atomschlag, keine Drohung.
 
 **Wiederholt in Phase 15:** 40 Partien und acht mit erzwungenen Kriegen zwischen Atommächten, je ein Jahr. Kein Atomschlag, keine Drohung.
 
@@ -366,7 +369,19 @@ Alle Angriffe auf Orte mit 50 bis 70 % Aussicht: im Mittel 60 % angezeigt, 59 % 
 
 Bei 50 bis 70 % Aussicht: Orte 59 % angezeigt und 54 ± 9 % gelungen (112 Fälle), also im Band. Linien 59 % angezeigt und 46 ± 16 % gelungen, bei nur 41 Fällen. Die Anzeige bleibt dort wie schon in Phase 10 eher zu günstig. Die Gewichte wurden nicht geändert.
 
-**Nachgeprüft in Phase 17**, seit es Angriffsweisen, Kampf um Städte und Erfahrung gibt: 1.278 Angriffe auf Orte und 1.142 auf Linien, 40 neue Startwerte (901 bis 940).
+**Nachgeprüft in Phase 17,** seit es Angriffsweisen, Abschnitte in Städten und Erfahrung gibt: 1.323 Angriffe auf Orte, 40 neue Startwerte (701 bis 740).
+
+| Angezeigt, Orte | 5 % | 14 % | 24 % | 35 % | 44 % | 54 % | 65 % | 75 % | 84 % |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Gelungen | 5 % | 13 % | 18 % | 38 % | 47 % | 52 % | 64 % | 78 % | 84 % |
+
+Bei 50 bis 70 % Aussicht: 59 % angezeigt, 57 % gelungen (115 Fälle). Für gezeichnete Linien gibt es 452 Angriffe aus der Zeit vor der letzten Änderung am General: insgesamt 8,4 % angezeigt und 8,2 % gelungen, im Bereich um 60 % aber nur elf Fälle. Die Gewichte blieben unverändert.
+
+**Die Aussicht kennt die Angriffsweise nicht.** Bekommt jede Armee eine zufällige vorgeschrieben (2.358 Angriffe, Startwerte 501 bis 572), weicht das Ergebnis bei keiner messbar ab: Stoßtrupps −2,9 ± 3,2 Punkte, Panzerkeil −1,1 ± 3,3, Feuerwalze −1,6 ± 3,3, breite Front +0,4 ± 3,1. Ob ein Ort in 30 Tagen fällt, hängt also weit mehr von Kräften und Weg ab als von der Angriffsweise.
+
+*Zweite Messung, mit einem General, der die Angriffsweise nicht selbst wählt:*
+
+1.278 Angriffe auf Orte und 1.142 auf Linien, 40 neue Startwerte (901 bis 940).
 
 | Angezeigt, Orte | 5 % | 14 % | 25 % | 34 % | 45 % | 55 % | 65 % | 75 % | 85 % | 92 % |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -408,6 +423,8 @@ Die Werte `korridorVerlust`, `korridorGeraet`, `sickernAnteil` (0,6 auf 0,75), `
 **Zu den Kriegsenden:** In drei Kalibrierläufen in Phase 5 endete auch der Krieg zwischen Russland und der Ukraine durch Vertrag, an Tag 71, 86 und 99. Im Ergebnislauf wurde das nicht einzeln mitgeschrieben. Im Szenario „Langer Krieg“ ist der Friedenswille der KI abgeschaltet.
 
 **Zur Industrie:** Die Mengen in den Szenarien 11 und 13 sind gesetzt: 60 Drohnen am Tag gegen eine Raffinerie, 55 Drohnen und 5 Raketen gegen eine Stadt. Wirkung und Reparaturdauer wurden so eingestellt, dass die Bänder passen. Die Streuung zwischen den Startwerten ist groß.
+
+**Zum Sturm auf eine Großstadt (Phase 17):** Eingestellt wurden `erholt` und `vorrat` auf den Startwerten 1 bis 8 (sieben von acht im Band), geprüft auf 9 bis 16 (sechs von acht, zwei mit 25 und 26 Tagen knapp darunter). Danach wurde die Wahl des Generals aus einem anderen Grund geändert (siehe „Fähigkeiten der KI“). Seitdem liegen alle 16 im Band, ohne dass an den Städten etwas verändert wurde. **Zwischenzeitlich war das Band nach unten verschoben, weil die ersten Ergebnisse nicht passten. Das ist rückgängig gemacht.** Belegt und deshalb geblieben ist nur die Untergrenze bei Einschließung, sie stammt aus Falludscha und kam erst nach den ersten Messungen dazu (vorher 15 Tage). Mit der alten Grenze läge gut die Hälfte der eingeschlossenen Städte darunter: Eingeschlossen fällt eine Stadt im Spiel also eher zu schnell. Städte an großen Flüssen sind ausgenommen, denn über den Fluss kam dieser Angriff auch ohne die neue Regel in 400 Tagen nicht hinein.
 
 **Zu Bergkarabach:** Bis Phase 9 gewann Aserbaidschan nichts, weil das Szenario an der heutigen Grenze im Gebirge kämpfte. Entlang der Linie von 1994 kommt es voran, ohne dass ein Spielwert geändert wurde. Auf zehn Startwerten fiel zuerst Schuscha mit Hadrut um Tag 7, dann Füzuli mit Dschabrajil zwischen Tag 16 und 33, dann Agdere oder Sangilan zwischen Tag 20 und 44. **Die Reihenfolge stimmt nicht:** 2020 fiel zuerst das Tiefland im Süden, Schuscha erst am Ende. Bei 45 km großen Zellen liegt Schuscha direkt an der Front. Armenien verliert außerdem eher zu wenig Gerät, die Heeresdaten geben ihm auch nur wenig.
 
@@ -496,6 +513,8 @@ Die Abweichung aus Phase 1, dass beide Seiten in der Ukraine gleich viel verlier
 77. [Wikipedia zur Schlacht um Raqqa](https://en.wikipedia.org/wiki/Battle_of_Raqqa_(2017))
 78. [Wikipedia zur Belagerung von Mariupol](https://en.wikipedia.org/wiki/Siege_of_Mariupol)
 79. [Modern War Institute zu Falludscha](https://mwi.westpoint.edu/urban-warfare-case-study-7-second-battle-of-fallujah/)
+80. [Modern War Institute zu Marawi](https://mwi.westpoint.edu/the-lessons-of-the-battle-of-marawi-an-urban-warfare-project-case-study/)
+81. [Vergleich von Mariupol mit Grosny, Blog](https://rwasamizdat.substack.com/p/the-siege-of-mariupol-and-modern)
 
 Ausgewertet wurden Zusammenfassungen der Suchmaschine, nicht jeder Artikel im Volltext.
 
@@ -513,20 +532,45 @@ Auch das ist keine Bandbreite, sondern ein Vergleich: Derselbe Spielstand läuft
 
 Warum Deuten wenig hilft, ist nicht gemessen. Vermutung: Die Reserve umfasst meist 10 bis 15 Brigaden, kleine Fronten haben keine, und der Generalstab verschiebt schon ohne Warnung Kräfte zu bedrohten Stellen. Nachmessen: `node scripts/gegner.ts 33 64 deutet roh.jsonl`, für Angriffe der KI mit `angriff` am Ende.
 
+**Wahl der Angriffsweise (Phase 17):** Verglichen mit einer Armee, die immer auf breiter Front angreift.
+
+| Fassung | Startwerte | Angekündigt | Überraschend |
+| --- | --- | --- | --- |
+| Erste, nur nach Kampfkraft | 601 bis 640, 376 Angriffe je Art | 0,27 ± 0,15 Zellen **weniger** | 0,42 ± 0,16 Zellen **weniger** |
+| Mit Tempo (`general.tempo`) | 641 bis 680, 371 je Art | 0,11 ± 0,12 mehr | 0,17 ± 0,14 mehr |
+| Endgültig, mit Vorteil der Stoßtrupps in Städten | 681 bis 712, 301 je Art | 0,17 ± 0,17 mehr | 0,12 ± 0,11 mehr |
+
+Der Rückstand der ersten Fassung kam ganz aus dem Krieg Chinas gegen Vietnam: Im Wald und Gebirge wählte der General Stoßtrupps, wo kaum jemand stand, und kam langsamer voran. Der Wert für das Tempo wurde auf 601 bis 616 gesucht. Der Nutzen ist klein, in den meisten Kriegen ändert sich nichts. Nachmessen: `node scripts/gegner.ts 681 712 general roh.jsonl`.
+
+Eine zweite Messung ohne Tempo fand auf 74 Angriffen je Art keinen Nutzen (0,11 ± 0,28 und 0,35 ± 0,29 Zellen weniger). Das passt zur ersten Fassung.
+
+## Angriffe von Hand: Vorschau (Phase 18)
+
+`node scripts/truppen.ts <von> <bis>` schickt Brigaden einzeln und gemeinsam los und vergleicht die Vorschau mit dem Ausgang.
+
+| Größe | Eichung | Frische Startwerte (201 bis 224) |
+| --- | --- | --- |
+| Angriffe | 5.874 | 2.004 |
+| Aussicht im Mittel, angezeigt / eingetreten | geeicht | 13,2 % / 13,7 % |
+| Brier-Wert, zum Vergleich immer der Durchschnitt | 0,070 | 0,072 gegen 0,118 |
+| Ankunft im eigenen Land, 567 Märsche | | im Mittel richtig, 90 % zwischen 24 % früher und 31 % später |
+
+**Restdauer eines Gefechts:** 8.537 Messwerte aus Kriegen von sechs Startwerten, drei zum Eichen und drei zum Prüfen. Stand, Trend, Dauer, Kräfte, Stellung und Kampffähigkeit erklären zusammen 14 % der Schwankung (logarithmisch). Bei der Hälfte der Messpunkte dauerte das Gefecht noch höchstens 12 Stunden, bei neun von zehn höchstens 24. Eine Anzeige lohnt nicht.
+
 ## Selbst führen oder überlassen (Phase 17)
 
-Ebenfalls ein Vergleich, keine Bandbreite: Dieselben Kriege laufen vom selben Spielstand aus 21 Tage auf sechs Arten weiter. Der Spieler ist ein Skript (`scripts/spieler.ts`). Er nimmt an, was der Stab ihm an schwachen Stellen, Abbrüchen und Rückgaben vorschlägt (`src/web/schwachstellen.ts`), und kennt nur seine Ansicht. Gemessen mit dem Endstand von Phase 17 auf den Startwerten 801 bis 824, 264 Kriege ohne Kapitulation. Angaben je Krieg, ± ist der doppelte Standardfehler.
+Ebenfalls ein Vergleich, keine Bandbreite: Dieselben Kriege laufen vom selben Spielstand aus 21 Tage auf sechs Arten weiter. Der Spieler ist ein Skript (`scripts/spieler.ts`). Er nimmt an, was der Stab ihm an schwachen Stellen, Abbrüchen und Rückgaben vorschlägt (`src/web/schwachstellen.ts`), und kennt nur seine Ansicht. Gemessen nach dem Zusammenführen mit Phase 19 auf den Startwerten 801 bis 824, 264 Kriege ohne Kapitulation. Angaben je Krieg, ± ist der doppelte Standardfehler.
 
 | Wer führt | Befehle | Genommene Zellen | Unterschied | Eigene Gefallene | Gefallene je Zelle |
 | --- | --- | --- | --- | --- | --- |
-| Stab | 0 | 3,28 | | 5.540 | 1.690 |
-| Stab, Eingriff einmal am Tag | 8 | 3,85 | +0,58 ± 0,28 (18 %) | 5.910 | 1.530 |
-| Stab, Eingriff alle 6 Stunden | 10 | 3,97 | +0,70 ± 0,31 (21 %) | 6.210 | 1.560 |
-| Schlachtplan, einmal gesetzt | 8 | 4,13 | | 5.940 | 1.440 |
-| Plan, Eingriff einmal am Tag | 15 | 5,04 | +0,91 ± 0,28 (22 %) | 6.900 | 1.370 |
-| Plan, Eingriff alle 6 Stunden | 17 | 5,58 | +1,45 ± 0,32 (35 %) | 7.030 | 1.260 |
+| Stab | 0 | 3,53 | | 5.860 | 1.660 |
+| Stab, Eingriff einmal am Tag | 8 | 4,32 | +0,80 ± 0,32 (23 %) | 6.170 | 1.430 |
+| Stab, Eingriff alle 6 Stunden | 11 | 4,66 | +1,13 ± 0,40 (32 %) | 6.390 | 1.370 |
+| Schlachtplan, einmal gesetzt | 8 | 4,44 | | 6.140 | 1.380 |
+| Plan, Eingriff einmal am Tag | 16 | 5,63 | +1,20 ± 0,32 (27 %) | 6.950 | 1.230 |
+| Plan, Eingriff alle 6 Stunden | 18 | 5,96 | +1,52 ± 0,39 (34 %) | 7.000 | 1.170 |
 
-**Wie sicher das ist:** Die erste Hälfte (801 bis 812) ergab 18, 12, 15 und 29 %, einer der vier Werte war nicht gesichert. Deshalb kam eine zweite Hälfte dazu, mit 18, 32, 29 und 42 %. Die Tabelle zeigt beide zusammen. Vor dem Abschluss von Phase 17 standen hier 18 bis 41 % aus der ersten Hälfte allein. Einmal täglich eingreifen liegt gegenüber dem Stab knapp unter dem Ziel von 20 %.
+**Zum Vergleich:** Mit einem General, der die Angriffsweise nicht selbst wählt, waren es auf denselben Startwerten 18, 21, 22 und 35 %.
 
 - Der Rat besteht aus drei Dingen: eine Brigade in eine Lücke schicken, eine schwach besetzte Zelle ab dreifacher Übermacht aus allen Nachbarzellen zugleich angreifen, und abbrechen, wenn die Aussicht nach zwölf Stunden unter 45 % liegt. Gegenüber stark ausgebauter eigener Front rät er nicht zum Angriff.
 - Höchstens zwei solche Angriffe laufen zugleich. Ohne diese Grenze brachte ständiges Annehmen mehr als das Doppelte und riss die Klickregel. Auf anderen Startwerten (701 bis 708) waren es ohne sie 36 bis 82 % mehr Gelände: So viel ist für jemanden drin, der selbst weitere Stellen findet.
@@ -538,23 +582,6 @@ Ebenfalls ein Vergleich, keine Bandbreite: Dieselben Kriege laufen vom selben Sp
 **Verworfen:** ein Zuschlag für Angriffe aus auseinanderliegenden Richtungen (bis 50 % mehr Kraft, 80 % weniger Deckung). Auf den Startwerten 401 bis 412 war der Vorsprung des Spielers damit nicht größer: 0,27 ± 0,49 Zellen kleiner, mit gezieltem Flankieren 0,14 ± 0,45 kleiner. Umfassungen kommen an einer Front aus Sechsecken zu selten zustande.
 
 Nachmessen: `node scripts/fuehrung.ts 801 824 roh.jsonl`, aufgeteilt auf vier Prozesse rund sechs Minuten, danach `node scripts/fuehrung.ts werte roh.jsonl`.
-
-## Wählt der General die Angriffsweise? (Phase 17)
-
-Derselbe Vergleich wie in Phase 15: Der General wählt für jedes Gefecht nach Lage, oder alle greifen auf breiter Front an. Startwerte 901 bis 908, ± ist der doppelte Standardfehler. Verändert ist der Gewinn des Angreifers.
-
-| Fall | Angriffe | Unterschied beim Gelände |
-| --- | --- | --- |
-| Angekündigter Angriff | 74 | 0,11 ± 0,28 Zellen weniger |
-| Überraschender Angriff | 74 | 0,35 ± 0,29 Zellen weniger |
-| Angriff der KI, 60 Tage | 96 | 0,43 ± 1,81 Zellen weniger |
-
-- Auch die Zahl der erreichten Ziele und die Verluste änderten sich nicht messbar.
-- Fünf Varianten auf den Startwerten 911 bis 918 brachten ebenfalls nichts Messbares: mit eingerechnetem Tempo, nur mit der Bremse, nur mit dem Panzerkeil, mit vollem Wissen über den Gegner und mit beidem.
-- **Entscheidung:** Die Wahl bleibt aus (`angriffsweise.general.waehlt`). Ausnahme Großstadt: Dort greifen ohne Vorgabe alle mit Stoßtrupps an.
-- **Was das für Spieler heißt:** Im einzelnen Gefecht gewinnt jede Art mindestens eine Lage und verliert eine andere, das sichert ein Test. Für einen ganzen Feldzug ist ein Vorteil beim Gelände nicht belegt. In einem einzelnen Krieg (Russland gegen die Ukraine, 20 Tage, drei Läufe) fielen mit Stoßtrupps rund 27 % weniger eigene Leute bei ähnlichem Gelände. Das ist ein Hinweis, kein Beleg.
-
-Nachmessen: `node scripts/gegner.ts 901 908 weise roh.jsonl`, für Angriffe der KI mit `angriff` am Ende.
 
 ## Planspiel (Phase 12)
 
@@ -593,7 +620,21 @@ Mittlere Werte sagen weiter wenig: Von 19 Armeen mit 32 bis 70 % kamen 8 an, ohn
 
 **Stichprobe in Phase 15,** seit die KI in der Abwehr Feuer zusammenzieht: 55 Operationen mit 122 Armeen (Startwerte 401 bis 404), 10 % am Ziel. Brier 0,096 bei der Aussicht und 0,047 beim Planspiel, AUC 0,86 und 0,85. Hohe Werte der Aussicht waren hier deutlich zu günstig (84 % angezeigt, eine von fünf Armeen kam an), bei sehr wenigen Fällen.
 
-**Nach Phase 17:** 151 Operationen mit 315 Armeen auf zehn neuen Startwerten (901 bis 910), 18 % der Armeen erreichten ihr Ziel.
+**Nachgemessen in Phase 17:** 112 Operationen mit 231 Feuerbefehlen und 237 Armeen (Startwerte 801 bis 808), 18 % am Ziel. Zum Vergleich lief der Stand aus Phase 16 auf denselben Startwerten.
+
+| | Aussicht | Planspiel |
+| --- | --- | --- |
+| Brier, Phase 17 | 0,080 | 0,075 |
+| Brier, Phase 16 | 0,089 | 0,088 |
+| AUC, Phase 17 | 0,92 | 0,94 |
+| Vorhersage im obersten Bereich | | 94 % angezeigt, 81 % eingetreten |
+| Vorhersage im untersten Bereich | | 5 % angezeigt, 6 % eingetreten |
+
+Auf diesen Startwerten ist das Planspiel kaum besser als die Aussicht, der Abstand war in früheren Messungen größer. Das liegt nicht an Phase 17, der alte Stand zeigt dasselbe. Hohe Werte sind weiter etwas zu günstig. Die Verluste überschätzt es um rund ein Fünftel.
+
+*Zweite Messung, mit einem General, der die Angriffsweise nicht selbst wählt:*
+
+151 Operationen mit 315 Armeen auf zehn neuen Startwerten (901 bis 910), 18 % der Armeen erreichten ihr Ziel.
 
 | | Aussicht | Planspiel |
 | --- | --- | --- |

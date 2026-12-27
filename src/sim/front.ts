@@ -4,8 +4,10 @@ import { grenze, streu } from "./basis.ts";
 import { FEIND, kampfkraft, type Lage, OFFEN, soll } from "./lage.ts";
 import { abschnittVon, etappenzellen } from "./frontlinie.ts";
 import { amKessel, amTor } from "./kessel.ts";
+import { naechsteZellen } from "../shared/umgang.ts";
+import { meidet } from "./operation.ts";
 import { ordneLandung } from "./landung.ts";
-import type { Gebiet } from "./netz.ts";
+import { type Gebiet, ohneZellen } from "./netz.ts";
 import { fuehreReserve, fuehreStaffel } from "./schwerpunkt.ts";
 import { staffele } from "./verteidigung.ts";
 import { abloesenAb } from "./vorgaben.ts";
@@ -19,6 +21,29 @@ export function marschrecht(l: Lage, staat: number): Gebiet {
 export function setzeWeg(b: Brigade, weg: number[]) {
   if (weg[0] !== b.weg[0]) b.fort = 0;
   b.weg = weg;
+  // Jeder neue Befehl hebt eine Verabredung auf
+  b.takt = 0;
+  b.warte = 0;
+}
+/** Führt Brigaden auf dem kürzesten Weg aus der Front. Falsch, wenn keiner hinausführt. */
+export function nimmZurueck(l: Lage, staat: number, br: readonly Brigade[]): boolean {
+  const { netz } = l.r;
+  const gebiet = marschrecht(l, staat);
+  const maske = l.frontmaske();
+  const wege = new Map<number, number[]>();
+  for (const b of br) {
+    if (wege.has(b.ort)) continue;
+    const h = netz.feld([b.ort], gebiet, { bis: (i) => i !== b.ort && !maske[i] });
+    wege.set(b.ort, h < 0 ? [] : [...netz.zurueck(h).reverse().slice(1), h]);
+  }
+  if ([...wege.values()].every((w) => !w.length)) return false;
+  for (const b of br) {
+    const weg = wege.get(b.ort) as number[];
+    if (!weg.length) continue;
+    setzeWeg(b, [...weg]);
+    Object.assign(b, { hand: 1, posten: -1, befehl: 0 });
+  }
+  return true;
 }
 /** Nächste eigene Stadt, falls der Ankerpunkt verloren ging */
 export function heimat(l: Lage, staat: number, nahe: number): number {
@@ -154,8 +179,12 @@ export function teileAuf(zellen: readonly number[], zahl: number, gewicht: (i: n
 
 function zielfeld(l: Lage, a: Armee, zellen: number[]): Angriffsfeld {
   const { netz } = l.r;
-  const offen = etappenzellen(a, a.ziel).filter((i) => l.darf(a.staat, i) === FEIND);
-  netz.feld(offen.length ? offen : [a.ziel], l.gebiet(a.staat, "angriff"), { ziele: zellen, hoechstens: 6000 });
+  const feind = (i: number) => l.darf(a.staat, i) === FEIND;
+  const zu = Object.keys(a.umgang).length ? meidet(l, a) : [];
+  const offen = Object.keys(a.umgang).length ? naechsteZellen(l.r.k.nachbarn, a, feind, zu) : etappenzellen(a, a.ziel).filter(feind);
+  if (offen.length || !zu.includes(a.ziel))
+    ohneZellen(l.gebiet(a.staat, "angriff"), zu, (g) => netz.feld(offen.length ? offen : [a.ziel], g, { ziele: zellen, hoechstens: 6000 }));
+  else return { dauer: new Map(), weg: new Map(), kuerzeste: Infinity };
   const dauer = new Map<number, number>();
   const weg = new Map<number, number[]>();
   const nb = l.r.k.nachbarn;

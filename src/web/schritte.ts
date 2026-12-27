@@ -9,7 +9,7 @@ import { G, T } from "../sim/sichtfelder.ts";
 import { eigeneFronten } from "./frontlage.ts";
 import type { Ebene } from "./globus/globus.ts";
 import { besitzVon, FEIND, nameVon, staatNr, zieleVon } from "./lage.ts";
-import type { Modus, Tafel } from "./steuerung.ts";
+import { type Modus, nurLeiste, type Tafel } from "./steuerung.ts";
 
 export interface Blick {
   k: Karte;
@@ -137,14 +137,14 @@ export const SCHRITTE: readonly Schritt[] = [
   { titel: "Plan ausführen", getan: wirGreifenAn, hinweis: ausfuehren },
   {
     titel: "Gefecht ansehen",
-    getan: (b) => b.tafel?.art === "gefecht" && !!b.a.gefechte[b.tafel.zelle],
+    getan: (b) => (b.tafel?.art === "gefecht" || b.tafel?.art === "kampf") && !!b.a.gefechte[b.tafel.zelle],
     hinweis: (b) => {
       const l = Object.entries(b.a.gefechte);
       const unser = l.find(([, g]) => g[G.angriff]) ?? l[0];
       if (unser)
         return {
           text: "Ein Punkt auf der Karte zeigt ein Gefecht: grün läuft gut, rot schlecht. Halte die Zeit an und tippe ihn an.",
-          knoepfe: b.laeuft ? [/^Pause$/] : b.tafel ? [ZU] : [],
+          knoepfe: b.laeuft ? [/^Pause$/] : b.tafel && !nurLeiste(b.tafel) ? [ZU] : [],
           ort: Number(unser[0]),
         };
       if (!wirGreifenAn(b)) return vorne(b).some(({ x }) => zieleVon(x).length > 0) ? ausfuehren(b) : zeichnen(b);

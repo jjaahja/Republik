@@ -39,6 +39,27 @@ const PFADE = {
   mehr: "M5 12h.01M12 12h.01M19 12h.01",
   bereit: "M4 18.5h16M6 14l6-6 6 6",
   reserve: "M4 20V9.5L12 4l8 5.5V20M9 20v-6h6v6",
+  // Befehle an einzelne Verbände
+  bewegen: "M4 12h15M13 6l6 6-6 6",
+  wegpunkt: "M5 19c1-6 4-3 7-7s2-4 4-6M5 20.5h.01M16.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM19 15v6M16 18h6",
+  gemeinsam:
+    "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM12 2v4.5M9.8 4.3 12 6.5l2.2-2.2M3 18.5l4-2.7M4.2 14.8l2.8 1-.4 3M21 18.5l-4-2.7M19.8 14.8l-2.8 1 .4 3",
+  stuetzen: "M4 20h16M12 20V9M8 12.5 12 9l4 3.5M12 5.5V4M6 7 5 6M18 7l1-1",
+  abloesen: "M4 8.5h13M13.5 5 17 8.5 13.5 12M20 15.5H7M10.5 12 7 15.5l3.5 3.5",
+  halten: "M12 3.5 19 6v5.5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6Z",
+  zurueckziehen: "M20 12H5M11 6l-6 6 6 6",
+  general: "m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8Z",
+  merken: "M7 4h10v16l-5-4-5 4Z",
+  verstaerken: "M12 5v14M5 12h14",
+  // Planungsansicht
+  planen: "M4 5.5 9.5 3.5v15L4 20.5ZM9.5 3.5l5 2v15l-5-2M14.5 5.5l5.5-2v7M14.5 20.5l2-.7M17.5 17.5l4-4",
+  zange: "M5 21C2.5 14 4 8 10 5M19 21c2.5-7 1-13-5-16M7 3l3.5 2L9 9M17 3l-3.5 2L15 9",
+  rueckgaengig: "M8.5 5 4 9.5 8.5 14M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3",
+  wiederholen: "M15.5 5 20 9.5 15.5 14M19.5 9.5H10a5.5 5.5 0 0 0 0 11h3",
+  auge: "M2.5 12c2.4-4.2 5.6-6.3 9.5-6.3s7.1 2.1 9.5 6.3c-2.4 4.2-5.6 6.3-9.5 6.3S4.9 16.2 2.5 12ZM12 14.8a2.8 2.8 0 1 0 0-5.6 2.8 2.8 0 0 0 0 5.6Z",
+  augeZu: "M2.5 12c2.4-4.2 5.6-6.3 9.5-6.3s7.1 2.1 9.5 6.3c-2.4 4.2-5.6 6.3-9.5 6.3S4.9 16.2 2.5 12ZM4.5 20 19.5 4",
+  lohnt: "M12 3v2.5M4.5 6.5l1.8 1.8M19.5 6.5l-1.8 1.8M12 8.5a4.5 4.5 0 0 1 2.5 8.2V19h-5v-2.3A4.5 4.5 0 0 1 12 8.5ZM10.5 21.5h3",
+  truppen: "M4 7h16v10H4ZM4 7l16 10M20 7 4 17",
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
 } as const;
@@ -200,12 +221,22 @@ export function Wahl<T extends string | number>(p: {
   wert: T;
   setze: (x: T) => unknown;
   aus?: boolean;
+  /** Geht gerade nicht, mit dem Grund */
+  gesperrt?: ReadonlyMap<T, string>;
 }) {
   return (
     <div className="wahl" role="radiogroup" aria-label={p.name}>
       {p.werte.map(([w, text]) => (
         // biome-ignore lint/a11y/useSemanticElements: Knöpfe mit Radiorolle, damit sie sich wie eine Leiste gestalten lassen
-        <button key={w} type="button" role="radio" aria-checked={w === p.wert} disabled={p.aus} onClick={() => w !== p.wert && p.setze(w)}>
+        <button
+          key={w}
+          type="button"
+          role="radio"
+          aria-checked={w === p.wert}
+          disabled={p.aus || p.gesperrt?.has(w)}
+          title={p.gesperrt?.get(w)}
+          onClick={() => w !== p.wert && p.setze(w)}
+        >
           {text}
         </button>
       ))}

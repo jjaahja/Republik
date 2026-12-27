@@ -74,17 +74,18 @@ export function wirkung(c: SpielConfig, weise: number, x: Lagebild): Wirkung {
   return w;
 }
 
-/** Der General kennt Gelände, eigene Truppe und die Zahl der Gegner. Gräben, Drohnen und Taktik des Gegners schätzt er nur. */
-export function wahlDesGenerals(c: SpielConfig, x: Lagebild, stadt: boolean): number {
+/** Der General kennt Gelände, eigene Truppe und die Zahl der Gegner. Gräben, Drohnen und Taktik des Gegners schätzt er nur. Je dünner die Linie, desto mehr zählt für ihn das Tempo. */
+export function wahlDesGenerals(c: SpielConfig, x: Lagebild, stadt = false): number {
   const { general } = c.angriffsweise;
-  if (stadt && general.stadt) return STOSSTRUPPS;
-  if (!general.waehlt) return BREITE_FRONT;
+  if (!general.waehlt) return stadt && general.stadt ? STOSSTRUPPS : BREITE_FRONT;
   const ahnung = { ...x, grab: general.grab, ausweicht: 0, drohnen: 0 };
   let best = BREITE_FRONT;
   let wert = 1 + general.mehrAls;
   for (const w of [STOSSTRUPPS, FEUERWALZE, PANZERKEIL]) {
-    const { kraft } = wirkung(c, w, ahnung);
-    if (kraft > wert) [best, wert] = [w, kraft];
+    const { kraft, vormarsch } = wirkung(c, w, ahnung);
+    const haus = stadt && w === STOSSTRUPPS && c.haeuserkampf.wirken ? 1 + c.haeuserkampf.stosstrupps : 1;
+    const nutzen = kraft * haus * vormarsch ** (general.tempo * (1 - x.dichte));
+    if (nutzen > wert) [best, wert] = [w, nutzen];
   }
   return best;
 }

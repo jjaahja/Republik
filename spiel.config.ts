@@ -151,10 +151,11 @@ export const spiel = {
       vormarsch: 1.4, //                erlaubt 0.1 bis 5 [sofort]
     },
     general: {
-      waehlt: false, //                 true = ohne Vorgabe wählt der General überall nach Lage. Bringt gemessen kein Gelände [sofort]
-      stadt: true, //                   ohne Vorgabe greifen alle in Großstädten mit Stoßtrupps an, sonst fallen sie kaum [sofort]
+      waehlt: true, //                  ohne Vorgabe wählt der General nach Lage, false = alle greifen auf breiter Front an [sofort]
+      stadt: true, //                   nur wenn waehlt aus ist: in Großstädten trotzdem Stoßtrupps, sonst fallen sie kaum [sofort]
       mehrAls: 0.1, //                  erst ab diesem Vorteil weicht ein General von der breiten Front ab, erlaubt 0 bis 1 [sofort]
       grab: 0.5, //                     für so ausgebaut hält er fremde Stellungen, erlaubt 0 bis 1 [sofort]
+      tempo: 1, //                      so sehr zählt für ihn der Vormarsch, wenn kaum jemand gegenübersteht, erlaubt 0 bis 5 [sofort]
     },
   },
 
@@ -225,6 +226,9 @@ export const spiel = {
     seeLadenStunden: 72, //             Ein- und Ausladen bei Fahrten über See zusammen, erlaubt 0 bis 500 [sofort]
     seeBrigadenGrund: 2, //             so viele Brigaden kann jeder Staat gleichzeitig verschiffen, erlaubt 0 bis 100 [sofort]
     seeBrigadenJeBillion: 0.5, //       zusätzlich je Billion US-Dollar Wirtschaftsleistung, erlaubt 0 bis 20 [sofort]
+    wartenHoechstens: 72, //            so viele Stunden warten Brigaden beim gemeinsamen Angriff auf Nachzügler, erlaubt 1 bis 1000 [sofort]
+    vormerkenHoechstens: 720, //        so viele Stunden voraus lässt sich ein Angriff von Hand festlegen, erlaubt 1 bis 10000 [sofort]
+    richtungVorteil: 24, //             so viele Stunden Umweg nimmt eine Brigade in Kauf, um aus einer freien Richtung anzugreifen, erlaubt 0 bis 200 [sofort]
   },
 
   kampf: {
@@ -441,6 +445,7 @@ export const spiel = {
       entschlossen: 0.16,
       durchbruch: -0.4,
       breit: 0,
+      umgeht: -1.4, //                  Vorbei an einem Ort mit Vorgabe „umgehen“, geeicht mit scripts/umgang.ts
     },
     /**
      * Zuschlag für gezeichnete Linien: Grundwert, Länge der Linie, Übermacht über die Gegner auf der Linie, Länge des Wegs,
@@ -454,6 +459,21 @@ export const spiel = {
     dauer: [2.15, 0.6, -0.25, -0.68, 1.6],
     /** Verlustanteil ebenso: Grundwert, Länge des Wegs, Übermacht im weiten Umkreis, Vorrat, Faktor zum Rand [sofort] */
     verluste: [-4.16, 0.3, -0.6, 1.56, 3.5],
+    /**
+     * Angriff von Hand auf die Zelle nebenan, geeicht mit scripts/truppen.ts: Fällt sie binnen so vieler Tage (erlaubt 1 bis 60)?
+     * Übermacht über die Gegner im Ziel und daneben, über die im weiten Umkreis, dazu Umstände, erlaubt -20 bis 20 [sofort]
+     */
+    hand: {
+      tage: 7,
+      grund: -1.01,
+      tor: 0.74,
+      umkreis: 0.2,
+      gelaende: -0.96,
+      fluss: -0.86,
+      vorrat: 1.11,
+      unbekannt: 1.91, //               wo niemand gemeldet ist, steht oft auch niemand
+      anmarsch: -0.74, //               je Tag, bis die Letzten da sind
+    },
     spanne: 0.4, //                     halbe Breite der angezeigten Spanne bei voller Aufklärung, erlaubt 0 bis 5 [sofort]
     spanneUnbekannt: 0.7, //            zusätzlich, wenn vom Weg nichts bekannt ist, erlaubt 0 bis 5 [sofort]
   },
@@ -492,6 +512,8 @@ export const spiel = {
     weiterAb: 0.4, //                   erlaubt 0 bis 1 [sofort]
     weiterVorbereitung: 60, //          erlaubt 0 bis 100 [sofort]
     weiterProbe: 4, //                  erlaubt 1 bis 20 [sofort]
+    /** Ein Angriffsplan lässt sich verschieben. Je weiter das erste Ziel wandert, desto mehr Vorbereitung geht verloren. */
+    verschiebenKm: 150, //              nach dieser Strecke sind noch 37 % übrig, weiter weg hält ein laufender Angriff an, erlaubt 1 bis 5000 [sofort]
     stecktStunden: 72, //               so lange ohne Geländegewinn, dann gilt eine Phase als stecken geblieben, erlaubt 6 bis 1000 [sofort]
     zieleVorgabe: 60, //                eine neue Phase beginnt, wenn die vorige so viel Prozent ihrer Ziele hat, erlaubt 1 bis 100 [sofort]
     zangeEtappeAbKm: 120, //            ab dieser Länge bekommt ein Arm eine Zwischenetappe, erlaubt 20 bis 5000 [sofort]

@@ -152,6 +152,7 @@ function Front({ s, armeen }: { s: Steuerung; armeen: number[] }) {
           ))}
         </ul>
       )}
+      {(l.length > 0 || plus > 0 || minus > 0) && <Knopf tu={() => s.oeffne({ art: "gefechte" })}>Alle Gefechte und der Vormarsch</Knopf>}
       {armeen.length > 0 && (
         <Knopf art="haupt" tu={() => s.oeffne({ art: "plan", armeen })}>
           Alle Armeen gemeinsam planen

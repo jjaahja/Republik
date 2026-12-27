@@ -1,6 +1,8 @@
 /** Aktionen der Spielenden. Jede prüft alles, bevor sie etwas ändert. */
+import { planeAnsturm } from "./ansturm.ts";
 import { naechste } from "../shared/abschnitt.ts";
 import type { Aktion } from "../shared/aktionen.ts";
+import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { generalname } from "../shared/generaele.ts";
 import { BEENDET, D_RESERVE, type Regel, W_ARMEE, W_KESSEL } from "../shared/regeln.ts";
 import { beginneBericht, schliesseBericht } from "./bericht.ts";
@@ -22,9 +24,9 @@ import {
 import { pruefeVertrag } from "./frieden.ts";
 import { ohneVorgabe } from "../shared/vorgaben.ts";
 import { befiehlFeuer, pruefeFeuerziel } from "./feuer.ts";
-import { heimat, marschrecht, setzeWeg, verschiffe } from "./front.ts";
+import { heimat, marschrecht, nimmZurueck, setzeWeg, verschiffe } from "./front.ts";
 import { frontbefehl } from "./frontlinie.ts";
-import { FEIND, type Lage, OFFEN } from "./lage.ts";
+import { FEIND, type Lage, OFFEN, soll } from "./lage.ts";
 import { kesselbefehl } from "./kessel.ts";
 import { istStrand, landungsplatz, waehleHafen } from "./landung.ts";
 import { atombefehl } from "./abschreckung.ts";
@@ -32,6 +34,7 @@ import { dienstbefehl } from "./dienste.ts";
 import { satellitenbefehl } from "./satelliten.ts";
 import { luftbefehl } from "./luftbefehle.ts";
 import { seebefehl } from "./seebefehle.ts";
+import { ordneUmgang, pruefeUmgang, setzeStaende } from "./planstand.ts";
 import { halteAn, stoppe, streiche } from "./operation.ts";
 import { operationsbefehl, schlageLos } from "./unternehmen.ts";
 import { planeZange } from "./zange.ts";
@@ -39,6 +42,7 @@ import { liefere, sanktioniere } from "./industrie.ts";
 import { setzeLinien } from "./ruestung.ts";
 import { neueArmee } from "./start.ts";
 import {
+  ABLOESUNG,
   AUF_SEE,
   type Armee,
   type Brigade,
@@ -120,11 +124,42 @@ function eigene(l: Lage, ich: number, ids: number[]): Brigade[] {
   if (!br.length) throw new Spielfehler("Diese Brigaden gibt es nicht mehr.");
   return br;
 }
+/**
+ * Gemeinsamer Angriff: Wer schon am Ziel steht, bleibt. Die anderen verteilen sich auf die eigenen Zellen ringsum, denn aus jeder
+ * weiteren Richtung passen mehr Brigaden nach vorn. Alle warten, bis die letzte da ist, höchstens aber bis zur genannten Stunde.
+ */
+function greifeGemeinsamAn(l: Lage, ich: number, br: readonly Brigade[], ziel: number, um?: number): string {
+  const { z } = l;
+  const { c, k, netz } = l.r;
+  const tore: number[] = [];
+  for (let e = ziel * 6; e < ziel * 6 + 6; e++) {
+    const m = k.nachbarn[e] as number;
+    const recht = m === KEIN_NACHBAR ? 0 : l.darf(ich, m);
+    if (recht && recht !== FEIND) tore.push(m);
+  }
+  if (!tore.length) throw new Spielfehler("Gemeinsam angreifen geht nur, wo das Ziel an unser Gebiet grenzt.");
+  const breite = (b: Brigade) => {
+    const v = l.staat(ich).vorlagen.find((x) => x.id === b.vorlage);
+    return v ? soll(c, v.bat).breite : 8;
+  };
+  const stuermer = br.map((b) => ({ id: b.id, ort: b.ort, breite: breite(b) }));
+  const { wege, stunden, seiten } = planeAnsturm(c, netz, marschrecht(l, ich), tore, ziel, stuermer);
+  if (!wege.size) throw new Spielfehler("Von dort führt kein Landweg zur Ausgangsstellung.");
+  const takt = ++z.zaehler;
+  for (const b of br) {
+    const weg = wege.get(b.id);
+    if (!weg) continue;
+    setzeWeg(b, weg);
+    Object.assign(b, { hand: 1, posten: -1, befehl: 0, takt, warte: um ?? z.stunde + Math.ceil(stunden) + c.bewegung.wartenHoechstens });
+  }
+  const wann = stunden ? `, bereit in etwa ${Math.ceil(stunden)} Stunden` : "";
+  return `${wege.size === 1 ? "Eine Brigade greift" : `${wege.size} Brigaden greifen gemeinsam`} aus ${seiten === 1 ? "einer Richtung" : `${seiten} Richtungen`} an${wann}.`;
+}
 function mehrere(l: Lage, ich: number, ids: number[]): Armee[] {
   return [...new Set(ids)].map((id) => armee(l, ich, id));
 }
 /** Darf diese Zelle auf der Zielliste einer Armee stehen? */
-function pruefeZiel(l: Lage, ich: number, x: Armee, ziel: number) {
+export function pruefeZiel(l: Lage, ich: number, x: Armee, ziel: number) {
   zelle(l, ziel);
   if (x.auftrag !== "front") throw new Spielfehler(`Weise der Armee zuerst einen Frontabschnitt zu: ${x.name}.`);
   const wem = l.z.besitz[ziel] as number;
@@ -269,6 +304,15 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
     case "plan.rueckfall":
     case "armee.zurueckgehen":
       return frontbefehl(l, ich, a, mehrere(l, ich, a.armeen));
+    case "plan.stand": {
+      const alle = mehrere(
+        l,
+        ich,
+        a.staende.map((x) => x.armee),
+      );
+      if (alle.length < a.staende.length) throw new Spielfehler("Jede Armee darf nur einmal vorkommen.");
+      return setzeStaende(l, ich, a.staende);
+    }
     case "plan.setzen": {
       const alle = mehrere(l, ich, a.armeen);
       if (a.ziele && a.ziele.length > c.grenzen.etappenJeArmee)
@@ -287,6 +331,9 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
         if (!landet && x.art === LANDUNG && a.art !== undefined && ziele.length)
           throw new Spielfehler("Weise der Armee zuerst einen Frontabschnitt zu.");
       }
+      for (const x of alle)
+        if (a.umgang)
+          pruefeUmgang(l, a.ziele && a.ziele[0] !== x.ziel ? { ...x, zange: 0 } : x, a.ziele ?? [x.ziel, ...x.etappen], a.umgang);
       if (a.start?.[0] === NACH_ARMEE) {
         const auf = armee(l, ich, a.start[2]);
         const neu = new Set(alle.map((x) => x.id));
@@ -298,6 +345,7 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
         if (a.ziele) {
           const [erstes, ...rest] = a.ziele;
           const linien = Object.fromEntries(a.ziele.flatMap((i) => (x.linien[i] ? [[i, x.linien[i]]] : [])));
+          const { umgang } = x;
           if (erstes === undefined) streiche(x);
           else {
             // Ein neues erstes Ziel heißt neu planen, spätere Etappen lassen sich im Lauf ändern
@@ -308,8 +356,10 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
             x.ziel = erstes;
             x.etappen = rest;
             x.linien = linien;
+            x.umgang = ordneUmgang(x, umgang);
           }
         }
+        if (a.umgang) x.umgang = ordneUmgang(x, { ...x.umgang, ...Object.fromEntries(a.umgang) });
         if (a.art !== undefined && a.art !== x.art) {
           if ((a.art === FESSELN || x.art === FESSELN) && (x.los || x.ab >= 0)) {
             halteAn(l, x);
@@ -494,7 +544,18 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
       zelle(l, a.ziel);
       const recht = l.darf(ich, a.ziel);
       if (!recht) throw new Spielfehler(`Das ist Gebiet von ${l.name(z.besitz[a.ziel] as number)}. Dort habt ihr kein Durchmarschrecht.`);
+      if (a.um !== undefined && a.um <= z.stunde) throw new Spielfehler("Diese Stunde ist schon vorbei.");
+      if (a.um !== undefined && a.um > z.stunde + c.bewegung.vormerkenHoechstens)
+        throw new Spielfehler("So weit voraus lässt sich kein Angriff festlegen.");
+      if (recht !== FEIND && (a.zusammen || a.um !== undefined))
+        throw new Spielfehler("Gemeinsam oder zu einer festen Stunde geht nur gegen eine feindliche Zelle.");
+      if (a.abloesen) {
+        if (recht === FEIND) throw new Spielfehler("Ablösen geht nur in einer eigenen Stellung.");
+        if (!(l.jeStaat[ich] ?? []).some((b) => b.ort === a.ziel && b.lage === NORMAL && !br.includes(b)))
+          throw new Spielfehler("Dort steht keine Brigade, die abgelöst werden könnte.");
+      }
       const gebiet = recht === FEIND ? l.gebiet(ich, "angriff") : marschrecht(l, ich);
+      if (a.zusammen) return greifeGemeinsamAn(l, ich, br, a.ziel, a.um);
       // Angehängte Märsche beginnen dort, wo der bisherige Weg endet
       const ab = (b: Brigade) => (a.dann ? (b.weg.at(-1) ?? b.ort) : b.ort);
       netz.feld([a.ziel], gebiet, { ziele: br.map(ab) });
@@ -513,10 +574,13 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
         for (const b of zurSee) if (b.lage === AUF_SEE || b.weg.length) b.hand = 1;
       }
       for (const [b, weg] of zuLand) {
+        const vorher = a.dann ? { takt: b.takt, warte: b.warte } : { takt: 0, warte: 0 };
         setzeWeg(b, weg);
+        Object.assign(b, vorher);
         b.hand = 1;
         b.posten = -1;
-        b.befehl = 0;
+        b.befehl = a.abloesen ? ABLOESUNG : 0;
+        if (a.um !== undefined) b.warte = a.um;
       }
       return;
     }
@@ -541,21 +605,7 @@ function heer(l: Lage, ich: number, st: StaatLage, a: Aktion): string | undefine
         }
         return;
       }
-      const gebiet = marschrecht(l, ich);
-      const maske = l.frontmaske();
-      const wege = new Map<number, number[]>();
-      for (const b of br) {
-        if (wege.has(b.ort)) continue;
-        const h = netz.feld([b.ort], gebiet, { bis: (i) => i !== b.ort && !maske[i] });
-        wege.set(b.ort, h < 0 ? [] : [...netz.zurueck(h).reverse().slice(1), h]);
-      }
-      if ([...wege.values()].every((w) => !w.length)) throw new Spielfehler("Der Rückweg ist abgeschnitten.");
-      for (const b of br) {
-        const weg = wege.get(b.ort) as number[];
-        if (!weg.length) continue;
-        setzeWeg(b, [...weg]);
-        Object.assign(b, { hand: 1, posten: -1, befehl: 0 });
-      }
+      if (!nimmZurueck(l, ich, br)) throw new Spielfehler("Der Rückweg ist abgeschnitten.");
       return;
     }
     case "brigade.freigeben":

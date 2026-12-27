@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Die Phasen 0 bis 17 sind gebaut.** Eine Phase 18 ist noch nicht geplant. Es ist nichts deployt, dafür braucht es eine Zustimmung. Vorbereitet ist alles, die Anleitung steht in `DEPLOY.md`. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
+**Die Phasen 0 bis 18 sind gebaut,** Phase 19 und 20 sind freigegeben und folgen. Es ist nichts deployt, dafür braucht es eine Zustimmung. Vorbereitet ist alles, die Anleitung steht in `DEPLOY.md`. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -23,25 +23,62 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 14. Gefechte führen | Verlauf je Gefecht, Feuer auf eine Stelle zusammenziehen, Vorgaben für Ablösung und Verluste je Armeegruppe | Man sieht, wann und warum ein Gefecht kippte, und kann es rechtzeitig beeinflussen | gebaut |
 | 15. Ein Gegner, der mitdenkt | Die KI zieht Feuer zusammen, deutet Vorbereitungen, plant Operationen in Phasen und achtet auf Verluste | Wer vor einer KI aufmarschiert, trifft auf Reserven, und sie greift selbst mit Plan an | **nur teilweise erreicht:** Abwehrfeuer ist an, der Rest gebaut, aber ohne messbaren Nutzen und deshalb aus |
 | 16. Führen auf der Karte | Leiste der Armeen mit Befehlen und Tasten, Front mit Farbe und Richtung, Geländegewinn, Gefechte auf der Front | Eine Armeegruppe greift mit höchstens halb so vielen Klicks an wie vorher, und man sieht ohne Menü, wo es gut oder schlecht läuft | gebaut |
-| 17. Das Gefecht vertiefen | Angriffsweise, Kampf um Städte in Abschnitten, Erfahrung der Brigaden | Jede Angriffsweise gewinnt mindestens eine Lage und verliert eine andere | gebaut, im ganzen Feldzug ist kein Vorteil beim Gelände belegt |
+| 17. Das Gefecht vertiefen | Angriffsweise, Kampf um Städte in Abschnitten, Erfahrung der Brigaden | Jede Angriffsweise gewinnt mindestens eine Lage und verliert eine andere | gebaut |
+| 18. Front lesen und Truppen führen | Liste der Gefechte, Kilometer, Rückblick zum Abspielen, Vorschau, Ziehen, Kampfgruppen, gemeinsame Angriffe | Man sieht den Fortschritt der Front ohne Suchen und führt einzelne Brigaden, ohne eine Tafel zu öffnen | gebaut |
+| 19. Angriffe auf der Karte planen | Planungsansicht, lohnende Stellen, Pläne verschieben, Vorgabe je Ziel, zwei Varianten vergleichen | Ein zweiphasiger Angriff mit zwei Gruppen braucht höchstens halb so viele Klicks | als Nächstes |
+| 20. Bekannte Schwächen beheben | Bergkarabach, streuende Szenarien, 50 Staaten, KI, Absturz am Spielabend | Behoben oder mit Messwert begründet | geplant |
+
+## Phase 18: Ergebnis
+
+**Front lesen**
+
+- [x] **Liste aller laufenden Gefechte,** die schlechtesten zuerst, mit Aussicht, Trend, Dauer, Kräften und Armee. Zähler in der Leiste, Filter nach Armeegruppe, Klick fährt hin, Taste N springt reihum
+- [x] **Kilometer vor oder zurück** je Gegner und je Armee, dazu der Weg bis zum nächsten Ziel. Grob geschätzt aus gewonnenen Zellen und Breite der Front
+- [x] **Rückblick zum Abspielen** über 7 Tage, unter „Karte“. Er zeigt nur, was der Spieler ohnehin schon weiß
+- [x] **Freie Punkte:** Marken weichen aus. Weit weg gibt es einen Punkt je Armee, nah steht dabei, wer dort kämpft
+- [x] **Restdauer eines Gefechts: gemessen und weggelassen.** Auf 8.537 Messwerten erklärt eine Schätzung nur 14 % der Schwankung, kaum besser als der Durchschnitt
+
+**Truppen führen**
+
+- [x] **Vorschau vor dem Befehl** mit Weg, Ankunft und bei Feinden der Aussicht. Am Handy zeigt sie das erste Tippen, das zweite bestätigt
+- [x] **Ziehen** vom gewählten Schild zum Ziel, mit Maus und Finger
+- [x] **Befehlsleiste für Brigaden** mit Tasten, die Tafel öffnet sich nur auf Wunsch
+- [x] **Stapel auffächern** und **eigene Kampfgruppen** (Strg und Zahl merkt, Alt und Zahl ruft auf, nur im Browser gespeichert)
+- [x] **Gemeinsam angreifen:** Brigaden sammeln sich vor dem Ziel und greifen zugleich aus mehreren Richtungen an, auf Wunsch zu einer festen Stunde
+- [x] **Am Gefechtspunkt eingreifen:** verstärken, ablösen, Feuer, abbrechen
+- [x] `SCHEMA` 19, Spielstände von `SCHEMA` 18 laufen weiter. Ungenutzt enden drei Partien über je 120 Tage Bit für Bit wie in Phase 17
+
+**Handgriffe:** Gleichzeitig angreifen ließ sich vorher gar nicht befehlen. Jetzt sind es am PC drei Handgriffe (Rahmen, G, Klick aufs Ziel), am Handy mit gemerkter Kampfgruppe vier.
+
+**Messungen:** Die Aussicht der Vorschau stimmt auf 2.004 frischen Angriffen im Mittel (13,2 % angezeigt, 13,7 % eingetreten). Die Ankunft im eigenen Land liegt in 90 % der Fälle zwischen 24 % früher und 31 % später als angezeigt, im Mittel genau richtig. Zehnmal so viele Befehle mit gemeinsamen Angriffen bringen das 1,5-fache an Gelände.
+
+**Tests:** 372 für Regeln und Karte, 21 für den Server, 60 Browserschritte bei 360 und 1280 px. Ziehen mit dem Finger ist mit nachgestellten Berührungen geprüft, nicht auf einem echten Handy.
+
+**Beim Prüfen gefunden und behoben:** Am Handy war die Befehlsleiste breiter als der Bildschirm, dadurch rutschte die ganze Seite zur Seite.
+
+**Einschränkungen:** Die Aussicht der Vorschau unterscheidet nicht, ob gemeinsam oder einzeln angegriffen wird. Wechselte eine Zelle in 7 Tagen mehrmals den Besitzer, zeigt der Rückblick davor einen ungenauen Stand, denn der Server nennt nur den letzten Wechsel.
 
 ## Phase 17: Ergebnis
 
-- [x] **Angriffsweise:** Breite Front, Stoßtrupps, Feuerwalze oder Panzerkeil, je Armee oder für ein einzelnes Gefecht (`SCHEMA` 18). Im einzelnen Gefecht gewinnt jede mindestens eine Lage und verliert eine andere
-- [x] **Großstädte in Abschnitten:** Versorgt hält eine Stadt 32 bis 45 Tage, eingeschlossen 13 bis 16. Fünf echte Schlachten als Vergleich nachgetragen
-- [x] **Erfahrung der Brigaden** wirkt bis zu 12 % in beide Richtungen
-- [x] **Selbst führen lohnt sich:** Wer die Vorschläge des Stabs annimmt, gewinnt 18 bis 21 % mehr Gelände als der Stab allein und 22 bis 35 % mehr als ein bloßer Schlachtplan, gemessen an 264 Kriegen. Ein Test sichert Unter- und Obergrenze
+- [x] **Angriffsweise** je Armeegruppe, Armee oder nur für ein Gefecht: breite Front, Stoßtrupps, Feuerwalze, Panzerkeil. Ohne Vorgabe wählt der General. Das Gefechtsfenster zeigt für alle vier, was sie etwa bringen, was passt, was stört und was uns an Aufklärung fehlt
+- [x] **Kampf um Großstädte** in 2 bis 8 Abschnitten, sichtbar im Gefecht. Panzer kommen dort schlecht voran, Stoßtrupps gut. Eine eingeschlossene Stadt fällt in 30 bis 45 % der Zeit
+- [x] **Erfahrung der Brigaden** in vier Stufen. Sie wächst im Kampf, Ersatz verdünnt sie. Erfahrene und Veteranen tragen goldene Winkel am Schild
+- [x] **Rückblick über 7 Tage** auf der Karte, aus Phase 16 nachgeholt
+- [x] Die KI nutzt dieselbe Wahl des Generals. Die Angriffsweise des Gegners sieht nur, wer ihn aufgeklärt hat
+- [x] Jede der drei Neuerungen ist in `spiel.config.ts` einzeln abschaltbar. Alles aus: drei Partien über je 120 Tage enden Bit für Bit wie in Phase 16
+- [x] `SCHEMA` 18, Spielstände von `SCHEMA` 17 laufen weiter, Test vorhanden
+- [x] **Selbst führen lohnt sich:** Wer die Vorschläge des Stabs annimmt, gewinnt 23 bis 32 % mehr Gelände als der Stab allein und 27 bis 34 % mehr als ein bloßer Schlachtplan, gemessen an 264 Kriegen. Ein Test sichert Unter- und Obergrenze
 - [x] **Neue Vorschläge des Stabs:** Lücken und schwache Stellen beim Gegner mit Pfeilen auf der Karte, Abbruch scheiternder Angriffe, Rückgabe wartender Brigaden an ihren General. Dazu der Ausbau eigener Stellungen in der Tafel „Diese Zelle“
-- [x] **Rückblick über 7 Tage** auf der Karte. Er war schon eingebaut, aber ungeprüft. Der neue Browsertest fand gleich einen Fehler: Die Auswahl war nur 32 px hoch, jetzt sind es 44
-- [x] **Neu gemessen:** Bei 50 bis 70 % Aussicht 60 % angezeigt, 59 % gelungen. Planspiel im obersten Bereich 93 % angezeigt, 93 % eingetreten. 48 Partien mit 1.871 Kriegen ohne Atomschlag. Rechenzeit im Mittel 6,4 ms, 99 % unter 15,9 ms
 
-**Was nicht geklappt hat:**
+**Beim Messen gefunden und behoben:** Die erste Wahl des Generals schadete ihm. Er rechnete nur mit Kampfkraft und schickte langsame Stoßtrupps dorthin, wo kaum jemand stand. Seit er bei dünner Linie auch auf das Tempo achtet, ist er auf 72 unbenutzten Startwerten etwas besser als eine Armee, die immer auf breiter Front angreift. Der Nutzen ist klein: 0,1 bis 0,2 Zellen je Angriff.
 
-- **Der General wählt die Angriffsweise nicht mehr selbst.** Es brachte ihm kein Gelände, auch nicht mit vollem Wissen über den Gegner (W146). Auch für Spieler ist ein Vorteil beim Gelände über einen ganzen Feldzug nicht belegt
-- Ein Zuschlag für Angriffe in die Flanke wurde gebaut, gemessen und wieder entfernt (W141)
-- Im Falkland-Szenario gelang in einem von drei Läufen kein Sieg. Bergkarabach liegt weiter knapp unter dem Band
+**Tests:** 348 für Regeln und Karte, 21 für den Server, 58 Browserschritte bei 360 und 1280 px. Neu im Browser: die Angriffsweise einer Gruppe und eines Gefechts wählen und wieder dem General überlassen.
 
-**Tests:** 358 für Regeln und Karte, 21 für den Server, 58 Browserschritte bei 360 und 1280 px. Fünf Tests wurden angepasst: Die beiden Vorteilstests zählen sechs statt drei Startwerte, der Klicktest zu den Vorschlägen sechs statt einem, bei gleichen Grenzen. Zwei Testlagen wurden so gestellt, dass der Angriff dort sicher vorankommt.
+**Prüfungen:** Dauertest über 40 Partien ohne Atomschlag. Bei 50 bis 70 % Aussicht gelingen 57 von 100 Angriffen (angezeigt 59). Rechenzeit je Tick unverändert (5,4 und 5,4 ms gegen 5,5 und 5,4 ms). Städte fallen in 16 von 16 Läufen im belegten Band. Alle 22 Szenarien erneut gelaufen, daneben liegen nur bekannte Werte, Bergkarabach jetzt in allen drei Läufen (`REALISMUS.md`).
+
+**Einschränkungen:** Um wie viel Einschließen den Kampf verkürzt, ist geschätzt, dazu fand sich keine Quelle. Ob ein Ort in 30 Tagen fällt, hängt messbar nicht von der Angriffsweise ab, sie wirkt auf das einzelne Gefecht, auf Verluste und Granaten.
+
+**Verworfen:** Ein Zuschlag für Angriffe in die Flanke wurde gebaut, gemessen und wieder entfernt (W202).
 
 ## Phase 16: Ergebnis
 
@@ -460,7 +497,7 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die beim Ziehen der Karte die Bildrate anzeigt.
 - **Rechenzeit und Speicher auf Cloudflare** sind nicht gemessen. Das geht erst mit einem Deploy. Die Doku ist nicht eindeutig, ob im Gratis-Tarif für Durable Objects 30 Sekunden oder 10 ms Rechenzeit je Aufruf gelten (`DEPLOY.md`).
 - **Langer Krieg:** Der späte Einbruch der ukrainischen Front aus Phase 6 trat in Phase 7 mit acht Startwerten nicht mehr auf (1 bis 3 Zellen in einem Jahr). Ob er ganz verschwunden ist, lässt sich aus acht Läufen nicht sagen.
-- **Werte neben dem Band:** Armenische Gerätverluste liegen im Mittel bei 190 statt mindestens 200, in 7 von 9 Läufen darunter. Falkland bleibt manchmal ganz ohne Sieg, Kessel und Eingreifreserve streuen über den Rand (`REALISMUS.md`).
+- **Werte neben dem Band:** Armenische Gerätverluste liegen im Mittel bei 187 statt mindestens 200, in 11 von 12 Läufen darunter, in Phase 17 in allen drei (174 bis 190). Falkland, Kessel und Eingreifreserve streuen über den Rand (`REALISMUS.md`).
 - **Angriffsweisen im Feldzug:** Ob die richtige Wahl einem Spieler über Wochen etwas bringt, ist nicht belegt. Stoßtrupps sparten in einem einzelnen Krieg rund ein Viertel der eigenen Verluste, das ist noch breiter zu messen.
 - **Schluss einer Partie durch Atomkrieg** ist mit gestellten Spielständen und in Regeltests geprüft, nicht in einer Runde mit echten Menschen.
 - **Sehr große Weltkriege:** Mit 20 kriegführenden Staaten liegen die langsamsten Ticks an der Grenze von 25 ms, mit 50 je nach Tagesform der Maschine mit 26 bis 36 ms darüber.
@@ -493,5 +530,7 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **26.12.2026:** Phase 16 gebaut: Leiste der Armeen mit Befehlen und Tasten, Front mit Farbe und Richtung, Geländegewinn auf der Karte.
 - **27.12.2026:** Vorteil des Spielers gegenüber Stab und Schlachtplan gemessen und mit einem Test abgesichert, Zuschlag für Flankenangriffe verworfen.
 - **27.12.2026:** Der Stab schlägt schwache Stellen beim Gegner, Abbrüche und Rückgaben vor. Vorteil des Spielers damit neu gemessen.
-- **27.12.2026:** Phase 17 abgeschlossen: Angriffsweisen, Großstädte in Abschnitten, Erfahrung, Rückblick über 7 Tage. Alles neu gemessen, automatische Wahl der Angriffsweise abgeschaltet.
-- **27.12.2026:** Deploy vorbereitet: Speicherbedarf halbiert, sicherer Befehl zum Hochladen, Prüfung der echten Adresse, Anleitung. Auch ohne eigenen Rechner möglich, über GitHub und das Cloudflare-Dashboard. Auf dem Branch `claude/upbeat-babbage-gii39j` liegen parallel Phase 18 und 19, noch nicht zusammengeführt.
+- **27.12.2026:** Deploy vorbereitet: Speicherbedarf halbiert, sicherer Befehl zum Hochladen, Prüfung der echten Adresse, Anleitung. Auch ohne eigenen Rechner möglich, über GitHub und das Cloudflare-Dashboard.
+- **27.12.2026:** Phase 17 gebaut: Angriffsweise, Kampf um Städte in Abschnitten, Erfahrung der Brigaden, Rückblick über 7 Tage.
+- **27.12.2026:** Phase 18 gebaut: Liste der Gefechte, Kilometer, Rückblick zum Abspielen, Vorschau, Ziehen, Kampfgruppen, gemeinsame Angriffe.
+- **27.12.2026:** Zwei parallele Stränge zusammengeführt: Phase 18 und der Anfang von Phase 19 mit den Vorschlägen des Stabs und der Deploy-Vorbereitung. Die Simulation rechnet bitgleich zum Strang mit Phase 19. Tests: 409 für Regeln und Karte, 21 für den Server, 60 Browserschritte. Entscheidungen ab W201 stammen aus dem zweiten Strang.

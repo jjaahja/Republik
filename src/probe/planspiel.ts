@@ -108,6 +108,8 @@ export function baueNach(sim: Sim, c: SpielConfig, a: Ansicht, seed: number): Zu
           kampf: -1,
           befehl: 0,
           erf: c.erfahrung.start,
+          takt: 0,
+          warte: 0,
         },
       };
       z.brigaden.push(b);
@@ -241,6 +243,9 @@ function eigenes(z: Zustand, a: Ansicht, ich: number) {
       kampf: g(T.kampf) ? z.stunde : -1,
       befehl: g(T.befehl),
       erf: g(T.erf) / 100,
+      // Wer auf andere wartet, tut das auch im Nachbau, aber nur bis zur spätesten Stunde
+      takt: 0,
+      warte: g(T.warte),
     });
   }
   const { armeen, linien, fuehrung, fronten, gruppen, operationen } = structuredClone(a);

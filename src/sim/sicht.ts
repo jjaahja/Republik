@@ -151,6 +151,7 @@ export type Partnersicht = Pick<
   | "plan"
   | "fertig"
   | "linien"
+  | "umgang"
 > & {
   /** Erwartete Tage bis zum letzten Ziel nach der Rechnung ihres Stabs, leer, wenn sie sich nicht schätzen lässt */
   tage: number[];
@@ -300,7 +301,7 @@ const berichtsicht = ({ staat: _s, id: _i, ...x }: Bericht): Berichtsicht => ({
 /** Schätzungen der Verbündeten, höchstens einmal am Tag und bei neuem Plan gerechnet. Nur ein Zwischenspeicher, kein Teil des Spielstands. */
 const geschaetzt = new WeakMap<object, Map<number, { fuer: string; tage: number[] }>>();
 function partnersicht(l: Lage, x: Armee): Partnersicht {
-  const { staat, name, auftrag, art, anker, ziel, etappen, erreicht, start, feuer, feuerBis, ab, los, pause, fertig, linien } = x;
+  const { staat, name, auftrag, art, anker, ziel, etappen, erreicht, start, feuer, feuerBis, ab, los, pause, fertig, linien, umgang } = x;
   let m = geschaetzt.get(l.r);
   if (!m) geschaetzt.set(l.r, (m = new Map()));
   const fuer = [l.z.seed, Math.floor(l.z.stunde / 24), art, x.haltung, ziel, ...etappen].join();
@@ -313,7 +314,7 @@ function partnersicht(l: Lage, x: Armee): Partnersicht {
   }
   const b = x.lauf ?? l.z.berichte.findLast((z) => z.armee === x.id);
   return {
-    ...{ staat, name, auftrag, art, anker, ziel, etappen, erreicht, start, feuer, feuerBis, ab, los, pause, fertig, linien },
+    ...{ staat, name, auftrag, art, anker, ziel, etappen, erreicht, start, feuer, feuerBis, ab, los, pause, fertig, linien, umgang },
     plan: Math.round(x.plan * 50) / 50,
     tage: y.tage,
     bericht: b ? { seit: b.seit, bis: b.bis, ende: b.ende, aussicht: b.aussicht } : null,
@@ -522,6 +523,8 @@ export function sicht(l: Lage, id: string): Ansicht {
       b.befehl,
       b.fort > 0 && b.lage !== AUF_SEE && b.weg.length && l.darf(ich, b.weg[0] as number) === FEIND ? runde(p(b.fort), 10) : 0,
       runde(p(b.erf), 5),
+      b.weg.length ? b.warte : 0,
+      b.weg.length && b.takt ? 1 : 0,
     ];
     if (b.hand && b.lage !== AUF_SEE && b.weg.length > 1) a.wege[b.id] = b.weg;
   }

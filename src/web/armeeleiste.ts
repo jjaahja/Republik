@@ -4,7 +4,8 @@ import { breite, laenge } from "../shared/karte.ts";
 import type { Ansicht } from "../sim/index.ts";
 import { G, T } from "../sim/sichtfelder.ts";
 import { farbeVonArmee } from "./frontlage.ts";
-import { bilanzVon, FEIND, verlusteJeArmee } from "./lage.ts";
+import { vormarschJeArmee } from "./frontstand.ts";
+import { FEIND } from "./lage.ts";
 import { hatPlan, landet } from "./plan.ts";
 
 /** Was eine Armee gerade tut, kurz genug für ein Zeichen */
@@ -22,6 +23,8 @@ export interface Armeekarte {
   /** Aussicht ihrer Gefechte im Mittel, -1 ohne Gefecht */
   stand: number;
   gefechte: number;
+  /** Mittlere Verschiebung ihrer Front in Kilometern, vor ist positiv */
+  km: number;
   /** Zuletzt gewonnene und verlorene Zellen */
   plus: number;
   minus: number;
@@ -86,7 +89,7 @@ export function karten(s: Bild): Kartengruppe[] {
     summe.set(n, [x[0] + 1, x[1] + (t[T.orga] as number) / 100]);
   }
   const kaempfe = gefechteJeArmee(a);
-  const verluste = verlusteJeArmee(s);
+  const vor = vormarschJeArmee(s);
   const schwer = new Set(a.gruppen.map((g) => g.schwer));
   const zeile = (id: number): Armeekarte => {
     const x = a.armeen[id] as Ansicht["armeen"][number];
@@ -103,8 +106,7 @@ export function karten(s: Bild): Kartengruppe[] {
       tun,
       stand: mittel(g.map(([, stand, n]) => [stand, n] as const)),
       gefechte: g.length,
-      plus: bilanzVon(s, id).plus,
-      minus: verluste.get(id) ?? 0,
+      ...(vor.get(id) ?? { plus: 0, minus: 0, km: 0 }),
       schwer: schwer.has(id),
     };
   };

@@ -27,6 +27,28 @@ const anteil = v.pipe(v.number(), v.finite(), v.minValue(0), v.maxValue(100));
 const bat = zahl(0, 20);
 const stueck = zahl(0, 20000);
 const vorgabe = v.strictObject({ abloesen: zahl(-1, 95), verluste: zahl(-1, 90), dann: zahl(-1, 1), granaten: zahl(-1, 95) });
+const start = v.strictTuple([zahl(0, 3), zahl(0, 1000), zahl(0, 1e12)]);
+/** Vollständiger Angriffsplan einer Armee. Ziele, die inzwischen uns gehören, fallen dabei weg. */
+const planstand = v.strictObject({
+  armee: nr,
+  ziele: v.pipe(v.array(zelle), v.maxLength(20)),
+  /** Ziel und alle Zellen seines Streifens, wo es eine gezeichnete Linie ist */
+  linien: v.pipe(v.array(v.strictTuple([zelle, v.pipe(punkte, v.minLength(1))])), v.maxLength(20)),
+  umgang: v.pipe(v.array(v.strictTuple([zelle, zahl(0, 2)])), v.maxLength(20)),
+  art: zahl(0, 3),
+  haltung: zahl(0, 2),
+  start,
+  feuer: zahl(0, 96),
+  feuerort: zahl(-1, 1e6),
+  sammeln: v.boolean(),
+  abbruch: zahl(0, 90),
+  danach: zahl(0, 2),
+  luft: v.boolean(),
+  schlag: v.boolean(),
+  rueckfall: punkte,
+  ausbau: v.boolean(),
+});
+export type Planstand = v.InferOutput<typeof planstand>;
 const typ = <T extends string>(t: T) => v.literal(t);
 
 export const aktionSchema = v.variant("typ", [
@@ -85,7 +107,7 @@ export const aktionSchema = v.variant("typ", [
     art: v.optional(zahl(0, 4)),
     haltung: v.optional(zahl(0, 2)),
     /** Art (0 sofort, 1 nach Stunden, 2 ab Vorbereitung in Prozent, 3 wenn eine Armee so viele Etappen erreicht hat), Wert, Armee */
-    start: v.optional(v.strictTuple([zahl(0, 3), zahl(0, 1000), zahl(0, 1e12)])),
+    start: v.optional(start),
     feuer: v.optional(zahl(0, 96)),
     /** Vorbereitungsfeuer nur auf diese Zelle, -1 = auf die ganze Front vor der Armee */
     feuerort: v.optional(zahl(-1, 1e6)),
@@ -99,7 +121,11 @@ export const aktionSchema = v.variant("typ", [
     schlag: v.optional(v.boolean()),
     /** Landung: erst einschiffen, wenn wir die Seezone vor der Küste beherrschen */
     erstSee: v.optional(v.boolean()),
+    /** Was mit einzelnen Zielen geschehen soll, siehe `umgang.ts`. Was fehlt, bleibt, wie es ist. */
+    umgang: v.optional(v.pipe(v.array(v.strictTuple([zelle, zahl(0, 2)])), v.maxLength(20))),
   }),
+  /** Ganze Pläne auf einmal: zum Verschieben, Rückgängigmachen und um eine Variante zu übernehmen */
+  v.strictObject({ typ: typ("plan.stand"), staende: v.pipe(v.array(planstand), v.minLength(1), v.maxLength(100)) }),
   /** Alle Artillerie der Armeen in Reichweite schießt so lange auf diese Zelle, -1 beendet den Befehl */
   v.strictObject({ typ: typ("armee.feuer"), armeen, ziel: zahl(-1, 1e6), stunden: zahl(1, 1000) }),
   /** Vorgaben für das Gefecht, siehe `src/shared/vorgaben.ts`. Bei Armeen heißt -1: wie die Gruppe. */
@@ -189,6 +215,12 @@ export const aktionSchema = v.variant("typ", [
     ziel: zelle,
     /** An den bisherigen Weg anhängen statt ihn zu ersetzen */
     dann: v.optional(v.boolean()),
+    /** Vor der feindlichen Zelle sammeln und erst angreifen, wenn alle da sind, aus möglichst vielen Richtungen */
+    zusammen: v.optional(v.boolean()),
+    /** Nicht vor dieser Spielstunde angreifen, mit `zusammen`: spätestens dann */
+    um: v.optional(zahl(0, 1e7)),
+    /** Am Ziel den Platz der müdesten eigenen Brigade übernehmen */
+    abloesen: v.optional(v.boolean()),
   }),
   /** anhalten, halten um jeden Preis, aus der Front zurücknehmen */
   v.strictObject({ typ: typ("brigade.befehl"), brigaden, befehl: v.picklist(["anhalten", "halten", "zurueck"]) }),

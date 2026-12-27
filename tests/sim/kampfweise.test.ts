@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { spiel } from "../../spiel.config.ts";
-import { abschnitte, BREITE_FRONT, FEUERWALZE, PANZERKEIL, STOSSTRUPPS } from "../../src/shared/angriffsweise.ts";
+import { abschnitte, BREITE_FRONT, FEUERWALZE, PANZERKEIL, STOSSTRUPPS, wahlDesGenerals } from "../../src/shared/angriffsweise.ts";
 import { KEIN_NACHBAR } from "../../src/shared/karte.ts";
 import { BEWEGLICH } from "../../src/shared/regeln.ts";
 import { erstelleSim, G, SCHEMA, type Zustand } from "../../src/sim/index.ts";
@@ -122,28 +122,31 @@ describe("Angriffsweise", () => {
     const leer = beste({ ...DICHT, granaten: 40 }).q;
     expect(leer[2]).toBeLessThan(leer[0] as number);
   });
-  it("ohne Vorgabe greifen alle auf breiter Front an, in Großstädten mit Stoßtrupps, bis der General selbst wählen darf", () => {
-    for (const f of [OFFEN, DICHT, GEBIRGE]) expect(eine(f, 0).g.weise).toBe(BREITE_FRONT);
-    // Nur in Großstädten nicht: Dort käme sonst niemand voran
-    expect(eine({ gelaende: 4, gegner: 2, grab: 0.5 }, 0).g.weise).toBe(STOSSTRUPPS);
-  });
-  it("darf der General wählen, zählen Gelände, Truppe und Zahl der Gegner, nicht das, was er nicht weiß", () => {
-    const { angriffsweise } = spiel;
-    const frei = erstelleSim(
-      { ...spiel, angriffsweise: { ...angriffsweise, general: { ...angriffsweise.general, waehlt: true } } },
-      karte,
-      HEERE,
-    );
-    const eineFrei = (f: Feld) => eine(f, 0, frei);
-    expect(eineFrei(OFFEN).g.weise).toBe(PANZERKEIL);
-    expect(eineFrei({ ...OFFEN, drohnen: true }).g.weise).toBe(PANZERKEIL);
-    expect(eineFrei(DICHT).g.weise).toBe(FEUERWALZE);
-    expect(eineFrei({ ...DICHT, beweglich: true }).g.weise).toBe(FEUERWALZE);
-    expect(eineFrei(GEBIRGE).g.weise).toBe(STOSSTRUPPS);
+  it("ohne Vorgabe wählt der General nach Gelände, Truppe und Zahl der Gegner, nicht nach dem, was er nicht weiß", () => {
+    expect(eine(OFFEN, 0).g.weise).toBe(PANZERKEIL);
+    expect(eine({ ...OFFEN, drohnen: true }, 0).g.weise).toBe(PANZERKEIL);
+    expect(eine(DICHT, 0).g.weise).toBe(FEUERWALZE);
+    expect(eine({ ...DICHT, beweglich: true }, 0).g.weise).toBe(FEUERWALZE);
+    expect(eine({ ...GEBIRGE, gegner: 4, granaten: 40 }, 0).g.weise).toBe(STOSSTRUPPS);
+    expect(eine({ ...DICHT, gelaende: 4 }, 0).g.weise).toBe(STOSSTRUPPS);
+    expect(eine(GEBIRGE, 0).g.weise).toBe(BREITE_FRONT);
     // Wer die Aufklärung liest, macht es besser
     const f = { ...DICHT, beweglich: true };
-    expect(eine(f, BREITE_FRONT).g.q).toBeGreaterThan(eineFrei(f).g.q);
+    expect(eine(f, BREITE_FRONT).g.q).toBeGreaterThan(eine(f, 0).g.q);
   });
+  it("darf er nicht wählen, greifen alle auf breiter Front an, nur in Großstädten mit Stoßtrupps", () => {
+    const { angriffsweise } = spiel;
+    const c = { ...spiel, angriffsweise: { ...angriffsweise, general: { ...angriffsweise.general, waehlt: false } } };
+    const fest = erstelleSim(c, karte, HEERE);
+    for (const f of [OFFEN, DICHT, GEBIRGE]) expect(eine(f, 0, fest).g.weise).toBe(BREITE_FRONT);
+    expect(eine({ gelaende: 4, gegner: 2, grab: 0.5 }, 0, fest).g.weise).toBe(STOSSTRUPPS);
+  });
+  it("je dünner die Linie, desto mehr achtet der General auf das Tempo", () => {
+    const wald = { offen: 0.1, grab: 1, ausweicht: 0, drohnen: 0, panzer: 0, granaten: 0 };
+    expect(wahlDesGenerals(spiel, { ...wald, dichte: 1 })).toBe(STOSSTRUPPS);
+    expect(wahlDesGenerals(spiel, { ...wald, dichte: 0.1 })).toBe(BREITE_FRONT);
+  });
+
   it("nach dem Gefecht stößt der Panzerkeil schneller nach als Stoßtrupps, später marschieren alle gleich", () => {
     const { z, b, m } = luecke();
     const a = z.armeen.find((x) => x.id === b.armee) as Armee;

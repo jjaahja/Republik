@@ -4,11 +4,12 @@
  * Mit „angriff“ greift umgekehrt die KI an, 60 Tage lang, und verteidigt wird von Staaten, die sie nur vertritt.
  * Auswerten: node scripts/gegner.ts werte a.jsonl b.jsonl …
  * Angekündigt: Schwerpunkt bilden, zehn Tage vorbereiten, einen Tag Artilleriefeuer. Überraschend: sofort, mit dem, was dort steht.
- * WERTE='{"alarmGewicht":3}' gilt nur für die Partien mit der Fähigkeit.
- * Mit dem Schalter „weise“ wählt der General die Angriffsweise nach Lage, ohne ihn greifen alle auf breiter Front an.
+ * Statt eines Schalters geht auch „general“: Mit wählt der General die Angriffsweise, ohne greifen alle auf breiter Front an.
+ * WERTE='{"alarmGewicht":3}' gilt nur für die Partien mit der Fähigkeit, bei „general“ stehen darin dessen Werte.
  */
 import { appendFileSync, readFileSync } from "node:fs";
 import { spiel } from "../spiel.config.ts";
+import { BREITE_FRONT } from "../src/shared/angriffsweise.ts";
 import heere from "../src/shared/streitkraefte.json" with { type: "json" };
 import { aussichtFuer, gemeldet } from "../src/sim/einschaetzung.ts";
 import { erstelleSim, type Zustand } from "../src/sim/index.ts";
@@ -94,6 +95,8 @@ const [von, bis] = [Number(process.argv[2] ?? 1), Number(process.argv[3] ?? 1)];
 const schalter = (process.argv[4] ?? "deutet").split(",");
 const datei = process.argv[5];
 const angriff = process.argv[6] === "angriff";
+const general = schalter.includes("general");
+const WERTE = JSON.parse(process.env.WERTE ?? "{}") as object;
 const TAGE = 14;
 const ki = spiel.ki as unknown as Record<string, unknown>;
 const mitKi = (an: boolean) =>
@@ -101,15 +104,13 @@ const mitKi = (an: boolean) =>
     {
       ...spiel,
       // Der Schalter liegt nicht unter „ki“, weil er auch für Armeen von Spielern gilt
-      angriffsweise: schalter.includes("weise")
-        ? { ...spiel.angriffsweise, general: { ...spiel.angriffsweise.general, waehlt: an } }
-        : spiel.angriffsweise,
       ki: {
         ...spiel.ki,
         friedenswille: 0,
-        ...Object.fromEntries(schalter.filter((x) => x !== "weise").map((x) => [x, typeof ki[x] === "number" ? (an ? ki[x] : 0) : an])),
-        ...(an ? JSON.parse(process.env.WERTE ?? "{}") : {}),
+        ...Object.fromEntries(schalter.filter((x) => x !== "general").map((x) => [x, typeof ki[x] === "number" ? (an ? ki[x] : 0) : an])),
+        ...(an && !general ? WERTE : {}),
       },
+      ...(general ? { angriffsweise: { ...spiel.angriffsweise, general: { ...spiel.angriffsweise.general, ...WERTE } } } : {}),
     },
     k,
     heere as never,
@@ -160,6 +161,7 @@ for (let seed = von; seed <= bis; seed++) {
     for (const [i, s] of sims.entries()) {
       const w = s.entpacke(stand);
       const plaene = befiehl(s, w, ich, art === "angekündigt");
+      if (general && i === 1) for (const p of plaene) s.applyAction(w, p.id, { typ: "armee.weise", armeen: p.armeen, weise: BREITE_FRONT });
       const warte = art === "angekündigt" ? 240 : 0;
       for (let t = 0; t < warte; t++) s.tick(w);
       const vor = w.besitz.slice();

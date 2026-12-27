@@ -39,11 +39,30 @@ export interface Planzeichen {
   text: string;
   gewaehlt: boolean;
 }
+/** Griff, der sich ziehen lässt */
+export interface Griffzeichen {
+  zelle: number;
+  /** ende und grenze sitzen auf der Frontlinie, die anderen frei auf ihrer Zelle. rand: Ende einer gezeichneten Linie */
+  art: "ende" | "grenze" | "ziel" | "treff" | "linie" | "rand";
+  gewaehlt?: boolean;
+  /** Gerade nicht zu sehen */
+  weg?: boolean;
+  /** Armeen, zwischen denen die Grenze liegt */
+  armeen?: readonly [number, number];
+}
+/** Stück Front in einer Farbe mit einer kurzen Angabe in der Mitte */
+export interface Stufeneingabe {
+  zellen: readonly number[];
+  gegen: (zelle: number) => boolean;
+  farbe: string;
+  text: string;
+}
 export interface Eingabe {
   streifen: Streifeneingabe[];
   linien: Linieneingabe[];
-  /** Zellen mit einem Griff, der sich ziehen lässt */
-  griffe: number[];
+  griffe: Griffzeichen[];
+  /** Aussicht je Stück Front */
+  stufen?: Stufeneingabe[];
   /** Wählbare Fronten, solange man eine sucht */
   fronten: Fronteingabe[];
   zeichen: Planzeichen[];
@@ -53,7 +72,8 @@ type Punkt = { x: number; y: number };
 export interface Planform {
   streifen: { e: Streifeneingabe; kanten: Kante[]; mitte: Rgb }[];
   linien: { e: Linieneingabe; punkte: Rgb[]; bruch: boolean[]; mitte: Rgb }[];
-  griffe: Rgb[];
+  griffe: { e: Griffzeichen; p: Rgb }[];
+  stufen: { e: Stufeneingabe; kanten: Kante[]; mitte: Rgb }[];
   fronten: { e: Fronteingabe; kanten: Kante[] }[];
   zeichen: { e: Planzeichen; p: Rgb }[];
 }
@@ -113,16 +133,16 @@ export function formePlan(k: Karte, ecken: ArrayLike<number>, e: Eingabe): Planf
   // Griffe sitzen auf der Frontlinie: am äußeren Ende des Stücks oder dort, wo sich zwei Armeen berühren
   const ecken2 = (l: readonly { kanten: Kante[] }[]) => l.flatMap((f) => f.kanten.flatMap((q) => [q[0], q[1]]));
   const wahl = fronten.filter((f) => f.e.gewaehlt);
-  const auf = (i: number, nr: number): Rgb => {
+  const auf = ({ zelle: i, armeen }: Griffzeichen, nr: number): Rgb => {
     const p = ort(i);
     const alle = ecken2(wahl.length ? wahl : streifen);
     const nah = alle.filter((q) => naehe(p, q) > Math.cos(45 / 6371));
     const andere = e.griffe[1 - nr];
     if (wahl.length && andere !== undefined) {
-      const o = ort(andere);
+      const o = ort(andere.zelle);
       return nah.reduce((best, q) => (naehe(o, q) < naehe(o, best) ? q : best), nah[0] ?? p);
     }
-    const beide = streifen.filter((f) => f.e.gewaehlt).map((f) => ecken2([f]));
+    const beide = streifen.filter((f) => (armeen ? armeen.includes(f.e.armee) : f.e.gewaehlt)).map((f) => ecken2([f]));
     const grenze = nah.find((q) => beide.length > 1 && beide.every((l) => l.some((r) => naehe(q, r) > 1 - 1e-12)));
     return grenze ?? alle.reduce((best, q) => (naehe(p, q) > naehe(p, best) ? q : best), alle[0] ?? p);
   };
@@ -136,7 +156,11 @@ export function formePlan(k: Karte, ecken: ArrayLike<number>, e: Eingabe): Planf
         return { e: x, punkte: glatt(roh, bruch), bruch, mitte: mitteVon(roh) };
       })
       .sort((x, y) => Number(x.e.gewaehlt) - Number(y.e.gewaehlt)),
-    griffe: e.griffe.map(auf),
+    griffe: e.griffe.map((x, nr) => ({ e: x, p: x.art === "ende" || x.art === "grenze" ? auf(x, nr) : ort(x.zelle) })),
+    stufen: (e.stufen ?? []).map((x) => {
+      const kanten = rand(x);
+      return { e: x, kanten, mitte: mitteVon(kanten.map((q) => q[0])) };
+    }),
     fronten,
     zeichen: e.zeichen.map((x) => ({ e: x, p: punkt(...x.ort) })),
   };
@@ -316,10 +340,25 @@ export function zeichneSchild(s: CanvasRenderingContext2D, text: string, farbe: 
   s.textBaseline = "middle";
   s.fillText(text, x + 6, y + 0.5);
 }
-export function zeichneGriff(s: CanvasRenderingContext2D, x: number, y: number, an: boolean) {
+/** Aussicht je Stück Front: breites Band in der Farbe der Stufe */
+export function zeichneStufe(s: CanvasRenderingContext2D, f: Planform["stufen"][number], ort: Ort) {
+  s.lineCap = s.lineJoin = "round";
+  kantenweg(s, f.kanten, ort);
+  s.strokeStyle = TINTE;
+  s.lineWidth = 17;
+  s.stroke();
+  s.strokeStyle = f.e.farbe;
+  s.lineWidth = 12;
+  s.stroke();
+  s.lineCap = "butt";
+}
+/** `gross` für Finger */
+export function zeichneGriff(s: CanvasRenderingContext2D, x: number, y: number, an: boolean, e: Griffzeichen, gross: boolean) {
+  const m = (gross ? 1.35 : 1) * (e.art === "rand" ? 0.8 : 1);
+  const r = (an ? 16 : 13) * m;
   s.beginPath();
-  s.arc(x, y, an ? 16 : 13, 0, 7);
-  s.fillStyle = "#ffffff";
+  s.arc(x, y, r, 0, 7);
+  s.fillStyle = an || e.gewaehlt ? "#ffd34d" : "#ffffff";
   s.strokeStyle = TINTE;
   s.lineWidth = 3;
   s.shadowColor = "rgb(4 20 29 / 0.45)";
@@ -327,14 +366,36 @@ export function zeichneGriff(s: CanvasRenderingContext2D, x: number, y: number, 
   s.fill();
   s.shadowColor = "transparent";
   s.stroke();
-  // Zwei Pfeile: lässt sich an der Front entlang ziehen
   s.beginPath();
-  for (const r of [-1, 1]) {
-    s.moveTo(x + r * 3, y - 4);
-    s.lineTo(x + r * 7, y);
-    s.lineTo(x + r * 3, y + 4);
-  }
   s.lineWidth = 2;
+  if (e.art === "ende" || e.art === "grenze") {
+    // Zwei Pfeile: lässt sich an der Front entlang ziehen
+    for (const q of [-1, 1]) {
+      s.moveTo(x + q * 3 * m, y - 4 * m);
+      s.lineTo(x + q * 7 * m, y);
+      s.lineTo(x + q * 3 * m, y + 4 * m);
+    }
+  } else if (e.art === "rand") {
+    s.arc(x, y, 3 * m, 0, 7);
+  } else {
+    // Vier Pfeile: lässt sich überallhin ziehen
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      s.moveTo(x + dx * 2 * m, y + dy * 2 * m);
+      s.lineTo(x + dx * 8 * m, y + dy * 8 * m);
+      s.moveTo(x + (dx * 5 - dy * 2.6) * m, y + (dy * 5 - dx * 2.6) * m);
+      s.lineTo(x + dx * 8 * m, y + dy * 8 * m);
+      s.lineTo(x + (dx * 5 + dy * 2.6) * m, y + (dy * 5 + dx * 2.6) * m);
+    }
+    if (e.art === "treff") {
+      s.moveTo(x + 2.5 * m, y);
+      s.arc(x, y, 2.5 * m, 0, 7);
+    }
+  }
   s.stroke();
 }
 /** Spur des Fingers, solange er zeichnet */

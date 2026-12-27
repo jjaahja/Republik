@@ -4,7 +4,8 @@
  * Eigene Brigade als Zeile, Anteile in Prozent:
  * Ort, nächste Zelle, letztes Ziel (je -1), Armee, Vorlage, Soldaten, Ausrüstung, Fahrzeuge, Panzer, Geschütze, Granaten,
  * Kampffähigkeit, Stellung, Vorrat, Nachschub, Lage (0 normal, 1 Rückzug, 2 auf See), Art, bereit ab, von Hand, im Gefecht,
- * Befehl (1 unterstützt nur, 2 hält um jeden Preis), Vorstoß in die nächste feindliche Zelle in Prozent, Erfahrung
+ * Befehl (1 unterstützt nur, 2 hält um jeden Preis, 5 löst am Ziel ab), Vorstoß in die nächste feindliche Zelle in Prozent, Erfahrung,
+ * Stunde, bis zu der sie vor dem Angriff wartet, wartet dabei auf andere (0, 1)
  */
 export type Truppe = number[];
 export const T = {
@@ -31,6 +32,8 @@ export const T = {
   befehl: 20,
   vorstoss: 21,
   erf: 22,
+  warte: 23,
+  takt: 24,
 } as const;
 
 /**

@@ -3,7 +3,7 @@ import type { SpielConfig } from "../../spiel.config.ts";
 import { DROHNENTECHNIK, HEERESTECHNIK, stufe } from "./industrie.ts";
 import { KEIN_NACHBAR } from "../shared/karte.ts";
 import { ganz, grenze, r4 } from "./basis.ts";
-import { heimat } from "./front.ts";
+import { heimat, nimmZurueck, setzeWeg } from "./front.ts";
 import { FUERSORGE, RUECKZUEGE } from "../shared/generaele.ts";
 import { trifft } from "./bericht.ts";
 import { vonHand } from "./befehle.ts";
@@ -18,6 +18,7 @@ import { zermuerbe } from "./operation.ts";
 import { rueckhalt, ueberReserve } from "./vorgaben.ts";
 import { fahreWeiter, kehreUm } from "./seewege.ts";
 import {
+  ABLOESUNG,
   AUF_SEE,
   AUSBRUCH,
   AUSR,
@@ -44,6 +45,7 @@ export function bewegeUndKaempfe(l: Lage) {
   const angriffe = new Map<number, number[]>();
   const maske = l.frontmaske();
   const n = z.brigaden.length;
+  const unterwegs = nochUnterwegs(l);
   for (let nr = 0; nr < n; nr++) {
     const b = z.brigaden[nr] as Brigade;
     if (b.lage === AUF_SEE) {
@@ -58,6 +60,11 @@ export function bewegeUndKaempfe(l: Lage) {
       b.weg = [];
       b.fort = 0;
       continue;
+    }
+    if (recht === FEIND && (b.takt || b.warte)) {
+      if (z.stunde < b.warte && (!b.takt || unterwegs.has(b.takt))) continue;
+      b.takt = 0;
+      b.warte = 0;
     }
     if (l.imKrieg[b.staat] && l.feindIn(b.staat, m)) {
       if (b.orga <= c.kampf.rueckzugOrga * 1.5 || b.vorrat <= 0.05 || b.lage === RUECKZUG) {
@@ -98,7 +105,7 @@ export function bewegeUndKaempfe(l: Lage) {
     if (recht === FEIND) {
       b.posten = -1;
       nimmEin(l, b, m);
-    }
+    } else if (b.befehl === ABLOESUNG && !b.weg.length) loeseAb(l, b);
   }
   if (angriffe.size || z.gefechte.length) {
     const laufend = new Map(z.gefechte.map((g) => [g.zelle, g]));
@@ -129,6 +136,29 @@ export function bewegeUndKaempfe(l: Lage) {
       else if (l.imKrieg[b.staat] || maske[b.ort]) b.grab = r4(Math.min(1, b.grab + 1 / c.kampf.eingrabenStunden));
     }
   }
+}
+
+/** Gemeinsame Angriffe, bei denen noch jemand auf dem Weg zur Ausgangsstellung ist */
+function nochUnterwegs(l: Lage): ReadonlySet<number> {
+  const s = new Set<number>();
+  for (const b of l.z.brigaden)
+    if (b.takt && b.weg.length && b.menschen > 0 && l.darf(b.staat, b.weg[0] as number) !== FEIND) s.add(b.takt);
+  return s;
+}
+/** Die frische Brigade übernimmt Stellung und Auftrag der müdesten, die geht zur Erholung nach hinten und gehört wieder dem General */
+function loeseAb(l: Lage, frisch: Brigade) {
+  frisch.befehl = 0;
+  let wen: Brigade | null = null;
+  for (let i = l.kopf[frisch.ort] as number; i >= 0; i = l.naechste[i] as number) {
+    const b = l.z.brigaden[i] as Brigade;
+    if (b === frisch || b.staat !== frisch.staat || b.lage !== NORMAL || b.menschen <= 0 || b.orga >= frisch.orga) continue;
+    if (!wen || b.orga < wen.orga) wen = b;
+  }
+  if (!wen) return;
+  const auftrag = wen.weg.length && l.darf(wen.staat, wen.weg[0] as number) === FEIND ? wen.weg : [];
+  if (!nimmZurueck(l, wen.staat, [wen])) return;
+  wen.hand = 0;
+  setzeWeg(frisch, [...auftrag]);
 }
 
 /** Der Korridor eines Ausbruchs liegt unter Feuer von beiden Seiten: Er kostet Leute, und kaum ein Fahrzeug kommt durch */

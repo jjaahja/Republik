@@ -74,6 +74,10 @@ export interface Pfeil {
   weit: number;
   /** So viele Armeen stehen hinter diesem Pfeil */
   zahl: number;
+  /** Nummer des Ziels im Plan, wenn sie von `nr` abweicht, weil davor ein Ort umgangen wird */
+  nummer?: number;
+  /** Farbe der Armeegruppe in der Planungsansicht */
+  farbe?: string;
 }
 
 const RAD = Math.PI / 180;
@@ -293,6 +297,7 @@ export function buendle(l: readonly Bildpfeil[], nah = 120): Bildpfeil[] {
         erster?.f.los === p.f.los &&
         erster.f.gewaehlt === p.f.gewaehlt &&
         erster.f.breit === p.f.breit &&
+        erster.f.farbe === p.f.farbe &&
         Math.hypot(nach.x - p.nach.x, nach.y - p.nach.y) < nah / 4 &&
         Math.hypot(von.x - p.von.x, von.y - p.von.y) < nah,
     );
@@ -479,7 +484,7 @@ export function zeichne(s: CanvasRenderingContext2D, m: Marke, x: number, y: num
 export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: number }, z: { x: number; y: number }, f: Pfeil) {
   const lang = Math.hypot(z.x - a.x, z.y - a.y);
   if (lang < 14) return;
-  const farbe = f.fremd ? PARTNERFARBE : "#0b5f92";
+  const farbe = f.fremd ? PARTNERFARBE : (f.farbe ?? "#0b5f92");
   const dx = (z.x - a.x) / lang;
   const dy = (z.y - a.y) / lang;
   const bauch = lang * (f.zange ? 0.28 * f.zange : 0.13);
@@ -541,8 +546,24 @@ export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: num
   s.lineWidth = f.gewaehlt ? 5 : 3.5;
   s.stroke(form);
   const anteil = f.los ? f.weit : f.plan;
-  s.fillStyle = f.fremd ? (f.los ? farbe : "rgb(203 240 220 / 0.6)") : f.los ? "rgb(52 146 199 / 0.88)" : "rgb(196 235 255 / 0.5)";
+  // In der Planungsansicht trägt jeder Pfeil die Farbe seiner Gruppe: hell, solange er nur geplant ist
+  const eigen = !f.fremd && f.farbe !== undefined;
+  s.fillStyle = eigen
+    ? "rgb(255 255 255 / 0.72)"
+    : f.fremd
+      ? f.los
+        ? farbe
+        : "rgb(203 240 220 / 0.6)"
+      : f.los
+        ? "rgb(52 146 199 / 0.88)"
+        : "rgb(196 235 255 / 0.5)";
   s.fill(form);
+  if (eigen) {
+    s.globalAlpha = f.los ? 0.75 : 0.35;
+    s.fillStyle = farbe;
+    s.fill(form);
+    s.globalAlpha = 1;
+  }
   if (anteil > 0) {
     s.save();
     s.clip(form);
@@ -550,7 +571,7 @@ export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: num
     const r = lang * anteil;
     s.translate(a.x, a.y);
     s.rotate(Math.atan2(dy, dx));
-    s.fillStyle = f.los && !f.fremd ? "#07415f" : farbe;
+    s.fillStyle = f.los && !f.fremd && !eigen ? "#07415f" : farbe;
     s.fillRect(-20, -lang, r + 20, lang * 2);
     s.restore();
   }

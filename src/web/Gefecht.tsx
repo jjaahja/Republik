@@ -3,10 +3,13 @@ import { spiel } from "../../spiel.config.ts";
 import { ANGRIFFSWEISEN, BREITE_FRONT, WEISE_FREI } from "../shared/angriffsweise.ts";
 import { GELAENDE } from "../shared/karte.ts";
 import type { Kampf, Verlaufsicht } from "../sim/index.ts";
-import { G, T } from "../sim/sichtfelder.ts";
+import { G } from "../sim/sichtfelder.ts";
 import { batterienUm, laufendesFeuer } from "./feuerlage.ts";
 import { datumKurz, zahl } from "./format.ts";
-import { kmZwischen, nameVon, wo } from "./lage.ts";
+import { nameVon, wo } from "./lage.ts";
+import { eingriffVon } from "./eingriff.ts";
+import { urteil } from "./gefechtstext.ts";
+import { loeseAb, verstaerke } from "./Truppenleiste.tsx";
 import { useBegriff } from "./begriffe.tsx";
 import { mitVorzeichen, weisenlage } from "./weisenlage.ts";
 import { spieldatum } from "./spieldatum.ts";
@@ -18,14 +21,6 @@ import { ausgang, kurveVon, gefechtBei } from "./verlaufslage.ts";
 import { welt } from "./welt.ts";
 
 const w = (g: Kampf, f: number) => g[f] as number;
-/** Wie es steht, in Worten. Dieselben Grenzen wie die Farben auf der Karte. */
-export function urteil(g: Kampf): string {
-  const s = w(g, G.stand);
-  const jetzt =
-    s >= 75 ? "Es läuft sehr gut" : s >= 55 ? "Es läuft gut" : s > 45 ? "Es steht offen" : s > 25 ? "Es läuft schlecht" : "Wir verlieren";
-  const t = w(g, G.trend);
-  return `${jetzt}${t > 0 ? " und wird besser" : t < 0 ? " und wird schlechter" : ""}.`;
-}
 /** Anteil beider Seiten, grün für uns, rot für sie */
 export function Stand({ g }: { g: Kampf }) {
   const s = w(g, G.stand);
@@ -129,23 +124,9 @@ function Laufend({ s, zelle, verlauf }: { s: Steuerung; zelle: number; verlauf: 
       </>
     );
   const angriff = w(g, G.angriff) === 1;
-  const von = w(g, G.von);
   const dauer = a.zeit.stunde - w(g, G.seit);
-  const alle = Object.entries(a.truppen).map(([n, t]) => [Number(n), t] as const);
-  const unsere = alle.filter(([, t]) => t[T.lage] === 0 && (angriff ? t[T.naechste] === zelle : t[T.ort] === zelle)).map(([n]) => n);
-  const treff = angriff ? von : zelle;
-  // Ausgeruhte Brigaden in der Nähe, die der General gerade nicht im Kampf hat
-  const frei = alle
-    .filter(([n, t]) => !unsere.includes(n) && !t[T.kampf] && !t[T.hand] && !t[T.bereit] && t[T.lage] === 0 && (t[T.orga] as number) >= 60)
-    .map(([n, t]) => [n, kmZwischen(k, treff, t[T.ort] as number)] as const)
-    .filter((x) => x[1] < 200)
-    .sort((x, y) => x[1] - y[1])
-    .slice(0, 3);
-  const verstaerke = async () => {
-    const ids = frei.map((x) => x[0]);
-    const r = await welt.tu({ typ: "brigade.marsch", brigaden: ids, ziel: treff }, angriff ? undefined : "Verstärkung ist unterwegs.");
-    if (r.ok && angriff) await welt.tu({ typ: "brigade.marsch", brigaden: ids, ziel: zelle, dann: true }, "Verstärkung ist unterwegs.");
-  };
+  const e = eingriffVon(k, a, zelle);
+  const { unsere, frei, abloesung } = e ?? { unsere: [], frei: [], abloesung: [] };
   const punkte = umstaende(s, g, zelle, angriff);
   const x = a.verlaeufe[verlauf];
   const schuetzen = batterienUm(s, zelle).filter((y) => y.rohre >= 1);
@@ -238,11 +219,12 @@ function Laufend({ s, zelle, verlauf }: { s: Steuerung; zelle: number; verlauf: 
       <section>
         <h3>Eingreifen</h3>
         <div className="reihe">
-          {frei.length > 0 && (
-            <Knopf art="haupt" tu={verstaerke}>
+          {e && frei.length > 0 && (
+            <Knopf art="haupt" tu={() => verstaerke(e, zelle)}>
               {brigaden(frei.length)} zur Verstärkung
             </Knopf>
           )}
+          {e && abloesung.length > 0 && <Knopf tu={() => loeseAb(e)}>Erschöpfte ablösen</Knopf>}
           {(schuetzen.length > 0 || feuer) && (
             <Knopf tu={() => s.oeffne({ art: "feuer", zelle, armeen: [] })}>
               {feuer ? `Feuer läuft, noch ${Math.max(1, feuer.bis - a.zeit.stunde)} Std.` : "Feuer hierher"}
@@ -250,7 +232,7 @@ function Laufend({ s, zelle, verlauf }: { s: Steuerung; zelle: number; verlauf: 
           )}
           {unsere.length > 0 && (
             <>
-              <Knopf tu={() => s.oeffne({ art: "auswahl", ids: unsere })}>{brigaden(unsere.length)} selbst führen</Knopf>
+              <Knopf tu={() => s.oeffne({ art: "truppen", ids: unsere })}>{brigaden(unsere.length)} selbst führen</Knopf>
               {angriff ? (
                 <Knopf
                   art="gefahr"
@@ -293,7 +275,7 @@ function Weisenwahl({ s, zelle, g }: { s: Steuerung; zelle: number; g: Kampf }) 
   const setze = (weise: number) =>
     welt.tu(
       { typ: "armee.weise", armeen: x.armeen, weise, zelle },
-      weise ? `Hier gilt jetzt: ${ANGRIFFSWEISEN[weise]}.` : "Der General entscheidet wieder.",
+      weise ? `Ab der nächsten Stunde gilt hier: ${ANGRIFFSWEISEN[weise]}.` : "Ab der nächsten Stunde entscheidet wieder der General.",
     );
   const gerade = w(g, G.weise);
   return (
@@ -302,6 +284,7 @@ function Weisenwahl({ s, zelle, g }: { s: Steuerung; zelle: number; g: Kampf }) 
       <p className="leise">
         Gerade: {ANGRIFFSWEISEN[gerade] ?? "unbekannt"}
         {x.vorgabe === WEISE_FREI && ", vom General gewählt"}. Das ändert die Kampfkraft um {mitVorzeichen(w(g, G.nutzen) - 100)}.
+        {x.vorgabe === WEISE_FREI && w(g, G.dichte) < 60 && " Die Linie ist hier dünn besetzt, deshalb achtet er auch auf das Tempo."}
       </p>
       <ul className="weisen">
         {x.wahl.map((y) => (

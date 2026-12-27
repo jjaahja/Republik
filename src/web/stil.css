@@ -110,7 +110,8 @@ dd {
 .spiel {
   position: fixed;
   inset: 0;
-  overflow: hidden;
+  /* clip statt hidden: Auch der Sprung zu einem Knopf verschiebt die Karte nie */
+  overflow: clip;
 }
 .globus,
 .globus canvas {
@@ -1692,6 +1693,16 @@ input::placeholder {
   font-size: 0.95rem;
   line-height: 1.4;
 }
+.marschkarte > * {
+  min-width: 0;
+}
+.marschkarte ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .zielkarte p:first-child {
   display: flex;
   flex-wrap: wrap;
@@ -2789,6 +2800,7 @@ form.auswahl > .zuteilung {
 /* ---------- Armeeleiste ---------- */
 .armeeleiste {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   min-width: 0;
   max-width: 100%;
@@ -2955,6 +2967,7 @@ form.auswahl > .zuteilung {
 }
 .befehlszeile {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   padding: 6px 4px 4px;
 }
@@ -2962,7 +2975,6 @@ form.auswahl > .zuteilung {
   display: flex;
   gap: 8px;
   padding: 0 8px;
-  overflow: hidden;
   font-size: 0.85rem;
   white-space: nowrap;
 }
@@ -2972,12 +2984,195 @@ form.auswahl > .zuteilung {
   color: var(--tinte2);
   text-overflow: ellipsis;
 }
+.befehlszeile p strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.befehlszeile .standpunkt {
+  min-width: 26px;
+  margin-left: 0;
+  font-size: 0.78rem;
+}
+/* Zähler der Gefechte vor den Armeen */
+.gefechtszaehler {
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 3px;
+  min-width: 62px;
+  min-height: 52px;
+  margin: 6px 8px 6px 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(157 208 220 / 0.14);
+  font-weight: 650;
+}
+.gefechtszaehler[aria-pressed="true"] {
+  background: #dff1f6;
+  color: var(--auf-hell);
+}
+.gefechtszaehler .standpunkt {
+  margin: 0;
+}
+.gefechtszaehler small {
+  margin-left: 4px;
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+.gefechtsliste button {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  gap: 1px 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 9px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--linie);
+  background: none;
+  text-align: left;
+}
+.gefechtsliste button[aria-pressed="true"] {
+  border-radius: 10px;
+  background: rgb(157 208 220 / 0.18);
+}
+.gefechtsliste .standpunkt {
+  grid-row: span 2;
+  margin: 0;
+}
+.gefechtsliste strong {
+  font-weight: 600;
+}
+.gefechtsliste button > span:last-child {
+  color: var(--tinte2);
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+.werte dd.plus {
+  color: #7df0b4;
+}
+.werte dd.minus {
+  color: #ffb3a6;
+}
+.rueckschau .reihe {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rueckschau input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  accent-color: var(--eigen);
+}
 .befehlszeile > div {
   display: flex;
   overflow-x: auto;
   scrollbar-width: none;
 }
-.befehlszeile button {
+.befehlszeile p .schliessen {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -12px -10px -12px auto;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+}
+/* Aufgefächertes Schild: jede Brigade mit Kampffähigkeit */
+.faecher,
+.kampfgruppen {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 6px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rahmen) transparent;
+}
+.faecher button {
+  display: grid;
+  gap: 3px;
+  width: 156px;
+  flex: none;
+  min-height: 46px;
+  padding: 5px 8px 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: rgb(6 26 38 / 0.35);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  text-align: left;
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.faecher strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.faecher small {
+  color: var(--tinte2);
+  font-size: 0.74rem;
+}
+.faecher [aria-pressed="true"],
+.kampfgruppen [aria-pressed="true"] {
+  border-color: #ffffff;
+  background: #245266;
+}
+.staerke {
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.16);
+  overflow: hidden;
+}
+.staerke i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #54d999;
+}
+.staerke .offen {
+  background: #e6b93c;
+}
+.staerke .schlecht {
+  background: #ff8f7d;
+}
+.kampfgruppen {
+  overflow: visible;
+  padding: 0;
+}
+.kampfgruppen button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: rgb(6 26 38 / 0.35);
+}
+.kampfgruppen b {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: #ffd34d;
+  color: #0a2533;
+  font-size: 0.8rem;
+}
+.befehlszeile [role="toolbar"] button {
   position: relative;
   flex: 1 0 auto;
   min-width: 58px;
@@ -2994,15 +3189,16 @@ form.auswahl > .zuteilung {
   font-weight: 560;
   line-height: 1.2;
 }
-.befehlszeile button[aria-disabled="true"] {
+.befehlszeile [role="toolbar"] button[aria-disabled="true"] {
   color: #7d9aa4;
 }
-.befehlszeile .los {
+.befehlszeile [role="toolbar"] .los {
   background: var(--eigen);
   color: var(--auf-hell);
 }
 @media (hover: hover) {
   .befehlszeile button:hover:not(.los),
+  .kampfgruppen button:hover,
   .armeekarte:hover:not([aria-pressed="true"]),
   .gruppenname:hover:not([aria-pressed="true"]) {
     background: #245266;
@@ -3028,6 +3224,8 @@ form.auswahl > .zuteilung {
 }
 @media (min-width: 900px) {
   .armeeleiste {
+    grid-template-columns: minmax(0, auto);
+    justify-content: center;
     justify-items: center;
   }
   .armeekarten {
@@ -3037,8 +3235,10 @@ form.auswahl > .zuteilung {
     max-width: 100%;
     width: max-content;
   }
+  /* Der Text macht die Leiste nicht breiter als ihre Befehle */
   .befehlszeile p {
-    max-width: 640px;
+    width: 0;
+    min-width: 100%;
   }
   .befehlszeile button {
     min-width: 66px;
@@ -3057,6 +3257,11 @@ form.auswahl > .zuteilung {
 }
 .armeekarte[aria-pressed="true"] .minus {
   color: #b3261e;
+}
+.kurzinfo small {
+  margin-top: 3px;
+  opacity: 0.72;
+  font-size: 0.76rem;
 }
 .kurzinfo {
   position: absolute;
@@ -3162,4 +3367,361 @@ form.auswahl > .zuteilung {
 }
 .weisen small {
   color: var(--tinte2);
+}
+
+/* ---------- Planungsansicht ---------- */
+.planung {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 0;
+  max-height: 46%;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 8px;
+  padding: 6px 12px calc(10px + var(--unten));
+  border-radius: 16px 16px 0 0;
+  background: var(--blatt);
+  box-shadow: var(--schatten);
+}
+.planung.ruht {
+  display: none;
+}
+.planung header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+}
+.planung header h2 {
+  flex: 1;
+  font-size: 1.1rem;
+}
+.schritte {
+  display: flex;
+  border-radius: 11px;
+  background: #0a2532;
+}
+.schritte button {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font-size: 0.9rem;
+  font-weight: 560;
+}
+.schritte button[aria-selected="true"] {
+  background: var(--tinte);
+  color: var(--auf-hell);
+}
+/* Beim Ziehen steht hier, was das Loslassen bewirkt. Es deckt die Tafel zu, damit nichts springt. */
+.zugtext {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  translate: -50% 0;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: var(--tinte);
+  color: var(--auf-hell);
+  font-weight: 560;
+  line-height: 1.3;
+  pointer-events: none;
+}
+.zugtext.fehler {
+  background: #ffd9cf;
+  color: #7a1c0f;
+}
+.planteile {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.planteile section,
+.planteile .mitte,
+.planteile .rechts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+.plangruppen {
+  display: grid;
+  gap: 4px;
+}
+.plangruppen li {
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+}
+.plangruppen li:has([aria-pressed="true"].plangruppe) {
+  background: var(--blatt2);
+}
+.plangruppe {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 9px;
+  padding: 5px 6px 5px 8px;
+  border: 0;
+  background: none;
+  text-align: left;
+  line-height: 1.2;
+}
+.plangruppe .farbfeld {
+  grid-row: 1 / 3;
+}
+.plangruppe strong {
+  font-weight: 620;
+}
+.plangruppe span {
+  grid-column: 2;
+  color: var(--tinte2);
+  font-size: 0.85rem;
+}
+.plangruppe .taste {
+  grid-area: 1 / 3 / 3;
+}
+.plangruppen .weg .plangruppe {
+  opacity: 0.55;
+}
+.nur {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nur button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--linie);
+  font-size: 0.86rem;
+  font-weight: 560;
+}
+.nur button[aria-pressed="true"] {
+  background: var(--tinte);
+  color: var(--auf-hell);
+}
+.werkzeugzeile {
+  display: flex;
+  gap: 8px;
+}
+.planteile .werkzeugzeile section {
+  flex: 1 1 auto;
+}
+.werkzeugzeile [role="toolbar"] {
+  display: flex;
+  gap: 4px;
+}
+.werkzeugzeile button {
+  position: relative;
+  flex: 1 0 58px;
+  min-height: 52px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--blatt2);
+  font-size: 0.8rem;
+  font-weight: 560;
+  line-height: 1.2;
+}
+.werkzeugzeile button[aria-disabled="true"] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--linie);
+  color: #7d9aa4;
+}
+.planung .taste,
+.planenknopf .taste {
+  display: none;
+}
+.planziele {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.planziele button {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0 8px;
+  min-height: 44px;
+  padding: 4px 12px 4px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--blatt2);
+  text-align: left;
+  line-height: 1.2;
+}
+.planziele b {
+  grid-row: 1 / 3;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgb(6 26 38 / 0.45);
+  font-size: 0.82rem;
+}
+.planziele b:has(+ strong:last-child) {
+  grid-row: 1;
+}
+.planziele strong {
+  font-weight: 600;
+}
+.planziele span {
+  grid-column: 2;
+  color: var(--tinte2);
+  font-size: 0.82rem;
+}
+.planziele button[aria-pressed="true"] {
+  background: var(--tinte);
+  color: var(--auf-hell);
+}
+.planziele button[aria-pressed="true"] span {
+  color: #3d5963;
+}
+.planziele button[aria-pressed="true"] b {
+  background: #ffd34d;
+}
+.zieltafel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.zieltafel .wahl button:disabled {
+  color: #7d9aa4;
+}
+.operationszeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+.operationszeile span {
+  color: var(--tinte2);
+  font-size: 0.9rem;
+}
+.operationszeile > :last-child {
+  margin-left: auto;
+}
+.planenknopf {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  position: relative;
+  min-width: 58px;
+  margin: 4px 4px 4px 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--blatt2);
+  font-size: 0.8rem;
+  font-weight: 560;
+  line-height: 1.2;
+}
+@media (hover: hover) {
+  .planenknopf:hover,
+  .werkzeugzeile button:hover:not([aria-disabled="true"]),
+  .plangruppen li:hover,
+  .planziele button:hover:not([aria-pressed="true"]) {
+    background: #245266;
+  }
+}
+@media (max-width: 899px) {
+  .planung[data-schritt="gruppe"] [data-teil]:not([data-teil="gruppe"]),
+  .planung[data-schritt="front"] [data-teil]:not([data-teil="front"]),
+  .planung[data-schritt="ziel"] [data-teil]:not([data-teil="ziel"]),
+  .planung[data-schritt="phase"] [data-teil]:not([data-teil="phase"]),
+  .planung[data-schritt="start"] [data-teil]:not([data-teil="start"]),
+  .planung:is([data-schritt="gruppe"], [data-schritt="phase"]) .mitte,
+  .planung:not([data-schritt="phase"], [data-schritt="start"]) .rechts {
+    display: none;
+  }
+  .planung[data-schritt="start"] .werkzeugzeile {
+    display: none;
+  }
+}
+@media (min-width: 900px) {
+  .planung {
+    inset: auto 16px 16px;
+    max-width: 1240px;
+    margin: 0 auto;
+    max-height: min(44%, 336px);
+    grid-template-rows: auto minmax(0, 1fr);
+    padding: 6px 16px 14px;
+    border-radius: 18px;
+  }
+  .schritte {
+    display: none;
+  }
+  .planteile {
+    grid-template-columns: 290px minmax(0, 1fr) 360px;
+    gap: 20px;
+    overflow: hidden;
+  }
+  .planteile > * {
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--rahmen) transparent;
+  }
+  .werkzeugzeile button {
+    flex: 0 0 72px;
+  }
+  .planteile .werkzeugzeile section {
+    flex: none;
+  }
+  .spiel:has(> .planung) > .ebenenblock:not(.auf) {
+    display: none;
+  }
+  .spiel:has(> .planung) > .ebenenblock.auf {
+    inset: 140px 16px auto auto;
+  }
+  .spiel:has(> .planung) > .zoom {
+    top: calc(84px + var(--oben));
+    bottom: auto;
+  }
+}
+@media (min-width: 900px) and (hover: hover) {
+  .planung .taste,
+  .planenknopf .taste {
+    display: grid;
+    place-items: center;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    background: rgb(6 26 38 / 0.45);
+    font-size: 0.7rem;
+    font-style: normal;
+    font-weight: 600;
+  }
+  .werkzeugzeile .taste,
+  .planenknopf .taste {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+  }
 }

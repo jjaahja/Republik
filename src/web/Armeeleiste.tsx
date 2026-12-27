@@ -1,8 +1,10 @@
 /** Armeen und Armeegruppen am unteren Rand der Karte: wählen, befehlen, sehen, wie es ihnen geht. */
-import { type PointerEvent, useEffect, useMemo, useRef } from "react";
+import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef } from "react";
 import { spiel } from "../../spiel.config.ts";
 import { auftrag } from "./Angriff.tsx";
 import { type Armeekarte, ausschnitt, type Befehl, befehle, gleich, type Kartengruppe, karten, TUN, tasten } from "./armeeleiste.ts";
+import { Befehlszeile } from "./Befehlszeile.tsx";
+import { bisZumZiel, kmText } from "./frontstand.ts";
 import { eigeneFronten, waehleFront } from "./frontlage.ts";
 import { zeichneFuer } from "./Schlachtplan.tsx";
 import type { Steuerung } from "./steuerung.ts";
@@ -26,7 +28,7 @@ function waehle(s: Steuerung, da: readonly number[], ids: number[], dazu: boolea
   } else s.oeffne({ art: "armeen", ids });
 }
 
-function tue(s: Steuerung, b: Befehl) {
+export function tue(s: Steuerung, b: Befehl) {
   const { armeen } = b;
   if (b.grund !== undefined) return welt.hinweis(b.grund, false);
   switch (b.art) {
@@ -67,6 +69,9 @@ export function Armeeleiste({
   befiehlt,
   zu,
   setzeZu,
+  oben,
+  vorn,
+  neben,
 }: {
   s: Steuerung;
   /** Armeen, um die es gerade geht, auch wenn dazu eine Tafel offen ist */
@@ -75,6 +80,12 @@ export function Armeeleiste({
   befiehlt: boolean;
   zu: boolean;
   setzeZu: (x: boolean) => void;
+  /** Leiste für einzelne Brigaden oder ein Gefecht statt der für Armeen */
+  oben?: ReactNode;
+  /** Zähler der Gefechte vor den Armeen */
+  vorn?: ReactNode;
+  /** Gemerkte Kampfgruppen hinter den Armeen */
+  neben?: ReactNode;
 }) {
   const { a, k, seiten } = s;
   // biome-ignore lint/correctness/useExhaustiveDependencies: Die Karten hängen nur an diesen Teilen der Ansicht
@@ -103,9 +114,10 @@ export function Armeeleiste({
     addEventListener("keydown", f);
     return () => removeEventListener("keydown", f);
   }, []);
-  if (!l.length) return null;
+  if (!l.length && !oben) return null;
   const taste = (ids: number[]) => nummern.findIndex((x) => gleich(x, ids)) + 1;
   const allein = wahl.length === 1 ? a.armeen[wahl[0] as number] : undefined;
+  const rest = allein ? bisZumZiel({ k, a, seiten }, wahl[0] as number) : null;
   const karte = l.find(
     (g) =>
       g.id &&
@@ -118,43 +130,27 @@ export function Armeeleiste({
   return (
     <section className={`armeeleiste${zu ? " zu" : ""}`} aria-label="Armeen führen">
       {da.length > 0 && (
-        <div className="befehlszeile">
-          <p>
-            <strong>{karte?.name ?? allein?.name ?? `${wahl.length} Armeen`}</strong>
-            <span>
-              {brigaden(zahl)}
-              {allein && `. ${auftrag(s, allein)}`}
-            </span>
-          </p>
-          <div role="toolbar" aria-label="Befehle">
-            {da.map((b) => (
-              <button
-                key={b.art}
-                type="button"
-                className={b.art === "start" && b.grund === undefined ? "los" : undefined}
-                aria-label={b.name}
-                aria-disabled={b.grund !== undefined}
-                aria-keyshortcuts={b.taste}
-                title={b.grund ?? undefined}
-                onClick={() => tue(s, b)}
-              >
-                <Zeichen n={b.art} />
-                {b.name}
-                <i className="taste">{b.taste}</i>
-              </button>
-            ))}
-          </div>
-        </div>
+        <Befehlszeile
+          titel={karte?.name ?? allein?.name ?? `${wahl.length} Armeen`}
+          text={`${brigaden(zahl)}${allein ? `. ${auftrag(s, allein)}` : ""}${rest ? `, noch ${rest.km || "unter 5"} km` : ""}`}
+          l={da}
+          los="start"
+          tue={(b) => tue(s, b)}
+          zu={() => s.oeffne(null)}
+        />
       )}
+      {oben}
       <div className="armeekarten">
         <button type="button" className="rund klappe" aria-expanded={!zu} aria-label="Armeen zeigen" onClick={() => setzeZu(!zu)}>
           <Zeichen n={zu ? "hoch" : "runter"} />
         </button>
+        {vorn}
         {!zu && (
           <ul>
             {l.map((g) => (
               <Gruppenkarte key={g.id} g={g} wahl={wahl} taste={taste} waehle={(ids, dazu) => waehle(s, wahl, ids, dazu)} />
             ))}
+            {neben}
           </ul>
         )}
       </div>
@@ -226,6 +222,7 @@ function Armee({ x, an, nr, waehle }: { x: Armeekarte; an: boolean; nr: number; 
           `Kampffähigkeit ${p(x.orga).replace("%", " %")}`,
           ...(x.plan >= 0 ? [`Vorbereitung ${p(x.plan).replace("%", " %")}`] : []),
           ...(x.stand >= 0 ? [`${x.gefechte === 1 ? "ein Gefecht" : `${x.gefechte} Gefechte`}, Aussicht ${x.stand} %`] : []),
+          ...(x.km ? [`Front etwa ${Math.abs(x.km)} km ${x.km > 0 ? "vor" : "zurück"}`] : []),
           ...(x.plus ? [`${x.plus} ${x.plus === 1 ? "Ort" : "Orte"} gewonnen`] : []),
           ...(x.minus ? [`${x.minus} ${x.minus === 1 ? "Ort" : "Orte"} verloren`] : []),
         ].join(", ")}
@@ -249,8 +246,7 @@ function Armee({ x, an, nr, waehle }: { x: Armeekarte; an: boolean; nr: number; 
           <Zeichen n={x.tun === "angriff" ? "start" : x.tun === "pause" ? "halt" : x.tun === "plan" ? "ziel" : x.tun} g={15} />
           <span className="ziffern">{x.brigaden}</span>
           {x.schwer && <i className="schwerpunkt-zeichen" />}
-          {x.plus > 0 && <b className="plus ziffern">+{x.plus}</b>}
-          {x.minus > 0 && <b className="minus ziffern">−{x.minus}</b>}
+          {x.km !== 0 && <b className={`${x.km > 0 ? "plus" : "minus"} ziffern`}>{kmText(x.km)}</b>}
           <Standpunkt stand={x.stand} />
         </span>
         <span className="staerke">
@@ -266,7 +262,7 @@ function Armee({ x, an, nr, waehle }: { x: Armeekarte; an: boolean; nr: number; 
   );
 }
 /** Wie auf der Karte: grüner, gelber oder roter Punkt mit der Aussicht */
-const Standpunkt = ({ stand }: { stand: number }) =>
+export const Standpunkt = ({ stand }: { stand: number }) =>
   stand < 0 ? null : (
     <b className={`standpunkt ziffern ${lageVon(stand)}`} aria-hidden="true">
       {stand}
