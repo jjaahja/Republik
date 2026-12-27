@@ -8,15 +8,21 @@ import { seitenVon } from "../../src/web/lage.ts";
 import {
   type Griff,
   griffeVon,
+  frueher,
   gruppeFuer,
+  inPhase,
   mitNummer,
+  mitUmgang,
   mitStaenden,
+  nachher,
   offeneOrte,
+  ohneZiel,
   planbefehle,
   plangruppen,
   staendeVon,
   umkehr,
   ziehe,
+  zielliste,
 } from "../../src/web/planung.ts";
 import { front, haupt, karte, nachbarn, R, sim, tu, U } from "./hilfe.ts";
 
@@ -273,5 +279,47 @@ describe("Rückgängig", () => {
   it("Was nicht zum Plan gehört, bleibt außen vor", () => {
     const { z, r, x } = lage();
     expect(umkehr(bild(z, r), { typ: "angriff.start", armeen: [x.id], in: 0 })).toBeNull();
+  });
+});
+
+describe("Zielliste", () => {
+  it("fasst gleiche Ziele zusammen und ändert Vorgabe, Reihenfolge und Bestand", () => {
+    const { z, r, id } = front();
+    const [x, y, w] = depots(z, haupt("UKR")) as [number, number, number];
+    tu(z, r, { typ: "plan.setzen", armeen: [id[0], id[1]], ziele: [x, y] });
+    tu(z, r, { typ: "plan.setzen", armeen: [id[1]], ziele: [x, y, w] });
+    const l = () => zielliste(bild(z, r), [id[0], id[1]]);
+    expect(l().map((t) => [t.zelle, t.armeen.length])).toEqual([
+      [x, 2],
+      [y, 2],
+      [w, 1],
+    ]);
+    for (const b of mitUmgang(bild(z, r), l()[0] as never, UMGEHEN)) tu(z, r, b);
+    expect(l()[0]?.umgang).toBe(UMGEHEN);
+    for (const b of frueher(bild(z, r), l()[1] as never)) tu(z, r, b);
+    expect(l().map((t) => t.zelle)).toEqual([y, x, w]);
+    // Bei der Armee, für die der Ort jetzt das letzte Ziel ist, geht Umgehen nicht mehr
+    expect(z.armeen.find((a) => a.id === id[0])?.umgang[x] ?? 0).toBe(0);
+    for (const b of ohneZiel(bild(z, r), l()[0] as never)) tu(z, r, b);
+    expect(l().map((t) => t.zelle)).toEqual([x, w]);
+  });
+  it("Wer allein ist, kann keine zweite Phase aufmachen", () => {
+    const { z, r, id } = front();
+    const [x] = depots(z, haupt("UKR")) as [number];
+    tu(z, r, { typ: "plan.setzen", armeen: [id[0]], ziele: [x] });
+    expect(inPhase(bild(z, r), R, [id[0]], 1)).toMatch(/zuerst einer anderen Gruppe/);
+    expect(inPhase(bild(z, r), R, [id[0]], -1)).toMatch(/in keiner Phase/);
+    const neu = inPhase(bild(z, r), R, [id[1]], 1);
+    expect(neu).toMatchObject({ typ: "operation.neu", phasen: [[id[0]], [id[1]]] });
+  });
+  it("Das gewählte Ziel bleibt nach dem Ziehen gewählt", () => {
+    const { z, r, id } = front();
+    const [x, y] = depots(z, haupt("UKR")) as [number, number];
+    tu(z, r, { typ: "plan.setzen", armeen: [id[0]], ziele: [x] });
+    const s = bild(z, r);
+    const griff = griffeVon(s, [id[0]]).find((g) => g.art === "ziel") as Griff;
+    const zug = ziehe(s, griff, y, suche);
+    expect(nachher(zug, x)).toBe(y);
+    expect(nachher(zug, y)).toBeUndefined();
   });
 });

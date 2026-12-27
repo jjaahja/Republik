@@ -149,6 +149,8 @@ export interface Tipp {
   alt: boolean;
   /** Nummer des Griffs, der getroffen ist */
   griff: number | null;
+  /** Auf der rechten Hälfte der Karte */
+  rechts: boolean;
   /** Mit der Maus gezeigt. Finger und Tastatur haben vorher keine Vorschau gesehen. */
   zeiger: boolean;
 }
@@ -1001,6 +1003,7 @@ export class Globus {
       dazu,
       alt: e.altKey,
       zeiger: e.pointerType === "mouse",
+      rechts: x > this.b / 2,
       griff: this.griffBei(x, y, e.pointerType !== "mouse")?.nr ?? null,
     };
   }
@@ -1559,7 +1562,7 @@ export class Globus {
     this.setzeSchilder(this.einsatzschilder(), voll);
   }
   private einsatzschilder = () =>
-    this.plan.zeichen.map((f) => ({ p: f.p, text: f.e.text, farbe: f.e.farbe, wahl: f.e.gewaehlt, frei: f.e.ziel }));
+    this.plan.zeichen.map((f) => ({ p: f.p, text: f.e.text, farbe: f.e.farbe, wahl: f.e.gewaehlt, frei: f.e.ziel || !!f.e.neben }));
   /** Namen der Armeen an ihrem Streifen und der Stand ihrer Linien, wo neben Truppen und Gefechten Platz ist */
   private beschildere() {
     const voll: Rechteck[] = [
@@ -1567,6 +1570,10 @@ export class Globus {
       ...this.gefechteDa.map(
         ({ g, x, y }) => [x - radius(g), y - radius(g), x + radius(g), y + radius(g)] as [number, number, number, number],
       ),
+      ...this.plan.griffe.flatMap(({ p }): Rechteck[] => {
+        const o = this.aufBild(p);
+        return o ? [[o.x - 14, o.y - 14, o.x + 14, o.y + 14]] : [];
+      }),
     ];
     const schilder = [
       ...this.einsatzschilder(),

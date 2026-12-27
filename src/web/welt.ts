@@ -202,7 +202,14 @@ class Welt {
       else this.hinweis("Keine Verbindung. Wird gesendet, sobald sie wieder da ist.", false);
     });
   }
+  /** Solange jemand an einer Variante arbeitet, gehen Befehle an sie statt an den Server */
+  umleitung: ((aktion: Aktion) => Promise<{ ok: boolean; text: string | null }>) | null = null;
   async tu(aktion: Aktion, erfolg?: string) {
+    if (this.umleitung) {
+      const r = await this.umleitung(aktion);
+      if (r.text) this.hinweis(r.text, r.ok);
+      return r;
+    }
     const vorher = this.lage.a;
     const r = await this.schicke({ t: "aktion", aktion });
     if (r.ok && vorher) for (const f of this.zeugen) f(aktion, vorher);

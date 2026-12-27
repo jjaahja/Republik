@@ -630,11 +630,11 @@ function Einsatzliste({ s, id, o, nr }: { s: Steuerung; id: number; o: Operation
 // ---------- Zeitleiste ----------
 
 const FANG = 6;
-export function Leiste({ s, id, o }: { s: Steuerung; id: number; o: Operationssicht }) {
+export function Leiste({ s, id, o, farbe }: { s: Steuerung; id: number; o: Operationssicht; farbe?: (armee: number) => string }) {
   const { a, k, seiten } = s;
   const [neu, setzeNeu] = useState<Verschiebung | null>(null);
   const alle = o.phasen.flatMap((p) => p.armeen);
-  const ziele = alle.map((n) => (a.armeen[n] ? zieleVon(a.armeen[n]).join() : "")).join("|");
+  const ziele = alle.map((n) => (a.armeen[n] ? zieleVon(a.armeen[n]).join() + JSON.stringify(a.armeen[n].umgang) : "")).join("|");
   const arten = alle.map((n) => `${a.armeen[n]?.art}${a.armeen[n]?.haltung}`).join();
   // Die Schätzung ist teuer und ändert sich langsam: einmal am Tag und bei jedem neuen Plan
   // biome-ignore lint/correctness/useExhaustiveDependencies: siehe oben
@@ -765,7 +765,10 @@ export function Leiste({ s, id, o }: { s: Steuerung; id: number; o: Operationssi
                   return (
                     <div key={y.armee} className="zeitzeile">
                       <p>
-                        <i style={{ background: fremd ? PARTNERFARBE : farbeVonArmee(a, y.armee) }} aria-hidden="true" />
+                        <i
+                          style={{ background: fremd ? PARTNERFARBE : (farbe?.(y.armee) ?? farbeVonArmee(a, y.armee)) }}
+                          aria-hidden="true"
+                        />
                         <button
                           type="button"
                           className="textknopf"

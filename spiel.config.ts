@@ -425,9 +425,23 @@ export const spiel = {
     meldenStunden: 240, //              so lange zeigt die Karte versenkte Schiffe, erlaubt 0 bis 5000 [sofort]
   },
 
+  /** „Wo lohnt es sich?“ in der Planungsansicht: wo die Oberfläche einen Angriff vorschlägt. Auf das Spiel selbst wirkt nichts davon. */
+  lohnt: {
+    stueckZellen: 4, //                 so viele Frontzellen bekommen gemeinsam eine Zahl, erlaubt 1 bis 20 [sofort]
+    tiefeZellen: 2, //                  so tief ist der Einbruch, für den sie gilt, eine Zelle sind rund 45 km, erlaubt 1 bis 6 [sofort]
+    weitKm: 350, //                     weiter weg sucht die Oberfläche keine Ziele, erlaubt 50 bis 2000 [sofort]
+    geprueft: 14, //                    so viele Orte rechnet sie durch, erlaubt 1 bis 50 [sofort]
+    gezeigt: 5, //                      so viele zeigt sie, erlaubt 1 bis 20 [sofort]
+    knotenAb: 4, //                     Bahnlinien, die sich an einem Bahnknoten treffen, erlaubt 2 bis 6 [sofort]
+    grossstadtAb: 500_000, //           Einwohner, erlaubt 10000 bis 20000000 [sofort]
+    /** Gewicht je Grund für die Reihenfolge, erlaubt 0 bis 20 [sofort] */
+    gewichte: { hauptstadt: 4, grossstadt: 3, depot: 2, bahnknoten: 1, hafen: 1.5, kessel: 3 },
+  },
+
   /** Einschätzung vor einem Angriff: Wahrscheinlichkeit, dass das Ziel in dieser Zeit fällt */
   aussicht: {
     tage: 30, //                        erlaubt 5 bis 365 [sofort]
+    nahKm: 400, //                      Brigaden, die weiter vom Standort ihrer Armee weg sind, zählen nicht, sie marschieren noch, erlaubt 50 bis 5000 [sofort]
     /** Gewichte der logistischen Rechnung, geeicht mit scripts/aussicht.ts. Nach Änderungen am Kampf neu eichen, erlaubt -20 bis 20 [sofort] */
     gewichte: {
       grund: -1.67,

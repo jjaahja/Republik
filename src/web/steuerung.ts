@@ -67,7 +67,19 @@ export interface Planungstafel {
   aus?: number[];
   /** Angetipptes Ziel */
   ziel?: number;
+  /** Zeigt, wo sich ein Angriff lohnt */
+  lohnt?: boolean;
+  /** Gilt der Variante statt dem Plan */
+  variante?: boolean;
 }
+/** Zu einer anderen Gruppe wechseln: Sie wird sichtbar, die Art der Ansicht bleibt */
+export const andereGruppe = ({ variante, lohnt, aus = [] }: Planungstafel, gruppe: number): Planungstafel => ({
+  art: "planung",
+  gruppe,
+  aus: aus.filter((x) => x !== gruppe),
+  ...(variante ? { variante } : {}),
+  ...(lohnt ? { lohnt } : {}),
+});
 export interface Einsatztafel {
   art: "einsatz";
   operation: number;

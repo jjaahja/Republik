@@ -86,6 +86,12 @@ describe("Einführung", () => {
       while (angekommen(blick()) < c.vornAb && tage++ < 10) for (let t = 0; t < 24; t++) sim.tick(z);
       expect(tage).toBeLessThan(5);
       pruefe();
+      // Auch wer gerade in der Planungsansicht steht, bekommt einen Knopf gezeigt, den es dort gibt
+      const inPlanung = (n: number) => SCHRITTE[n]?.hinweis(blick({ tafel: { art: "planung", gruppe: 0 } })).knoepfe ?? [];
+      expect(inPlanung(2).some((x) => x.test("Linie"))).toBe(true);
+      expect(inPlanung(3).some((x) => x.test("Start"))).toBe(true);
+      expect(inPlanung(3).some((x) => x.test("Planung schließen"))).toBe(true);
+      expect(SCHRITTE[2]?.hinweis(blick()).knoepfe.some((x) => x.test("Linie"))).toBe(false);
       // Eine Linie zwei Zellen tief im Land des Gegners
       const da = new Set(linie);
       let rand = [...linie];

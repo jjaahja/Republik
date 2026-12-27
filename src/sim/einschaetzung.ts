@@ -24,6 +24,8 @@ interface Annahme {
   art: number;
   linie?: readonly number[];
   umgeht?: boolean;
+  /** Nur Brigaden in so vielen Kilometern um den Standort zählen */
+  nahKm?: number;
 }
 /** Einzelnes Ziel, fertig vorbereitet. Leer, wenn kein Landweg hinführt. */
 export const aussichtFuer = (l: Lage, a: Armee, ziel: number, feind: ReadonlyMap<number, number>) =>
@@ -43,13 +45,15 @@ export function aussichtPlan(l: Lage, a: Armee): Aussicht | undefined {
     const erstes = ziele[0];
     if (erstes === undefined) return undefined;
     const streifen = ring.length ? ring : (a.linien[erstes] ?? []);
+    const nahKm = l.r.c.aussicht.nahKm;
     return ohneZellen(l.gebiet(a.staat, "angriff"), zu, () =>
-      aussichtAuf(l, a, streifen.length ? [erstes] : ziele, gemeldet(l, a.staat), { ...a, linie: streifen, umgeht: umgeht(a) }),
+      aussichtAuf(l, a, streifen.length ? [erstes] : ziele, gemeldet(l, a.staat), { ...a, linie: streifen, umgeht: umgeht(a), nahKm }),
     );
   }
   const linie = a.linien[a.ziel];
   return aussichtAuf(l, a, linie ? [a.ziel] : [a.ziel, ...a.etappen], gemeldet(l, a.staat), {
     ...a,
+    nahKm: l.r.c.aussicht.nahKm,
     ...(linie ? { linie } : { linie: [] }),
   });
 }
@@ -72,7 +76,7 @@ function aussichtAuf(
 ): Aussicht | undefined {
   const { c, k, netz } = l.r;
   const ziel = ziele[0] as number;
-  const br = truppe(l, a);
+  const br = truppe(l, a).filter((b) => netz.km(b.ort, a.anker) < (annahme.nahKm ?? Infinity));
   if (!br.length) return undefined;
   const km = (x: number, y: number) => netz.km(x, y);
   const weg = angriffsweg(l, a, ziel);

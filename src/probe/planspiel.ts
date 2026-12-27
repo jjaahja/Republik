@@ -3,6 +3,7 @@
  * aus den Meldungen der Aufklärung, was unbekannt ist, nimmt jeder Lauf anders an. Schlechte Aufklärung ergibt deshalb breite Spannen.
  */
 import type { SpielConfig } from "../../spiel.config.ts";
+import type { Aktion } from "../shared/aktionen.ts";
 import { offen, P_BEFEHL, P_STUNDEN } from "../shared/operationen.ts";
 import type { Ansicht, Sim, Zustand } from "../sim/index.ts";
 import { sichtfeld } from "../sim/aufklaerung.ts";
@@ -277,10 +278,20 @@ function partner(z: Zustand, a: Ansicht, km: (x: number, y: number) => number) {
   }
 }
 
-/** Eine Operation einmal durchspielen. Gibt nach jedem Spieltag die Kontrolle zurück, damit die Oberfläche nicht stehen bleibt. */
-export function* spieleDurch(sim: Sim, c: SpielConfig, a: Ansicht, operation: number, nr: number): Generator<void, Lauf> {
+/** Eine Operation einmal durchspielen, vorher auf Wunsch noch Befehle ausführen. Gibt nach jedem Spieltag die Kontrolle zurück, damit die Oberfläche nicht stehen bleibt. */
+export function* spieleDurch(
+  sim: Sim,
+  c: SpielConfig,
+  a: Ansicht,
+  nummer: number,
+  nr: number,
+  aktionen: readonly Aktion[] = [],
+): Generator<void, Lauf> {
   const { tage } = c.planspiel;
   const z = baueNach(sim, c, a, nr + 1);
+  for (const x of aktionen) sim.applyAction(z, a.ich.id, x);
+  // Ohne eigene Nummer gilt die Operation, die eben mit den Befehlen entstand
+  const operation = nummer || (z.operationen.at(-1)?.id ?? 0);
   const ich = sim.rahmen.nr.get(a.ich.staat ?? "") ?? -1;
   const wir = new Set([ich]);
   for (const w of z.kriege) for (const x of [w.a, w.b]) if (x.includes(ich)) for (const s of x) wir.add(s);

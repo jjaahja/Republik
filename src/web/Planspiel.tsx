@@ -34,6 +34,21 @@ const tage = ([von, bis]: readonly [number, number]) => {
   return x === y ? `am ${x}. Tag` : `nach ${x} bis ${y} Tagen`;
 };
 
+const dauer = (x: readonly [number, number] | null | undefined) => {
+  if (!x) return "nie am Ziel";
+  const [von, bis] = [Math.max(1, Math.ceil(x[0])), Math.max(1, Math.ceil(x[1]))];
+  return `${spanne([von, bis])} ${bis === 1 ? "Tag" : "Tage"}`;
+};
+/** Auf einen Ortsnamen je Zelle greift die Zusammenfassung sehr oft zu */
+export function ortsnamen(k: Steuerung["k"]) {
+  const m = new Map<number, string>();
+  return (z: number) => {
+    const da = m.get(z) ?? wo(k, z);
+    m.set(z, da);
+    return da;
+  };
+}
+
 export function PlanspielTeil({ s, id, o }: { s: Steuerung; id: number; o: Operationssicht }) {
   const { k, a } = s;
   const { fassungen, karte } = usePlanspiel();
@@ -53,14 +68,7 @@ export function PlanspielTeil({ s, id, o }: { s: Steuerung; id: number; o: Opera
     () => JSON.stringify(planbild(k, o, { armeen, partner, linien, fuehrung, gruppen })),
     [k, o, armeen, partner, linien, fuehrung, gruppen],
   );
-  const ort = useMemo(() => {
-    const m = new Map<number, string>();
-    return (z: number) => {
-      const da = m.get(z) ?? wo(k, z);
-      m.set(z, da);
-      return da;
-    };
-  }, [k]);
+  const ort = useMemo(() => ortsnamen(k), [k]);
   const bild = useMemo(() => (neu?.laeufe.length ? fasse(neu.laeufe, p.tage, ort) : null), [neu, ort]);
   const vorher = useMemo(() => (alt?.laeufe.length ? fasse(alt.laeufe, p.tage, ort) : null), [alt, ort]);
   const kann = o.phasen[0]?.armeen.some((n) => {
@@ -118,7 +126,13 @@ export function PlanspielTeil({ s, id, o }: { s: Steuerung; id: number; o: Opera
 }
 
 /** Tag und Fassung, die auf der Karte liegen */
-function Regler({ id, karte, zwei }: { id: number; karte: ReturnType<typeof usePlanspiel>["karte"]; zwei: boolean }) {
+export function Regler(q: {
+  id: number;
+  karte: ReturnType<typeof usePlanspiel>["karte"];
+  zwei: boolean;
+  namen?: readonly [string, string];
+}) {
+  const { id, karte, zwei, namen = ["Neue Fassung", "Vorige Fassung"] } = q;
   const da = karte?.operation === id ? karte : { operation: id, tag: Math.min(7, p.tage), fassung: 0 };
   return (
     <div className="tagregler">
@@ -151,8 +165,8 @@ function Regler({ id, karte, zwei }: { id: number; karte: ReturnType<typeof useP
           name="Fassung auf der Karte"
           wert={da.fassung}
           werte={[
-            [0, "Neue Fassung"],
-            [1, "Vorige Fassung"],
+            [0, namen[0]],
+            [1, namen[1]],
           ]}
           setze={(fassung) => zeigeAufKarte({ ...da, fassung })}
         />
@@ -174,15 +188,17 @@ function Stufen({ name, ab }: { name: string; ab: number }) {
   );
 }
 
-function Ergebnis(q: {
+export function Ergebnis(q: {
   s: Steuerung;
-  o: Operationssicht;
+  o: Pick<Operationssicht, "phasen">;
+  /** Überschriften für neu, vorher und die Liste der Unterschiede */
+  namen?: readonly [string, string, string];
   neu: Fassung;
   bild: Zusammenfassung;
   alt: Fassung | undefined;
   vorher: Zusammenfassung | null;
 }) {
-  const { s, o, neu, bild, alt, vorher } = q;
+  const { s, o, neu, bild, alt, vorher, namen = ["Neu", "Vorher", "Was du geändert hast"] } = q;
   const gelaende = (b: Zusammenfassung) => spanne(b.gelaende);
   const verluste = (b: Zusammenfassung) => spanne([rund(b.verluste[0]), rund(b.verluste[1])]);
   const gelingt = (b: Zusammenfassung, i: number) => {
@@ -198,8 +214,8 @@ function Ergebnis(q: {
         <thead>
           <tr>
             <th scope="col">Nach {p.tage} Tagen</th>
-            <th scope="col">{vorher ? "Neu" : "Ergebnis"}</th>
-            {vorher && <th scope="col">Vorher</th>}
+            <th scope="col">{vorher ? namen[0] : "Ergebnis"}</th>
+            {vorher && <th scope="col">{namen[1]}</th>}
           </tr>
         </thead>
         <tbody>
@@ -211,13 +227,20 @@ function Ergebnis(q: {
                 <td className="ziffern">{gelingt(bild, i)}</td>
                 {vorher && <td className="ziffern">{gelingt(vorher, i)}</td>}
               </tr>
-              {(x.tage || x.stecktVor) && (
+              {vorher && (x.tage || vorher.phasen[i]?.tage) && (
+                <tr>
+                  <th scope="row">Dauer, wenn es gelingt</th>
+                  <td className="ziffern">{dauer(x.tage)}</td>
+                  <td className="ziffern">{dauer(vorher.phasen[i]?.tage)}</td>
+                </tr>
+              )}
+              {((x.tage && !vorher) || x.stecktVor) && (
                 <tr className="dazu">
                   <td colSpan={vorher ? 3 : 2}>
-                    {x.tage && `Wenn es gelingt, ${tage(x.tage)}. `}
+                    {x.tage && !vorher && `Wenn es gelingt, ${tage(x.tage)}. `}
                     {x.stecktVor && (
                       <>
-                        Am häufigsten fehlt{" "}
+                        Am häufigsten fehlt{vorher ? ` in „${namen[0]}“` : ""}{" "}
                         <button type="button" className="ort" onClick={() => s.zeige((x.stecktVor as [number, number])[0], 0.1)}>
                           {wo(s.k, x.stecktVor[0])}
                         </button>
@@ -243,7 +266,7 @@ function Ergebnis(q: {
       </table>
       {anders.length > 0 && (
         <>
-          <h4>Was du geändert hast</h4>
+          <h4>{namen[2]}</h4>
           <ul className="aenderungen">
             {anders.map((x) => (
               <li key={x}>{x}</li>

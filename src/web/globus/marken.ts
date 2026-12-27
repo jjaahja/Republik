@@ -559,7 +559,7 @@ export function zeichnePfeil(s: CanvasRenderingContext2D, a: { x: number; y: num
         : "rgb(196 235 255 / 0.5)";
   s.fill(form);
   if (eigen) {
-    s.globalAlpha = f.los ? 0.75 : 0.35;
+    s.globalAlpha = f.los ? 0.8 : 0.5;
     s.fillStyle = farbe;
     s.fill(form);
     s.globalAlpha = 1;

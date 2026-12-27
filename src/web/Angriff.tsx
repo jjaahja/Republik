@@ -3,12 +3,14 @@ import { useMemo, useState } from "react";
 import { spiel } from "../../spiel.config.ts";
 import { GELAENDE, KEINE_SEE } from "../shared/karte.ts";
 import { phaseVon } from "../shared/operationen.ts";
+import { UMGANG } from "../shared/umgang.ts";
 import type { ArmeeSicht } from "../sim/index.ts";
 import { armeeWerte, besitzVon, FEIND, FREUND, ICH, kmZwischen, lohnendeZiele, nameVon, wo, zielbild, zieleVon } from "./lage.ts";
 import { zahl } from "./format.ts";
 import { etappenVon, laengeVon } from "./frontlage.ts";
 import { fahrzeit, landeziele, landungsbild, seename, seeText } from "./seelage.ts";
 import { Aussichtsbild, spanne, useAussicht, Vorgaben, Zangenplan } from "./Operation.tsx";
+import { gruppeFuer } from "./planung.ts";
 import type { Steuerung } from "./steuerung.ts";
 import { Auswahlfeld, Balken, Knopf, Kopf, Schalter, Wahl, Zaehler, Zeichen } from "./teile.tsx";
 import { AUSGEWOGEN, BREIT, DURCHBRUCH, FESSELN, hatPlan, LANDUNG, landet } from "./plan.ts";
@@ -312,6 +314,7 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
                 <button type="button" className="textknopf" onClick={() => s.zeige(z)}>
                   <strong>{streifen.has(z) ? `Linie bei ${wo(k, z)}` : wo(k, z)}</strong>
                   <span>
+                    {erste.umgang[z] ? `${UMGANG[erste.umgang[z]]?.name.toLowerCase()}, ` : ""}
                     {streifen.has(z) &&
                       `${zahl(Math.round(laengeVon(k, streifen.get(z)?.linie ?? []) / 10) * 10)} km breit, ${Math.round((streifen.get(z)?.genommen ?? 0) * 100)} % genommen, `}
                     {vonSee && !i ? `Landung ab ${wo(k, erste.anker)}, ` : ""}
@@ -351,6 +354,7 @@ function Entwurf({ s, l, alle }: { s: Steuerung; l: readonly Paar[]; alle: reado
             linie={streifen.get(ziele[0] as number)?.linie}
           />
         )}
+        {!vonSee && <Knopf tu={() => s.oeffne({ art: "planung", gruppe: gruppeFuer(a, ids) })}>Auf der Karte planen</Knopf>}
         {!voll && (
           <>
             <Knopf art={ziele.length || !einig ? "neben" : "haupt"} tu={() => s.frage({ art: "ziel", armeen: ids, vorschau: null })}>

@@ -8,6 +8,17 @@ import { amFeind, besitzFeld, FEIND, ICH, netzVon } from "./lage.ts";
 import type { Karte } from "../shared/karte.ts";
 import { gesperrt, umgeht, wegpunkte } from "../shared/umgang.ts";
 
+/** Einsatzfähige Brigaden dieser Armeen, die nah genug am Standort ihrer Armee sind. Wer noch weit weg marschiert, hilft in den nächsten Wochen kaum. */
+function vorOrt({ k, a }: { k: Karte; a: Ansicht }, armeen: readonly number[]) {
+  const n = netzVon(k);
+  const anker = new Map(armeen.flatMap((i) => (a.armeen[i] ? [[i, a.armeen[i].anker] as const] : [])));
+  return Object.values(a.truppen).filter((t) => {
+    const da = anker.get(t[T.armee] as number);
+    return da !== undefined && t[T.lage] !== 2 && !t[T.bereit] && n.km(t[T.ort] as number, da) < spiel.aussicht.nahKm;
+  });
+}
+/** Noch keine Brigade dieser Armeen ist dort, wo sie kämpfen soll */
+export const unterwegs = (s: { k: Karte; a: Ansicht }, armeen: readonly number[]) => !vorOrt(s, armeen).length;
 /** Für eine gezeichnete Linie gehört `linie` dazu, dann zählt nur die erste Etappe. Ziele der Reihe nach: Das Ergebnis gilt für das letzte und schließt alle davor ein. Leer, wenn kein Landweg hinführt. `umgang` gilt statt der Vorgaben im Plan der ersten Armee. */
 export function aussichtVon(
   s: { k: Karte; a: Ansicht; seiten: Uint8Array },
@@ -19,10 +30,9 @@ export function aussichtVon(
   const { k, a, seiten } = s;
   const x = a.armeen[armeen[0] as number];
   if (!x || !ziele.length) return null;
-  const ids = new Set(armeen);
-  const br = Object.values(a.truppen).filter((t) => ids.has(t[T.armee] as number) && t[T.lage] !== 2 && !t[T.bereit]);
-  if (!br.length) return null;
   const n = netzVon(k);
+  const br = vorOrt(s, armeen);
+  if (!br.length) return null;
   const besitz = besitzFeld(k, a);
   const wem = besitz[ziele.at(-1) as number] as number;
   const feindlich = (i: number) => seiten[besitz[i] as number] === FEIND || besitz[i] === wem;

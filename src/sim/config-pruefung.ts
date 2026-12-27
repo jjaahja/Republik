@@ -185,8 +185,26 @@ const schema = v.strictObject({
     kipptGrund: z(0, 5),
     schwelle: l(15, z(0.01, 10)),
   }),
+  lohnt: v.strictObject({
+    stueckZellen: g(1, 20),
+    tiefeZellen: g(1, 6),
+    weitKm: g(50, 2000),
+    geprueft: g(1, 50),
+    gezeigt: g(1, 20),
+    knotenAb: g(2, 6),
+    grossstadtAb: g(10_000, 20_000_000),
+    gewichte: v.strictObject({
+      hauptstadt: z(0, 20),
+      grossstadt: z(0, 20),
+      depot: z(0, 20),
+      bahnknoten: z(0, 20),
+      hafen: z(0, 20),
+      kessel: z(0, 20),
+    }),
+  }),
   aussicht: v.strictObject({
     tage: g(5, 365),
+    nahKm: z(50, 5000),
     gewichte: v.strictObject({
       grund: z(-20, 20),
       tor: z(-20, 20),

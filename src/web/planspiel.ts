@@ -4,6 +4,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { spiel } from "../../spiel.config.ts";
+import type { Aktion } from "../shared/aktionen.ts";
 import type { Karte } from "../shared/karte.ts";
 import { NEHMEN, UMGANG } from "../shared/umgang.ts";
 import { ENDE, geltend, type Vorgabe } from "../shared/vorgaben.ts";
@@ -26,7 +27,10 @@ export interface Lauf {
 export interface Auftrag {
   k: Karte;
   a: Ansicht;
+  /** 0: die Operation, die mit `aktionen` entsteht */
   operation: number;
+  /** Befehle, die vor dem ersten Spieltag ausgeführt werden */
+  aktionen?: Aktion[];
   laeufe: number[];
 }
 /** Stand eines Plans, um zwei Fassungen zu vergleichen */
@@ -86,7 +90,7 @@ export const zeigeAufKarte = (karte: Ablage["karte"]) => setze({ karte });
 
 const einheit = (a: Pick<Ansicht, "armeen" | "partner">, n: number): ArmeeSicht | Partnersicht | undefined => a.armeen[n] ?? a.partner[n];
 export type Planlage = Pick<Ansicht, "armeen" | "partner" | "linien" | "fuehrung" | "gruppen">;
-export function planbild(k: Karte, o: Operationssicht, a: Planlage): Planbild {
+export function planbild(k: Karte, o: Pick<Operationssicht, "phasen">, a: Planlage): Planbild {
   const armeen: Planbild["armeen"] = {};
   const einsaetze: Planbild["einsaetze"] = {};
   o.phasen.forEach((p, phase) => {
@@ -134,49 +138,94 @@ export function spieleDurch(k: Karte, a: Ansicht, operation: number) {
   if (!o) return;
   const plan = planbild(k, o, a);
   const fuer = JSON.stringify(plan);
-  let f: Fassung = { fuer, stunde: a.zeit.stunde, plan, laeufe: [], fehler: false, fertig: false };
   // Derselbe Plan noch einmal ersetzt seine alte Fassung, ein geänderter tritt daneben
   const andere = (ablage.fassungen[operation] ?? []).filter((x) => x.fuer !== fuer && x.laeufe.length);
-  const neu = (x: Partial<Fassung>) => {
-    f = { ...f, ...x };
-    setze({ fassungen: { ...ablage.fassungen, [operation]: [f, ...andere].slice(0, 2) } });
-  };
-  neu({});
   setze({ karte: { operation, tag: Math.min(7, spiel.planspiel.tage), fassung: 0 } });
+  starte({ k, a, operation }, plan, (f) => {
+    if (f) setze({ fassungen: { ...ablage.fassungen, [operation]: [f, ...andere].slice(0, 2) } });
+    else setze({ fassungen: { ...ablage.fassungen, [operation]: andere }, karte: null });
+  });
+}
+/** Unter dieser Nummer liegen Variante und Plan nebeneinander, in dieser Reihenfolge */
+export const VERGLEICH = -1;
+/** Was sich vergleichen lässt: die Ansicht mit dem Plan darin und die Befehle, die dorthin führen */
+export interface Seite {
+  bild: Planlage;
+  operation: Pick<Operationssicht, "phasen">;
+  aktionen: Aktion[];
+}
+/** Spielt Plan und Variante nacheinander durch, mit denselben Annahmen über den Gegner */
+export function vergleiche(k: Karte, a: Ansicht, nummer: number, variante: Seite, plan: Seite) {
+  brichAb();
+  const leer = (s: Seite): Fassung => {
+    const bild = planbild(k, s.operation, s.bild);
+    return { fuer: JSON.stringify(bild), stunde: a.zeit.stunde, plan: bild, laeufe: [], fehler: false, fertig: false };
+  };
+  let l = [leer(variante), leer(plan)] as [Fassung, Fassung];
+  setze({
+    fassungen: { ...ablage.fassungen, [VERGLEICH]: l },
+    karte: { operation: VERGLEICH, tag: Math.min(7, spiel.planspiel.tage), fassung: 0 },
+  });
+  const nimm = (i: 0 | 1, s: Seite, danach?: () => void) =>
+    starte(
+      { k, a, operation: nummer, aktionen: s.aktionen },
+      l[i].plan,
+      (f) => {
+        if (!f) return vergissVergleich();
+        l = i ? [l[0], f] : [f, l[1]];
+        setze({ fassungen: { ...ablage.fassungen, [VERGLEICH]: l } });
+      },
+      danach,
+    );
+  nimm(1, plan, () => nimm(0, variante));
+}
+export function vergissVergleich() {
+  const { [VERGLEICH]: _, ...fassungen } = ablage.fassungen;
+  setze({ fassungen, karte: ablage.karte?.operation === VERGLEICH ? null : ablage.karte });
+}
+/** Rechnet alle Läufe eines Auftrags. `neu` bekommt jeden Zwischenstand, null heißt: abgebrochen, bevor es ein Ergebnis gab. */
+function starte(auftrag: Omit<Auftrag, "laeufe">, plan: Planbild, neu: (f: Fassung | null) => void, danach?: () => void) {
+  let f: Fassung = { fuer: JSON.stringify(plan), stunde: auftrag.a.zeit.stunde, plan, laeufe: [], fehler: false, fertig: false };
+  const melde = (x: Partial<Fassung>) => {
+    f = { ...f, ...x };
+    neu(f);
+  };
+  melde({});
   const alle = Array.from({ length: spiel.planspiel.laeufe }, (_, i) => i);
   const kerne = navigator.hardwareConcurrency || 2;
   const zahl = Math.min(4, Math.max(1, Math.floor(kerne / 2)));
   const werker: Worker[] = [];
   let aus = false;
-  const weg = () => {
+  lauft = () => {
     aus = true;
     for (const w of werker) w.terminate();
     if (f.fertig) return;
-    if (f.laeufe.length) neu({ fertig: true });
-    else setze({ fassungen: { ...ablage.fassungen, [operation]: andere }, karte: null });
+    if (f.laeufe.length) melde({ fertig: true });
+    else neu(null);
   };
-  lauft = weg;
   const da = (l: Lauf) => {
     if (aus) return;
     const laeufe = [...f.laeufe, l];
-    neu({ laeufe, fertig: laeufe.length >= alle.length });
-    if (f.fertig) brichAb();
+    melde({ laeufe, fertig: laeufe.length >= alle.length });
+    if (!f.fertig) return;
+    brichAb();
+    danach?.();
   };
   /** Ohne Hintergrundrechnung geht es hier weiter, in kleinen Schritten */
   const hier = async () => {
     for (const w of werker) w.terminate();
     if (aus) return;
-    neu({ laeufe: [] });
+    melde({ laeufe: [] });
     try {
       const { rechneHier } = await import("../probe/planspielwerk.ts");
       for (const nr of alle) {
-        const l = await rechneHier({ k, a, operation, laeufe: [] }, nr, () => aus);
+        const l = await rechneHier({ ...auftrag, laeufe: [] }, nr, () => aus);
         if (!l) return;
         da(l);
       }
     } catch (e) {
       console.error(e);
-      if (!aus) neu({ fehler: true, fertig: true });
+      if (!aus) melde({ fehler: true, fertig: true });
     }
   };
   let umgestiegen = false;
@@ -191,7 +240,7 @@ export function spieleDurch(k: Karte, a: Ansicht, operation: number) {
       werker.push(w);
       w.onmessage = (e: MessageEvent<Lauf>) => da(e.data);
       w.onerror = steigeUm;
-      w.postMessage({ k, a, operation, laeufe: alle.filter((n) => n % zahl === i) } satisfies Auftrag);
+      w.postMessage({ ...auftrag, laeufe: alle.filter((n) => n % zahl === i) } satisfies Auftrag);
     }
   } catch {
     steigeUm();

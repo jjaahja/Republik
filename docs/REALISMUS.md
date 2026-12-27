@@ -583,6 +583,41 @@ Ebenfalls ein Vergleich, keine Bandbreite: Dieselben Kriege laufen vom selben Sp
 
 Nachmessen: `node scripts/fuehrung.ts 801 824 roh.jsonl`, aufgeteilt auf vier Prozesse rund sechs Minuten, danach `node scripts/fuehrung.ts werte roh.jsonl`.
 
+## Vorgaben und lohnende Stellen (Phase 19)
+
+**Nehmen, einschließen, umgehen:** 130 Lagen aus 30 Startwerten (131 bis 160), jede dreimal mit denselben Kräften gerechnet, nach 30 Tagen ausgewertet.
+
+| | Nehmen | Einschließen | Umgehen |
+| --- | --- | --- | --- |
+| Ort genommen | 12 % | 7 % | |
+| Zweites Ziel genommen | 5 % | 5 % | |
+| Vormarsch | 38,4 km | 39,1 km | 43,3 km |
+| Gewonnene Zellen | 4,3 | 4,6 | 4,4 |
+| Eigene Verluste | 8.940 | 9.180 | 9.880 |
+| Verluste des Gegners | 42.480 | 42.380 | 40.620 |
+
+Erwartet war, dass Einschließen Verluste spart. Das zeigt sich nicht. Umgehen kommt etwas weiter. Nachmessen: `node scripts/umgang.ts 131 160 roh.jsonl`.
+
+**Lohnt es?** Auf 115 frischen Startwerten griffen Armeen Stellen an, die die Ansicht vorher bewertet hatte.
+
+| | Angriffe | Gezeigt | Gelungen | Brier | Brier ohne Wissen |
+| --- | --- | --- | --- | --- | --- |
+| Stücke der Front | 1.435 | 24,8 % | 25,2 % | 0,132 | 0,189 |
+| Orte im Hinterland | 1.240 | 17,9 % | 14,7 % | 0,083 | 0,125 |
+
+Bei Orten mit 15 bis 35 % ist die Anzeige zu günstig (23,0 % gezeigt, 13,7 % gelungen), über 55 % etwas zu vorsichtig (69,6 zu 79,1 %). Nachmessen: `node scripts/lohnlage.ts 501 520 roh.jsonl`.
+
+**Planspiel mit Vorgaben:** 122 Operationen mit 169 Armeen auf 16 neuen Startwerten (701 bis 716), jede Armee mit einer zufälligen Vorgabe und einem zweiten Ort dahinter. 11 % erfüllten ihre Vorgabe in 14 Tagen.
+
+| | Armeen | Planspiel | Aussicht | Eingetreten | Brier Planspiel | Brier Aussicht |
+| --- | --- | --- | --- | --- | --- | --- |
+| Nehmen | 57 | 17,4 % | 22,5 % | 14,0 % | 0,075 | 0,116 |
+| Einschließen | 62 | 11,4 % | 5,2 % | 11,3 % | 0,051 | 0,062 |
+| Umgehen | 50 | 6,3 % | 3,4 % | 8,0 % | 0,020 | 0,057 |
+| Alle | 169 | | | 11,2 % | 0,050 | 0,079 |
+
+Die einfache Aussicht rechnet beim Einschließen zu vorsichtig. Die Verluste überschätzt das Planspiel weiter um rund ein Fünftel. Mittlere Werte sagen wenig: Von acht Armeen mit 27 bis 73 % kam keine an. Nachmessen: `node scripts/planspiel.ts 701 716 roh.jsonl umgang`.
+
 ## Planspiel (Phase 12)
 
 Das Planspiel ist keine Bandbreite, sondern eine Vorhersage. Geprüft wird, ob sie stimmt: Simulierte Operationen werden erst aus der eigenen Ansicht durchgespielt, danach laufen sie wirklich. 234 Operationen auf 15 Startwerten, die beim Bauen nicht dabei waren (10 bis 14, 20 bis 24, 30 bis 34), 16 % der Armeen erreichten ihr Ziel.

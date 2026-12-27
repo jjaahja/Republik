@@ -4,6 +4,7 @@
  * Aufruf: node scripts/planspiel.ts <Startwert von> <bis> <Datei> rechnet, node scripts/planspiel.ts werte <Dateien> wertet aus.
  * Mit „einsatz“ dahinter bekommt jede Operation Geschwader und Fernschläge, wer keine hat, fällt heraus.
  * Mit „feuer“ bekommen ihre Armeen Feuerbefehle, Vorbereitungsfeuer auf eine Stelle und Vorgaben fürs Gefecht.
+ * Mit „umgang“ sollen sie ihren Ort nehmen, einschließen oder auf dem Weg zu einem zweiten umgehen.
  */
 import { appendFileSync, readFileSync } from "node:fs";
 import { spiel } from "../spiel.config.ts";
@@ -16,6 +17,7 @@ import { erstelleSim, type Sim, type Zustand } from "../src/sim/index.ts";
 import { reicht } from "../src/sim/luft.ts";
 import { DROHNE, HUB, UEBERLEGENHEIT, UNTERSTUETZUNG, Z_DEPOT } from "../src/sim/zustand.ts";
 import heere from "../src/shared/streitkraefte.json" with { type: "json" };
+import { EINSCHLIESSEN, NEHMEN, ringUm, UMGEHEN } from "../src/shared/umgang.ts";
 import { aussichtVon } from "../src/web/aussicht.ts";
 import { seitenVon } from "../src/web/lage.ts";
 import { leseKarte } from "./karte/lesen.ts";
@@ -33,6 +35,8 @@ interface Zeile {
   /** Anteil der Läufe, in denen das Ziel in 3, 7, 14 Tagen fiel, und ob es wirklich fiel */
   spiel: number[];
   echt: number[];
+  /** Was mit dem Ort geschehen sollte */
+  umgang?: number;
 }
 interface Opzeile {
   seed: number;
@@ -159,6 +163,7 @@ function befeuere(sim: Sim, z: Zustand, l: Lage, s: number, id: string, ziele: M
 function rechne(von: number, bis: number, datei: string, mit: string | undefined) {
   const mitEinsatz = mit === "einsatz";
   const mitFeuer = mit === "feuer";
+  const mitUmgang = mit === "umgang";
   const k = leseKarte();
   const nr = (id: string) => k.staaten.findIndex((s) => s.id === id);
   const PAARE = [
@@ -211,6 +216,8 @@ function rechne(von: number, bis: number, datei: string, mit: string | undefined
       id: string;
       op: number;
       ziele: Map<number, number>;
+      /** Was mit dem Ort geschehen soll und welcher danach kommt */
+      wie: Map<number, [number, number]>;
       aussicht: Map<number, [number, number, number]>;
       vor: Uint8Array;
       einsaetze: number;
@@ -221,6 +228,7 @@ function rechne(von: number, bis: number, datei: string, mit: string | undefined
       sim.applyAction(z, id, { typ: "vertretung", an: false });
       const phasen: number[][] = [];
       const ziele = new Map<number, number>();
+      const wie = new Map<number, [number, number]>();
       const n = 1 + Math.floor(wuerfel() * 3);
       for (const a of z.armeen.filter((x) => x.staat === s && x.auftrag === "front")) {
         sim.applyAction(z, id, { typ: "angriff.stopp", armeen: [a.id] });
@@ -238,10 +246,18 @@ function rechne(von: number, bis: number, datei: string, mit: string | undefined
         const wahl = orte.length && wuerfel() < 0.7 ? orte : moeglich;
         if (!wahl.length) continue;
         const ziel = wahl[Math.floor(wuerfel() * wahl.length)] as number;
+        // Der zweite Ort liegt hinter dem ersten
+        const dahinter = moeglich
+          .filter((i) => netz.km(i, a.anker) > netz.km(ziel, a.anker) + 60)
+          .sort((p, q) => netz.km(p, ziel) - netz.km(q, ziel))[0];
+        if (mitUmgang && (dahinter === undefined || a.zange)) continue;
+        const u = mitUmgang ? Math.floor(wuerfel() * 3) : NEHMEN;
+        if (mitUmgang) wie.set(a.id, [u, dahinter as number]);
         sim.applyAction(z, id, {
           typ: "plan.setzen",
           armeen: [a.id],
-          ziele: [ziel],
+          ziele: mitUmgang ? [ziel, dahinter] : [ziel],
+          ...(u ? { umgang: [[ziel, u]] } : {}),
           haltung: Math.floor(wuerfel() * 3),
           art: Math.floor(wuerfel() * 3),
         } as never);
@@ -273,7 +289,11 @@ function rechne(von: number, bis: number, datei: string, mit: string | undefined
       const aussicht = new Map<number, [number, number, number]>();
       da.forEach((x, i) => {
         for (const m of x) {
-          const w = aussichtVon({ k, a, seiten }, [m], [ziele.get(m) as number]);
+          const ziel = ziele.get(m) as number;
+          const [u, dahinter] = wie.get(m) ?? [NEHMEN, -1];
+          const w = u
+            ? aussichtVon({ k, a, seiten }, [m], [ziel, dahinter], null, { [ziel]: u })
+            : aussichtVon({ k, a, seiten }, [m], [ziel]);
           if (!w) continue;
           // Umrechnung von 30 auf weniger Tage mit der Dauer, die dieselbe Rechnung nennt
           const mu = Math.log(Math.sqrt(w.tage[0] * w.tage[1]));
@@ -283,7 +303,7 @@ function rechne(von: number, bis: number, datei: string, mit: string | undefined
           aussicht.set(m, [w.mitte, Math.min(w.mitte, (w.mitte * f(rest)) / Math.max(0.05, f(30))), i]);
         }
       });
-      ops.push({ s, id, op, ziele, aussicht, vor: z.besitz.slice(), einsaetze, feuer });
+      ops.push({ s, id, op, ziele, wie, aussicht, vor: z.besitz.slice(), einsaetze, feuer });
     }
     // Vorhersage: nur aus der Ansicht
     const zeilen: Zeile[] = [];
@@ -292,6 +312,15 @@ function rechne(von: number, bis: number, datei: string, mit: string | undefined
       const m = new Set<number>();
       for (let i = 0; i < vor.length; i++) if (x.besitz[i] === s && vor[i] !== s) m.add(i);
       return m;
+    };
+    /** Hat die Armee geschafft, was sie mit dem Ort tun sollte? */
+    const erfuellt = (x: Zustand, o: (typeof ops)[number], m: number) => {
+      const ziel = o.ziele.get(m) as number;
+      const [u, dahinter] = o.wie.get(m) ?? [NEHMEN, -1];
+      if (u === UMGEHEN) return x.besitz[dahinter] === o.s;
+      if (x.besitz[ziel] === o.s) return true;
+      const q = new Lage(sim.rahmen, x);
+      return u === EINSCHLIESSEN && !ringUm(k.nachbarn, ziel, (i) => q.darf(o.s, i) === DARF_NICHT, []).length;
     };
     const verlust = (x: Zustand, s: number) => (x.staaten[s] as Zustand["staaten"][number]).gefallen;
     const vorhersage = new Map<number, Map<number, number>>();
@@ -311,7 +340,7 @@ function rechne(von: number, bis: number, datei: string, mit: string | undefined
           nachbau.tick(x);
           const j = TAGE.indexOf((t / 24) as 3);
           if (j < 0) continue;
-          for (const [m, ziel] of o.ziele) if (x.besitz[ziel] === o.s) (zahl.get(m) as number[])[j]!++;
+          for (const m of o.ziele.keys()) if (erfuellt(x, o, m)) (zahl.get(m) as number[])[j]!++;
           const w = gewonnen(x, o.vor, o.s);
           g.push(w.size);
           if (j === 2) for (const y of w) oft.set(y, (oft.get(y) ?? 0) + 1);
@@ -330,6 +359,7 @@ function rechne(von: number, bis: number, datei: string, mit: string | undefined
         zeilen.push({
           ...{ seed, staat: k.staaten[o.s]?.id as string, op: o.op, armee: m, phase: w[2], mitte: w[0], aussicht: w[1] },
           ...{ spiel: x.map((y) => y / n), echt: [0, 0, 0] },
+          ...(mitUmgang ? { umgang: o.wie.get(m)?.[0] ?? 0 } : {}),
         });
       }
     }
@@ -339,7 +369,7 @@ function rechne(von: number, bis: number, datei: string, mit: string | undefined
       const j = TAGE.indexOf((t / 24) as 3);
       if (j < 0) continue;
       ops.forEach((o, i) => {
-        for (const x of zeilen) if (x.op === o.op && z.besitz[o.ziele.get(x.armee) as number] === o.s) x.echt[j] = 1;
+        for (const x of zeilen) if (x.op === o.op && erfuellt(z, o, x.armee)) x.echt[j] = 1;
         const y = opzeilen[i] as Opzeile;
         const w = gewonnen(z, o.vor, o.s);
         y.echtGewinn.push(w.size);
@@ -398,6 +428,18 @@ function werte(dateien: string[]) {
     if (brier((x) => p(x, 2), m) < brier((x) => x.aussicht, m)) besser++;
   }
   console.log(`  Planspiel besser in ${(besser / 20).toFixed(1)} % der Stichproben`);
+  for (const [u, name] of [
+    [NEHMEN, "Nehmen"],
+    [EINSCHLIESSEN, "Einschließen"],
+    [UMGEHEN, "Umgehen"],
+  ] as const) {
+    const m = l.filter((x) => x.umgang === u);
+    const im = (f: (x: Zeile) => number) => `${((m.reduce((s, x) => s + f(x), 0) / m.length) * 100).toFixed(1)} %`;
+    if (m.length)
+      console.log(
+        `  ${name} (${m.length}): Planspiel ${im((x) => x.spiel[2] as number)}, Aussicht ${im((x) => x.aussicht)}, eingetreten ${im((x) => x.echt[2] as number)}, Brier ${brier((x) => p(x, 2), m).toFixed(4)} und ${brier((x) => x.aussicht, m).toFixed(4)}`,
+      );
+  }
   for (const [name, f] of [
     ["Planspiel", (x: Zeile) => p(x, 2)],
     ["Aussicht", (x: Zeile) => x.aussicht],
