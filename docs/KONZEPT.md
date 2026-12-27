@@ -133,7 +133,7 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W17 | Stellungen werden je Zelle ausgebaut und bleiben, wenn die Truppe wechselt | Erklärt den Stellungskrieg besser als Eingraben je Brigade |
 | W18 | Verbündete teilen ihre Aufklärung | Üblich, und es macht Bündnisse sofort nützlich |
 | W19 | Am Spielabend gilt das langsamste gewünschte Tempo | Niemand wird überfahren |
-| W20 | Spielabend sichert den ganzen Stand alle 20 Sekunden | Spart Schreibzeilen. Ein Absturz kostet höchstens diese 20 Sekunden |
+| W20 | Spielabend sichert den ganzen Stand alle 20 Sekunden | Spart Schreibzeilen. Seit W167 kostet ein Absturz trotzdem nur rund 2 Sekunden |
 | W21 | Brigaden lassen sich einzeln führen, der General übernimmt den Rest | Feinsteuerung ist möglich, aber nicht nötig: zehnfache Klicks bringen das 1,2-Fache an Gelände |
 | W22 | Angriffsplan mit bis zu sechs Etappen, Startbedingungen und Bezug auf andere Armeen | Mehrstufige Operationen lassen sich vorbereiten und gemeinsam auslösen |
 | W23 | Eine Feindbrigade neben einer Lücke bremst den Vorstoß, wer selbst angegriffen wird, nur zu einem Viertel (`gebunden`) | Fesselnde Angriffe öffnen so Lücken, ohne den Stellungskrieg zu kippen |
@@ -280,3 +280,11 @@ Rückzug      bei Organisation < 10 %, Zelle fällt, wenn der Angriffsfortschrit
 | W164 | Brigaden, die noch weiter als 400 km von ihrer Armee entfernt sind, zählen für die Aussicht nicht mit (`aussicht.nahKm`) | Vorher war die Aussicht zu günstig, sobald ein großes Land noch aufmarschierte |
 | W165 | Eine Variante ist eine Kopie im Browser und ändert nur Ziele, Linien und Phasen. Sie läuft durch dieselben Regeln wie der echte Plan. Beide werden mit denselben Annahmen über den Gegner durchgespielt | Nur so sagt der Vergleich etwas über den Plan und nicht über Glück |
 | W166 | Wer eine Gruppe in Phase 2 stellt, bekommt Phase 1 aus allen übrigen Gruppen, die schon einen Plan haben und noch nicht angreifen | Der häufigste Fall braucht so einen Klick |
+| W167 | Am Spielabend notiert der Server alle 2 Sekunden die erreichte Spielstunde. Nach einem Absturz rechnet er ab der letzten Sicherung nach | Löst W20 ab. Die Simulation ist wiederholbar, deshalb genügt eine kleine Zeile statt des ganzen Stands |
+| W168 | Städte ab 300.000 Einwohnern sind auf der Karte. Luft- und Seezonen richten sich weiter nach Städten über 400.000 | Die Regel für Depots stand schon so in der Konfiguration, die Karte enthielt die kleineren Städte nur nicht. Die Nummern der Zonen bleiben gleich, alte Spielstände laufen weiter |
+| W169 | Hubschrauber landen auch in Städten, wenn kein Flugplatz in Reichweite liegt | Vorher standen sie bei 127 von 349 verfeindeten Nachbarn nutzlos am Boden |
+| W170 | Eingegrabene Verteidiger sind gegen Drohnen und Störfeuer voll gedeckt, angreifende Stoßtrupps nicht (`kampf.deckungDrohnen`, `kampf.stosstruppOffen`) | Beide Seiten verloren vorher fast gleich viel, belegt ist ein deutlicher Unterschied |
+| W171 | Ist der Ausbruch einer Brigade aus einem Kessel zerschlagen, schlägt sie sich in kleinen Gruppen durch, auch wenn noch Munition da ist | Vorher hielten zerschlagene Brigaden aus, bis alle gefangen waren |
+| W172 | Ein Durchbruch nimmt neben seinem Korridor mit, was niemand verteidigt | Sonst blieb er schmal stehen, obwohl daneben niemand mehr war |
+| W173 | Sinken in einem Seegebiet zwei eigene Schiffe, meidet der Flottenstab es 60 Tage lang (`ki.seeRueckzugAb`, `ki.seeRueckzugTage`), außer zum Schutz einer Landung | Vorher fuhr die russische Flotte immer wieder in dieselben Raketen. Tatsächlich zog sie sich zurück |
+| W174 | In Szenarien gelten Vorgaben, die ein Spieler setzen würde: Die Landung auf den Falklandinseln führt eine entschlossene Armee | Mit vorsichtiger Haltung standen die gelandeten Brigaden wochenlang vor einem gleich starken Gegner |

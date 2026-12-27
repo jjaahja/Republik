@@ -16,7 +16,7 @@
 
 ## Ergebnis
 
-78.172 Landzellen (H3, Auflösung 4, im Mittel rund 1.770 km²), 1.695 Regionen, 195 Staaten, 1.234 Orte. Die Zelldaten sind 2,4 MB groß, die Bilder bis zu 2,1 MB. Handys laden kleinere Bilder. Der Browser speichert alles zwischen.
+78.172 Landzellen (H3, Auflösung 4, im Mittel rund 1.770 km²), 1.695 Regionen, 195 Staaten, 1.549 Orte. Bis Phase 19 fehlten 315 Städte mit 300.000 bis 400.000 Einwohnern, obwohl sie laut Regel Nachschubdepots sind. Die Zelldaten sind 2,4 MB groß, die Bilder bis zu 2,1 MB. Handys laden kleinere Bilder. Der Browser speichert alles zwischen.
 
 ## Eigene Schätzungen und Entscheidungen
 
