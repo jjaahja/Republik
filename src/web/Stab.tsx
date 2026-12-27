@@ -3,6 +3,8 @@ import { useMemo, useState } from "react";
 import { spiel } from "../../spiel.config.ts";
 import type { Karte } from "../shared/karte.ts";
 import type { Ansicht } from "../sim/index.ts";
+import { T } from "../sim/sichtfelder.ts";
+import { angriffAuf, schwachstellen } from "./schwachstellen.ts";
 import type { Steuerung } from "./steuerung.ts";
 import { Knopf, Zeichen } from "./teile.tsx";
 import { type Vorschlag, vorschlaege } from "./vorschlaege.ts";
@@ -25,10 +27,14 @@ export function useRat(k: Karte | null, a: Ansicht, seiten: Uint8Array | null): 
         `${n}:${x.bis}:${[...x.gaeste, ...x.phasen.flatMap((p) => [p.armeen, p.einsaetze.map((e) => e.id)])].map((l) => l.join()).join("/")}`,
     )
     .join(";");
+  // Wen man selbst führt und wer davon fertig ist
+  const vonHand = Object.entries(a.truppen)
+    .flatMap(([n, t]) => (t[T.hand] ? [`${n},${(t[T.ziel] as number) >= 0}`] : []))
+    .join(";");
   // biome-ignore lint/correctness/useExhaustiveDependencies: Truppen und Gelände ändern sich stündlich, einmal am Tag genügt
   const rat = useMemo(
     () => (k && seiten ? vorschlaege({ k, a, seiten }, new Set(Object.keys(aus).filter((id) => (aus[id] as number) > jetzt))) : []),
-    [k, seiten, aus, befehle, kessel, einsaetze, Math.floor(jetzt / 24), a.heer?.vertretung],
+    [k, seiten, aus, befehle, kessel, einsaetze, vonHand, Math.floor(jetzt / 24), a.heer?.vertretung],
   );
   return [rat, (id) => setze({ ...aus, [id]: jetzt + spiel.vorschlaege.ausblendenTage * 24 })];
 }
@@ -36,9 +42,25 @@ export function useRat(k: Karte | null, a: Ansicht, seiten: Uint8Array | null): 
 export function sieh(s: Steuerung, v: Vorschlag) {
   if ("tafel" in v.sieh) s.oeffne(v.sieh.tafel);
   else s.frage(v.sieh.modus);
-  s.zeige(v.zelle);
+  // Einzelne Zellen und die Pfeile dazu erkennt man nur aus der Nähe
+  s.zeige(v.zelle, v.art === "schwach" ? 0.1 : undefined);
 }
-async function uebernimm(v: Vorschlag) {
+/** Seit dem Vorschlag können Stunden vergangen sein: Angegriffen wird nur, wenn die Stelle jetzt noch schwach ist, und mit denen, die jetzt da sind */
+export async function greifeAn(s: Steuerung, zelle: number): Promise<boolean> {
+  const x = schwachstellen(s, 1, (i) => i !== zelle)[0];
+  if (!x) {
+    welt.hinweis("Die Lage hat sich geändert: Diese Stelle ist nicht mehr schwach genug.", false);
+    return false;
+  }
+  for (const y of angriffAuf(zelle, x.vorn, x.helfer)) if (!(await welt.tu(y)).ok) return false;
+  welt.hinweis("Befehl erteilt.");
+  return true;
+}
+async function uebernimm(s: Steuerung, v: Vorschlag) {
+  if (v.art === "schwach") {
+    await greifeAn(s, v.zelle);
+    return;
+  }
   for (const x of v.aktionen) if (!(await welt.tu(x)).ok) return;
   welt.hinweis("Befehl erteilt.");
 }
@@ -59,7 +81,7 @@ export function Vorschlagsliste({ s }: { s: Steuerung }) {
             </div>
             <p>{v.text}</p>
             <div className="reihe">
-              <Knopf art="haupt" tu={() => uebernimm(v)}>
+              <Knopf art="haupt" tu={() => uebernimm(s, v)}>
                 {v.knopf}
               </Knopf>
               <Knopf tu={() => sieh(s, v)}>Ansehen</Knopf>

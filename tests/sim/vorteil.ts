@@ -15,7 +15,7 @@ export function pruefeVorteil(ohne: Art, mit: Art) {
   const summe = (art: Art, f: "genommen" | "wir") => l.reduce((s, x) => s + (x.art === art[0] ? x[f] : 0), 0);
   const [vorher, nachher] = [summe(ohne, "genommen"), summe(mit, "genommen")];
   expect(vorher).toBeGreaterThan(30);
-  // Gemessen sind es 30 bis 40 % (docs/REALISMUS.md), einzelne Startwerte schwanken stark
+  // Gemessen sind es rund 20 bis 40 % (docs/REALISMUS.md), einzelne Startwerte schwanken stark
   expect(nachher / vorher).toBeGreaterThan(1.1);
   expect(nachher / vorher).toBeLessThan(2);
   // Das Gelände ist nicht mit Blut erkauft: Je Zelle fallen kaum mehr Leute als sonst

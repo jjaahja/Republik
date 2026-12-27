@@ -28,7 +28,9 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 ## Phase 17: Zwischenstand
 
 - [x] Angriffsweise, Kampf um Städte, Erfahrung der Brigaden: gebaut (`SCHEMA` 18)
-- [x] **Selbst führen lohnt sich, und das ist jetzt geprüft:** Klug eingreifen bringt 41 % mehr Gelände als der Stab und 31 bis 43 % mehr als ein bloßer Schlachtplan, gemessen an 132 Kriegen. Neues Messskript `scripts/fuehrung.ts`, neuer Test mit Unter- und Obergrenze, Zahlen in `REALISMUS.md`. An den Spielregeln musste dafür nichts geändert werden
+- [x] **Selbst führen lohnt sich, und das ist jetzt geprüft:** Wer die Vorschläge des Stabs annimmt, gewinnt 18 bis 20 % mehr Gelände als der Stab allein und 24 bis 41 % mehr als ein bloßer Schlachtplan, gemessen an 132 Kriegen. Neues Messskript `scripts/fuehrung.ts`, neuer Test mit Unter- und Obergrenze, Zahlen in `REALISMUS.md`. An den Spielregeln musste dafür nichts geändert werden
+- [x] **Neue Vorschläge des Stabs:** Lücken und schwache Stellen beim Gegner mit Pfeilen auf der Karte, Abbruch scheiternder Angriffe, Rückgabe wartender Brigaden an ihren General
+- [x] **Ausbau der eigenen Stellungen** steht jetzt in der Tafel „Diese Zelle“
 - [x] Zuschlag für Angriffe in die Flanke gebaut, gemessen und wieder entfernt, weil er dem Spieler nichts brachte (W141)
 - [ ] Aussicht, Planspiel, Rechenzeit und Dauertest nach Phase 17 neu messen
 - [ ] Rückblick über 7 Tage (aus Phase 16 verschoben)
@@ -481,3 +483,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **26.12.2026:** Phase 15 gebaut: Die KI zieht in der Abwehr Feuer zusammen. Deuten, Operationen in Phasen und Verlustgrenze sind fertig, aber ohne messbaren Nutzen und deshalb aus.
 - **26.12.2026:** Phase 16 gebaut: Leiste der Armeen mit Befehlen und Tasten, Front mit Farbe und Richtung, Geländegewinn auf der Karte.
 - **27.12.2026:** Vorteil des Spielers gegenüber Stab und Schlachtplan gemessen und mit einem Test abgesichert, Zuschlag für Flankenangriffe verworfen.
+- **27.12.2026:** Der Stab schlägt schwache Stellen beim Gegner, Abbrüche und Rückgaben vor. Vorteil des Spielers damit neu gemessen.

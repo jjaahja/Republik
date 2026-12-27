@@ -15,6 +15,7 @@ import { spieler } from "./spieler.ts";
 /** Wer führt, und alle wie viele Stunden der Spieler eingreift, 0 = nie */
 export const ARTEN = [
   ["Stab", false, 0],
+  ["Stab, Eingriff einmal am Tag", false, 24],
   ["Stab, Eingriff alle 6 Stunden", false, 6],
   ["Plan", true, 0],
   ["Plan, Eingriff einmal am Tag", true, 24],

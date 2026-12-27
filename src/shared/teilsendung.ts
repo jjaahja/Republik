@@ -7,6 +7,7 @@ export const VERZEICHNISSE = [
   "recht",
   "besatzung",
   "bewegt",
+  "ausbau",
   "truppen",
   "wege",
   "fremde",

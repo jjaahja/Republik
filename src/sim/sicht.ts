@@ -197,6 +197,8 @@ export interface Ansicht {
   kurven: Record<string, number[]>;
   /** Jüngste Gebietswechsel in unseren Kriegen: Spielstunde, vorheriger Besitzer, eigene Armee oder 0 */
   bewegt: Record<string, [number, number, number]>;
+  /** Wie weit unsere Stellungen in eigenen Zellen am Gegner ausgebaut sind, in Prozent, auf Zwanziger gerundet */
+  ausbau: Record<string, number>;
   heer: HeerSicht | null;
   industrie: IndustrieSicht | null;
   luft: LuftSicht | null;
@@ -381,6 +383,7 @@ export function sicht(l: Lage, id: string): Ansicht {
     verlaeufe: {},
     kurven: {},
     bewegt: {},
+    ausbau: {},
     heer: null,
     industrie: null,
     luft: null,
@@ -479,6 +482,12 @@ export function sicht(l: Lage, id: string): Ansicht {
   const eigene = new Set(z.armeen.filter((x) => x.staat === ich).map((x) => x.id));
   for (const [i, stunde, vorher, armee] of z.bewegt) {
     if (freund(vorher) || freund(z.besitz[i] as number)) a.bewegt[i] = [stunde, vorher, eigene.has(armee) ? armee : 0];
+  }
+
+  if (l.imKrieg[ich]) {
+    const maske = l.frontmaske();
+    for (let i = 0; i < maske.length; i++)
+      if (maske[i] && z.besitz[i] === ich && (z.bau[i] as number) >= 10) a.ausbau[i] = runde(z.bau[i] as number, 20);
   }
 
   const will = leer();

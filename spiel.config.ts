@@ -828,6 +828,18 @@ export const spiel = {
     feuerSpanne: [35, 60], //           zwischen diesen Ständen in Prozent steht ein Gefecht auf der Kippe und Feuer lohnt, erlaubt 0 bis 100 [sofort]
     feuerJeStunde: 40, //               ab so vielen Schuss je Stunde in Reichweite schlägt er Feuer vor, 0 heißt nie, erlaubt 0 bis 100000 [sofort]
     feuerStunden: 24, //                so lange soll es dauern, erlaubt 1 bis 1000 [sofort]
+    schwachAb: 3, //                    ab dieser Übermacht gilt eine Zelle des Gegners als schwache Stelle, 0 heißt nie, erlaubt 0 bis 20 [sofort]
+    schwachZugleich: 2, //              so viele Angriffe von Hand dürfen dabei zugleich laufen, erst danach kommen neue Vorschläge, erlaubt 1 bis 100 [sofort]
+    schwachUnbekannt: 800, //           so viele Soldaten rechnet er zu den gemeldeten dazu, erlaubt 1 bis 100000 [sofort]
+    schwachStellung: 0.35, //           so weit eingegraben nimmt er den Gegner mindestens an, dazu kommt der Ausbau der eigenen Front, erlaubt 0 bis 1 [sofort]
+    schwachFestung: 0.45, //            ist die eigene Front dort stärker ausgebaut, rät er nicht zum Angriff auf die gegenüber, erlaubt 0 bis 1 [sofort]
+    schwachOrga: 0.65, //               nur Brigaden mit dieser Kampffähigkeit greifen an, erlaubt 0 bis 1 [sofort]
+    schwachVorrat: 0.4, //              und mit diesem Vorrat, erlaubt 0 bis 1 [sofort]
+    schwachJeSeite: 5, //               höchstens so viele aus einer Zelle, erlaubt 1 bis 50 [sofort]
+    schwachRuhe: 10, //                 nach einem gescheiterten Angriff bleibt die Stelle so viele Spieltage außen vor, erlaubt 0 bis 1000 [sofort]
+    abbruchUnter: 45, //                steht ein Angriff von Hand schlechter, rät er zum Abbruch, in Prozent, erlaubt 0 bis 100 [sofort]
+    abbruchNach: 12, //                 aber erst nach so vielen Stunden, erlaubt 0 bis 1000 [sofort]
+    abbruchOrga: 0.25, //               Brigaden unter dieser Kampffähigkeit sollen zurück zum General, erlaubt 0 bis 1 [sofort]
     ausblendenTage: 5, //               so lange bleibt ein ausgeblendeter Vorschlag weg, in Spieltagen, erlaubt 0 bis 1000 [sofort]
   },
   /** Spielbare Einführung: eine kleine Partie gegen die KI, nur im Speicher des Geräts */

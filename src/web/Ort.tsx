@@ -111,6 +111,7 @@ export function Ort({ s, zelle: i }: { s: Steuerung; zelle: number }) {
       </section>
       <section>
         <h3>Diese Zelle</h3>
+        {(a.ausbau[i] ?? 0) > 0 && <p>Unsere Stellungen sind hier zu rund {a.ausbau[i]} % ausgebaut.</p>}
         {hier.length + fremde.length + flieger.length + wehr.length + fremdeLuft.length + flotten.length + fremdeSchiffe.length > 0 && (
           <ul className="liste">
             {hier.length > 0 && (

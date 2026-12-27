@@ -35,7 +35,7 @@ Das Repository heißt noch „Republik“, nach dem Vorgängerprojekt. Dessen le
 - **Schreiblimit:** 100.000 Zeilen pro Tag. Zustand pro Tick gebündelt schreiben, Aktionen nur ins Journal. Eine Zeile fasst höchstens 8 MB.
 - **Atomwaffen:** Die Entscheidung der KI hängt nur vom Zustand ab und ruft nie den Zufall auf. Für Menschen schlägt niemand zu. Nach Änderungen an `abschreckung.ts` oder `ki.ts` den Dauertest wiederholen.
 - **Neue Fähigkeiten der KI:** Mit `scripts/gegner.ts` an und aus messen, auf Startwerten, die beim Einstellen nicht dabei waren. Was nichts bringt, bleibt aus.
-- **Vorteil des Spielers:** Klug eingreifen bringt 20 bis 50 % mehr Gelände als der Stab oder ein Plan allein, viele Klicks höchstens das Doppelte. Nach Änderungen am Landkampf oder an der KI neu messen (`scripts/fuehrung.ts`).
+- **Vorteil des Spielers:** Klug eingreifen bringt 20 bis 50 % mehr Gelände als der Stab oder ein Plan allein, viele Klicks höchstens das Doppelte. Nach Änderungen am Landkampf, an der KI oder an `schwachstellen.ts` neu messen (`scripts/fuehrung.ts`).
 - **Planspiel:** Es bekommt nur die `Ansicht`, nie den Zustand. Nach Änderungen am Nachbau oder am Landkampf neu messen (`scripts/planspiel.ts`).
 - **Aussicht:** Nach Änderungen am Landkampf oder an der KI neu prüfen (`scripts/aussicht.ts`): Wo 60 % steht, müssen rund 60 % gelingen.
 - **Daten überleben Updates:** Jede Änderung am gespeicherten Zustand braucht eine versionierte Migration. Zellnummern sind Teil des Spielstands, sobald Verbände auf Zellen stehen: Danach darf ein neuer Kartenbau die Reihenfolge der Zellen nicht ändern.
@@ -83,6 +83,7 @@ src/web/          React-Oberfläche: Spiel.tsx (Karte und Kartenmodi), Heer, Ang
                   Industrie.tsx für Wirtschaft, Forschung, Sanktionen und Waffenlieferungen.
                   See.tsx mit seelage.ts für Flotten, Seezonen und Seehandel. Aussen.tsx und Frieden.tsx für Politik.
                   Stab.tsx mit vorschlaege.ts für Vorschläge des Stabs, begriffe.tsx erklärt Begriffe.
+                  schwachstellen.ts findet schwache Stellen beim Gegner, auch für den Spieler in scripts/spieler.ts.
                   Lagebericht.tsx mit besuch.ts für den Bericht nach einer Pause.
                   Einfuehrung.tsx mit schritte.ts für die spielbare Einführung, lädt erst auf Wunsch.
                   Dienste.tsx für Netze, Satelliten, Leiter, Warnband und Schlussbild nach einem Atomkrieg.

@@ -475,9 +475,10 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
   const bewegung = useMemo(() => bewegungVon({ bewegt, gefechte: kaempfe, zeit }, rueckblick), [bewegt, kaempfe, zeit, rueckblick]);
   // Wege nur für einzeln Gewählte, bei ganzen Armeen wäre die Karte voll davon
   const einzeln = modus ? "brigaden" in modus || modus.art === "waehlen" : tafel?.art === "auswahl";
+  const vorgeschlagen = !modus && tafel?.art === "auswahl" ? (tafel.ziel ?? -1) : -1;
   const wege = useMemo(
-    () => (k && seiten && einzeln ? wegeVon(k, { truppen, wege: marsch, besitz }, seiten, wahl) : []),
-    [k, seiten, einzeln, truppen, marsch, besitz, wahl],
+    () => (k && seiten && einzeln ? wegeVon(k, { truppen, wege: marsch, besitz }, seiten, wahl, vorgeschlagen) : []),
+    [k, seiten, einzeln, truppen, marsch, besitz, wahl, vorgeschlagen],
   );
   const { fronten, linien } = a;
   const plan = useMemo(
@@ -926,7 +927,7 @@ function Drin({ l, a, zurListe, lerne, lehre }: { l: Lage; a: Ansicht } & Rahmen
       case "gruppe":
         return <Gruppe key={t.id} s={x} id={t.id} />;
       case "auswahl":
-        return <Auswahl s={x} ids={t.ids} />;
+        return <Auswahl s={x} ids={t.ids} ziel={t.ziel} />;
       case "gefecht":
         return <Gefecht key={`${t.zelle}/${t.id ?? 0}`} s={x} zelle={t.zelle} id={t.id} />;
       case "feuer":

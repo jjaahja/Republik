@@ -15,8 +15,8 @@ export type Tafel =
   | { art: "gruppe"; id: number }
   /** In der Armeeleiste gewählt. Dazu gehört keine Tafel, die Karte bleibt frei. */
   | { art: "armeen"; ids: number[] }
-  /** Einzelne Brigaden, von Hand geführt */
-  | { art: "auswahl"; ids: number[] }
+  /** Einzelne Brigaden, von Hand geführt. ziel: Der Stab schlägt vor, mit ihnen diese Zelle anzugreifen */
+  | { art: "auswahl"; ids: number[]; ziel?: number }
   /** Laufendes Gefecht um diese Zelle, sonst das jüngste dort. id: ein bestimmtes, auch beendetes */
   | { art: "gefecht"; zelle: number; id?: number }
   /** Artillerie auf eine Stelle zusammenziehen, diese Armeen sind vorausgewählt */

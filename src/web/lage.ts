@@ -352,8 +352,22 @@ export function bilanzVon(s: { k: Karte; a: Ansicht; seiten: Uint8Array }, armee
   return { plus, minus };
 }
 /** Marschwege der gewählten Brigaden, gleiche nur einmal */
-export function wegeVon(k: Karte, a: Pick<Ansicht, "truppen" | "wege" | "besitz">, seiten: Uint8Array, ids: ReadonlySet<number>): Weg[] {
+export function wegeVon(
+  k: Karte,
+  a: Pick<Ansicht, "truppen" | "wege" | "besitz">,
+  seiten: Uint8Array,
+  ids: ReadonlySet<number>,
+  vorschau = -1,
+): Weg[] {
   const m = new Map<string, Weg>();
+  // Ein vorgeschlagener Angriff: ein Pfeil aus jeder Zelle, noch ohne Befehl. Bisherige Wege würden nur verwirren.
+  if (vorschau >= 0) {
+    for (const id of ids) {
+      const ort = a.truppen[id]?.[T.ort];
+      if (ort !== undefined && ort !== vorschau) m.set(`${ort}`, { punkte: [stelle(k, ort), stelle(k, vorschau)], art: "angriff" });
+    }
+    return [...m.values()];
+  }
   for (const id of ids) {
     const t = a.truppen[id];
     if (!t || t[T.lage] === 2 || (t[T.ziel] as number) < 0) continue;

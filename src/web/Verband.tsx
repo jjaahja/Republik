@@ -6,6 +6,7 @@ import type { Truppe } from "../sim/index.ts";
 import { T } from "../sim/sichtfelder.ts";
 import { zahl } from "./format.ts";
 import { amFeind, wo } from "./lage.ts";
+import { greifeAn } from "./Stab.tsx";
 import type { Steuerung } from "./steuerung.ts";
 import { Auswahlfeld, Balken, Bestaetigen, Knopf, Kopf, Zeichen } from "./teile.tsx";
 import { welt } from "./welt.ts";
@@ -75,7 +76,7 @@ export function Brigadenliste({
 }
 
 /** Tafel für die auf der Karte gewählten Brigaden */
-export function Auswahl({ s, ids: alle }: { s: Steuerung; ids: number[] }) {
+export function Auswahl({ s, ids: alle, ziel }: { s: Steuerung; ids: number[]; ziel?: number }) {
   const { a, k, seiten } = s;
   const da = alle.flatMap((n) => (a.truppen[n] ? [[n, a.truppen[n]] as const] : []));
   const waehle = (l: number[]) => s.oeffne(l.length ? { art: "auswahl", ids: l } : null);
@@ -117,8 +118,19 @@ export function Auswahl({ s, ids: alle }: { s: Steuerung; ids: number[] }) {
       </div>
       <section className="befehle">
         {text && <p className="lagesatz">{text.charAt(0).toUpperCase() + text.slice(1)}</p>}
+        {ziel !== undefined && <p className="lagesatz">Vorschlag des Stabs: {wo(k, ziel)} angreifen</p>}
         <div className="reihe">
-          <Knopf art="haupt" tu={() => s.frage({ art: "marsch", brigaden: ids, dann: false })}>
+          {ziel !== undefined && (
+            <Knopf
+              art="haupt"
+              tu={async () => {
+                if (await greifeAn(s, ziel)) waehle(ids);
+              }}
+            >
+              Angreifen
+            </Knopf>
+          )}
+          <Knopf art={ziel !== undefined ? undefined : "haupt"} tu={() => s.frage({ art: "marsch", brigaden: ids, dann: false })}>
             Bewegen oder angreifen
           </Knopf>
           {truppen.some((t) => (t[T.ziel] as number) >= 0) && (

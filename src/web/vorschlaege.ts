@@ -5,13 +5,14 @@
 import { spiel } from "../../spiel.config.ts";
 import { naechste, stuecke } from "../shared/abschnitt.ts";
 import type { Aktion } from "../shared/aktionen.ts";
-import { KEIN_NACHBAR, type Karte } from "../shared/karte.ts";
+import { breite, KEIN_NACHBAR, type Karte, laenge } from "../shared/karte.ts";
 import { E_LUFT, offen } from "../shared/operationen.ts";
 import type { Ansicht, ArmeeSicht } from "../sim/index.ts";
 import { baueGebiet } from "../sim/netz.ts";
 import { G, T } from "../sim/sichtfelder.ts";
 import { UNTERSTUETZUNG } from "../sim/zustand.ts";
 import { geschwaderFuer, leererEinsatz, luftzoneVon } from "./einsatzlage.ts";
+import { zahl } from "./format.ts";
 import { hatPlan } from "./plan.ts";
 import { aussichtVon } from "./aussicht.ts";
 import { batterienUm, beschiessbar } from "./feuerlage.ts";
@@ -30,12 +31,25 @@ import {
   staatNr,
   wo,
 } from "./lage.ts";
+import { angriffAuf, rueckgabe, schwachstellen } from "./schwachstellen.ts";
 import type { Modus, Tafel } from "./steuerung.ts";
 
 export interface Vorschlag {
   /** Bleibt gleich, solange der Anlass derselbe ist */
   id: string;
-  art: "einladung" | "kessel" | "gefecht" | "luecke" | "untaetig" | "fertig" | "operation" | "luft" | "plan";
+  art:
+    | "einladung"
+    | "kessel"
+    | "gefecht"
+    | "abbruch"
+    | "luecke"
+    | "schwach"
+    | "zurueck"
+    | "untaetig"
+    | "fertig"
+    | "operation"
+    | "luft"
+    | "plan";
   titel: string;
   text: string;
   /** Darum geht es auf der Karte */
@@ -75,8 +89,11 @@ export function vorschlaege(s: Bild, aus: ReadonlySet<string> = new Set()): Vors
   const l = [
     ausEinladungen(s),
     ausKesseln(s, armeen),
+    ausFehlschlaegen(s),
     ausGefechten(s),
     ausLuecken(s, armeen, fronten, vergeben),
+    ausWartenden(s),
+    ausSchwachstellen(s, aus),
     ausReserven(s, armeen, fronten, vergeben),
     ausEinzelplaenen(s, armeen),
     ausOperationen(s),
@@ -175,6 +192,76 @@ function ausGefechten(s: Bild): Vorschlag[] {
         sieh: { tafel: { art: "gefecht" as const, zelle } },
       };
     });
+}
+
+const brigadenText = (n: number) => (n === 1 ? "Eine Brigade" : `${n} Brigaden`);
+/** Angriffe von Hand, die nicht vorankommen */
+function ausFehlschlaegen({ k, a }: Bild): Vorschlag[] {
+  return rueckgabe({ a })
+    .abbrechen.sort((x, y) => x.stand - y.stand || x.zelle - y.zelle)
+    .map(({ zelle, stand, brigaden }) => ({
+      id: `abbruch/${zelle}`,
+      art: "abbruch" as const,
+      titel: `Der Angriff bei ${wo(k, zelle)} kommt nicht voran`,
+      text: `Er steht bei ${stand} %. ${brigadenText(brigaden.length)} unter deiner Führung ${brigaden.length === 1 ? "verliert" : "verlieren"} dort Leute, ohne dass es reicht. Ihr General setzt sie besser anderswo ein.`,
+      zelle,
+      knopf: "Abbrechen",
+      aktionen: [{ typ: "brigade.freigeben" as const, brigaden }],
+      sieh: { tafel: { art: "gefecht" as const, zelle } },
+    }));
+}
+/** Wer von Hand geführt wird und fertig ist, steht sonst für immer herum */
+function ausWartenden({ k, a }: Bild): Vorschlag[] {
+  const { fertig } = rueckgabe({ a });
+  const erste = a.truppen[fertig[0] as number];
+  if (!erste) return [];
+  const eine = fertig.length === 1;
+  const zelle = erste[T.ort] as number;
+  return [
+    {
+      id: "zurueck",
+      art: "zurueck",
+      titel: `${brigadenText(fertig.length)} ${eine ? "wartet" : "warten"} auf deinen Befehl`,
+      text: `Du führst ${eine ? "sie" : "sie einzeln"} von Hand, bei ${wo(k, zelle)}${eine ? "" : " und anderswo"}. Solange lässt der General sie, wo sie ${eine ? "ist" : "sind"}, auch wenn sie erschöpft ${eine ? "ist" : "sind"}.`,
+      zelle,
+      knopf: "An den General",
+      aktionen: [{ typ: "brigade.freigeben", brigaden: fertig }],
+      sieh: { tafel: { art: "auswahl", ids: fertig } },
+    },
+  ];
+}
+const himmelsrichtung = (k: Karte, von: number, nach: number) => {
+  const nord = breite(k, nach) - breite(k, von);
+  const ost = (((laenge(k, nach) - laenge(k, von) + 540) % 360) - 180) * Math.cos((breite(k, von) * Math.PI) / 180);
+  return Math.abs(nord) > Math.abs(ost) ? (nord > 0 ? "nördlich" : "südlich") : ost > 0 ? "östlich" : "westlich";
+};
+const ZAHLWORT = ["", "einer", "zwei", "drei", "vier", "fünf", "sechs"];
+/** Wo der Gegner schwach steht und wir sofort zuschlagen können */
+function ausSchwachstellen(s: Bild, aus: ReadonlySet<string>): Vorschlag[] {
+  const { k } = s;
+  const orte: [string, number][] = [];
+  return schwachstellen(s, spiel.vorschlaege.jeAnlass, (i) => aus.has(`schwach/${i}`)).map((x) => {
+    const { zelle, soldaten, vorn, helfer } = x;
+    const n = vorn.length + helfer.length;
+    // Fern von Städten heißen mehrere Zellen wie ihre Region
+    const name = wo(k, zelle);
+    const gleich = orte.find(([y]) => y === name);
+    const ort = gleich ? `${name}, weiter ${himmelsrichtung(k, gleich[1], zelle)}` : name;
+    orte.push([name, zelle]);
+    const richtung = x.seiten === 1 ? "von einer Seite" : `von ${ZAHLWORT[x.seiten]} Seiten zugleich`;
+    return {
+      id: `schwach/${zelle}`,
+      art: "schwach" as const,
+      titel: soldaten ? `Schwache Stelle bei ${ort}` : `${nameVon(k, x.gegner)} hat eine Lücke bei ${ort}`,
+      text: soldaten
+        ? `Dort sind nur rund ${zahl(Math.max(100, Math.round(soldaten / 100) * 100))} Soldaten gemeldet. ${brigadenText(n)} ${n === 1 ? "kann" : "können"} sofort ${richtung} angreifen, mit etwa ${Math.min(9, Math.floor(x.uebermacht))}-facher Übermacht. Danach führst du sie von Hand.`
+        : "Dort ist niemand gemeldet. Eine ausgeruhte Brigade steht daneben und kann sofort einrücken. Danach führst du sie von Hand.",
+      zelle,
+      knopf: soldaten ? "Angreifen" : "Einrücken",
+      aktionen: angriffAuf(zelle, vorn, helfer),
+      sieh: { tafel: { art: "auswahl" as const, ids: [...vorn, ...helfer], ziel: zelle } },
+    };
+  });
 }
 
 /** Marschzeit in Stunden von jedem Ort zur Front, über eigenes und verbündetes Gebiet. -1, wenn kein Weg hinführt. */

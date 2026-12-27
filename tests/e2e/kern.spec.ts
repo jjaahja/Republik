@@ -914,8 +914,13 @@ test("Besatzung, Friedensvertrag mit Gegenangebot, Allianz", async () => {
   await anna.getByRole("radio", { name: "Lage", exact: true }).click();
   await knopf(anna, "Annehmen").click();
   // Abgestimmt wird in der Spielzeit, und die läuft nur, wenn beide wollen
+  const stunde = async () => (await anna.locator(".uhr").textContent())?.match(/\d\d:\d\d/)?.[0];
+  const vorher = await stunde();
+  expect(vorher).toBeTruthy();
   await anna.getByRole("radio", { name: /^Stufe 4/ }).dispatchEvent("click");
   await tempo(ben, 4);
+  // Gezählt wird in der nächsten Spielstunde. Wer vorher anhält, wartet vergeblich.
+  await expect.poll(stunde).not.toBe(vorher);
   await tempo(anna, 0);
   await anna.getByRole("radio", { name: "Verträge", exact: true }).click();
   await expect(anna.locator("details").filter({ hasText: "<b>Donaubund</b>" })).toContainText("wir und 1");
