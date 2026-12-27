@@ -614,7 +614,7 @@ test("Operation in Phasen planen, verschieben, starten und eine Phase anhalten",
   await knopf(anna, "Schließen").click();
 });
 
-test("Gefecht führen: Feuer hierher, Vorgaben setzen, Verlauf nachlesen", async () => {
+test("Gefecht führen: Angriffsweise, Feuer hierher, Vorgaben setzen, Verlauf nachlesen", async () => {
   await tafel(anna, "Heer");
   await anna.locator(".gruppenkopf").first().click();
   const gruppe = anna.getByRole("complementary", { name: "Armeegruppe" });
@@ -626,8 +626,13 @@ test("Gefecht führen: Feuer hierher, Vorgaben setzen, Verlauf nachlesen", async
   await gruppe.getByRole("heading", { name: "Vorgaben fürs Gefecht" }).scrollIntoViewIfNeeded();
   await passt(anna);
   await bild(anna, "10-vorgaben");
+  // Die Angriffsweise gilt für alle Armeen der Gruppe, ohne Wahl entscheidet der General
+  await expect(gruppe).toContainText("Der General wählt vor jedem Gefecht");
+  await gruppe.getByLabel("So greift sie an").selectOption({ label: "Stoßtrupps" });
+  await expect(gruppe).toContainText("Stark gegen ausgebaute Stellungen");
   await gruppe.locator(".armeen button").first().click();
   const armee = anna.getByRole("complementary", { name: "Armee" });
+  await expect(armee.getByLabel("So greift sie an").locator("option:checked")).toHaveText("Stoßtrupps");
   await expect(armee.getByLabel("Verlustgrenze").locator("option:checked")).toHaveText("Gruppe: 30 %");
   await armee.getByLabel("Verlustgrenze").selectOption({ label: "50 %" });
   await expect(armee).toContainText("Hat ein Angriff 50 %");
@@ -650,7 +655,7 @@ test("Gefecht führen: Feuer hierher, Vorgaben setzen, Verlauf nachlesen", async
   await anna.locator(".gruppenkopf").first().click();
   await knopf(anna, /^Plan ausführen/).click();
   await tafel(anna, "Heer");
-  const kampf = anna.locator(".treffer button").filter({ hasText: /Angriff|Abwehr/ });
+  const kampf = anna.locator(".treffer button").filter({ hasText: /Angriff/ });
   await expect(async () => {
     await tempo(anna, 4);
     await expect.poll(() => kampf.count(), { timeout: 30_000, intervals: [50] }).toBeGreaterThan(0);
@@ -660,6 +665,17 @@ test("Gefecht führen: Feuer hierher, Vorgaben setzen, Verlauf nachlesen", async
   await kampf.first().click();
   const gefecht = anna.getByRole("complementary", { name: "Gefecht" });
   await expect(gefecht.getByRole("heading", { name: "Verlauf" })).toBeVisible();
+  // Nur hier anders angreifen, dann wieder der General
+  const weisen = gefecht.locator(".weisen button");
+  await expect(weisen).toHaveCount(4);
+  await expect(gefecht.getByRole("button", { name: /^Stoßtrupps/ })).toHaveAttribute("aria-pressed", "true");
+  await gefecht.getByRole("button", { name: /^Feuerwalze/ }).click();
+  await expect(gefecht.getByRole("button", { name: /^Feuerwalze/ })).toHaveAttribute("aria-pressed", "true");
+  await gefecht.getByRole("heading", { name: "Angriffsweise" }).scrollIntoViewIfNeeded();
+  await passt(anna);
+  await bild(anna, "10-weise");
+  await knopf(anna, "Den General entscheiden lassen").click();
+  await expect(gefecht.locator('.weisen [aria-pressed="true"]')).toHaveCount(0);
   await passt(anna);
   await bild(anna, "10-gefecht");
   // Danach bleibt das Gefecht mit Ergebnis, Verlusten und Kurve nachlesbar
@@ -916,9 +932,9 @@ test("Besatzung, Friedensvertrag mit Gegenangebot, Allianz", async () => {
   // Abgestimmt wird in der Spielzeit, und die läuft nur, wenn beide wollen
   await anna.getByRole("radio", { name: /^Stufe 4/ }).dispatchEvent("click");
   await tempo(ben, 4);
-  await tempo(anna, 0);
   await anna.getByRole("radio", { name: "Verträge", exact: true }).click();
   await expect(anna.locator("details").filter({ hasText: "<b>Donaubund</b>" })).toContainText("wir und 1");
+  await tempo(anna, 0);
   await knopf(anna, "Schließen").click();
 });
 

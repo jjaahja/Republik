@@ -153,6 +153,7 @@ export const spiel = {
     general: {
       mehrAls: 0.1, //                  erst ab diesem Vorteil weicht ein General von der breiten Front ab, erlaubt 0 bis 1 [sofort]
       grab: 0.5, //                     für so ausgebaut hält er fremde Stellungen, erlaubt 0 bis 1 [sofort]
+      tempo: 1, //                      so sehr zählt für ihn der Vormarsch, wenn kaum jemand gegenübersteht, erlaubt 0 bis 5 [sofort]
     },
   },
 

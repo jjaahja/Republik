@@ -1,8 +1,9 @@
 /**
  * Eicht die Aussicht vor einem Angriff: Viele Armeen greifen zufällige Ziele an, danach wird gezählt, was gelang.
  * Am Ende steht je Zehntel, wie oft die angezeigte Aussicht eintrat. Rund 60 Startwerte brauchen zehn Minuten mit vier Prozessen.
- * Aufruf: node scripts/aussicht.ts <Startwert von> <bis> [Datei für die Rohdaten] [linie]
+ * Aufruf: node scripts/aussicht.ts <Startwert von> <bis> [Datei für die Rohdaten] [linie] [weise]
  * Mit „linie“ greifen die Armeen nicht einzelne Orte an, sondern gezeichnete Angriffslinien, jede in ihrem Streifen.
+ * Mit „weise“ bekommt jede Armee eine zufällige Angriffsweise vorgegeben, sonst wählt der General.
  */
 import { appendFileSync } from "node:fs";
 import { spiel } from "../spiel.config.ts";
@@ -42,7 +43,8 @@ const PAARE = [
 ];
 const [von, bis] = [Number(process.argv[2] ?? 1), Number(process.argv[3] ?? 1)];
 const linien = process.argv.includes("linie");
-const datei = process.argv[4] === "linie" ? undefined : process.argv[4];
+const datei = ["linie", "weise"].includes(process.argv[4] ?? "") ? undefined : process.argv[4];
+const mitWeise = process.argv.includes("weise");
 const tage = spiel.aussicht.tage;
 
 interface Fall {
@@ -50,6 +52,7 @@ interface Fall {
   plan: number;
   haltung: number;
   art: number;
+  weise: number;
   ziel: number;
   staat: number;
   armee: number;
@@ -205,7 +208,10 @@ for (let seed = von; seed <= bis; seed++) {
       if (linien) sim.applyAction(z, id, { typ: "plan.linie", armeen: [a.id], punkte: streifen, dazu: false });
       sim.applyAction(z, id, { typ: "plan.setzen", armeen: [a.id], ziele: [linien ? a.ziel : ziel], haltung, art } as never);
       sim.applyAction(z, id, { typ: "angriff.start", armeen: [a.id], in: wartet } as never);
+      const weise = mitWeise ? Math.floor(wuerfel() * 5) : 0;
+      if (weise) sim.applyAction(z, id, { typ: "armee.weise", armeen: [a.id], weise });
       faelle.push({
+        weise,
         m,
         plan,
         haltung,
@@ -241,6 +247,7 @@ for (let seed = von; seed <= bis; seed++) {
       plan: x.plan,
       haltung: x.haltung,
       art: x.art,
+      weise: x.weise,
       staat: k.staaten[x.staat]?.id,
       tag: x.tag,
       verlust: x.verlust / x.mann,

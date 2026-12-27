@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { spiel } from "../../spiel.config.ts";
-import { abschnitte, BREITE_FRONT, FEUERWALZE, PANZERKEIL, STOSSTRUPPS } from "../../src/shared/angriffsweise.ts";
+import { abschnitte, BREITE_FRONT, FEUERWALZE, PANZERKEIL, STOSSTRUPPS, wahlDesGenerals } from "../../src/shared/angriffsweise.ts";
 import { KEIN_NACHBAR } from "../../src/shared/karte.ts";
 import { BEWEGLICH } from "../../src/shared/regeln.ts";
 import { erstelleSim, G, SCHEMA, type Zustand } from "../../src/sim/index.ts";
@@ -127,11 +127,19 @@ describe("Angriffsweise", () => {
     expect(eine({ ...OFFEN, drohnen: true }, 0).g.weise).toBe(PANZERKEIL);
     expect(eine(DICHT, 0).g.weise).toBe(FEUERWALZE);
     expect(eine({ ...DICHT, beweglich: true }, 0).g.weise).toBe(FEUERWALZE);
-    expect(eine(GEBIRGE, 0).g.weise).toBe(STOSSTRUPPS);
+    expect(eine({ ...GEBIRGE, gegner: 4, granaten: 40 }, 0).g.weise).toBe(STOSSTRUPPS);
+    expect(eine({ ...DICHT, gelaende: 4 }, 0).g.weise).toBe(STOSSTRUPPS);
+    expect(eine(GEBIRGE, 0).g.weise).toBe(BREITE_FRONT);
     // Wer die Aufklärung liest, macht es besser
     const f = { ...DICHT, beweglich: true };
     expect(eine(f, BREITE_FRONT).g.q).toBeGreaterThan(eine(f, 0).g.q);
   });
+  it("je dünner die Linie, desto mehr achtet der General auf das Tempo", () => {
+    const wald = { offen: 0.1, grab: 1, ausweicht: 0, drohnen: 0, panzer: 0, granaten: 0 };
+    expect(wahlDesGenerals(spiel, { ...wald, dichte: 1 })).toBe(STOSSTRUPPS);
+    expect(wahlDesGenerals(spiel, { ...wald, dichte: 0.1 })).toBe(BREITE_FRONT);
+  });
+
   it("nach dem Gefecht stößt der Panzerkeil schneller nach als Stoßtrupps, später marschieren alle gleich", () => {
     const { z, b, m } = luecke();
     const a = z.armeen.find((x) => x.id === b.armee) as Armee;

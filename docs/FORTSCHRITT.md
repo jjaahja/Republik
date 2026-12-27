@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Die Phasen 0 bis 16 sind gebaut,** Phase 17 „Das Gefecht vertiefen“ ist freigegeben und dran. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
+**Die Phasen 0 bis 17 sind gebaut,** weitere sind nicht geplant. Es ist nichts deployt, dafür braucht es eine Zustimmung. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -23,7 +23,25 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 14. Gefechte führen | Verlauf je Gefecht, Feuer auf eine Stelle zusammenziehen, Vorgaben für Ablösung und Verluste je Armeegruppe | Man sieht, wann und warum ein Gefecht kippte, und kann es rechtzeitig beeinflussen | gebaut |
 | 15. Ein Gegner, der mitdenkt | Die KI zieht Feuer zusammen, deutet Vorbereitungen, plant Operationen in Phasen und achtet auf Verluste | Wer vor einer KI aufmarschiert, trifft auf Reserven, und sie greift selbst mit Plan an | **nur teilweise erreicht:** Abwehrfeuer ist an, der Rest gebaut, aber ohne messbaren Nutzen und deshalb aus |
 | 16. Führen auf der Karte | Leiste der Armeen mit Befehlen und Tasten, Front mit Farbe und Richtung, Geländegewinn, Gefechte auf der Front | Eine Armeegruppe greift mit höchstens halb so vielen Klicks an wie vorher, und man sieht ohne Menü, wo es gut oder schlecht läuft | gebaut |
-| 17. Das Gefecht vertiefen | Angriffsweise, Kampf um Städte in Abschnitten, Erfahrung der Brigaden | Jede Angriffsweise gewinnt mindestens eine Lage und verliert eine andere | dran |
+| 17. Das Gefecht vertiefen | Angriffsweise, Kampf um Städte in Abschnitten, Erfahrung der Brigaden | Jede Angriffsweise gewinnt mindestens eine Lage und verliert eine andere | gebaut |
+
+## Phase 17: Ergebnis
+
+- [x] **Angriffsweise** je Armeegruppe, Armee oder nur für ein Gefecht: breite Front, Stoßtrupps, Feuerwalze, Panzerkeil. Ohne Vorgabe wählt der General. Das Gefechtsfenster zeigt für alle vier, was sie etwa bringen, was passt, was stört und was uns an Aufklärung fehlt
+- [x] **Kampf um Großstädte** in 2 bis 8 Abschnitten, sichtbar im Gefecht. Panzer kommen dort schlecht voran, Stoßtrupps gut. Eine eingeschlossene Stadt fällt in 30 bis 45 % der Zeit
+- [x] **Erfahrung der Brigaden** in vier Stufen. Sie wächst im Kampf, Ersatz verdünnt sie. Erfahrene und Veteranen tragen goldene Winkel am Schild
+- [x] **Rückblick über 7 Tage** auf der Karte, aus Phase 16 nachgeholt
+- [x] Die KI nutzt dieselbe Wahl des Generals. Die Angriffsweise des Gegners sieht nur, wer ihn aufgeklärt hat
+- [x] Jede der drei Neuerungen ist in `spiel.config.ts` einzeln abschaltbar. Alles aus: drei Partien über je 120 Tage enden Bit für Bit wie in Phase 16
+- [x] `SCHEMA` 18, Spielstände von `SCHEMA` 17 laufen weiter, Test vorhanden
+
+**Beim Messen gefunden und behoben:** Die erste Wahl des Generals schadete ihm. Er rechnete nur mit Kampfkraft und schickte langsame Stoßtrupps dorthin, wo kaum jemand stand. Seit er bei dünner Linie auch auf das Tempo achtet, ist er auf 72 unbenutzten Startwerten etwas besser als eine Armee, die immer auf breiter Front angreift. Der Nutzen ist klein: 0,1 bis 0,2 Zellen je Angriff.
+
+**Tests:** 348 für Regeln und Karte, 21 für den Server, 58 Browserschritte bei 360 und 1280 px. Neu im Browser: die Angriffsweise einer Gruppe und eines Gefechts wählen und wieder dem General überlassen.
+
+**Prüfungen:** Dauertest über 40 Partien ohne Atomschlag. Bei 50 bis 70 % Aussicht gelingen 57 von 100 Angriffen (angezeigt 59). Rechenzeit je Tick unverändert (5,4 und 5,4 ms gegen 5,5 und 5,4 ms). Städte fallen in 16 von 16 Läufen im belegten Band. Alle 22 Szenarien erneut gelaufen, daneben liegen nur bekannte Werte, Bergkarabach jetzt in allen drei Läufen (`REALISMUS.md`).
+
+**Einschränkungen:** Um wie viel Einschließen den Kampf verkürzt, ist geschätzt, dazu fand sich keine Quelle. Ob ein Ort in 30 Tagen fällt, hängt messbar nicht von der Angriffsweise ab, sie wirkt auf das einzelne Gefecht, auf Verluste und Granaten.
 
 ## Phase 16: Ergebnis
 
@@ -442,7 +460,7 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die beim Ziehen der Karte die Bildrate anzeigt.
 - **Rechenzeit auf Cloudflare** ist nicht gemessen. Das geht erst mit einem Deploy.
 - **Langer Krieg:** Der späte Einbruch der ukrainischen Front aus Phase 6 trat in Phase 7 mit acht Startwerten nicht mehr auf (1 bis 3 Zellen in einem Jahr). Ob er ganz verschwunden ist, lässt sich aus acht Läufen nicht sagen.
-- **Werte neben dem Band:** Armenische Gerätverluste liegen im Mittel bei 187 statt mindestens 200, in 11 von 12 Läufen darunter. Falkland, Kessel und Eingreifreserve streuen über den Rand (`REALISMUS.md`).
+- **Werte neben dem Band:** Armenische Gerätverluste liegen im Mittel bei 187 statt mindestens 200, in 11 von 12 Läufen darunter, in Phase 17 in allen drei (174 bis 190). Falkland, Kessel und Eingreifreserve streuen über den Rand (`REALISMUS.md`).
 - **Schluss einer Partie durch Atomkrieg** ist mit gestellten Spielständen und in Regeltests geprüft, nicht in einer Runde mit echten Menschen.
 - **Sehr große Weltkriege:** Mit 20 kriegführenden Staaten liegen die langsamsten Ticks an der Grenze von 25 ms, mit 50 je nach Tagesform der Maschine mit 26 bis 36 ms darüber.
 - **Apps** liefen noch auf keinem echten Handy, keinem Windows- und keinem Mac-Rechner.
@@ -472,3 +490,4 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **26.12.2026:** Phase 12 gebaut: Operationen in Phasen, Zeitleiste, Planspiel, gemeinsame Operationen.
 - **26.12.2026:** Phase 15 gebaut: Die KI zieht in der Abwehr Feuer zusammen. Deuten, Operationen in Phasen und Verlustgrenze sind fertig, aber ohne messbaren Nutzen und deshalb aus.
 - **26.12.2026:** Phase 16 gebaut: Leiste der Armeen mit Befehlen und Tasten, Front mit Farbe und Richtung, Geländegewinn auf der Karte.
+- **27.12.2026:** Phase 17 gebaut: Angriffsweise, Kampf um Städte in Abschnitten, Erfahrung der Brigaden, Rückblick über 7 Tage.

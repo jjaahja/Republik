@@ -293,7 +293,7 @@ function Weisenwahl({ s, zelle, g }: { s: Steuerung; zelle: number; g: Kampf }) 
   const setze = (weise: number) =>
     welt.tu(
       { typ: "armee.weise", armeen: x.armeen, weise, zelle },
-      weise ? `Hier gilt jetzt: ${ANGRIFFSWEISEN[weise]}.` : "Der General entscheidet wieder.",
+      weise ? `Ab der nächsten Stunde gilt hier: ${ANGRIFFSWEISEN[weise]}.` : "Ab der nächsten Stunde entscheidet wieder der General.",
     );
   const gerade = w(g, G.weise);
   return (
@@ -302,6 +302,7 @@ function Weisenwahl({ s, zelle, g }: { s: Steuerung; zelle: number; g: Kampf }) 
       <p className="leise">
         Gerade: {ANGRIFFSWEISEN[gerade] ?? "unbekannt"}
         {x.vorgabe === WEISE_FREI && ", vom General gewählt"}. Das ändert die Kampfkraft um {mitVorzeichen(w(g, G.nutzen) - 100)}.
+        {x.vorgabe === WEISE_FREI && w(g, G.dichte) < 60 && " Die Linie ist hier dünn besetzt, deshalb achtet er auch auf das Tempo."}
       </p>
       <ul className="weisen">
         {x.wahl.map((y) => (

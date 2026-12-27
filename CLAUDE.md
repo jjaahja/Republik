@@ -54,6 +54,7 @@ src/sim/          reine Simulation: erstelleSim(config, staaten) mit tick, apply
                   schwerpunkt.ts Umverteilung, Staffel, Eingreifreserve, zange.ts, kessel.ts erkennen, ausbrechen, aufgeben
                   unternehmen.ts Operationen in Phasen, auch gemeinsam mit Verbündeten
                   feuer.ts Feuer auf eine Stelle, vorgaben.ts Ablösen, Verlustgrenze, Granatenreserve je Gruppe und Armee
+                  kampfweise.ts Angriffsweisen, Kampf um Städte in Abschnitten, Erfahrung der Brigaden
                   gefechtsbuch.ts Kurve und Wendepunkte je Gefecht, verlaufsicht.ts was ein Staat davon sieht
                   einsatz.ts Luft, Fernschläge und Flotten in einer Phase, Vormerken und Rückgabe
                   kifeuer.ts Abwehrfeuer der KI. Ab Werk aus: kilage.ts deutet Vorbereitungen, kiplan.ts plant Operationen in Phasen
@@ -67,6 +68,7 @@ src/worker/       Worker, Durable Objects „Partie“ und „Verzeichnis“ (Ko
 src/shared/       Aktionsschema, Nachrichten, Deltas (teilsendung.ts), Kartenformat, Frontabschnitte, Politik,
                   Rohstoffe und Sanktionen (rohstoffe.ts), Friedensverträge (vertrag.ts),
                   Wenn-dann-Befehle und Berichte (regeln.ts), Generäle (generaele.ts), Phasen (operationen.ts),
+                  Angriffsweisen und ihre Wirkung (angriffsweise.ts, Oberfläche und Simulation rechnen gleich),
                   Aussicht eines Angriffs (aussicht.ts, Oberfläche und KI rechnen gleich),
                   Sprengköpfe, Satelliten und Stufen der Leiter (atommaechte.ts),
                   Staatenliste und Streitkräfte (erzeugt)
@@ -76,8 +78,9 @@ src/web/          React-Oberfläche: Spiel.tsx (Karte und Kartenmodi), Heer, Ang
                   Operation.tsx mit aussicht.ts für Schwerpunkt, Bereitschaft, Zange, Kessel und Aussicht.
                   Unternehmen.tsx mit zeitleiste.ts für Operationen in Phasen, Planspiel.tsx mit planspiel.ts zum Durchspielen.
                   Gefecht.tsx mit Verlauf.tsx und verlaufslage.ts zeigt Kurve und Wendepunkte, Feuer.tsx mit feuerlage.ts zieht Feuer zusammen.
+                  weisenlage.ts rechnet im Gefechtsfenster vor, was jede Angriffsweise bringt.
                   Einsatz.tsx mit einsatzlage.ts plant Luft, Fernschläge und Flotten in einer Phase.
-                  Fuehrung.tsx für General, Verteidigung und Wenn-dann-Befehle, Auswertung.tsx für Operationen.
+                  Fuehrung.tsx für General, Angriffsweise, Verteidigung und Wenn-dann-Befehle, Auswertung.tsx für Operationen.
                   Luft.tsx mit luftlage.ts für Geschwader, Abwehr und Fernschläge. huelle.ts verbindet App und Server.
                   Industrie.tsx für Wirtschaft, Forschung, Sanktionen und Waffenlieferungen.
                   See.tsx mit seelage.ts für Flotten, Seezonen und Seehandel. Aussen.tsx und Frieden.tsx für Politik.
@@ -110,10 +113,10 @@ npm test             Simulation und Karte
 npm run test:worker  Durable Object im echten Workers-Laufzeitsystem
 npm run test:e2e     Build und Browsertests bei 360 und 1280 px
 npm run belastung    Rechenzeit mit Kriegen, Grenze 25 ms pro Tick
-node scripts/aussicht.ts 1 15 roh.jsonl linie   Aussicht eichen, ohne „linie“ mit einzelnen Zielen
+node scripts/aussicht.ts 1 15 roh.jsonl linie   Aussicht eichen, ohne „linie“ mit einzelnen Zielen, mit „weise“ mit zufälliger Angriffsweise
 node scripts/dauertest.ts 1 4   Atomschläge in KI-Partien, Startwerte 1 bis 4, „360 zwang“ für Kriege zwischen Atommächten
 node scripts/planspiel.ts 30 34 roh.jsonl       Planspiel an simulierten Operationen messen, dahinter „einsatz“ mit Luft und Fernschlägen oder „feuer“ mit Feuerbefehlen und Vorgaben
-node scripts/gegner.ts 1 8 ziehtFeuerZusammen roh.jsonl   Fähigkeit der KI messen, dahinter „angriff“, wenn die KI angreift
+node scripts/gegner.ts 1 8 ziehtFeuerZusammen roh.jsonl   Fähigkeit der KI messen, dahinter „angriff“, wenn die KI angreift. „general“ misst die Wahl der Angriffsweise
 npm run realismus    Szenarien gegen die Bandbreiten, „-- 3“ für drei Startwerte
 npm run probe        Soloversion als statische Seite nach dist-probe/
 npm run app          Inhalt der Apps nach dist-app/, bauen siehe docs/APPS.md
