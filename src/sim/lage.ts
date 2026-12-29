@@ -98,7 +98,10 @@ interface Marschgebiet {
   g: Gebiet;
   /** Rechte je Staat, mit denen es gebaut wurde */
   recht: Uint8Array;
+  /** Gleiche Nummer, gleicher Inhalt */
+  stand: number;
 }
+let staende = 0;
 /** Neue Übersicht nach geänderten Beziehungen. Gebaute Gebiete bleiben als Vorlage erhalten. */
 function neuesLand(alt: Land): Land {
   const land = new Land();
@@ -395,6 +398,9 @@ export class Lage {
   }
   /** Marschgebiet eines Staats für die Wegsuche */
   gebiet(staat: number, art: Gebietsart): Gebiet {
+    return this.marschgebiet(staat, art).g;
+  }
+  marschgebiet(staat: number, art: Gebietsart): Readonly<Marschgebiet> {
     const { gebiete } = this.land;
     const schluessel = art + staat;
     let x = gebiete.get(schluessel);
@@ -402,12 +408,20 @@ export class Lage {
       const { S } = this;
       const recht = new Uint8Array(S);
       for (let s = 0; s < S; s++) recht[s] = this.erlaubt(staat, art, s);
+      // Vorher merken: gebietVonVorher verbraucht die Vorlage
+      const alt = this.land.vorher?.gebiete.get(schluessel);
       const g = this.gebietVonVorher(schluessel, art, recht);
-      x = { staat, art, g: g ?? baueGebiet(this.r.k, recht, this.z.besitz, art === "marsch" ? this.frontmaske() : null), recht };
+      x = {
+        staat,
+        art,
+        g: g ?? baueGebiet(this.r.k, recht, this.z.besitz, art === "marsch" ? this.frontmaske() : null),
+        recht,
+        stand: g && art !== "marsch" && alt ? alt.stand : ++staende,
+      };
     } else gebiete.delete(schluessel);
     // Zuletzt gebraucht heißt: steht hinten
     gebiete.set(schluessel, x);
-    return x.g;
+    return x;
   }
   /** Dürfte ein Staat vorher dasselbe betreten, ändern sich höchstens die Zellen an neuen oder erloschenen Fronten */
   private gebietVonVorher(schluessel: string, art: Gebietsart, recht: Uint8Array): Gebiet | null {
@@ -475,11 +489,16 @@ export class Lage {
     const maske = land.maske.slice();
     for (const m of ort) maske[m] = this.istFront(m);
     land.maske = maske;
-    for (const { staat, art, g } of land.gebiete.values())
+    for (const x of land.gebiete.values()) {
+      const { staat, art, g } = x;
       for (const m of ort) {
         const s = besitz[m] as number;
-        g[m] = !this.erlaubt(staat, art, s) ? 0 : art === "marsch" && maske[m] === 0 && s === kontrolle[m] ? 2 : 1;
+        const neu = !this.erlaubt(staat, art, s) ? 0 : art === "marsch" && maske[m] === 0 && s === kontrolle[m] ? 2 : 1;
+        if (g[m] === neu) continue;
+        g[m] = neu;
+        x.stand = ++staende;
       }
+    }
   }
   private himmel: Map<number, number> | null = null;
   /** Vorteil in der Luft über einer Zelle, -1 (Feind beherrscht den Himmel) bis 1 */

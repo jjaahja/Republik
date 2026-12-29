@@ -556,7 +556,7 @@ export function GeschwaderTafel({ s, ids: alle }: { s: Steuerung; ids: number[] 
           ))}
         </div>
         <div className="reihe">
-          <Knopf tu={() => s.frage({ art: "flugplatz", ids })}>Verlegen</Knopf>
+          <Knopf tu={() => s.frage({ art: "flugplatz", ids, hub: l.every(([, g]) => g.art === HUB) })}>Verlegen</Knopf>
           {l.some(([, g]) => g.auftrag !== BEREIT) && (
             <Knopf tu={() => welt.tu({ typ: "luft.auftrag", geschwader: ids, auftrag: BEREIT, zone: -1, ziel: -1 }, "In Bereitschaft.")}>
               Abziehen

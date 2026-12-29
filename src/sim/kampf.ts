@@ -765,6 +765,10 @@ function weiche(l: Lage, nr: number, m: number) {
   b.posten = -1;
 }
 
+/** Deckung an ruhiger Front. Wer angreifen soll, tastet sich mit Stoßtrupps vor und liegt darum nicht so tief wie ein Verteidiger. */
+const deckungRuhig = (l: Lage, b: Brigade) =>
+  l.r.c.kampf.deckungEingegraben * b.grab * (l.armeen.get(b.armee)?.los ? 1 - l.r.c.kampf.stosstruppOffen : 1);
+
 /** Frontdrohnen: Jedes Drohnenbataillon an der Front jagt, was in der Nachbarzelle steht. Sie kommen aus dem Lager des Staats. */
 function drohnenkrieg(l: Lage) {
   const { z } = l;
@@ -794,7 +798,7 @@ function drohnenkrieg(l: Lage) {
     s.lager[FRONTDROHNE] -= n;
     s.bilanz.verbraucht[FRONTDROHNE] += n;
     const technik = 1 + c.industrie.drohnenJeStufe * stufe(l, b.staat, DROHNENTECHNIK);
-    const durch = n * technik * (l.bat(ziel)[STOERBAT] ? 1 - kc.stoerung : 1) * (1 - kc.deckungEingegraben * 0.5 * ziel.grab);
+    const durch = n * technik * (l.bat(ziel)[STOERBAT] ? 1 - kc.stoerung : 1) * (1 - kc.deckungDrohnen * deckungRuhig(l, ziel));
     const geraet = durch * kc.drohneGeraet;
     const f = ziel.mat[FZG] + ziel.mat[PZ];
     const g = f + ziel.mat[GES];
@@ -832,7 +836,7 @@ function stellungsfeuer(l: Lage, gebunden: Set<number>) {
       const armee = l.armeen.get(b.armee);
       const trommel = (armee?.feuerBis ?? -1) >= 0 && ueberReserve(l, armee, b);
       const [, n] = schiesse(l, b, trommel ? c.angriff.feuerGranaten : kc.granatenStellung, trommel ? rueckhalt(l, armee, b) : 0);
-      const x = (n * kc.verlustJeGranate * (1 - kc.deckungEingegraben * ziel.grab)) / (kc.gelaende[k.gelaende[m] as number] as number);
+      const x = (n * kc.verlustJeGranate * (1 - deckungRuhig(l, ziel))) / (kc.gelaende[k.gelaende[m] as number] as number);
       trifft(l, b.armee, treffe(l, ziel, x, x * 0.03, x * 0.01)[0]);
       if (trommel) {
         zermuerbe(l, ziel, n);

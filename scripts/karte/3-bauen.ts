@@ -474,7 +474,8 @@ const staedte: Ort[] = orte
       haupt,
     };
   })
-  .filter((o) => o.haupt || o.bev > 400_000)
+  // Ab hier ist eine Stadt ein Depot, siehe `nachschub.depotAb` in spiel.config.ts
+  .filter((o) => o.haupt || o.bev >= 300_000)
   .sort((a, b) => b.bev - a.bev);
 
 // ---------- Schreiben ----------

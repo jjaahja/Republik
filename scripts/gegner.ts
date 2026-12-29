@@ -5,7 +5,7 @@
  * Auswerten: node scripts/gegner.ts werte a.jsonl b.jsonl …
  * Angekündigt: Schwerpunkt bilden, zehn Tage vorbereiten, einen Tag Artilleriefeuer. Überraschend: sofort, mit dem, was dort steht.
  * Statt eines Schalters geht auch „general“: Mit wählt der General die Angriffsweise, ohne greifen alle auf breiter Front an.
- * WERTE='{"alarmGewicht":3}' gilt nur für die Partien mit der Fähigkeit, bei „general“ stehen darin dessen Werte.
+ * WERTE='{"feuerStunden":48}' gilt nur für die Partien mit der Fähigkeit, bei „general“ stehen darin dessen Werte.
  */
 import { appendFileSync, readFileSync } from "node:fs";
 import { spiel } from "../spiel.config.ts";
@@ -28,8 +28,6 @@ interface Zeile {
   /** Gefallene des Angreifers und des Verteidigers in Tausend */
   wir: number;
   sie: number;
-  /** Griff die Fähigkeit hier? Die KI rechnete beim Losschlagen mit einem Angriff oder plante selbst eine Operation. */
-  betrifft: boolean;
 }
 const mittel = (x: number[]) => x.reduce((a, b) => a + b, 0) / Math.max(1, x.length);
 function werte(z: Zeile[]) {
@@ -42,24 +40,19 @@ function werte(z: Zeile[]) {
       return mit && ohne ? [[mit, ohne] as const] : [];
     });
     if (!paare.length) continue;
-    let dran = paare;
     const feld = (f: (x: Zeile) => number, name: string) => {
-      const d = dran.map(([a, b]) => f(a) - f(b));
+      const d = paare.map(([a, b]) => f(a) - f(b));
       const m = mittel(d);
       const fehler = Math.sqrt(mittel(d.map((x) => (x - m) ** 2)) / d.length);
       console.log(
-        `  ${name}: ohne ${mittel(dran.map((x) => f(x[1]))).toFixed(2)}, mit ${mittel(dran.map((x) => f(x[0]))).toFixed(2)}, Unterschied ${m.toFixed(2)} ± ${(2 * fehler).toFixed(2)}`,
+        `  ${name}: ohne ${mittel(paare.map((x) => f(x[1]))).toFixed(2)}, mit ${mittel(paare.map((x) => f(x[0]))).toFixed(2)}, Unterschied ${m.toFixed(2)} ± ${(2 * fehler).toFixed(2)}`,
       );
     };
-    for (const wer of [paare, paare.filter(([, y]) => y.betrifft)]) {
-      if (!wer.length) continue;
-      dran = wer;
-      console.log(`${art}: ${wer.length} Angriffe${wer === paare ? "" : ", bei denen die Fähigkeit griff"}`);
-      feld((x) => x.gewinn, "Zellen des Angreifers");
-      feld((x) => x.ziel * 100, "Ziel erreicht in %");
-      feld((x) => x.wir, "Verluste des Angreifers in Tausend");
-      feld((x) => x.sie, "Verluste des Verteidigers in Tausend");
-    }
+    console.log(`${art}: ${paare.length} Angriffe`);
+    feld((x) => x.gewinn, "Zellen des Angreifers");
+    feld((x) => x.ziel * 100, "Ziel erreicht in %");
+    feld((x) => x.wir, "Verluste des Angreifers in Tausend");
+    feld((x) => x.sie, "Verluste des Verteidigers in Tausend");
   }
 }
 if (process.argv[2] === "werte") {
@@ -92,7 +85,7 @@ const PAARE = [
   ["ETH", "ERI"],
 ] as const;
 const [von, bis] = [Number(process.argv[2] ?? 1), Number(process.argv[3] ?? 1)];
-const schalter = (process.argv[4] ?? "deutet").split(",");
+const schalter = (process.argv[4] ?? "ziehtFeuerZusammen").split(",");
 const datei = process.argv[5];
 const angriff = process.argv[6] === "angriff";
 const general = schalter.includes("general");
@@ -137,18 +130,14 @@ for (let seed = von; seed <= bis; seed++) {
       const w = s.entpacke(stand);
       const vor = w.besitz.slice();
       const weg = w.staaten.map((x) => x.gefallen);
-      const geplant = new Set<number>();
-      for (let t = 0; t < 60 * 24; t++) {
-        s.tick(w);
-        for (const o of w.operationen) geplant.add(o.staat);
-      }
+      for (let t = 0; t < 60 * 24; t++) s.tick(w);
       for (const p of PAARE) {
         const [a, b] = p.map(nr) as [number, number];
         let gewinn = 0;
         for (let c = 0; c < k.n; c++) gewinn += (vor[c] === b && w.besitz[c] === a ? 1 : 0) - (vor[c] === a && w.besitz[c] === b ? 1 : 0);
         const tote = (x: number) => ((w.staaten[x]?.gefallen ?? 0) - (weg[x] as number)) / 1000;
         const x: Zeile = {
-          ...{ seed, fall: p[0], art: "Angriff der KI", an: i === 0, gewinn, betrifft: geplant.has(a) },
+          ...{ seed, fall: p[0], art: "Angriff der KI", an: i === 0, gewinn },
           ...{ ziel: w.staaten[b]?.kapituliert ? 1 : 0, wir: tote(a), sie: tote(b) },
         };
         alle.push(x);
@@ -167,14 +156,13 @@ for (let seed = von; seed <= bis; seed++) {
       const vor = w.besitz.slice();
       const weg = w.staaten.map((x) => x.gefallen);
       const feindVon = (p: Plan) => nr(PAARE.find((x) => nr(x[0]) === p.staat)?.[1] ?? "");
-      const alarm = plaene.map((p) => w.staaten[feindVon(p)]?.alarme.some((x) => s.rahmen.netz.km(x[0], p.ziel) < 250) ?? false);
       for (const p of plaene) {
         try {
           s.applyAction(w, p.id, { typ: "angriff.start", armeen: p.armeen, in: 0 });
         } catch {}
       }
       for (let t = 0; t < TAGE * 24; t++) s.tick(w);
-      for (const [j, p] of plaene.entries()) {
+      for (const p of plaene) {
         const gegner = feindVon(p);
         let gewinn = 0;
         for (let c = 0; c < k.n; c++) {
@@ -186,7 +174,6 @@ for (let seed = von; seed <= bis; seed++) {
           ...{ seed, fall: k.staaten[p.staat]?.id ?? "", art, an: i === 0, gewinn },
           ziel: w.besitz[p.ziel] === p.staat ? 1 : 0,
           wir: ((w.staaten[p.staat]?.gefallen ?? 0) - (weg[p.staat] as number)) / 1000,
-          betrifft: alarm[j] as boolean,
           sie: ((w.staaten[gegner]?.gefallen ?? 0) - (weg[gegner] as number)) / 1000,
         };
         alle.push(x);

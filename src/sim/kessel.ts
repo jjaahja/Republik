@@ -95,9 +95,11 @@ export function kesseltag(l: Lage, s: number) {
     let auf = 0;
     const br = truppe(l, x);
     for (const b of br) {
-      if (b.vorrat > c.kessel.aufgabeAb) continue;
+      // Wessen Ausbruch zerschlagen ist, der versucht es in kleinen Gruppen, auch wenn noch Munition da ist
+      const zerschlagen = b.befehl === AUSBRUCH && (b.vorrat <= 0 || b.orga < l.r.c.kampf.rueckzugOrga);
+      if (!zerschlagen && b.vorrat > c.kessel.aufgabeAb) continue;
       const stadt = k.gelaende[b.ort] === STADT ? c.kessel.aufgabeStadt : 1;
-      const je = b.befehl === AUSBRUCH && b.vorrat <= 0 ? c.kessel.ausbruchEnde : c.kessel.aufgabeJeTag * (1.5 - l.guete(s) / 100) * stadt;
+      const je = zerschlagen ? c.kessel.ausbruchEnde : c.kessel.aufgabeJeTag * (1.5 - l.guete(s) / 100) * stadt;
       if (zufall(z) >= je) continue;
       ergibSich(l, z.brigaden.indexOf(b), b.ort, false);
       auf++;

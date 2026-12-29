@@ -104,7 +104,7 @@ export function seesicht(l: Lage, a: Ansicht, ich: number, bekannt: (zelle: numb
     if (x || g > 4) a.meer[zone] = [x?.[1] ?? 0, x?.[2] ?? 0, g];
   }
   z.versenkungen.forEach((x) => {
-    if (!freund(x[2]) && !freund(x[4])) return;
+    if (z.stunde - x[1] >= l.r.c.see.meldenStunden || (!freund(x[2]) && !freund(x[4]))) return;
     const key = `${x[0]}:${x[1]}:${x[2]}:${x[3]}`;
     const alt = a.versenkungen[key];
     a.versenkungen[key] = [x[0], x[1], x[2], x[3], (alt?.[4] ?? 0) + 1];

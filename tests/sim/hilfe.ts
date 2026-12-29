@@ -95,11 +95,10 @@ export function neutral(z: Zustand): Zustand {
   ohneWeisen(o);
   return sim.entpacke(JSON.stringify(o));
 }
-/** Macht aus einem gepackten Spielstand einen von vor den Alarmen der KI */
-export function ohneAlarme(o: Record<string, unknown>) {
+/** Macht aus einem gepackten Spielstand einen von Version 16. Deren Nachfolger kannten Alarme der KI, seit Version 21 sind sie entfernt. */
+function ohneAlarme(o: Record<string, unknown>) {
   ohneWeisen(o);
   o.version = 16;
-  for (const s of o.staaten as Record<string, unknown>[]) for (const f of ["alarme", "ruhe"]) delete s[f];
 }
 /** Macht aus einem gepackten Spielstand einen von vor Verlauf, Feuerbefehl und Vorgaben */
 export function ohneVerlauf(o: Record<string, unknown>) {

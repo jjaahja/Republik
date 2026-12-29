@@ -5,7 +5,6 @@ import { PLANER } from "../shared/generaele.ts";
 import { grenze, r4 } from "./basis.ts";
 import { beginneBericht, schliesseBericht } from "./bericht.ts";
 import { schlageVor } from "./fernwaffen.ts";
-import { alarmiere, V_FEUER } from "./kilage.ts";
 import { entsetzeWeiter, raeumeWeiter } from "./kessel.ts";
 import { etappenstand, rueckeZielNach, verteileNeu } from "./frontlinie.ts";
 import { eigenschaft } from "./generaele.ts";
@@ -183,7 +182,6 @@ function warne(l: Lage, a: Armee) {
   }
   for (const s of wer) {
     l.melde(s, "kampf", `Schweres Artilleriefeuer bei ${l.r.netz.ortsname(a.anker)}. Dort steht ein Angriff bevor.`, a.anker);
-    alarmiere(l, s, a.anker, V_FEUER);
   }
 }
 
@@ -193,7 +191,6 @@ export function warneVor(l: Lage, m: number) {
   const seit = l.z.stunde - l.r.c.feuer.warnpause;
   if (l.staat(s).meldungen.some((x) => x.zelle === m && x.stunde > seit && x.text.startsWith("Schweres Artilleriefeuer"))) return;
   l.melde(s, "kampf", `Schweres Artilleriefeuer bei ${l.r.netz.ortsname(m)}. Dort steht ein Angriff bevor.`, m);
-  alarmiere(l, s, m, V_FEUER);
 }
 
 /** Wirkung des Vorbereitungsfeuers auf Truppe und Stellung */

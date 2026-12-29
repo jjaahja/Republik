@@ -104,11 +104,17 @@ function plane(l: Lage, s: number, alle: Flotte[]) {
     feindlich.set(z, (feindlich.get(z) ?? 0) + wert);
   }
   const ziele = [...feindlich].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 6);
+  // Wer irgendwo gerade viele Schiffe verloren hat, schickt dort vorerst keine Überwasserflotte mehr hin, außer zum Schutz einer Landung
+  const teuer = (zone: number) =>
+    l.z.versenkungen.filter((x) => x[0] === zone && x[2] === s && l.z.stunde - x[1] < c.ki.seeRueckzugTage * 24).length >=
+    c.ki.seeRueckzugAb;
   for (const [zone, d] of bedroht.sort((a, b) => l.sperre(s, b[0]) - l.sperre(s, a[0]) || b[1] - a[1] || a[0] - b[0])) {
+    if (teuer(zone)) continue;
     const auftrag = l.sperre(s, zone) > 0.15 ? GELEIT : HERRSCHAFT;
     schickeNach(zone, auftrag, d * c.ki.seeMeiden, Math.max(d * 1.2, (see.bedarf[zone] as number) * 0.5));
   }
   for (const [zone] of ziele) {
+    if (teuer(zone)) continue;
     const d = droht(zone);
     schickeNach(zone, BLOCKADE, d * c.ki.seeUebermacht, Math.max(d * 2, (see.bedarf[zone] as number) * 1.5));
   }

@@ -87,14 +87,14 @@ const zeigt = (p: Page, name: string) =>
   expect(
     p.getByRole("radiogroup", { name: "Kartenebene", includeHidden: true }).getByRole("radio", { name, exact: true, includeHidden: true }),
   ).toHaveAttribute("aria-checked", "true");
-/** Ort eines eigenen Schilds nahe dieser Stelle. Die Auskunft am Mauszeiger verrät, ob dort eins steht. */
-async function findeSchild(p: Page, x: number, y: number): Promise<[number, number]> {
+/** Ort eines eigenen Schilds nahe dieser Stelle. Die Auskunft am Mauszeiger verrät, ob dort eins steht. Was in „ohne“ steht, zählt nicht. */
+async function findeSchild(p: Page, x: number, y: number, ohne: string[] = []): Promise<[number, number]> {
   for (let r = 0; r < 90; r += 14)
     for (let w = 0; w < (r ? 12 : 1); w++) {
       const o: [number, number] = [x + r * Math.cos((w * Math.PI) / 6), y + r * Math.sin((w * Math.PI) / 6)];
       await p.mouse.move(...o);
       const text = await p.getByRole("tooltip").allInnerTexts();
-      if (/^(.* Armee|\d+ Armeen|Ohne Armee)[^\n]* bei /.test(text[0] ?? "")) return o;
+      if (/^(.* Armee|\d+ Armeen|Ohne Armee)[^\n]* bei /.test(text[0] ?? "") && !ohne.includes(text[0] ?? "")) return o;
     }
   throw new Error("kein eigenes Schild zu sehen");
 }
@@ -495,16 +495,22 @@ test("Brigaden auf der Karte führen: Kampfgruppe, Vorschau, gemeinsam angreifen
   await expect(befehl("Stopp")).toHaveAttribute("aria-disabled", "true");
   await befehl("General").click();
   await expect(befehl("General")).toHaveAttribute("aria-disabled", "true");
-  // Noch einmal dieselbe Gruppe fährt hin, ihr Schild steht dann in der Mitte. Von dort lässt es sich ziehen.
-  await gruppe.click();
-  await anna.waitForTimeout(1500);
+  // Noch einmal dieselbe Gruppe fährt hin, ihr Schild steht dann nahe der Mitte. Von dort lässt es sich ziehen.
+  // Andere Schilde daneben gehören nicht zur Auswahl, sie bewegen nur die Karte. Losgelassen wird auf freiem Gelände.
   const { width: b, height: h } = anna.viewportSize() ?? { width: 0, height: 0 };
-  const schild = await findeSchild(anna, b / 2, h / 2);
-  await anna.mouse.move(...schild);
-  await anna.mouse.down();
-  await anna.mouse.move(schild[0] - 60, schild[1] - 20, { steps: 6 });
-  await anna.mouse.move(schild[0] - 90, schild[1] - 30, { steps: 4 });
   const hinweis = anna.getByRole("tooltip");
+  const fremd: string[] = [];
+  for (let zieht = false; !zieht; ) {
+    await gruppe.click();
+    await anna.waitForTimeout(1500);
+    const schild = await findeSchild(anna, b / 2, h / 2, fremd);
+    fremd.push(await hinweis.innerText());
+    await anna.mouse.down();
+    await anna.mouse.move(schild[0] - 15, schild[1] + 40, { steps: 6 });
+    await anna.mouse.move(schild[0] - 25, schild[1] + 70, { steps: 4 });
+    zieht = /^(Angriff auf|Marsch nach) /.test((await hinweis.allInnerTexts())[0] ?? "");
+    if (!zieht) await anna.mouse.up();
+  }
   await expect(hinweis).toContainText(/^(Angriff auf|Marsch nach) /);
   await bild(anna, "10-ziehen");
   await anna.mouse.up();
@@ -853,23 +859,17 @@ test("Gefecht führen: Angriffsweise, Feuer hierher, Vorgaben setzen, Verlauf na
   await knopf(anna, /^Plan ausführen/).click();
   await tafel(anna, "Heer");
   const kampf = anna.locator(".treffer button").filter({ hasText: /Angriff/ });
-  const gefecht = anna.getByRole("complementary", { name: "Gefecht" });
-  const weisen = gefecht.locator(".weisen button");
   await expect(async () => {
     await tempo(anna, 4);
     await expect.poll(() => kampf.count(), { timeout: 30_000, intervals: [50] }).toBeGreaterThan(0);
     await tempo(anna, 0);
-    await kampf.first().click({ timeout: 2000 });
-    // War es schon entschieden, bis die Partie stand, gibt es hier nichts mehr zu wählen
-    await expect(weisen)
-      .toHaveCount(4, { timeout: 3000 })
-      .catch(async (e) => {
-        await tafel(anna, "Heer");
-        throw e;
-      });
-  }).toPass({ timeout: 120_000 });
+    expect(await kampf.count()).toBeGreaterThan(0);
+  }).toPass({ timeout: 90_000 });
+  await kampf.first().click();
+  const gefecht = anna.getByRole("complementary", { name: "Gefecht" });
   await expect(gefecht.getByRole("heading", { name: "Verlauf" })).toBeVisible();
   // Nur hier anders angreifen, dann wieder der General
+  const weisen = gefecht.locator(".weisen button");
   await expect(weisen).toHaveCount(4);
   await expect(gefecht.getByRole("button", { name: /^Stoßtrupps/ })).toHaveAttribute("aria-pressed", "true");
   await gefecht.getByRole("button", { name: /^Feuerwalze/ }).click();

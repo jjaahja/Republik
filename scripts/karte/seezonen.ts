@@ -490,7 +490,9 @@ for (const z of zone) if (z >= 0) anzahl[z] = (anzahl[z] as number) + 1;
 
 const jeName = new Map<string, number>();
 for (const m of kern) jeName.set(m.name, (jeName.get(m.name) ?? 0) + 1);
+// Dieselbe Auswahl wie in zonen.ts, damit Namen und Nummern bleiben
 const kuesten = k.orte
+  .filter((o) => o.haupt || o.bev > 400_000)
   .map((o) => ({ o, q: vektor(o.b, o.l), z: zone[naechste(o.b, o.l)] as number, weg: 0 }))
   .map((x) => ({ ...x, weg: km(x.q, p[naechste(x.o.b, x.o.l)] as P) }))
   .filter((x) => x.weg < 130);

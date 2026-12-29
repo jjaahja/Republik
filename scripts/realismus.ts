@@ -424,6 +424,8 @@ for (const seed of dran(10) ? saaten : []) {
   const besetzt = z.brigaden.filter((b) => b.staat === A).map((b) => b.ort);
   const strand = inseln.filter((i) => !besetzt.includes(i) && k.seezone[i] !== 255);
   sim.applyAction(z, id, { typ: "plan.setzen", armeen: [armee], art: 4, ziele: [strand[0] as number, ...besetzt] });
+  // Die britischen Brigaden griffen 1982 auch ohne Überzahl an: Haltung „entschlossen“
+  sim.applyAction(z, id, { typ: "armee.haltung", armee, haltung: 2 });
   let gelandet = -1;
   let genommen = -1;
   for (let t = 1; t <= 120 * 24; t++) {

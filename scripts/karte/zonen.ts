@@ -52,7 +52,10 @@ const naechsteZelle = (q: P) => {
   return best;
 };
 const mitten: { name: string; p: P; zelle: number }[] = [];
-for (const o of [...k.orte].sort((x, y) => (y.haupt ? 1e8 : 0) + y.bev - (x.haupt ? 1e8 : 0) - x.bev)) {
+// Nur Städte ab 400.000 Einwohnern: Auf dieser Auswahl beruhen die Nummern der Zonen, und die stehen in Spielständen
+for (const o of k.orte
+  .filter((x) => x.haupt || x.bev > 400_000)
+  .sort((x, y) => (y.haupt ? 1e8 : 0) + y.bev - (x.haupt ? 1e8 : 0) - x.bev)) {
   const q = punkt(o.b, o.l);
   if (mitten.some((m) => km(m.p, q) < ABSTAND)) continue;
   mitten.push({ name: o.name, p: q, zelle: naechsteZelle(q) });

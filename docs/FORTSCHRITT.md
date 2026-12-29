@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Die Phasen 0 bis 19 sind gebaut,** Phase 20 ist freigegeben und folgt. Es ist nichts deployt, dafür braucht es eine Zustimmung. Vorbereitet ist alles, die Anleitung steht in `DEPLOY.md`. Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
+**Alle Phasen von 0 bis 20 sind gebaut.** Der Branch `live` steht seit dem 27.12.2026 auf Phase 19 bereit, online geht er erst über das Cloudflare-Dashboard (`DEPLOY.md`). Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
@@ -21,12 +21,54 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 | 12. Große Operationen | Operation in Phasen, Zeitleiste, Planspiel, gemeinsam mit Verbündeten | Mehrere Armeegruppen lassen sich als Ganzes planen, vorher durchspielen und führen | gebaut |
 | 13. Luft und See im selben Plan | Luftunterstützung, Fernschläge und Landungen als eigene Zeilen der Zeitleiste | Eine Operation führt Heer, Luft und See gemeinsam | gebaut |
 | 14. Gefechte führen | Verlauf je Gefecht, Feuer auf eine Stelle zusammenziehen, Vorgaben für Ablösung und Verluste je Armeegruppe | Man sieht, wann und warum ein Gefecht kippte, und kann es rechtzeitig beeinflussen | gebaut |
-| 15. Ein Gegner, der mitdenkt | Die KI zieht Feuer zusammen, deutet Vorbereitungen, plant Operationen in Phasen und achtet auf Verluste | Wer vor einer KI aufmarschiert, trifft auf Reserven, und sie greift selbst mit Plan an | **nur teilweise erreicht:** Abwehrfeuer ist an, der Rest gebaut, aber ohne messbaren Nutzen und deshalb aus |
+| 15. Ein Gegner, der mitdenkt | Die KI zieht Feuer zusammen, deutet Vorbereitungen, plant Operationen in Phasen und achtet auf Verluste | Wer vor einer KI aufmarschiert, trifft auf Reserven, und sie greift selbst mit Plan an | **nur teilweise erreicht:** Abwehrfeuer ist an, der Rest gebaut, aber ohne messbaren Nutzen, seit Phase 20 entfernt |
 | 16. Führen auf der Karte | Leiste der Armeen mit Befehlen und Tasten, Front mit Farbe und Richtung, Geländegewinn, Gefechte auf der Front | Eine Armeegruppe greift mit höchstens halb so vielen Klicks an wie vorher, und man sieht ohne Menü, wo es gut oder schlecht läuft | gebaut |
 | 17. Das Gefecht vertiefen | Angriffsweise, Kampf um Städte in Abschnitten, Erfahrung der Brigaden | Jede Angriffsweise gewinnt mindestens eine Lage und verliert eine andere | gebaut |
 | 18. Front lesen und Truppen führen | Liste der Gefechte, Kilometer, Rückblick zum Abspielen, Vorschau, Ziehen, Kampfgruppen, gemeinsame Angriffe | Man sieht den Fortschritt der Front ohne Suchen und führt einzelne Brigaden, ohne eine Tafel zu öffnen | gebaut |
 | 19. Angriffe auf der Karte planen | Planungsansicht, lohnende Stellen, Pläne verschieben, Vorgabe je Ziel, zwei Varianten vergleichen | Ein zweiphasiger Angriff mit zwei Gruppen braucht höchstens halb so viele Klicks | gebaut, am PC erreicht, am Handy knapp verfehlt |
-| 20. Bekannte Schwächen beheben | Bergkarabach, streuende Szenarien, 50 Staaten, KI, Absturz am Spielabend | Behoben oder mit Messwert begründet | als Nächstes |
+| 20. Bekannte Schwächen beheben | Bergkarabach, streuende Szenarien, 50 Staaten, KI, Absturz am Spielabend | Behoben oder mit Messwert begründet | gebaut |
+
+## Phase 20: Ergebnis
+
+| Schwäche | Vorher | Jetzt |
+| --- | --- | --- |
+| Absturz am Spielabend | bis 20 Sekunden zurück | höchstens rund 2 Sekunden, im Servertest geprüft, auch mit Befehlen dazwischen und mit einem Fehler mitten in der Stunde |
+| 50 Staaten im Krieg | langsamste Stunde 28 bis 30 ms | langsamste Stunde rund 25 ms (24,6 und 25,2 in zwei Läufen), 99 von 100 unter 21 ms. Das Ziel ist damit gerade so erreicht |
+| Aussicht für Angriffslinien um 60 % | 59 % gezeigt, 46 bis 48 % gelungen, wenige Fälle | 60 % gezeigt, 61 % gelungen, 103 frische Fälle |
+| Bergkarabach | 168 bis 224 schwere Geräte, Band ab 200 | 306 bis 365, im Band |
+| Falkland | Sieg teils nach dem Band | 36 von 40 Läufen in der belegten Zeit, versenkte Schiffe in allen 40 |
+| Kesselausbruch | streute unter das Band | 44 bis 57 % entkommen, zehn von zehn frischen Läufen im Band |
+| Eingreifreserve | 2 von 10 Läufen daneben | 19 von 20 frischen Läufen im Band |
+| Stellungskrieg | Ukraine verlor 71 % so viel wie Russland | 46 bis 49 %, geschätzt wird meist ein Drittel bis die Hälfte |
+| Schwarzes Meer | 13 bis 15 Schiffe verloren, teils über dem Band | 6 bis 10, belegt sind rund 6 |
+| KI-Fähigkeiten aus Phase 15 | gebaut, ohne Nutzen, aus | Je ein zweiter Versuch, auf frischen Startwerten wieder ohne Nutzen. Entfernt, das Abwehrfeuer bleibt |
+
+**Was dahinter steckte:**
+
+- Auf der Karte fehlten 315 Städte mit 300.000 bis 400.000 Einwohnern, die laut Regel Nachschubdepots sind. Fronten ohne sie waren zu schlecht versorgt
+- Hubschrauber standen ohne Flugplatz in der Nähe am Boden. Jetzt nutzen sie Städte hinter der Front
+- Eingegrabene Verteidiger verloren durch Drohnen fast so viel wie Angreifer im Offenen
+- Zerschlagene Brigaden im Kessel hielten aus, bis alle gefangen waren, statt sich in kleinen Gruppen durchzuschlagen
+- Die russische Flotte fuhr immer wieder in dieselben Raketen. Jetzt meidet der Flottenstab Seegebiete, in denen Schiffe sanken
+
+**Bleibt offen:** Bei Falkland dauert jeder zehnte Lauf zu lange, wenn eine Brigade auf See verloren geht. Bei Orten mit rund 75 % Aussicht gelingen nur 62 % der Angriffe, und Orte im Hinterland zeigt „Lohnt es?“ zu günstig.
+
+**Prüfungen auf frischen Startwerten**
+
+| Was | Ergebnis |
+| --- | --- |
+| Alle 22 Szenarien, je drei Startwerte | zwei Werte neben dem Band: einmal ein britisches Schiff statt mindestens zwei, einmal 42 statt höchstens 40 % Kapitulationen. Über 16 weitere Startwerte sind es 34 % |
+| Dauertest, 40 Partien über je ein Jahr | kein Atomschlag, keine Drohung |
+| Aussicht für Orte, 2.520 Angriffe | bei 50 bis 70 % im Mittel 60 % gezeigt, 59 % gelungen |
+| Vorschau für Brigaden, 2.031 Angriffe | 14,1 % gezeigt, 14,4 % gelungen |
+| „Lohnt es?“ an der Front, 367 Angriffe | 24,7 % gezeigt, 25,6 % gelungen |
+| „Lohnt es?“ im Hinterland, 299 Angriffe | weiter zu günstig: 19,1 % gezeigt, 12,0 % gelungen |
+| Planspiel, 168 Operationen | Fehlermaß 0,065 gegen 0,071 bei der einfachen Aussicht |
+| Rechenzeit mit 5, 20 und 50 Staaten, 99 von 100 Stunden | unter 11, 17 und 21 ms |
+
+Alle Startwerte, Ursachen und geänderten Werte stehen in `REALISMUS.md`.
+
+**Tests:** 398 für Regeln und Karte (vorher 407: elf für die entfernten KI-Fähigkeiten fielen weg, zwei kamen dazu), 23 für den Server, 62 Browserschritte bei 360 und 1280 px.
 
 ## Phase 19: Ergebnis
 
@@ -91,7 +133,7 @@ Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen,
 - [x] Die KI nutzt dieselbe Wahl des Generals. Die Angriffsweise des Gegners sieht nur, wer ihn aufgeklärt hat
 - [x] Jede der drei Neuerungen ist in `spiel.config.ts` einzeln abschaltbar. Alles aus: drei Partien über je 120 Tage enden Bit für Bit wie in Phase 16
 - [x] `SCHEMA` 18, Spielstände von `SCHEMA` 17 laufen weiter, Test vorhanden
-- [x] **Selbst führen lohnt sich:** Wer die Vorschläge des Stabs annimmt, gewinnt 23 bis 32 % mehr Gelände als der Stab allein und 27 bis 34 % mehr als ein bloßer Schlachtplan, gemessen an 264 Kriegen. Ein Test sichert Unter- und Obergrenze
+- [x] **Selbst führen lohnt sich:** Wer die Vorschläge des Stabs annimmt, gewinnt 43 bis 48 % mehr Gelände als der Stab allein und 17 bis 25 % mehr als ein bloßer Schlachtplan, gemessen an 264 Kriegen nach Phase 20. Ein Test sichert Unter- und Obergrenze
 - [x] **Neue Vorschläge des Stabs:** Lücken und schwache Stellen beim Gegner mit Pfeilen auf der Karte, Abbruch scheiternder Angriffe, Rückgabe wartender Brigaden an ihren General. Dazu der Ausbau eigener Stellungen in der Tafel „Diese Zelle“
 
 **Beim Messen gefunden und behoben:** Die erste Wahl des Generals schadete ihm. Er rechnete nur mit Kampfkraft und schickte langsame Stoßtrupps dorthin, wo kaum jemand stand. Seit er bei dünner Linie auch auf das Tempo achtet, ist er auf 72 unbenutzten Startwerten etwas besser als eine Armee, die immer auf breiter Front angreift. Der Nutzen ist klein: 0,1 bis 0,2 Zellen je Angriff.
@@ -521,16 +563,15 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **Bildrate auf echter Grafikkarte** ist nicht gemessen. Hier gibt es nur Grafik in Software. Zum Messen auf echten Geräten gibt es eine Soloversion ohne Server (`npm run probe`, Ordner `src/probe`), die beim Ziehen der Karte die Bildrate anzeigt.
 - **Rechenzeit und Speicher auf Cloudflare** sind nicht gemessen. Das geht erst mit einem Deploy. Die Doku ist nicht eindeutig, ob im Gratis-Tarif für Durable Objects 30 Sekunden oder 10 ms Rechenzeit je Aufruf gelten (`DEPLOY.md`).
 - **Langer Krieg:** Der späte Einbruch der ukrainischen Front aus Phase 6 trat in Phase 7 mit acht Startwerten nicht mehr auf (1 bis 3 Zellen in einem Jahr). Ob er ganz verschwunden ist, lässt sich aus acht Läufen nicht sagen.
-- **Werte neben dem Band:** Armenische Gerätverluste liegen im Mittel bei 187 statt mindestens 200, in 11 von 12 Läufen darunter, in Phase 17 in allen drei (174 bis 190). Falkland, Kessel und Eingreifreserve streuen über den Rand (`REALISMUS.md`).
+- **Werte neben dem Band:** Falkland dauert in 4 von 40 Läufen zu lange, die Eingreifreserve half in 1 von 20 Läufen kaum (`REALISMUS.md`).
 - **Angriffsweisen im Feldzug:** Ob die richtige Wahl einem Spieler über Wochen etwas bringt, ist nicht belegt. Stoßtrupps sparten in einem einzelnen Krieg rund ein Viertel der eigenen Verluste, das ist noch breiter zu messen.
 - **Schluss einer Partie durch Atomkrieg** ist mit gestellten Spielständen und in Regeltests geprüft, nicht in einer Runde mit echten Menschen.
-- **Sehr große Weltkriege:** Mit 20 kriegführenden Staaten liegen die langsamsten Ticks an der Grenze von 25 ms, mit 50 je nach Tagesform der Maschine mit 26 bis 36 ms darüber.
+- **Sehr große Weltkriege:** Mit 50 kriegführenden Staaten braucht die langsamste Stunde rund 25 ms, genau an der Grenze. Wie das auf Cloudflare aussieht, zeigt erst ein Deploy.
 - **Apps** liefen noch auf keinem echten Handy, keinem Windows- und keinem Mac-Rechner.
-- **Verluste im Stellungskrieg** liegen näher beieinander, als die meisten Schätzungen sagen.
 - Umstrittene Gebiete außer der Ukraine sind nicht einzeln geprüft (`DATEN.md`).
 - 50 gleichzeitige Verbindungen sind nur im Test auf einem Rechner geprüft, nicht über das Internet.
 - Safari und Firefox sind nicht getestet.
-- Beim Absturz des Servers kann ein Spielabend bis zu 20 Sekunden zurückspringen.
+- Beim Absturz des Servers kann ein Spielabend rund 2 Sekunden zurückspringen.
 
 ## Verlauf
 
@@ -559,3 +600,5 @@ Stand nach Schritt 1 von Phase 2, Störungen der Maschine herausgerechnet (klein
 - **27.12.2026:** Phase 18 gebaut: Liste der Gefechte, Kilometer, Rückblick zum Abspielen, Vorschau, Ziehen, Kampfgruppen, gemeinsame Angriffe.
 - **27.12.2026:** Phase 19 gebaut: Angriffe auf der Karte planen, lohnende Stellen, Vorgabe je Ziel, zwei Varianten vergleichen.
 - **27.12.2026:** Zwei parallele Stränge zusammengeführt: Phase 18 und 19 mit den Vorschlägen des Stabs und der Deploy-Vorbereitung. Die Simulation rechnet bitgleich zum Strang mit Phase 19. Tests: 421 für Regeln und Karte, 21 für den Server, 62 Browserschritte. Entscheidungen ab W201 stammen aus dem zweiten Strang.
+- **27.12.2026:** Phase 20 gebaut: bekannte Schwächen behoben, Karte mit 315 weiteren Städten.
+- **27.12.2026:** Phase 20 zusammengeführt. Die Simulation rechnet bitgleich zum anderen Strang. Eine Partie im Format von `live` (SCHEMA 20) lädt mit dem neuen Stand und läuft weiter, auch durch einen Wechsel des Servers mitten in der Partie. Wegen der neuen Städte schlägt der Stab jetzt bis zu drei Angriffe auf schwache Stellen zugleich vor statt zwei, sonst lohnte sich Eingreifen neben einem Schlachtplan kaum noch. Tests: 412 für Regeln und Karte, 23 für den Server, 62 Browserschritte.

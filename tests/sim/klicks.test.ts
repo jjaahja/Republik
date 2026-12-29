@@ -148,6 +148,13 @@ function operation(vielfaches: number, tage: number, basis = 0) {
   return { befehle, verlauf };
 }
 
+type Lauf = { befehle: number; verlauf: number[] };
+/** Gibt der Eifrige wirklich rund zehnmal so viele Befehle? Endet sein Krieg früher, zählt nur die Zeit bis dahin. Gewinnt der Ruhige früher, ändert das nichts. */
+function pruefeEifer(ruhig: Lauf, eifrig: Lauf) {
+  const anteil = Math.min(1, eifrig.verlauf.length / ruhig.verlauf.length);
+  expect(eifrig.befehle).toBeGreaterThanOrEqual(ruhig.befehle * 7 * anteil);
+}
+
 /**
  * Dasselbe mit gezeichneten Angriffslinien. Einmal geplant heißt: vier Linien hintereinander, danach kein Befehl mehr.
  * Eifrig heißt: jeden Tag mehrmals neue Linien dorthin, wo gerade die wenigsten Gegner stehen.
@@ -276,7 +283,7 @@ it("eine Operation einmal planen und laufen lassen bringt mindestens halb so vie
   const ruhig = phasen(1, 16);
   const eifrig = phasen(10, 16, ruhig.befehle);
   expect(ruhig.verlauf.at(-1)).toBeGreaterThan(5);
-  expect(eifrig.befehle / eifrig.verlauf.length).toBeGreaterThanOrEqual((ruhig.befehle / ruhig.verlauf.length) * 7);
+  pruefeEifer(ruhig, eifrig);
   expect(eifrig.verlauf.length).toBeGreaterThanOrEqual(ruhig.verlauf.length / 2);
   for (const [t, n] of eifrig.verlauf.entries()) if (t >= 3) expect(n).toBeLessThanOrEqual((ruhig.verlauf[t] ?? 100) * 2);
 }, 60_000);
@@ -284,7 +291,7 @@ it("eine Operation einmal planen und laufen lassen bringt mindestens halb so vie
 it("Pläne auf der Karte ständig zu verschieben bringt höchstens doppelten Erfolg", () => {
   const ruhig = phasen(1, 16);
   const eifrig = phasen(10, 16, ruhig.befehle, false, true);
-  expect(eifrig.befehle / eifrig.verlauf.length).toBeGreaterThanOrEqual((ruhig.befehle / ruhig.verlauf.length) * 7);
+  pruefeEifer(ruhig, eifrig);
   expect(eifrig.verlauf.length).toBeGreaterThanOrEqual(ruhig.verlauf.length / 2);
   for (const [t, n] of eifrig.verlauf.entries()) if (t >= 3) expect(n).toBeLessThanOrEqual((ruhig.verlauf[t] ?? 100) * 2);
 }, 60_000);
@@ -293,7 +300,7 @@ it("auch mit Luftwaffe und Fernschlägen im Plan bringt ständiges Umplanen höc
   const ruhig = phasen(1, 16, 0, true);
   const eifrig = phasen(10, 16, ruhig.befehle, true);
   expect(ruhig.verlauf.at(-1)).toBeGreaterThan(5);
-  expect(eifrig.befehle / eifrig.verlauf.length).toBeGreaterThanOrEqual((ruhig.befehle / ruhig.verlauf.length) * 7);
+  pruefeEifer(ruhig, eifrig);
   expect(eifrig.verlauf.length).toBeGreaterThanOrEqual(ruhig.verlauf.length / 2);
   for (const [t, n] of eifrig.verlauf.entries()) if (t >= 3) expect(n).toBeLessThanOrEqual((ruhig.verlauf[t] ?? 100) * 2);
 }, 60_000);
@@ -303,7 +310,7 @@ it("wer einmal vier Linien zeichnet, kommt mindestens fast so weit wie jemand, d
   const eifrig = linien(10, 16, ruhig.befehle);
   for (const [t, n] of ruhig.verlauf.entries()) if (t >= 3) expect(n).toBeGreaterThanOrEqual((eifrig.verlauf[t] ?? 0) * 0.7);
   expect(ruhig.verlauf.at(-1)).toBeGreaterThan(5);
-  expect(eifrig.befehle / eifrig.verlauf.length).toBeGreaterThanOrEqual((ruhig.befehle / ruhig.verlauf.length) * 7);
+  pruefeEifer(ruhig, eifrig);
   expect(eifrig.verlauf.length).toBeGreaterThanOrEqual(ruhig.verlauf.length / 2);
   for (const [t, n] of eifrig.verlauf.entries()) if (t >= 3) expect(n).toBeLessThanOrEqual((ruhig.verlauf[t] ?? 100) * 2);
 }, 60_000);
@@ -313,7 +320,7 @@ it("auch mit Schwerpunkt und Zange bringt ständiges Umplanen höchstens doppelt
   const ruhig = operation(1, 16);
   const eifrig = operation(10, 16, ruhig.befehle);
   expect(ruhig.verlauf.at(-1)).toBeGreaterThan(5);
-  expect(eifrig.befehle / eifrig.verlauf.length).toBeGreaterThanOrEqual((ruhig.befehle / ruhig.verlauf.length) * 7);
+  pruefeEifer(ruhig, eifrig);
   expect(eifrig.verlauf.length).toBeGreaterThanOrEqual(ruhig.verlauf.length / 2);
   for (const [t, n] of eifrig.verlauf.entries()) if (t >= 3) expect(n).toBeLessThanOrEqual((ruhig.verlauf[t] ?? 100) * 2);
 }, 60_000);
@@ -458,7 +465,7 @@ it("ständig neue Feuerbefehle und Vorgaben bringen höchstens doppelten Erfolg"
   const eifrig = feuer(16, ruhig.befehle);
   expect(ruhig.verlauf.at(-1)).toBeGreaterThan(5);
   expect(eifrig.angekommen).toBeGreaterThan(10);
-  expect(eifrig.befehle / eifrig.verlauf.length).toBeGreaterThanOrEqual((ruhig.befehle / ruhig.verlauf.length) * 7);
+  pruefeEifer(ruhig, eifrig);
   expect(eifrig.verlauf.length).toBeGreaterThanOrEqual(ruhig.verlauf.length / 2);
   for (const [t, n] of eifrig.verlauf.entries()) if (t >= 3) expect(n).toBeLessThanOrEqual((ruhig.verlauf[t] ?? 100) * 2);
 }, 60_000);

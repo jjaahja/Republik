@@ -136,6 +136,8 @@ function teileEin(l: Lage, s: number, eigene: Geschwader[]) {
   const plaetze = [...r.flugplaetze, ...(r.flugplaetze.some((i) => z.besitz[i] === s) ? [] : netz.depots)].filter(
     (i) => l.freund[s * l.S + (z.besitz[i] as number)] && (z.schaeden[i]?.[Z_FLUGPLATZ] ?? 0) < 50,
   );
+  // Hubschrauber brauchen keine Landebahn. Reicht kein Flugplatz bis zur Front, starten sie von einer Stadt dahinter.
+  const staedte = netz.depots.filter((i) => !r.istFlugplatz[i] && l.freund[s * l.S + (z.besitz[i] as number)] && !l.frontmaske()[i]);
   let umzuege = c.hoechstensVerlegenAmTag;
   let nr = 0;
   for (const g of eigene) {
@@ -152,8 +154,9 @@ function teileEin(l: Lage, s: number, eigene: Geschwader[]) {
     const weit = (c.reichweite[g.art - JET] as number) * 0.8;
     let best = -1;
     let wert = Infinity;
-    if (umzuege > 0)
-      for (const i of plaetze) {
+    for (const orte of umzuege > 0 ? (g.art === HUB ? [plaetze, staedte] : [plaetze]) : []) {
+      if (best >= 0) break;
+      for (const i of orte) {
         const km = netz.km(i, mitte);
         if (km > weit) continue;
         const nah = kmZurFront(l, s, i);
@@ -163,6 +166,7 @@ function teileEin(l: Lage, s: number, eigene: Geschwader[]) {
           best = i;
         }
       }
+    }
     if (best >= 0) {
       umzuege--;
       belegt.set(g.ort, (belegt.get(g.ort) ?? 1) - 1);

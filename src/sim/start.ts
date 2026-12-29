@@ -175,8 +175,6 @@ export function neueWelt(r: Rahmen, o: { seed: number; art?: Spielart; alt?: Alt
       gefangen: 0,
       anfangstruppe: 0,
       sichtungen: {},
-      alarme: [],
-      ruhe: {},
       meldungen: [],
       kapituliert: false,
       ...rueckhaltVorgaben(r, imKrieg.has(s)),

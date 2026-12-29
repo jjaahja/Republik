@@ -4,7 +4,7 @@ import { E_LUFT } from "../shared/operationen.ts";
 import { bucheVerlust } from "./einsatzbuch.ts";
 import { beschaedige, fluegeJeRunde, istZiel, verliere } from "./fernwaffen.ts";
 import { treffe } from "./kampf.ts";
-import type { Lage } from "./lage.ts";
+import type { Lage, Rahmen } from "./lage.ts";
 import {
   AB_MITTEL,
   AB_NAH,
@@ -235,6 +235,21 @@ function unterstuetze(l: Lage, s: number, da: Map<number, Kraft>, einsaetze: num
     b.orga = r4(Math.max(Math.min(b.orga, 0.15), b.orga - offen * c.bodenOrga));
   }
 }
+const depots = new WeakMap<Rahmen, Map<number, number[]>>();
+/** Depots einer Luftzone in fester Reihenfolge */
+function depotsIn(r: Rahmen, zone: number): readonly number[] {
+  let m = depots.get(r);
+  if (!m) {
+    depots.set(r, (m = new Map()));
+    for (const i of r.netz.depots) {
+      const nr = r.k.zone[i] as number;
+      const l = m.get(nr);
+      if (l) l.push(i);
+      else m.set(nr, [i]);
+    }
+  }
+  return m.get(zone) ?? [];
+}
 /** Schläge im Hinterland: festes Ziel oder das lohnendste in der Zone, zuerst die Flugabwehr */
 function schlage(l: Lage, s: number, zone: number, x: Kraft, wirksam: number) {
   const { z, r } = l;
@@ -253,8 +268,13 @@ function schlage(l: Lage, s: number, zone: number, x: Kraft, wirksam: number) {
   if (frei <= 0) return;
   const ziele: [number, number][] = [];
   for (const y of z.stellungen) if (r.k.zone[y.ort] === zone && l.verfeindet(s, y.staat)) ziele.push([y.ort, 4]);
-  for (const i of new Set([...r.netz.depots, ...z.geschwader.map((g) => g.ort)]))
-    if (r.k.zone[i] === zone && l.verfeindet(s, z.besitz[i] as number)) ziele.push([i, r.istDepot[i] ? 2 : 1.5]);
+  for (const i of depotsIn(r, zone)) if (l.verfeindet(s, z.besitz[i] as number)) ziele.push([i, 2]);
+  const plaetze = new Set<number>();
+  for (const { ort: i } of z.geschwader) {
+    if (r.k.zone[i] !== zone || r.istDepot[i] || plaetze.has(i)) continue;
+    plaetze.add(i);
+    if (l.verfeindet(s, z.besitz[i] as number)) ziele.push([i, 1.5]);
+  }
   if (!ziele.length) return;
   // Zwei Ziele je Runde, damit sich die Wirkung nicht verläuft
   for (let j = 0; j < 2; j++) {

@@ -3,7 +3,17 @@ import { spiel } from "../../spiel.config.ts";
 import { beschaedige, type Salve, starte, startplatz, wehreAb } from "../../src/sim/fernwaffen.ts";
 import { Lage } from "../../src/sim/lage.ts";
 import { versorge } from "../../src/sim/nachschub.ts";
-import { JET, type StaatLage, UEBERLEGENHEIT, UNTERSTUETZUNG, Z_DEPOT, Z_FLUGPLATZ, type Zustand } from "../../src/sim/zustand.ts";
+import {
+  type Geschwader,
+  HUB,
+  JET,
+  type StaatLage,
+  UEBERLEGENHEIT,
+  UNTERSTUETZUNG,
+  Z_DEPOT,
+  Z_FLUGPLATZ,
+  type Zustand,
+} from "../../src/sim/zustand.ts";
 import { ausgeglichen, front, haupt, heer, karte, kopie, lauf, nr, partie, R, sim, tu, U } from "./hilfe.ts";
 
 const lage = (z: Zustand) => new Lage(sim.rahmen, z);
@@ -163,6 +173,27 @@ describe("Luftwaffe", () => {
     expect(g.zahl).toBeLessThan(vorher);
     expect(ausgeglichen(z)).toBe(true);
   });
+});
+
+it("Hubschrauber starten auch von Städten, Flugzeuge brauchen einen Flugplatz", () => {
+  // Aserbaidschan hat nur in Baku einen Flughafen, weiter weg von der Front, als Hubschrauber fliegen
+  const { z, ids } = partie(["AZE"]);
+  const [ich, wir] = [nr("AZE"), ids[0]];
+  const { netz, istFlugplatz } = sim.rahmen;
+  const stadt = netz.depots.find((i) => karte.kontrolle[i] === ich && !istFlugplatz[i]) as number;
+  const hub = z.geschwader.find((g) => g.staat === ich && g.art === HUB) as Geschwader;
+  const jet = z.geschwader.find((g) => g.staat === ich && g.art === JET) as Geschwader;
+  expect(() => tu(z, wir, { typ: "luft.verlegen", geschwader: [jet.id], ort: stadt })).toThrow("Nur Hubschrauber");
+  expect(() => tu(z, wir, { typ: "luft.verlegen", geschwader: [hub.id, jet.id], ort: stadt })).toThrow("Nur Hubschrauber");
+  tu(z, wir, { typ: "luft.verlegen", geschwader: [hub.id], ort: stadt });
+  expect(hub.ort).toBe(stadt);
+  // Der Stab macht das im Krieg von sich aus
+  const x = partie(["CHE"]);
+  x.z.kriege.push({ id: ++x.z.zaehler, seit: 0, angreifer: ich, verteidiger: nr("ARM"), a: [ich], b: [nr("ARM")], bewegung: 0 });
+  lauf(x.z, 24 * 4);
+  const flotte = x.z.geschwader.filter((g) => g.staat === ich && g.art === HUB);
+  expect(flotte.length).toBeGreaterThan(0);
+  expect(flotte.every((g) => g.auftrag === UNTERSTUETZUNG && g.zone >= 0)).toBe(true);
 });
 
 it("Batterien verlegen, aufstellen und die eigene Abwehr führen", () => {
