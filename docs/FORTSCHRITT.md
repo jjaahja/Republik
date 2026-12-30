@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Alle Phasen von 0 bis 20 sind gebaut.** Der Branch `live` steht seit dem 27.12.2026 auf Phase 19 bereit, online geht er erst über das Cloudflare-Dashboard (`DEPLOY.md`). Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
+**Alle Phasen von 0 bis 20 sind gebaut.** Der Branch `live` steht seit dem 30.12.2026 auf Phase 20 bereit, online geht er erst über das Cloudflare-Dashboard (`DEPLOY.md`). Das ist der größte offene Punkt: Erst online können mehrere miteinander spielen.
 
 Die Phasen werden nacheinander ohne Zwischenfreigabe gebaut: kurz planen, bauen, testen, sichern, zeigen, weiter.
 
