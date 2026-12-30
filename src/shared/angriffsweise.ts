@@ -1,7 +1,7 @@
 /** Wie angegriffen wird und was das in einer Lage bringt. Simulation und Oberfläche rechnen mit derselben Funktion, ohne Zufall. */
 import type { SpielConfig } from "../../spiel.config.ts";
 
-/** Ohne Vorgabe: breite Front, in Großstädten Stoßtrupps. Der General wählt nur, wenn die Konfiguration es erlaubt. */
+/** Ohne Vorgabe wählt der General. Schaltet die Konfiguration das ab, gilt breite Front, in Großstädten Stoßtrupps. */
 export const WEISE_FREI = 0;
 export const BREITE_FRONT = 1;
 export const STOSSTRUPPS = 2;
